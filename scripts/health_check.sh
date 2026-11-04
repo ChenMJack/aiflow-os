@@ -60,6 +60,11 @@ check "docs/adding-a-tool.md"      test -f docs/adding-a-tool.md
 check "docs/adding-an-adapter.md"  test -f docs/adding-an-adapter.md
 check "docs/adding-a-graph.md"     test -f docs/adding-a-graph.md
 
+
+echo ""
+echo "===== 7. 沙盒（演练用）====="
+check "merge-demo 沙盒存在" test -d ~/tmp/merge-demo
+
 echo ""
 echo "===== 结果 ====="
 echo "  PASS: $PASS   FAIL: $FAIL"
