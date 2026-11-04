@@ -1,0 +1,59 @@
+"""telemetry.py 单测：service_logs 成功、journalctl 不可用回退 systemctl。"""
+from unittest.mock import patch
+
+from aiflow.core.result import make_failure, make_success
+from aiflow.tools import telemetry
+
+
+def test_service_logs_success():
+    fake = make_success("ssh_run", data={"stdout": "log line 1\nlog line 2"})
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake) as mock_run:
+        r = telemetry.service_logs("/p.yaml", "mysvc", lines=50)
+    assert r.ok
+    assert r.tool_name == "service_logs"
+    assert r.data["logs"] == "log line 1\nlog line 2"
+    assert r.data["service"] == "mysvc"
+
+    # 验证实际命令
+    args, _ = mock_run.call_args
+    assert "journalctl -u mysvc -n 50" in args[1]
+
+
+def test_service_logs_fallback_to_systemctl():
+    fail = make_failure(
+        "ssh_run",
+        errors=[{"type": "unknown", "message": "Failed"}],
+        raw_tail="No journal files were found.",
+    )
+    ok = make_success("ssh_run", data={"stdout": "systemctl output"})
+
+    with patch("aiflow.tools.telemetry.ssh_run", side_effect=[fail, ok]) as mock_run:
+        r = telemetry.service_logs("/p.yaml", "mysvc", lines=10)
+    assert r.ok
+    assert r.data["logs"] == "systemctl output"
+    # 第二次调用应该走 systemctl status
+    assert mock_run.call_count == 2
+    args, _ = mock_run.call_args
+    assert "systemctl status mysvc" in args[1]
+
+
+def test_service_logs_fail_no_fallback():
+    fail = make_failure(
+        "ssh_run",
+        errors=[{"type": "network", "message": "Connection refused"}],
+        raw_tail="Connection refused",
+    )
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fail):
+        r = telemetry.service_logs("/p.yaml", "mysvc")
+    assert not r.ok
+    assert r.errors[0].type == "network"
+
+
+def test_dmesg_success():
+    fake = make_success("ssh_run", data={"stdout": "[0.0] boot\n[1.0] init"})
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake) as mock_run:
+        r = telemetry.dmesg("/p.yaml", lines=20)
+    assert r.ok
+    assert r.tool_name == "dmesg"
+    args, _ = mock_run.call_args
+    assert "dmesg | tail -n 20" in args[1]

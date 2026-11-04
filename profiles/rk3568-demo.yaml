@@ -1,0 +1,59 @@
+version: 1
+
+project:
+  name: rk3568-demo
+  type: linux-qt
+  root: .
+
+workspace:
+  vcs: git
+  write_paths:
+    - app/
+    - src/
+    - tests/
+  readonly_paths:
+    - kernel/
+    - third_party/
+  allow_modify_outside_write_paths: false
+
+modules:
+  - path: app/
+    source_available: true
+
+git:
+  push_mode: direct
+
+build:
+  adapter: cmake
+  steps:
+    - argv: ["cmake", "-B", "build",
+             "-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake"]
+    - argv: ["cmake", "--build", "build", "-j"]
+  command: null
+  toolchain:
+    path: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/bin
+    prefix: aarch64-linux-gnu-
+  status: ready
+
+deploy:
+  adapter: ssh
+  host: 192.168.31.172
+  user: root
+  target_dir: /opt/rk3568-demo
+  restart_cmd: null
+  rollback_cmd: null
+  status: ready
+
+telemetry:
+  - type: service_logs
+    service: rk3568-demo
+  - type: dmesg
+
+retrieval:
+  embedding_model: BAAI/bge-m3
+  vector_db: .aiflow/index
+  chunk_strategy: symbol
+  top_k: 20
+  expand_deps: 1
+
+gaps: []

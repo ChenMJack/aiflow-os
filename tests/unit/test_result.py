@@ -98,3 +98,12 @@ def test_to_json_serializable():
     assert parsed["ok"] is True
     assert parsed["data"] == {"pong": True}
     assert parsed["policy_decision"]["action"] == "allow"
+
+
+def test_make_failure_with_policy_decision():
+    """确保 make_failure 也能带上 policy_decision。"""
+    pd = PolicyDecision(action="allow", mode="allow", reason="allowed")
+    r = make_failure("ssh_run", errors=[{"type": "network", "message": "refused"}], policy_decision=pd)
+    assert r.status is Status.FAILED
+    assert r.policy_decision == pd
+    assert r.errors[0].type == "network"

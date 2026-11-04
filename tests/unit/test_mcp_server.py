@@ -9,6 +9,10 @@ from aiflow import mcp_server
 
 EXPECTED_TOOLS = [
     "ping",
+    "ssh_run",
+    "scp_put",
+    "build",
+    "logs",
     "start_workflow",
     "get_task",
     "submit_gate",
@@ -101,8 +105,11 @@ def test_get_task_ni():
 
 
 def test_submit_gate_ni():
-    _assert_ni(mcp_server.submit_gate("T1", "g1", {"value": "accept"}),
-               "submit_gate", task_id="T1")
+    _assert_ni(
+        mcp_server.submit_gate("T1", "g1", {"value": "accept"}),
+        "submit_gate",
+        task_id="T1",
+    )
 
 
 def test_cancel_task_ni():

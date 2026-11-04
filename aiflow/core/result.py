@@ -127,7 +127,7 @@ def make_success(
 def make_failure(
     tool_name: str,
     *,
-    errors: Iterable[ErrorItem],
+    errors: Iterable[ErrorItem | dict[str, Any]],
     status: Status = Status.FAILED,
     exit_code: int = -1,
     data: dict[str, Any] | None = None,
@@ -135,17 +135,27 @@ def make_failure(
     duration_ms: int = 0,
     warnings: Iterable[str] | None = None,
     task_id: str | None = None,
+    policy_decision: PolicyDecision | None = None,  # <-- 新增
 ) -> ToolResult:
+    # 兼容传入 dict 的情况
+    err_items = []
+    for e in errors:
+        if isinstance(e, dict):
+            err_items.append(ErrorItem(**e))
+        else:
+            err_items.append(e)
+
     return ToolResult(
         status=status,
         tool_name=tool_name,
         task_id=task_id,
         exit_code=exit_code,
         data=data or {},
-        errors=list(errors),
+        errors=err_items,
         warnings=list(warnings or []),
         raw_tail=raw_tail,
         duration_ms=duration_ms,
+        policy_decision=policy_decision,  # <-- 新增
     )
 
 
