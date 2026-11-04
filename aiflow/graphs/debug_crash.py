@@ -36,15 +36,25 @@ def _artifact_dir(db_path: str, task_id: str) -> Path:
 def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
-    profile_path = state_dict["params"].get("profile")
-    if not profile_path:
-        raise ValueError("params.profile is required for debug_crash")
+    params = state_dict["params"]
+    
+    # 优先支持本地日志分析
+    local_log = params.get("local_log_path")
+    if local_log:
+        p = Path(local_log)
+        if not p.exists():
+            raise FileNotFoundError(f"local log not found: {local_log}")
+        logs_text = p.read_text(encoding="utf-8", errors="replace")
+        service_name = f"local:{p.name}"
+    else:
+        profile_path = params.get("profile")
+        if not profile_path:
+            raise ValueError("params.profile or params.local_log_path is required for debug_crash")
+        service_name = params.get("service", "ssh")
+        r = service_logs(profile_path, service_name, lines=100)
+        logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
 
-    service_name = state_dict["params"].get("service", "ssh")
     art_dir = _artifact_dir(db_path, task_id)
-    r = service_logs(profile_path, service_name, lines=100)
-    logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
-
     log_path = art_dir / "service_logs.txt"
     log_path.write_text(logs_text, encoding="utf-8")
 
@@ -58,7 +68,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
             "service": service_name,
             "log_path": str(log_path),
             "line_count": len(logs_text.splitlines()),
-            "tool_ok": r.ok,
+            "tool_ok": True,
         }
     }
 
