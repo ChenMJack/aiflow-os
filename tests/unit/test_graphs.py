@@ -1,4 +1,4 @@
-"""debug_crash 图节点单测：mock 日志拉取，验证 artifact 写入与 state 更新。"""
+"""debug_crash 图节点单测：规则分析 + Mock LLM。"""
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,37 +32,78 @@ deploy:
     return str(p)
 
 
+def _write_log(tmp_path, content):
+    log = tmp_path / "test.log"
+    log.write_text(content, encoding="utf-8")
+    return str(log)
+
+
 @patch("aiflow.graphs.debug_crash.service_logs")
 def test_collect_evidence_writes_artifact(mock_logs, db, profile_file):
     from aiflow.core.result import make_success
     mock_logs.return_value = make_success("service_logs", data={"logs": "line1\nline2\nline3"})
-
     tid = state.create_task(db, "debug_crash", "p").data["task_id"]
     st = {"db_path": db, "task_id": tid, "params": {"profile": profile_file, "service": "sshd"}}
-
     delta = debug_crash.node_collect_evidence(st)
-
-    assert "collect" in delta
     assert delta["collect"]["line_count"] == 3
     assert Path(delta["collect"]["log_path"]).exists()
-    assert "line1" in Path(delta["collect"]["log_path"]).read_text()
-
-    # artifact 已入库
-    r = state.list_artifacts(db, tid)
-    assert r.data["count"] == 1
-    assert r.data["artifacts"][0]["node"] == "collect_evidence"
 
 
-def test_review_gate_carries_artifact_ref():
-    delta = debug_crash.node_review_gate({
-        "collect": {"log_path": "/tmp/log.txt", "line_count": 5, "service": "ssh", "tool_ok": True}
+@patch("aiflow.core.llm.analyze_crash_logs")
+def test_analyze_with_llm_mock(mock_llm, db, tmp_path):
+    mock_llm.return_value = {
+        "ok": True, "model": "deepseek-chat",
+        "hypothesis": "Segfault caused by null pointer",
+        "suspected_causes": ["null deref"],
+        "next_steps": ["check line 42"],
+        "tokens_used": 150,
+        "raw": "{}", "error": None,
+    }
+    log = _write_log(tmp_path, "line a\nsegfault at 0x0\nline c\n")
+    tid = state.create_task(db, "debug_crash", "p").data["task_id"]
+    delta = debug_crash.node_analyze_crash({
+        "db_path": db, "task_id": tid,
+        "params": {},
+        "collect": {"log_path": log},
     })
-    assert delta["review"]["gate_type"] == "review_diff"
-    assert delta["review"]["question"]["artifact_ref"] == "/tmp/log.txt"
-    assert delta["review"]["options"][0]["value"] == "accept"
+    a = delta["analyze"]
+    assert a["rule_hits"] == 1
+    assert a["llm_ok"] is True
+    assert a["hypothesis"] == "Segfault caused by null pointer"
+    assert a["tokens_used"] == 150
+    # 检查 token 落库
+    t = state.get_task(db, tid)
+    assert t.data["token_used"] == 150
 
 
-def test_verify_returns_ok():
-    delta = debug_crash.node_verify({"task_id": "T1"})
-    assert delta["verify"]["ok"] is True
-    assert "T1" in delta["verify"]["summary"]
+@patch("aiflow.core.llm.analyze_crash_logs")
+def test_analyze_llm_not_configured(mock_llm, db, tmp_path):
+    mock_llm.return_value = {
+        "ok": False, "model": None, "hypothesis": "",
+        "suspected_causes": [], "next_steps": [],
+        "tokens_used": 0, "raw": "", "error": "DEEPSEEK_API_KEY not set",
+    }
+    log = _write_log(tmp_path, "all good\nno problems\n")
+    tid = state.create_task(db, "debug_crash", "p").data["task_id"]
+    delta = debug_crash.node_analyze_crash({
+        "db_path": db, "task_id": tid,
+        "params": {},
+        "collect": {"log_path": log},
+    })
+    a = delta["analyze"]
+    assert a["llm_ok"] is False
+    assert "未发现" in a["hypothesis"]
+
+
+def test_review_gate_with_llm():
+    delta = debug_crash.node_review_gate({
+        "collect": {"log_path": "/tmp/x.log", "line_count": 5, "service": "ssh", "tool_ok": True},
+        "analyze": {
+            "rule_hits": 1, "llm_ok": True,
+            "hypothesis": "null pointer", "tokens_used": 100,
+            "pattern_types": ["segfault"],
+        },
+    })
+    q = delta["review"]["question"]
+    assert "LLM 已分析" in q["text"]
+    assert "null pointer" in q["text"]

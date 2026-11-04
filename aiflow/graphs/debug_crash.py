@@ -1,48 +1,53 @@
-"""debug_crash 工作流（阶段 3，真实工具版）。
+"""debug_crash 工作流（阶段 3，规则 + LLM 分析）。
 
-位置：aiflow/graphs/debug_crash.py —— 图节点实现。
-依赖：aiflow.tools.telemetry、aiflow.tools.build、aiflow.core.state、aiflow.core.profile。
+位置：aiflow/graphs/debug_crash.py
 """
 from __future__ import annotations
 
-import time
+import json
+import re
 from pathlib import Path
 from typing import Any
 
-from aiflow.core import state
+from aiflow.core import llm, state
 from aiflow.core.profile import load_profile
 from aiflow.tools.telemetry import service_logs
 
+_CRASH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("segfault",       re.compile(r"\b(segfault|SIGSEGV|SIGBUS)\b", re.I)),
+    ("core_dumped",    re.compile(r"\bcore dumped\b", re.I)),
+    ("panic",          re.compile(r"\b(kernel panic|panic)\b", re.I)),
+    ("oom",            re.compile(r"\b(out of memory|oom-killer|oom_kill)\b", re.I)),
+    ("assertion",      re.compile(r"\bassertion (failed|`.*' failed)", re.I)),
+    ("qt_error",       re.compile(r"\b(QObject|QWidget|QGuiApplication)\b.*\b(crash|abort|terminate)\b", re.I)),
+    ("fatal",          re.compile(r"\bFATAL\b|\bfatal error\b", re.I)),
+    ("app_error",      re.compile(r"\bERROR\b|\bcritical\b", re.I)),
+    ("timeout",        re.compile(r"\btimeout\b|\btimed out\b", re.I)),
+    ("signal",         re.compile(r"\bSIG(TERM|KILL|ABRT|QUIT|ILL)\b")),
+]
+
 
 def _artifact_dir(db_path: str, task_id: str) -> Path:
-    """artifact 存储目录：.aiflow/artifacts/<task_id>/"""
     p = Path(db_path).parent / "artifacts" / task_id
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
-    """节点 1：采集真实证据（板子日志）。"""
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
     profile_path = state_dict["params"].get("profile")
-
     if not profile_path:
         raise ValueError("params.profile is required for debug_crash")
 
-    prof = load_profile(profile_path)
-    service_name = state_dict["params"].get("service", "ssh")  # 默认拉 ssh 日志做演示
-
+    service_name = state_dict["params"].get("service", "ssh")
     art_dir = _artifact_dir(db_path, task_id)
-
-    # 真实拉取日志
-    r = service_logs(profile_path, service_name, lines=50)
+    r = service_logs(profile_path, service_name, lines=100)
     logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
 
     log_path = art_dir / "service_logs.txt"
     log_path.write_text(logs_text, encoding="utf-8")
 
-    # 入库
     state.write_artifact(
         db_path, task_id, node="collect_evidence", type="runtime_log",
         path=str(log_path), size_bytes=len(logs_text.encode("utf-8")),
@@ -58,19 +63,103 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
-    """节点 2：进入人工审批 gate，把日志路径作为 artifact_ref。"""
+def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
+    db_path = state_dict["db_path"]
+    task_id = state_dict["task_id"]
     collect = state_dict.get("collect", {})
-    log_path = collect.get("log_path", "")
+    log_path = collect.get("log_path")
+
+    if not log_path or not Path(log_path).exists():
+        return {"analyze": {"ok": False, "reason": "no log artifact", "hypothesis": "无法分析：缺少日志"}}
+
+    text = Path(log_path).read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
+
+    # --- 1. 规则分析 ---
+    hits: list[dict[str, Any]] = []
+    seen_types: set[str] = set()
+    for idx, line in enumerate(lines):
+        for name, rx in _CRASH_PATTERNS:
+            if rx.search(line):
+                hits.append({"line_no": idx + 1, "type": name, "text": line.strip()[:200]})
+                seen_types.add(name)
+                break
+
+    suspect_lines: list[dict[str, Any]] = []
+    for h in hits[:10]:
+        lo = max(0, h["line_no"] - 3)
+        hi = min(len(lines), h["line_no"] + 2)
+        for i in range(lo, hi):
+            suspect_lines.append({
+                "line_no": i + 1,
+                "is_hit": i + 1 == h["line_no"],
+                "text": lines[i].rstrip()[:240],
+            })
+
+    rule_hypothesis = "未发现明显崩溃关键字" if not hits else f"规则命中 {len(hits)} 处，类型: {sorted(seen_types)}"
+
+    # --- 2. LLM 分析（如果配置了） ---
+    symptom = state_dict["params"].get("symptom", "")
+    llm_result = llm.analyze_crash_logs(text, symptom=symptom)
+    tokens_used = llm_result.get("tokens_used", 0)
+
+    analysis = {
+        "ok": True,
+        "rule_hits": len(hits),
+        "pattern_types": sorted(seen_types),
+        "hits": hits[:20],
+        "suspect_lines": suspect_lines,
+        "rule_hypothesis": rule_hypothesis,
+        "llm_ok": llm_result.get("ok", False),
+        "llm_hypothesis": llm_result.get("hypothesis", ""),
+        "llm_causes": llm_result.get("suspected_causes", []),
+        "llm_next_steps": llm_result.get("next_steps", []),
+        "llm_error": llm_result.get("error"),
+        "tokens_used": tokens_used,
+    }
+
+    # 组合最终假设
+    if analysis["llm_ok"] and analysis["llm_hypothesis"]:
+        analysis["hypothesis"] = analysis["llm_hypothesis"]
+    else:
+        analysis["hypothesis"] = rule_hypothesis
+
+    # --- 3. 写 artifact ---
+    art_dir = _artifact_dir(db_path, task_id)
+    analysis_path = art_dir / "analysis.json"
+    analysis_path.write_text(json.dumps(analysis, ensure_ascii=False, indent=2), encoding="utf-8")
+    state.write_artifact(
+        db_path, task_id, node="analyze_crash", type="summary",
+        path=str(analysis_path), size_bytes=analysis_path.stat().st_size,
+    )
+
+    # --- 4. 记录 token ---
+    if tokens_used > 0:
+        state.update_task(db_path, task_id, token_used_delta=tokens_used)
+
+    return {"analyze": analysis}
+
+
+def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
+    collect = state_dict.get("collect", {})
+    analyze = state_dict.get("analyze", {})
+    llm_ok = analyze.get("llm_ok", False)
+
+    text = (
+        f"已采集 {collect.get('line_count', 0)} 行日志；"
+        f"规则命中 {analyze.get('rule_hits', 0)} 处；"
+        f"LLM {'已分析' if llm_ok else '未参与'}。\n"
+        f"假设：{analyze.get('hypothesis', 'N/A')}\n继续吗？"
+    )
 
     return {
         "review": {
             "gate_id": "g-review",
             "gate_type": "review_diff",
             "question": {
-                "text": f"已采集 {collect.get('line_count', 0)} 行日志，是否继续？",
-                "artifact_ref": log_path,
-                "context_summary": f"service={collect.get('service')}, tool_ok={collect.get('tool_ok')}",
+                "text": text,
+                "artifact_ref": collect.get("log_path"),
+                "context_summary": f"service={collect.get('service')}, tokens={analyze.get('tokens_used', 0)}",
             },
             "options": [
                 {"value": "accept", "label": "继续"},
@@ -81,10 +170,10 @@ def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
 
 
 def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
-    """节点 3：验证与总结。"""
+    analyze = state_dict.get("analyze", {})
     return {
         "verify": {
             "ok": True,
-            "summary": f"任务 {state_dict['task_id']} 已完成 debug_crash 流程",
+            "summary": f"任务 {state_dict['task_id']} 完成。{analyze.get('hypothesis', '')}",
         }
     }

@@ -1,7 +1,7 @@
 """异步任务执行器（契约 §6.3 / §8 阶段 3）。
 
 位置：aiflow/core/runner.py —— 后台线程调度与任务生命周期管理。
-依赖：aiflow.core.state (SQLite)、aiflow.graphs.*。
+依赖：aiflow.core.state、aiflow.graphs.*。
 被依赖：cli.py、mcp_server.py。
 """
 from __future__ import annotations
@@ -17,13 +17,19 @@ _LOCK = threading.Lock()
 _CANCEL_EVENTS: dict[str, threading.Event] = {}
 _ACTIVE_THREADS: dict[str, threading.Thread] = {}
 
-# workflow 注册表
-# 结构：{workflow_name: {"collect": fn, "gate": fn, "verify": fn}}
-_WORKFLOWS: dict[str, dict[str, Callable[[dict], dict]]] = {
+# 每个 workflow 定义两个阶段：
+#   pre_gate：跑到第一个 awaiting_input 前的所有节点（按序执行）
+#   post_gate：gate 通过后恢复执行的所有节点
+_WORKFLOWS: dict[str, dict[str, list[tuple[str, Callable[[dict], dict]]]]] = {
     "debug_crash": {
-        "collect": debug_crash.node_collect_evidence,
-        "gate": debug_crash.node_review_gate,
-        "verify": debug_crash.node_verify,
+        "pre_gate": [
+            ("collect_evidence", debug_crash.node_collect_evidence),
+            ("analyze_crash",    debug_crash.node_analyze_crash),
+            ("review_gate",      debug_crash.node_review_gate),
+        ],
+        "post_gate": [
+            ("verify",           debug_crash.node_verify),
+        ],
     },
 }
 
@@ -45,11 +51,9 @@ def _load_merged_state(db_path: str, task_id: str) -> dict[str, Any]:
     return merged
 
 
-def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> dict[str, Any]:
-    # 只持久化业务数据，不持久化 db_path / task_id / params 这些运行时注入
+def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> None:
     persisted = {k: v for k, v in merged.items() if k not in ("db_path", "task_id", "params")}
     state.update_task(db_path, task_id, state=persisted)
-    return merged
 
 
 def _run_node(fn: Callable[[dict], dict], db_path: str, task_id: str, node_name: str) -> dict[str, Any]:
@@ -63,37 +67,42 @@ def _run_node(fn: Callable[[dict], dict], db_path: str, task_id: str, node_name:
     return merged
 
 
-def _workflow_thread(db_path: str, task_id: str, event: threading.Event, start_node: str, workflow_name: str) -> None:
+def _workflow_thread(
+    db_path: str, task_id: str, event: threading.Event,
+    stage: str, workflow_name: str,
+) -> None:
     try:
         wf = _WORKFLOWS.get(workflow_name)
         if not wf:
-            # 未知 workflow：保留旧的 mock 行为
-            if start_node == "collect":
+            # 未知 workflow：保留最简 mock
+            if stage == "pre_gate":
                 if event.wait(0.5):
                     state.update_task(db_path, task_id, status="cancelled", finished=True)
                     return
                 state.update_task(db_path, task_id, status="awaiting_input", current_node="review")
-            elif start_node == "verify":
+            elif stage == "post_gate":
                 if event.wait(0.5):
                     state.update_task(db_path, task_id, status="cancelled", finished=True)
                     return
                 state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
             return
 
-        if start_node == "collect":
-            _run_node(wf["collect"], db_path, task_id, "collect_evidence")
+        nodes = wf.get(stage, [])
+        for node_name, fn in nodes:
             if event.is_set():
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
                 return
-            _run_node(wf["gate"], db_path, task_id, "review_gate")
+            _run_node(fn, db_path, task_id, node_name)
+
+        if stage == "pre_gate":
             state.update_task(db_path, task_id, status="awaiting_input", current_node="review")
-        elif start_node == "verify":
-            merged = _load_merged_state(db_path, task_id)
-            # 读取 gate 决策（真实状态：在 submit_gate 里已记录 decisions）
-            _run_node(wf["verify"], db_path, task_id, "verify")
+        else:
             state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
     except Exception as e:
-        state.update_task(db_path, task_id, status="failed", current_node=f"error:{type(e).__name__}", finished=True)
+        state.update_task(
+            db_path, task_id, status="failed",
+            current_node=f"error:{type(e).__name__}", finished=True,
+        )
     finally:
         _cleanup(task_id)
 
@@ -110,7 +119,7 @@ def start_workflow(db_path: str, workflow_name: str, project: str, params: dict[
 
     t = threading.Thread(
         target=_workflow_thread,
-        args=(db_path, task_id, event, "collect", workflow_name),
+        args=(db_path, task_id, event, "pre_gate", workflow_name),
         daemon=True,
     )
     with _LOCK:
@@ -143,7 +152,7 @@ def submit_gate(db_path: str, task_id: str, gate_id: str, answer: dict[str, Any]
 
     t_thread = threading.Thread(
         target=_workflow_thread,
-        args=(db_path, task_id, event, "verify", t.data["workflow_name"]),
+        args=(db_path, task_id, event, "post_gate", t.data["workflow_name"]),
         daemon=True,
     )
     with _LOCK:
