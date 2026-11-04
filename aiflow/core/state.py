@@ -78,16 +78,52 @@ CREATE INDEX IF NOT EXISTS idx_decisions_task ON decisions(task_id);
 CREATE INDEX IF NOT EXISTS idx_locks_expires ON resource_locks(lease_expires_at);
 """
 
+_SQLITE_BUSY_TIMEOUT_MS = 5000
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 @contextmanager
-def _connect(path: str | Path) -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(str(path))
+def _connect(
+    path: str | Path,
+    *,
+    immediate: bool = False,
+) -> Iterator[sqlite3.Connection]:
+    """打开 SQLite 连接。
+
+    - 统一开启 WAL（多线程/多进程并发读写友好，避免 daemon 阶段 database is locked）
+    - busy_timeout 5s（瞬时锁竞争退避，而不是立刻报错）
+    - immediate=True 时用 BEGIN IMMEDIATE 立即拿写锁（用于 SELECT-then-write 的原子化）
+    """
+    p = str(path)
+    timeout_s = _SQLITE_BUSY_TIMEOUT_MS / 1000
+
+    if immediate:
+        conn = sqlite3.connect(p, timeout=timeout_s, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute(f"PRAGMA busy_timeout={_SQLITE_BUSY_TIMEOUT_MS}")
+            conn.execute("BEGIN IMMEDIATE")
+            yield conn
+            conn.execute("COMMIT")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.OperationalError:
+                pass
+            raise
+        finally:
+            conn.close()
+        return
+
+    conn = sqlite3.connect(p, timeout=timeout_s)
     conn.row_factory = sqlite3.Row
     try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute(f"PRAGMA busy_timeout={_SQLITE_BUSY_TIMEOUT_MS}")
         yield conn
         conn.commit()
     except Exception:
@@ -325,43 +361,56 @@ def acquire_lock(
     task_id: str,
     lease_minutes: int = 10,
 ) -> ToolResult:
+    """原子化获取资源锁。
+
+    并发安全：用 BEGIN IMMEDIATE + 单条 UPSERT，消除 SELECT-then-INSERT 竞态。
+    语义：
+    - 锁空闲 → INSERT
+    - 锁被自己持有 → 续租（刷新 lease）
+    - 锁被他人持有且未过期 → make_failure(permission)
+    - 锁被他人持有但已过期 → 抢占
+    """
     now = datetime.now(timezone.utc)
     expires = now + timedelta(minutes=lease_minutes)
-    with _connect(db_path) as conn:
-        row = conn.execute(
-            "SELECT * FROM resource_locks WHERE resource_id = ?", (resource_id,)
-        ).fetchone()
-        if row:
-            existing_exp = datetime.fromisoformat(row["lease_expires_at"])
-            if existing_exp > now and row["task_id"] != task_id:
-                return make_failure(
-                    "acquire_lock",
-                    errors=[{
-                        "type": "permission",
-                        "message": f"resource {resource_id} locked by {row['task_id']} "
-                                   f"until {row['lease_expires_at']}",
-                    }],
-                    task_id=task_id,
-                )
-            conn.execute(
-                "UPDATE resource_locks SET task_id = ?, acquired_at = ?, "
-                "lease_expires_at = ?, heartbeat_at = ? WHERE resource_id = ?",
-                (task_id, now.isoformat(timespec="seconds"),
-                 expires.isoformat(timespec="seconds"),
-                 now.isoformat(timespec="seconds"), resource_id),
+    now_s = now.isoformat(timespec="seconds")
+    expires_s = expires.isoformat(timespec="seconds")
+
+    with _connect(db_path, immediate=True) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO resource_locks
+                (resource_id, task_id, acquired_at, lease_expires_at, heartbeat_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(resource_id) DO UPDATE SET
+                task_id          = excluded.task_id,
+                acquired_at      = excluded.acquired_at,
+                lease_expires_at = excluded.lease_expires_at,
+                heartbeat_at     = excluded.heartbeat_at
+            WHERE resource_locks.lease_expires_at <= ?
+               OR resource_locks.task_id = excluded.task_id
+            """,
+            (resource_id, task_id, now_s, expires_s, now_s, now_s),
+        )
+        if cur.rowcount == 0:
+            holder = conn.execute(
+                "SELECT task_id, lease_expires_at FROM resource_locks WHERE resource_id = ?",
+                (resource_id,),
+            ).fetchone()
+            holder_task = holder["task_id"] if holder else "?"
+            holder_exp = holder["lease_expires_at"] if holder else "?"
+            return make_failure(
+                "acquire_lock",
+                errors=[{
+                    "type": "permission",
+                    "message": f"resource {resource_id} locked by {holder_task} "
+                               f"until {holder_exp}",
+                }],
+                task_id=task_id,
             )
-        else:
-            conn.execute(
-                "INSERT INTO resource_locks(resource_id, task_id, acquired_at, "
-                "lease_expires_at, heartbeat_at) VALUES (?, ?, ?, ?, ?)",
-                (resource_id, task_id,
-                 now.isoformat(timespec="seconds"),
-                 expires.isoformat(timespec="seconds"),
-                 now.isoformat(timespec="seconds")),
-            )
+
     return make_success(
         "acquire_lock",
-        data={"resource_id": resource_id, "lease_expires_at": expires.isoformat(timespec="seconds")},
+        data={"resource_id": resource_id, "lease_expires_at": expires_s},
         task_id=task_id,
     )
 
@@ -400,3 +449,28 @@ def heartbeat(db_path: str | Path, resource_id: str, task_id: str, lease_minutes
                 task_id=task_id,
             )
     return make_success("heartbeat", data={"resource_id": resource_id}, task_id=task_id)
+
+
+def get_lock(db_path: str | Path, resource_id: str) -> ToolResult:
+    """查询某资源当前的锁状态（并发测试 / 排障用）。"""
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM resource_locks WHERE resource_id = ?", (resource_id,)
+        ).fetchone()
+    if not row:
+        return make_success(
+            "get_lock",
+            data={"resource_id": resource_id, "held": False},
+        )
+    return make_success(
+        "get_lock",
+        data={
+            "resource_id": resource_id,
+            "held": True,
+            "task_id": row["task_id"],
+            "acquired_at": row["acquired_at"],
+            "lease_expires_at": row["lease_expires_at"],
+            "heartbeat_at": row["heartbeat_at"],
+        },
+        task_id=row["task_id"],
+    )
