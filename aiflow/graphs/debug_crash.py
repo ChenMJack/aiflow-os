@@ -131,7 +131,7 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
     analysis_path = art_dir / "analysis.json"
     analysis_path.write_text(json.dumps(analysis, ensure_ascii=False, indent=2), encoding="utf-8")
     state.write_artifact(
-        db_path, task_id, node="analyze_crash", type="summary",
+        db_path, task_id, node="analyze_crash", type="analysis",
         path=str(analysis_path), size_bytes=analysis_path.stat().st_size,
     )
 

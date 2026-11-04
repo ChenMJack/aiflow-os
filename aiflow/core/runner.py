@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable
 
-from aiflow.core import state
+from aiflow.core import state, summary
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.graphs import debug_crash, git_merge
 
@@ -99,6 +99,10 @@ def _workflow_thread(
             _save_merged_state(db_path, task_id, merged)
 
         state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
+        try:
+            summary.write_summary_artifact(db_path, task_id)
+        except Exception:
+            pass  # 摘要失败不影响任务成功
     except Exception:
         state.update_task(
             db_path, task_id, status="failed",

@@ -176,3 +176,47 @@ workspace:
     push = t.data["state"].get("push", {})
     assert push.get("ok") is False
     assert "protected branch" in (push.get("error") or "")
+
+
+# ---------------------------------------------------------------------------
+# 阶段 5：任务成功时自动生成 summary.md
+# ---------------------------------------------------------------------------
+
+def test_success_auto_writes_summary_artifact(db, local_log):
+    """debug_crash 成功后应自动落 summary.md artifact。"""
+    r = runner.start_workflow(
+        db, "debug_crash", "proj", params={"local_log_path": local_log},
+    )
+    tid = r.data["task_id"]
+    _wait(db, tid, "awaiting_input")
+    runner.submit_gate(db, tid, "g-review", {"value": "accept"})
+    _wait(db, tid, "succeeded")
+
+    t = state.get_task(db, tid).data
+    assert t["status"] == "succeeded"
+    assert t["finished_at"] is not None
+
+    arts = state.list_artifacts(db, tid).data["artifacts"]
+    summary_arts = [a for a in arts if a["node"] == "summary" and a["type"] == "summary"]
+    assert len(summary_arts) == 1
+    from pathlib import Path
+    assert Path(summary_arts[0]["path"]).exists()
+
+    # 确认 summary 内容反映的是 succeeded 状态
+    text = Path(summary_arts[0]["path"]).read_text()
+    assert "**succeeded**" in text
+    assert "Finished: -" not in text  # 必须有 finished 时间
+
+
+def test_analyze_crash_artifact_type_is_analysis_not_summary(db, local_log):
+    """analyze_crash 的 artifact type 应为 analysis，不占用 summary 名。"""
+    r = runner.start_workflow(
+        db, "debug_crash", "proj", params={"local_log_path": local_log},
+    )
+    tid = r.data["task_id"]
+    _wait(db, tid, "awaiting_input")
+
+    arts = state.list_artifacts(db, tid).data["artifacts"]
+    analyze_arts = [a for a in arts if a["node"] == "analyze_crash"]
+    assert len(analyze_arts) == 1
+    assert analyze_arts[0]["type"] == "analysis"
