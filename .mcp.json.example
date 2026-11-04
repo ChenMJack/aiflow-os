@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "aiflow MCP server template (stage 0).",
+    "Copy to your project root as .mcp.json, replacing <REPLACE_WITH_YOUR_HOME>",
+    "and <REPLACE_WITH_PROJECT_DIR> with absolute paths. JSON does not expand",
+    "shell variables, so the real .mcp.json must contain literal paths.",
+    "One-liner generator:",
+    "  sed -e \"s|<REPLACE_WITH_YOUR_HOME>|$HOME|g\" \\",
+    "      -e \"s|<REPLACE_WITH_PROJECT_DIR>|$PWD|g\" \\",
+    "      ~/aiflow/.mcp.json.example > .mcp.json",
+    "Stage 7 multi-server (aiflow_vm + aiflow_win) is documented in",
+    "README appendix H.2 and will be added when MCU support lands."
+  ],
+  "mcpServers": {
+    "aiflow": {
+      "command": "<REPLACE_WITH_YOUR_HOME>/aiflow/.venv/bin/aiflow",
+      "args": ["serve"],
+      "cwd": "<REPLACE_WITH_PROJECT_DIR>",
+      "env": {
+        "AIFLOW_LOG_LEVEL": "INFO"
+      }
+    }
+  }
+}

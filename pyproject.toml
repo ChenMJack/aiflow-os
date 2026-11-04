@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiflow"
+version = "0.1.0"
+description = "aiflow: capability-layer toolpack exposed as CLI + MCP server"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+core = ["mcp>=2.3,<3"]
+graph = ["langgraph>=0.2"]
+retrieval = ["lancedb"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+aiflow = "aiflow.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aiflow*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

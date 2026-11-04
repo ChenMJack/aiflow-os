@@ -1,0 +1,118 @@
+"""cli.py 单测：--version / ping / serve --check（mock mcp_server）/ 无子命令。"""
+from __future__ import annotations
+
+import json
+import sys
+import types
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
+
+import pytest
+
+import aiflow
+from aiflow import cli
+
+
+def _expected_version() -> str:
+    try:
+        return _pkg_version("aiflow")
+    except PackageNotFoundError:
+        return "0.0.0+unknown"
+
+
+def test_version_flag_exits_zero(capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--version"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert f"aiflow {_expected_version()}" in out
+
+
+def test_no_command_prints_help(capsys):
+    rc = cli.main([])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "usage:" in out
+
+
+def test_ping_prints_json_and_returns_zero(capsys):
+    rc = cli.main(["ping"])
+    assert rc == 0
+    out = capsys.readouterr().out.strip()
+    obj = json.loads(out)
+    assert obj["tool_name"] == "ping"
+    assert obj["ok"] is True
+    assert obj["status"] == "success"
+    assert obj["policy_decision"] is not None
+    assert obj["policy_decision"]["action"] == "allow"
+    assert obj["data"] == {"pong": True, "message": "pong"}
+
+
+def test_ping_with_custom_message(capsys):
+    rc = cli.main(["ping", "--message", "hello"])
+    assert rc == 0
+    obj = json.loads(capsys.readouterr().out.strip())
+    assert obj["data"]["message"] == "hello"
+
+
+def test_ping_denied_returns_nonzero(monkeypatch, capsys):
+    from aiflow.core.result import PolicyDecision
+    from aiflow.tools import ping as ping_module
+
+    fake = PolicyDecision(action="deny", mode="deny", reason="test deny")
+    monkeypatch.setattr(ping_module.policy, "check", lambda ctx: fake)
+
+    rc = cli.main(["ping"])
+    assert rc == 1
+    obj = json.loads(capsys.readouterr().out.strip())
+    assert obj["ok"] is False
+    assert obj["status"] == "denied"
+    assert obj["policy_decision"]["action"] == "deny"
+
+
+def _install_fake_mcp_server(monkeypatch, tool_names):
+    """把 aiflow.mcp_server 替换成假模块，避免依赖真实 SDK 或真启动 server。
+
+    关键：`from aiflow import mcp_server` 优先取 aiflow 模块属性，
+    其次才看 sys.modules。所以必须 setattr 到 aiflow 上，两个都设最稳。
+    """
+    fake = types.ModuleType("aiflow.mcp_server")
+    fake.list_tool_names = lambda: list(tool_names)  # type: ignore[attr-defined]
+    fake.run = lambda: None  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "aiflow.mcp_server", fake)
+    monkeypatch.setattr(aiflow, "mcp_server", fake, raising=False)
+    return fake
+
+
+def test_serve_check_prints_tool_count(monkeypatch, capsys):
+    _install_fake_mcp_server(monkeypatch, ["ping"])
+    rc = cli.main(["serve", "--check"])
+    assert rc == 0
+    out = capsys.readouterr().out.strip()
+    assert "OK" in out
+    assert "1 tool(s)" in out
+    assert "ping" in out
+
+
+def test_serve_without_check_calls_run(monkeypatch):
+    called = {"run": 0}
+    fake = types.ModuleType("aiflow.mcp_server")
+    fake.list_tool_names = lambda: []  # type: ignore[attr-defined]
+
+    def _fake_run():
+        called["run"] += 1
+
+    fake.run = _fake_run  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "aiflow.mcp_server", fake)
+    monkeypatch.setattr(aiflow, "mcp_server", fake, raising=False)
+
+    rc = cli.main(["serve"])
+    assert rc == 0
+    assert called["run"] == 1
+
+
+def test_get_version_fallback_when_not_installed(monkeypatch):
+    def boom(name):
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr(cli, "_pkg_version", boom)
+    assert cli._get_version() == "0.0.0+unknown"

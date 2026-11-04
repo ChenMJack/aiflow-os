@@ -1,0 +1,35 @@
+# ---- aiflow runtime (契约 §5.5) ----
+.aiflow/index/
+.aiflow/artifacts/
+.aiflow/cache/
+.aiflow/doctor.json
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+.venv*/
+build/
+dist/
+*.egg
+.mypy_cache/
+.ruff_cache/
+
+# ---- pytest / coverage ----
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ---- 离线 wheels 目录（阶段 6）：保留目录本身，内容不入 git ----
+wheels/*
+!wheels/.gitkeep
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
