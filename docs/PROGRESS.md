@@ -9,13 +9,13 @@
 
 | 项 | 值 |
 |---|---|
-| 阶段 0（骨架 + policy） | ✅ 完成，commit `afe7793` |
-| 阶段 1（ssh/scp/build/logs） | ✅ 完成，commit `e1ca549` |
-| 阶段 2（doctor/init/redact） | ✅ 完成，commit `57ad038` |
-| 阶段 3（图 + LLM + 异步） | ✅ 完成，commit `38143cb` |
-| 阶段 4（git + policy 三档） | ✅ 完成，commit `4d43eb8` |
-| 阶段 5（观测 + summary） | ✅ 完成，commit `82724d8` |
-| 阶段 6（扩展性） | 🟡 部分完成，commit `55a67ae`（registry + host + build dispatcher + ninja adapter） |
+| 阶段 0（骨架 + policy） | ✅ commit `afe7793`。验证：`git show afe7793 --stat \| head -3` |
+| 阶段 1（ssh/scp/build/logs） | ✅ commit `e1ca549`。验证：`test -f aiflow/tools/ssh.py` |
+| 阶段 2（doctor/init/redact） | ✅ commit `57ad038`。验证：`test -f aiflow/doctor/checks.py` |
+| 阶段 3（图 + LLM + 异步） | ✅ commit `38143cb`。验证：`grep -q 'analyze_crash_logs' aiflow/core/llm.py` |
+| 阶段 4（git + policy 三档） | ✅ commit `4d43eb8`。验证：`grep -q 'class PolicyStore' aiflow/core/policy.py` |
+| 阶段 5（观测 + summary） | ✅ commit `82724d8`。验证：`grep -q 'write_summary_artifact' aiflow/core/runner.py` |
+| 阶段 6 前半（registry/host/build/ninja） | ✅ commit `55a67ae`。验证：`grep -q '^def build(' aiflow/tools/build.py && test -f aiflow/tools/build_ninja.py` |
 | 阶段 6 剩余（daemon / offline / 多 namespace） | ⬜ 未做 |
 | 阶段 7（MCU） | ⬜ 未做 |
 | 阶段 8（持续演进） | ⬜ 未做 |

@@ -50,7 +50,7 @@ echo ""
 echo "===== 5. Git 状态 ====="
 check "git 已 init" test -d .git
 check "git 工作区干净" bash -c 'test -z "$(git status --porcelain)"'
-check "最新 commit 是文档轮" bash -c 'git log --oneline -1 | grep -q "dc3ef5b\|docs:"'
+check "交接文档已 tracked" bash -c 'git ls-files --error-unmatch BOOTSTRAP.md docs/PROGRESS.md scripts/health_check.sh > /dev/null 2>&1'
 
 echo ""
 echo "===== 6. 文档存在 ====="
