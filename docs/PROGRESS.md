@@ -184,7 +184,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 > **第 5 条是 bug 不是瑕疵，优先级最高，修完再继续阶段 6 剩余。**
 
-1. `git_push` 返回的 `data.branch` 在 `target_branch=""` 时是空字符串（实际 push 的 master），阶段 4 真机演练暴露。修法：从 `rev-parse` 结果回填。
+1. ~~`git_push` 返回的 `data.branch` 在 `target_branch=""` 时是空字符串~~ —— **2026-11-04 核实：已修**。`git_push` 在 `branch=""` 时调 `git rev-parse --abbrev-ref HEAD` 回填；`data.branch` 与 policy context 的 `target_branch` 均使用回填值（`tools/git.py` 227/242/261 行）。
 2. `aiflow task-logs` 遇到 DB 有记录但磁盘文件丢失时显示 `(file missing on disk)`，可考虑加 `--prune-missing` 参数
 3. `runner.py` 的 `_WORKFLOWS` 是模块级 dict，daemon 模式下可能需要热加载（阶段 6 daemon 时解决）
 4. `test_runner.py` 里 `test_success_auto_writes_summary_artifact` 断言 `finished_at is not None`，但 summary 里 `Finished: -` 的历史数据曾出现过（已修复顺序，旧 DB 里的历史数据不变）
