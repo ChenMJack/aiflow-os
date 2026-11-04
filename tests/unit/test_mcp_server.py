@@ -1,4 +1,4 @@
-"""mcp_server.py 单测：注册、工具名清单、handler 行为、6 个骨架。"""
+"""mcp_server.py 单测：注册、工具名清单、handler 行为。"""
 from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
@@ -87,40 +87,28 @@ def test_get_version_fallback(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 6 个 B 类骨架
+# 6 个异步接口从占位变为真实可用
 # ---------------------------------------------------------------------------
 
-def _assert_ni(d, tool_name, task_id=None):
-    assert d["status"] == "not_implemented"
-    assert d["ok"] is False
-    assert d["tool_name"] == tool_name
-    if task_id is not None:
-        assert d["task_id"] == task_id
+def test_start_workflow_tool_exists():
+    assert callable(mcp_server.start_workflow)
 
 
-def test_start_workflow_ni():
-    _assert_ni(mcp_server.start_workflow("debug_crash", {}), "start_workflow")
+def test_get_task_tool_exists():
+    assert callable(mcp_server.get_task)
 
 
-def test_get_task_ni():
-    _assert_ni(mcp_server.get_task("T1"), "get_task", task_id="T1")
+def test_submit_gate_tool_exists():
+    assert callable(mcp_server.submit_gate)
 
 
-def test_submit_gate_ni():
-    _assert_ni(
-        mcp_server.submit_gate("T1", "g1", {"value": "accept"}),
-        "submit_gate",
-        task_id="T1",
-    )
+def test_cancel_task_tool_exists():
+    assert callable(mcp_server.cancel_task)
 
 
-def test_cancel_task_ni():
-    _assert_ni(mcp_server.cancel_task("T1"), "cancel_task", task_id="T1")
+def test_list_tasks_tool_exists():
+    assert callable(mcp_server.list_tasks)
 
 
-def test_list_tasks_ni():
-    _assert_ni(mcp_server.list_tasks({}), "list_tasks")
-
-
-def test_list_artifacts_ni():
-    _assert_ni(mcp_server.list_artifacts("T1"), "list_artifacts", task_id="T1")
+def test_list_artifacts_tool_exists():
+    assert callable(mcp_server.list_artifacts)

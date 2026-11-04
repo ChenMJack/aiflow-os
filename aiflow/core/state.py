@@ -1,27 +1,20 @@
 """SQLite state（契约 §5.3）。
 
 位置：aiflow/core/state.py —— 任务/工件/决策/锁的持久化。
-依赖：标准库 sqlite3 / pathlib。
-被依赖：阶段 3 图节点、mcp_server 异步接口。
-
-阶段 0 范围：
-  - SCHEMA_SQL 完整定义（四表 + schema_version + 索引）
-  - init_db(path) 建表并写 schema_version 行（能真跑）
-  - 所有读写 API 返回 make_not_implemented
-
-阶段 3 补：
-  - create_task / get_task / update_task / list_tasks
-  - write_artifact / list_artifacts
-  - record_decision
-  - acquire_lock / release_lock / heartbeat
+依赖：标准库 sqlite3 / json / datetime。
+被依赖：阶段 3 异步任务、图节点。
 """
 from __future__ import annotations
 
+import json
 import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from aiflow.core.result import ToolResult, make_not_implemented
+from aiflow.core.result import ToolResult, make_failure, make_success
 
 SCHEMA_VERSION = 1
 
@@ -86,24 +79,37 @@ CREATE INDEX IF NOT EXISTS idx_locks_expires ON resource_locks(lease_expires_at)
 """
 
 
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@contextmanager
+def _connect(path: str | Path) -> Iterator[sqlite3.Connection]:
+    conn = sqlite3.connect(str(path))
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def init_db(path: str | Path) -> dict[str, Any]:
     """建表 + 写入 schema_version 行。可重复调用（幂等）。"""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(p))
-    try:
+    with _connect(p) as conn:
         conn.executescript(SCHEMA_SQL)
         conn.execute(
-            "INSERT OR IGNORE INTO schema_version(version, applied_at) "
-            "VALUES (?, datetime('now'))",
-            (SCHEMA_VERSION,),
+            "INSERT OR IGNORE INTO schema_version(version, applied_at) VALUES (?, ?)",
+            (SCHEMA_VERSION, _now_iso()),
         )
-        conn.commit()
         rows = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
         ).fetchall()
-    finally:
-        conn.close()
     return {
         "ok": True,
         "path": str(p),
@@ -112,49 +118,285 @@ def init_db(path: str | Path) -> dict[str, Any]:
     }
 
 
-def _ni(name: str, **ctx: Any) -> ToolResult:
-    return make_not_implemented(name, message=f"{name} — stage 3", **ctx)
+# ---------------------------------------------------------------------------
+# tasks
+# ---------------------------------------------------------------------------
+
+def create_task(
+    db_path: str | Path,
+    workflow_name: str,
+    project: str,
+    params: dict[str, Any] | None = None,
+) -> ToolResult:
+    task_id = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+    now = _now_iso()
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO tasks(task_id, workflow_name, project, status, "
+            "params_json, state_json, created_at, updated_at) "
+            "VALUES (?, ?, ?, 'created', ?, ?, ?, ?)",
+            (
+                task_id, workflow_name, project,
+                json.dumps(params or {}), json.dumps({}),
+                now, now,
+            ),
+        )
+    return make_success(
+        "create_task", data={"task_id": task_id, "status": "created"},
+    )
+
+
+def _row_to_task(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "task_id": row["task_id"],
+        "workflow_name": row["workflow_name"],
+        "project": row["project"],
+        "status": row["status"],
+        "current_node": row["current_node"],
+        "params": json.loads(row["params_json"] or "{}"),
+        "state": json.loads(row["state_json"] or "{}"),
+        "checkpoint_ver": row["checkpoint_ver"],
+        "retry_count": row["retry_count"],
+        "token_used": row["token_used"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "finished_at": row["finished_at"],
+    }
+
+
+def get_task(db_path: str | Path, task_id: str) -> ToolResult:
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM tasks WHERE task_id = ?", (task_id,)
+        ).fetchone()
+    if not row:
+        return make_failure(
+            "get_task",
+            errors=[{"type": "unknown", "message": f"task not found: {task_id}"}],
+            task_id=task_id,
+        )
+    return make_success("get_task", data=_row_to_task(row), task_id=task_id)
+
+
+def update_task(
+    db_path: str | Path,
+    task_id: str,
+    *,
+    status: str | None = None,
+    current_node: str | None = None,
+    state: dict[str, Any] | None = None,
+    token_used_delta: int = 0,
+    finished: bool = False,
+) -> ToolResult:
+    fields: list[str] = []
+    params: list[Any] = []
+    if status is not None:
+        fields.append("status = ?"); params.append(status)
+    if current_node is not None:
+        fields.append("current_node = ?"); params.append(current_node)
+    if state is not None:
+        fields.append("state_json = ?"); params.append(json.dumps(state))
+    if token_used_delta:
+        fields.append("token_used = token_used + ?"); params.append(token_used_delta)
+    fields.append("updated_at = ?"); params.append(_now_iso())
+    if finished:
+        fields.append("finished_at = ?"); params.append(_now_iso())
+
+    params.append(task_id)
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            f"UPDATE tasks SET {', '.join(fields)} WHERE task_id = ?", params
+        )
+        if cur.rowcount == 0:
+            return make_failure(
+                "update_task",
+                errors=[{"type": "unknown", "message": f"task not found: {task_id}"}],
+                task_id=task_id,
+            )
+    return make_success("update_task", data={"task_id": task_id}, task_id=task_id)
+
+
+def list_tasks(
+    db_path: str | Path,
+    *,
+    status: str | None = None,
+    project: str | None = None,
+    limit: int = 50,
+) -> ToolResult:
+    sql = "SELECT * FROM tasks"
+    where: list[str] = []
+    params: list[Any] = []
+    if status:
+        where.append("status = ?"); params.append(status)
+    if project:
+        where.append("project = ?"); params.append(project)
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY created_at DESC LIMIT ?"
+    params.append(limit)
+
+    with _connect(db_path) as conn:
+        rows = conn.execute(sql, params).fetchall()
+    return make_success(
+        "list_tasks",
+        data={"count": len(rows), "tasks": [_row_to_task(r) for r in rows]},
+    )
 
 
 # ---------------------------------------------------------------------------
-# 读写 API 占位（阶段 3 补）
+# artifacts
 # ---------------------------------------------------------------------------
 
-def create_task(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("create_task")
+def write_artifact(
+    db_path: str | Path,
+    task_id: str,
+    node: str | None,
+    type: str,
+    path: str,
+    size_bytes: int | None = None,
+    sha256: str | None = None,
+) -> ToolResult:
+    artifact_id = uuid.uuid4().hex[:12]
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO artifacts(artifact_id, task_id, node, type, path, "
+            "size_bytes, sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (artifact_id, task_id, node, type, path, size_bytes, sha256, _now_iso()),
+        )
+    return make_success("write_artifact", data={"artifact_id": artifact_id}, task_id=task_id)
 
 
-def get_task(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("get_task")
+def list_artifacts(db_path: str | Path, task_id: str) -> ToolResult:
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM artifacts WHERE task_id = ? ORDER BY created_at",
+            (task_id,),
+        ).fetchall()
+    items = [
+        {
+            "artifact_id": r["artifact_id"], "task_id": r["task_id"],
+            "node": r["node"], "type": r["type"], "path": r["path"],
+            "size_bytes": r["size_bytes"], "sha256": r["sha256"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+    return make_success(
+        "list_artifacts", data={"count": len(items), "artifacts": items}, task_id=task_id,
+    )
 
 
-def update_task(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("update_task")
+# ---------------------------------------------------------------------------
+# decisions
+# ---------------------------------------------------------------------------
+
+def record_decision(
+    db_path: str | Path,
+    task_id: str,
+    gate_id: str,
+    gate_type: str,
+    question: dict[str, Any],
+    answer: dict[str, Any],
+    scope: str = "once",
+    operator: str = "user",
+) -> ToolResult:
+    decision_id = uuid.uuid4().hex[:12]
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO decisions(decision_id, task_id, gate_id, gate_type, "
+            "question_json, answer_json, scope, operator, decided_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                decision_id, task_id, gate_id, gate_type,
+                json.dumps(question), json.dumps(answer),
+                scope, operator, _now_iso(),
+            ),
+        )
+    return make_success("record_decision", data={"decision_id": decision_id}, task_id=task_id)
 
 
-def list_tasks(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("list_tasks")
+# ---------------------------------------------------------------------------
+# resource locks
+# ---------------------------------------------------------------------------
+
+def acquire_lock(
+    db_path: str | Path,
+    resource_id: str,
+    task_id: str,
+    lease_minutes: int = 10,
+) -> ToolResult:
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=lease_minutes)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM resource_locks WHERE resource_id = ?", (resource_id,)
+        ).fetchone()
+        if row:
+            existing_exp = datetime.fromisoformat(row["lease_expires_at"])
+            if existing_exp > now and row["task_id"] != task_id:
+                return make_failure(
+                    "acquire_lock",
+                    errors=[{
+                        "type": "permission",
+                        "message": f"resource {resource_id} locked by {row['task_id']} "
+                                   f"until {row['lease_expires_at']}",
+                    }],
+                    task_id=task_id,
+                )
+            conn.execute(
+                "UPDATE resource_locks SET task_id = ?, acquired_at = ?, "
+                "lease_expires_at = ?, heartbeat_at = ? WHERE resource_id = ?",
+                (task_id, now.isoformat(timespec="seconds"),
+                 expires.isoformat(timespec="seconds"),
+                 now.isoformat(timespec="seconds"), resource_id),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO resource_locks(resource_id, task_id, acquired_at, "
+                "lease_expires_at, heartbeat_at) VALUES (?, ?, ?, ?, ?)",
+                (resource_id, task_id,
+                 now.isoformat(timespec="seconds"),
+                 expires.isoformat(timespec="seconds"),
+                 now.isoformat(timespec="seconds")),
+            )
+    return make_success(
+        "acquire_lock",
+        data={"resource_id": resource_id, "lease_expires_at": expires.isoformat(timespec="seconds")},
+        task_id=task_id,
+    )
 
 
-def write_artifact(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("write_artifact")
+def release_lock(db_path: str | Path, resource_id: str, task_id: str) -> ToolResult:
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            "DELETE FROM resource_locks WHERE resource_id = ? AND task_id = ?",
+            (resource_id, task_id),
+        )
+        if cur.rowcount == 0:
+            return make_failure(
+                "release_lock",
+                errors=[{"type": "permission",
+                         "message": f"no lock on {resource_id} owned by {task_id}"}],
+                task_id=task_id,
+            )
+    return make_success("release_lock", data={"resource_id": resource_id}, task_id=task_id)
 
 
-def list_artifacts(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("list_artifacts")
-
-
-def record_decision(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("record_decision")
-
-
-def acquire_lock(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("acquire_lock")
-
-
-def release_lock(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("release_lock")
-
-
-def heartbeat(*args: Any, **kwargs: Any) -> ToolResult:
-    return _ni("heartbeat")
+def heartbeat(db_path: str | Path, resource_id: str, task_id: str, lease_minutes: int = 10) -> ToolResult:
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=lease_minutes)
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            "UPDATE resource_locks SET heartbeat_at = ?, lease_expires_at = ? "
+            "WHERE resource_id = ? AND task_id = ?",
+            (now.isoformat(timespec="seconds"),
+             expires.isoformat(timespec="seconds"), resource_id, task_id),
+        )
+        if cur.rowcount == 0:
+            return make_failure(
+                "heartbeat",
+                errors=[{"type": "permission",
+                         "message": f"no lock on {resource_id} owned by {task_id}"}],
+                task_id=task_id,
+            )
+    return make_success("heartbeat", data={"resource_id": resource_id}, task_id=task_id)
