@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：新对话读 README + 本文件即可无缝接手。每个阶段完成后更新。
-> **最后更新**：2026-11-04，阶段 6 部分完成（提交 `55a67ae`）
+> **最后更新**：2026-11-04，阶段 6 部分完成（提交 `55a67ae`）+ 底账核对（本文件改动待提交）
 
 ---
 
@@ -21,7 +21,7 @@
 | 阶段 8（持续演进） | ⬜ 未做 |
 
 **测试总数**：345 passed，0 failed
-**CLI 子命令**：13 个（ping/serve/ssh-run/scp-put/build/logs/doctor/init/start/status/cancel/submit/policy/list/show/task-logs/stats/clean）
+**CLI 子命令**：18 个顶层（ping/serve/ssh-run/scp-put/build/logs/doctor/init/start/status/cancel/submit/policy/list/show/task-logs/stats/clean），policy 下另有 show/set/revoke/approve 4 个
 **MCP 工具数**：25 个
 
 ---
@@ -117,10 +117,10 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 按文档 §8 阶段 6：
 
 - [ ] `daemon` 模式：`aiflow daemon start`，脱离 CC 也能跑任务
-- [ ] `install.sh --offline` + `wheels/` 真打包（当前 `--offline` 显式报“阶段 6 再做”）
-- [ ] `docs/adding-a-tool.md` / `adding-a-graph.md` / `adding-an-adapter.md` 三份文档（本对话已给简版，见下）
+- [ ] `install.sh --offline` + `wheels/` 真打包（当前 `--offline` 显式报"阶段 6 再做"）
+- [x] `docs/adding-a-tool.md` / `adding-a-graph.md` / `adding-an-adapter.md` 三份文档 —— **2026-11-04 核实：三份均存在且内容完整**（105/142/124 行，含模板与示例），此前误标未做
 - [ ] MCP 多 namespace：`aiflow_vm.build` / `aiflow_win.build`（阶段 7 前置）
-- [ ] 资源锁并发测试：两个任务抢同一板子，一个等待或失败（`state.py` 有 API，缺图级集成）
+- [ ] 资源锁并发测试：两个任务抢同一板子，一个等待或失败（`state.py` 有 API，缺图级集成；**另见 §7 第 5 条：acquire_lock 有竞态 bug，须先修再测**）
 
 ---
 
@@ -161,7 +161,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 2. **`make_failure` 补齐了 `policy_decision` 参数**（阶段 1 修，README §5.1 未明说但合理）
 
 3. **`profile.workspace.write_paths` 加载时绝对化**（阶段 4 修）
-   - README §5.6 说“相对 repo path”，我们在 `load_profile` 里解析成绝对
+   - README §5.6 说"相对 repo path"，我们在 `load_profile` 里解析成绝对
    - 下游工具直接用于 `Path.resolve` 比较，不用再猜相对谁
 
 4. **`analyze_crash` artifact type 从 `summary` 改为 `analysis`**（阶段 5 修）
@@ -170,18 +170,28 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 5. **runner.py 节点协议**：`fn(state_dict) -> dict`，返回 `{"_gate": ...}` 触发 gate，`{}` 表示已答跳过
    - README §7.2 没有明确这个协议，需要补入 `docs/adding-a-graph.md`
 
-6. **CLI 子命令数**：README §1.3 只列了 3 个，实际已 13 个
+6. **CLI 子命令数**：README §1.3 只列了 3 个，实际顶层已 **18** 个（PROGRESS 旧版误写 13）
 
 7. **MCP 工具数**：README §6.1 列 6 个，实际 25 个
+
+8. **README §5.3 `resource_locks` 建表语句重复**：`resource_id TEXT PRIMARY KEY,` 出现两次，贴进 SQLite 会报 `duplicate column name`
+   - 实际 `core/state.py` 的 `SCHEMA_SQL` 只写一次，**代码正确、README 笔误**
+   - README 为 v2.1 定稿不改，此处记录备查
 
 ---
 
 ## 7. 已知小瑕疵（不阻塞，未来顺手修）
 
+> **第 5 条是 bug 不是瑕疵，优先级最高，修完再继续阶段 6 剩余。**
+
 1. `git_push` 返回的 `data.branch` 在 `target_branch=""` 时是空字符串（实际 push 的 master），阶段 4 真机演练暴露。修法：从 `rev-parse` 结果回填。
 2. `aiflow task-logs` 遇到 DB 有记录但磁盘文件丢失时显示 `(file missing on disk)`，可考虑加 `--prune-missing` 参数
 3. `runner.py` 的 `_WORKFLOWS` 是模块级 dict，daemon 模式下可能需要热加载（阶段 6 daemon 时解决）
 4. `test_runner.py` 里 `test_success_auto_writes_summary_artifact` 断言 `finished_at is not None`，但 summary 里 `Finished: -` 的历史数据曾出现过（已修复顺序，旧 DB 里的历史数据不变）
+5. **【BUG】`core/state.py` 的 `acquire_lock` 有竞态**：SELECT-then-INSERT 无原子性，两个线程/进程同时抢同一 `resource_id` 时，后到者 INSERT 触发 `sqlite3.IntegrityError`，异常冒泡出 `_connect` 变成**崩溃**，而不是返回 `make_failure(type=permission)`。
+   - 触发条件：单进程多线程即可触发，daemon 多进程更严重
+   - 修法方向：改为 `INSERT ... ON CONFLICT(resource_id) DO UPDATE ... WHERE lease_expires_at <= now` 单语句原子化；`_connect` 加 `PRAGMA journal_mode=WAL` + `PRAGMA busy_timeout`
+   - 附带缺口：缺 `get_lock(resource_id)` 查询函数，并发测试无法直接断言锁持有者
 
 ---
 
@@ -197,36 +207,3 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 ```
 
 然后按 §3/§4/§5 的待办清单选择下一步。
-
-**重要工作方式（延续本对话）**：
-- 一次只给一个或几个相关文件，完整代码（不碎片修改）
-- 优先用 `cat > file <<'EOF'` heredoc，避免 python heredoc 的转义陷阱
-- 每轮结束前让用户 commit
-- 真机演练走 `~/tmp/merge-demo` 等沙盒，**不在 `~/aiflow` 上 `git reset --hard`**
-
----
-
-## 9. 关键架构决策回顾
-
-| # | 决策 | 原因 |
-|---|---|---|
-| D1 | result.py 用 dataclass + 派生 `ok` | 减少每处重复实现 |
-| D2 | policy 三档 + 硬编码底线优先 | 硬编码不可被 yaml 覆盖，安全兜底 |
-| D3 | runner 用节点列表 + completed_nodes 游标 | 同一图可多次 gate，无需拆多段 |
-| D4 | workspace 路径加载时绝对化 | 避免下游工具相对谁解析的歧义 |
-| D5 | git apply_strategy 后必须 git add | 否则冲突不会被标记 resolved |
-| D6 | summary 纯规则生成不调 LLM | 可重复、0 token、无幻觉 |
-| D7 | build 走 registry 派发 | 加新 adapter 不改核心 |
-| D8 | host.py 抽象为独立层 | 阶段 7 MCU / Windows 用同一套 tools |
-| D9 | DeepSeek 用 openai SDK + `base_url` 覆盖 | 100% 兼容，代码少 |
-| D10 | 失败任务不写 summary.md | 摘要只反映已完成的事实 |
-
----
-
-## 10. 未做但值得记的“将来做”
-
-- 阶段 5 “LangGraph Studio 接入”（只读可视化）—— 当前用纯 Python 图，没有 LangGraph，可视化暂时不是刚需
-- 阶段 4 “首次触发询问仅本次/本项目/全局”—— `PolicyStore` 有 scope 参数，但**交互流程**还没接 gate（阶段 4 没实装 scope 选择的 UI）
-- 阶段 3 “gdbserver attach”—— 文档明确标“可选，不阻塞”，一直没做
-- token 预算上限（README §5.1 N5）—— `token_used` 在记，但没在超 50k 时暂停任务
-
