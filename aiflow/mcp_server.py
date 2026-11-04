@@ -8,8 +8,18 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from aiflow.core import runner, state
+from aiflow.core.policy import make_policy_store
+from aiflow.core.profile import load_profile
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.build import build_cmake as build_cmake_tool
+from aiflow.tools.git import (
+    git_apply_strategy as git_apply_strategy_tool,
+    git_commit as git_commit_tool,
+    git_diff as git_diff_tool,
+    git_list_conflicts as git_list_conflicts_tool,
+    git_push as git_push_tool,
+    git_status as git_status_tool,
+)
 from aiflow.tools.init import init_project as init_project_tool
 from aiflow.tools.ping import ping as ping_tool
 from aiflow.tools.ssh import scp_put as scp_put_tool, ssh_run as ssh_run_tool
@@ -28,12 +38,21 @@ def _ensure_db(db_path: str) -> None:
         state.init_db(db_path)
 
 
+def _project_root_from_profile(profile: str | None) -> Path | None:
+    if not profile:
+        return None
+    try:
+        return load_profile(profile).root
+    except Exception:
+        return None
+
+
 server = MCPServer(name="aiflow", version=_get_version())
 _TOOL_NAMES: list[str] = []
 
 
 # ---------------------------------------------------------------------------
-# 核心：ping
+# 核心
 # ---------------------------------------------------------------------------
 
 @server.tool(description="Ping aiflow to verify the package and policy gate.")
@@ -45,7 +64,7 @@ _TOOL_NAMES.append("ping")
 
 
 # ---------------------------------------------------------------------------
-# 阶段 1：ssh_run / scp_put / build / logs
+# 阶段 1
 # ---------------------------------------------------------------------------
 
 @server.tool(description="Run a shell command on target host over SSH.")
@@ -81,7 +100,7 @@ _TOOL_NAMES.append("logs")
 
 
 # ---------------------------------------------------------------------------
-# 阶段 2：doctor / init
+# 阶段 2
 # ---------------------------------------------------------------------------
 
 @server.tool(description="Check local/project/target environment.")
@@ -101,7 +120,7 @@ _TOOL_NAMES.append("init")
 
 
 # ---------------------------------------------------------------------------
-# 阶段 3：异步任务控制（真实实现）
+# 阶段 3
 # ---------------------------------------------------------------------------
 
 @server.tool(description="Start a workflow in background and return task_id immediately.")
@@ -172,6 +191,131 @@ def list_artifacts(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
 
 
 _TOOL_NAMES.append("list_artifacts")
+
+
+# ---------------------------------------------------------------------------
+# 阶段 4：Git
+# ---------------------------------------------------------------------------
+
+@server.tool(description="Get git status (porcelain). Returns {dirty, files, count}.")
+def git_status(profile: str) -> dict:
+    return git_status_tool(profile).to_dict()
+
+
+_TOOL_NAMES.append("git_status")
+
+
+@server.tool(description="Get git diff (working tree or staged).")
+def git_diff(profile: str, staged: bool = False) -> dict:
+    return git_diff_tool(profile, staged=staged).to_dict()
+
+
+_TOOL_NAMES.append("git_diff")
+
+
+@server.tool(description="List files with unresolved merge conflicts.")
+def git_list_conflicts(profile: str) -> dict:
+    return git_list_conflicts_tool(profile).to_dict()
+
+
+_TOOL_NAMES.append("git_list_conflicts")
+
+
+@server.tool(description="Commit changes. Enforces write_paths.")
+def git_commit(profile: str, message: str, files: list[str] | None = None) -> dict:
+    return git_commit_tool(profile, message, files).to_dict()
+
+
+_TOOL_NAMES.append("git_commit")
+
+
+@server.tool(description="Push to remote. force=True is always denied. review mode not implemented.")
+def git_push(profile: str, remote: str = "origin", branch: str = "", force: bool = False) -> dict:
+    return git_push_tool(profile, remote, branch, force).to_dict()
+
+
+_TOOL_NAMES.append("git_push")
+
+
+@server.tool(description="Apply ours/theirs strategy to a single conflict file (with backup).")
+def git_apply_strategy(profile: str, file_path: str, strategy: str) -> dict:
+    return git_apply_strategy_tool(profile, file_path, strategy).to_dict()
+
+
+_TOOL_NAMES.append("git_apply_strategy")
+
+
+# ---------------------------------------------------------------------------
+# 阶段 4：policy 管理
+# ---------------------------------------------------------------------------
+
+@server.tool(description="Show effective policy (global + project rules).")
+def policy_show(profile: str | None = None) -> dict:
+    root = _project_root_from_profile(profile)
+    store = make_policy_store(root)
+    return {"ok": True, "data": store.show()}
+
+
+_TOOL_NAMES.append("policy_show")
+
+
+@server.tool(description="Set a policy rule for an action.")
+def policy_set(action: str, mode: str, scope: str, profile: str | None = None) -> dict:
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        return {
+            "ok": False,
+            "errors": [{"type": "env", "message": "scope=project requires profile"}],
+        }
+    store = make_policy_store(root)
+    try:
+        store.set_rule(action, mode, scope)
+    except ValueError as e:
+        return {"ok": False, "errors": [{"type": "env", "message": str(e)}]}
+    return {"ok": True, "data": {"action": action, "mode": mode, "scope": scope}}
+
+
+_TOOL_NAMES.append("policy_set")
+
+
+@server.tool(description="Revoke a policy rule.")
+def policy_revoke(action: str, scope: str, profile: str | None = None) -> dict:
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        return {
+            "ok": False,
+            "errors": [{"type": "env", "message": "scope=project requires profile"}],
+        }
+    store = make_policy_store(root)
+    ok = store.revoke(action, scope)
+    return {
+        "ok": ok,
+        "data": {"action": action, "scope": scope, "revoked": ok},
+        "errors": [] if ok else [{"type": "unknown", "message": "rule not found"}],
+    }
+
+
+_TOOL_NAMES.append("policy_revoke")
+
+
+@server.tool(description="Mark ask_once_then_allow rule as approved.")
+def policy_approve(action: str, scope: str, profile: str | None = None) -> dict:
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        return {
+            "ok": False,
+            "errors": [{"type": "env", "message": "scope=project requires profile"}],
+        }
+    store = make_policy_store(root)
+    ok = store.mark_approved(action, scope)
+    return {
+        "ok": ok,
+        "data": {"action": action, "scope": scope, "approved": ok},
+        "errors": [] if ok else [{"type": "unknown", "message": "rule not found (set it first)"}],
+    }
+
+
+_TOOL_NAMES.append("policy_approve")
 
 
 # ---------------------------------------------------------------------------

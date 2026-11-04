@@ -1,4 +1,4 @@
-"""profile.py 单测：加载、环境变量展开、root 解析、必填校验。"""
+"""profile.py 单测：加载、root 解析、workspace 路径绝对化。"""
 import pytest
 from pathlib import Path
 
@@ -19,6 +19,7 @@ project:
 workspace:
   write_paths:
     - app/
+    - tests/
   readonly_paths:
     - kernel/
 build:
@@ -39,7 +40,6 @@ def test_load_valid(valid_profile):
     assert p.version == 1
     assert p.name == "rk3568-qt"
     assert p.type == "linux-qt"
-    assert p.workspace.write_paths == ["app/"]
     assert p.build.toolchain.prefix == "aarch64-linux-gnu-"
     assert "${HOME}" not in p.build.toolchain.path
     assert p.deploy.host == "192.168.31.172"
@@ -47,14 +47,25 @@ def test_load_valid(valid_profile):
     assert p.get_target_host() == "root@192.168.31.172"
 
 
+def test_workspace_paths_resolved_to_absolute(valid_profile):
+    """workspace.write_paths / readonly_paths 加载时解析为相对 root 的绝对路径。"""
+    p = load_profile(valid_profile)
+    expected_root = valid_profile.parent.resolve()
+    assert p.workspace.write_paths == [
+        str((expected_root / "app/").resolve()),
+        str((expected_root / "tests/").resolve()),
+    ]
+    assert p.workspace.readonly_paths == [
+        str((expected_root / "kernel/").resolve()),
+    ]
+
+
 def test_root_defaults_to_profile_dir(valid_profile):
-    """project.root: . 应解析为 profile.yaml 所在目录。"""
     p = load_profile(valid_profile)
     assert p.root == valid_profile.parent.resolve()
 
 
 def test_root_explicit_relative(tmp_path):
-    """project.root 支持相对路径。"""
     d = tmp_path / "proj" / ".aiflow"
     d.mkdir(parents=True)
     p = d / "profile.yaml"

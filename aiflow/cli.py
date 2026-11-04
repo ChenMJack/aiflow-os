@@ -36,8 +36,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sp_scp = sub.add_parser("scp-put", help="upload a file to target host")
     sp_scp.add_argument("--profile", required=True)
-    sp_scp.add_argument("src", help="local source path")
-    sp_scp.add_argument("dst", help="remote destination path")
+    sp_scp.add_argument("src")
+    sp_scp.add_argument("dst")
 
     sp_build = sub.add_parser("build", help="build the project locally")
     sp_build.add_argument("--profile", required=True)
@@ -58,17 +58,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_init.add_argument("--output", default=None)
     sp_init.add_argument("--force", action="store_true")
 
-    # --- 修改点：start 增加 --log-file 和 --symptom ---
-    sp_start = sub.add_parser(
-        "start",
-        help="start a workflow and block until it reaches a gate",
-    )
-    sp_start.add_argument("workflow_name", help="e.g., debug_crash")
+    sp_start = sub.add_parser("start", help="start a workflow and block until it reaches a gate")
+    sp_start.add_argument("workflow_name")
     sp_start.add_argument("--project", default="default")
     sp_start.add_argument("--db", default=".aiflow/aiflow.db")
-    sp_start.add_argument("--profile", default=None, help="path to profile.yaml")
-    sp_start.add_argument("--log-file", default=None, help="local log file to analyze instead of SSH")
-    sp_start.add_argument("--symptom", default="", help="symptom text to feed the LLM")
+    sp_start.add_argument("--profile", default=None)
+    sp_start.add_argument("--log-file", default=None)
+    sp_start.add_argument("--symptom", default="")
 
     sp_status = sub.add_parser("status", help="get task status")
     sp_status.add_argument("task_id")
@@ -84,6 +80,30 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_submit.add_argument("--answer", required=True)
     sp_submit.add_argument("--db", default=".aiflow/aiflow.db")
 
+    # 阶段 4：policy 子命令
+    sp_policy = sub.add_parser("policy", help="manage policy rules")
+    policy_sub = sp_policy.add_subparsers(dest="policy_cmd", metavar="<subcommand>")
+
+    sp_show = policy_sub.add_parser("show", help="show effective policy")
+    sp_show.add_argument("--profile", default=None)
+    sp_show.add_argument("--json", action="store_true")
+
+    sp_set = policy_sub.add_parser("set", help="set a policy rule")
+    sp_set.add_argument("action")
+    sp_set.add_argument("--mode", required=True, choices=["allow", "deny", "always_ask", "ask_once_then_allow"])
+    sp_set.add_argument("--scope", required=True, choices=["project", "global"])
+    sp_set.add_argument("--profile", default=None)
+
+    sp_revoke = policy_sub.add_parser("revoke", help="remove a policy rule")
+    sp_revoke.add_argument("action")
+    sp_revoke.add_argument("--scope", required=True, choices=["project", "global"])
+    sp_revoke.add_argument("--profile", default=None)
+
+    sp_approve = policy_sub.add_parser("approve", help="mark ask_once_then_allow as approved")
+    sp_approve.add_argument("action")
+    sp_approve.add_argument("--scope", required=True, choices=["project", "global"])
+    sp_approve.add_argument("--profile", default=None)
+
     return p
 
 
@@ -91,6 +111,17 @@ def _ensure_db(db_path: str) -> None:
     from aiflow.core.state import init_db
     if not Path(db_path).exists():
         init_db(db_path)
+
+
+def _project_root_from_profile(profile: str | None) -> Path | None:
+    """从 profile 提取 project_root，用于 policy 作用域。"""
+    if not profile:
+        return None
+    try:
+        from aiflow.core.profile import load_profile
+        return load_profile(profile).root
+    except Exception:
+        return None
 
 
 def _cmd_ping(message: str | None) -> int:
@@ -161,7 +192,6 @@ def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str) -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
-
     params: dict = {}
     if profile:
         params["profile"] = profile
@@ -169,13 +199,11 @@ def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, l
         params["local_log_path"] = log_file
     if symptom:
         params["symptom"] = symptom
-
     r = runner.start_workflow(db, workflow_name, project, params=params)
     if not r.ok:
         print(r.to_json())
         return 1
     task_id = r.data["task_id"]
-
     terminal = ("awaiting_input", "succeeded", "failed", "cancelled")
     deadline = time.time() + 60.0
     final_status = None
@@ -185,10 +213,8 @@ def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, l
             final_status = t.data["status"]
             break
         time.sleep(0.1)
-
     if final_status is None:
         print(f"warning: task {task_id} did not reach a gate within 60s", file=sys.stderr)
-
     print(r.to_json())
     return 0 if final_status != "failed" else 1
 
@@ -232,6 +258,88 @@ def _cmd_submit(task_id: str, gate_id: str, answer_json: str, db: str) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# policy 命令
+# ---------------------------------------------------------------------------
+
+def _cmd_policy_show(profile: str | None, as_json: bool) -> int:
+    from aiflow.core.policy import make_policy_store
+    root = _project_root_from_profile(profile)
+    store = make_policy_store(root)
+    data = store.show()
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
+
+    # 文本渲染
+    lines = []
+    lines.append(f"global:  {data['global_path']}")
+    lines.append(f"project: {data['project_path']}")
+    lines.append("")
+    lines.append("== global rules ==")
+    if not data["global_rules"]:
+        lines.append("  (none)")
+    else:
+        for k, v in data["global_rules"].items():
+            lines.append(f"  {k}: mode={v['mode']} approved={v['approved']}")
+    lines.append("")
+    lines.append("== project rules ==")
+    if not data["project_rules"]:
+        lines.append("  (none)")
+    else:
+        for k, v in data["project_rules"].items():
+            lines.append(f"  {k}: mode={v['mode']} approved={v['approved']}")
+    print("\n".join(lines))
+    return 0
+
+
+def _cmd_policy_set(action: str, mode: str, scope: str, profile: str | None) -> int:
+    from aiflow.core.policy import make_policy_store
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        print("error: --scope project requires --profile (to know project_root)", file=sys.stderr)
+        return 2
+    store = make_policy_store(root)
+    try:
+        store.set_rule(action, mode, scope)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    print(f"policy rule set: {action} = {mode} ({scope})")
+    return 0
+
+
+def _cmd_policy_revoke(action: str, scope: str, profile: str | None) -> int:
+    from aiflow.core.policy import make_policy_store
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        print("error: --scope project requires --profile", file=sys.stderr)
+        return 2
+    store = make_policy_store(root)
+    if store.revoke(action, scope):
+        print(f"policy rule revoked: {action} ({scope})")
+        return 0
+    print(f"policy rule not found: {action} ({scope})", file=sys.stderr)
+    return 1
+
+
+def _cmd_policy_approve(action: str, scope: str, profile: str | None) -> int:
+    from aiflow.core.policy import make_policy_store
+    root = _project_root_from_profile(profile)
+    if scope == "project" and root is None:
+        print("error: --scope project requires --profile", file=sys.stderr)
+        return 2
+    store = make_policy_store(root)
+    if store.mark_approved(action, scope):
+        print(f"policy rule approved: {action} ({scope})")
+        return 0
+    print(
+        f"policy rule not found: {action} ({scope}) — set it first with 'policy set'",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -260,6 +368,17 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_cancel(args.task_id, args.db)
     if args.cmd == "submit":
         return _cmd_submit(args.task_id, args.gate_id, args.answer, args.db)
+    if args.cmd == "policy":
+        if args.policy_cmd == "show":
+            return _cmd_policy_show(args.profile, args.json)
+        if args.policy_cmd == "set":
+            return _cmd_policy_set(args.action, args.mode, args.scope, args.profile)
+        if args.policy_cmd == "revoke":
+            return _cmd_policy_revoke(args.action, args.scope, args.profile)
+        if args.policy_cmd == "approve":
+            return _cmd_policy_approve(args.action, args.scope, args.profile)
+        parser.parse_args(["policy", "--help"])
+        return 2
 
     parser.print_help()
     return 0

@@ -2,7 +2,10 @@
 
 位置：aiflow/core/profile.py —— 统一读取项目配置。
 依赖：pyyaml、标准库。
-被依赖：tools/ssh.py、tools/build_cmake.py 等。
+被依赖：tools/ssh.py、tools/build.py、tools/git.py 等。
+
+关键约定：workspace.write_paths / readonly_paths 在加载时被解析为
+相对 project.root 的绝对路径，下游工具直接用于越界判断，不需再猜相对谁。
 """
 from __future__ import annotations
 
@@ -16,6 +19,15 @@ import yaml
 def _expand(p: str) -> str:
     """展开 ~ 和 ${ENV}"""
     return os.path.expandvars(os.path.expanduser(p))
+
+
+def _resolve_under(root: Path, paths: list[str]) -> list[str]:
+    """把相对路径按 root 解析成绝对路径；绝对路径保留（幂等）。"""
+    result: list[str] = []
+    for p in paths:
+        pp = (root / p).resolve()
+        result.append(str(pp))
+    return result
 
 
 @dataclass
@@ -64,7 +76,6 @@ class Profile:
     raw: dict
 
     def get_target_host(self) -> str:
-        """用于 ssh/scp 的 host 字符串。"""
         if self.deploy.user:
             return f"{self.deploy.user}@{self.deploy.host}"
         return self.deploy.host
@@ -88,23 +99,21 @@ def load_profile(path: str | Path) -> Profile:
     if not proj.get("name"):
         raise ValueError("profile.project.name is required")
 
-    # §5.6：project.root 相对 profile 所在目录解析
     prof_dir = p.parent
     root_raw = proj.get("root", ".")
     prof_root = (prof_dir / _expand(str(root_raw))).resolve()
 
-    # 解析 workspace
+    # §5.6：write_paths / readonly_paths 相对 project.root，加载时解析为绝对
     ws_raw = data.get("workspace", {})
     ws = WorkspaceConfig(
         vcs=ws_raw.get("vcs", "git"),
-        write_paths=ws_raw.get("write_paths", []),
-        readonly_paths=ws_raw.get("readonly_paths", []),
+        write_paths=_resolve_under(prof_root, ws_raw.get("write_paths", [])),
+        readonly_paths=_resolve_under(prof_root, ws_raw.get("readonly_paths", [])),
         allow_modify_outside_write_paths=ws_raw.get(
             "allow_modify_outside_write_paths", False
         ),
     )
 
-    # 解析 build
     b_raw = data.get("build", {})
     tc_raw = b_raw.get("toolchain", {})
     b = BuildConfig(
@@ -118,7 +127,6 @@ def load_profile(path: str | Path) -> Profile:
         status=b_raw.get("status", "ready"),
     )
 
-    # 解析 deploy
     d_raw = data.get("deploy", {})
     d = DeployConfig(
         adapter=d_raw.get("adapter", "ssh"),

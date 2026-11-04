@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
+import pytest
 from mcp.server.mcpserver import MCPServer
 
 from aiflow import mcp_server
@@ -21,6 +22,17 @@ EXPECTED_TOOLS = [
     "cancel_task",
     "list_tasks",
     "list_artifacts",
+    # 阶段 4 新增
+    "git_status",
+    "git_diff",
+    "git_list_conflicts",
+    "git_commit",
+    "git_push",
+    "git_apply_strategy",
+    "policy_show",
+    "policy_set",
+    "policy_revoke",
+    "policy_approve",
 ]
 
 
@@ -87,7 +99,7 @@ def test_get_version_fallback(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 6 个异步接口从占位变为真实可用
+# 6 个异步接口
 # ---------------------------------------------------------------------------
 
 def test_start_workflow_tool_exists():
@@ -112,3 +124,23 @@ def test_list_tasks_tool_exists():
 
 def test_list_artifacts_tool_exists():
     assert callable(mcp_server.list_artifacts)
+
+
+# ---------------------------------------------------------------------------
+# 阶段 4 git 工具
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [
+    "git_status",
+    "git_diff",
+    "git_list_conflicts",
+    "git_commit",
+    "git_push",
+    "git_apply_strategy",
+    "policy_show",
+    "policy_set",
+    "policy_revoke",
+    "policy_approve",
+])
+def test_git_tools_exist(name):
+    assert callable(getattr(mcp_server, name))
