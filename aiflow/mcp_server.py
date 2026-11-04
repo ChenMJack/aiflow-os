@@ -11,7 +11,7 @@ from aiflow.core import runner, state
 from aiflow.core.policy import make_policy_store
 from aiflow.core.profile import load_profile
 from aiflow.doctor.checks import run_doctor
-from aiflow.tools.build import build_cmake as build_cmake_tool
+from aiflow.tools.build import build as build_tool
 from aiflow.tools.git import (
     git_apply_strategy as git_apply_strategy_tool,
     git_commit as git_commit_tool,
@@ -83,9 +83,9 @@ def scp_put(profile: str, local_src: str, remote_dst: str) -> dict:
 _TOOL_NAMES.append("scp_put")
 
 
-@server.tool(description="Build the project locally.")
+@server.tool(description="Build the project locally via profile.build.adapter (cmake/ninja/...).")
 def build(profile: str, timeout: int = 600) -> dict:
-    return build_cmake_tool(profile, timeout=timeout).to_dict()
+    return build_tool(profile, timeout=timeout).to_dict()
 
 
 _TOOL_NAMES.append("build")

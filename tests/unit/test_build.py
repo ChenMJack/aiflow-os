@@ -34,6 +34,27 @@ deploy:
 
 
 @pytest.fixture
+def profile_ninja(tmp_path):
+    d = tmp_path / "proj" / ".aiflow"
+    d.mkdir(parents=True)
+    p = d / "profile.yaml"
+    p.write_text(f"""
+version: 1
+project:
+  name: ninja-proj
+  root: {tmp_path}/proj
+build:
+  adapter: ninja
+  steps: []
+deploy:
+  host: 127.0.0.1
+  user: root
+  target_dir: /tmp
+""")
+    return str(p)
+
+
+@pytest.fixture
 def profile_command_mode(tmp_path):
     d = tmp_path / "proj" / ".aiflow"
     d.mkdir(parents=True)
@@ -138,3 +159,65 @@ deploy:
     r = build_mod.build_cmake(str(p))
     assert not r.ok
     assert "no build steps" in r.errors[0].message
+
+
+# ---------------------------------------------------------------------------
+# 阶段 6：adapter 派发
+# ---------------------------------------------------------------------------
+
+def test_build_cmake_compat_still_works(profile_file):
+    """旧 API build_cmake 仍然可用且行为不变。"""
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
+        r = build_mod.build_cmake(profile_file)
+    assert r.ok
+    assert r.tool_name == "build_cmake"
+
+
+def test_build_dispatch_cmake(profile_file):
+    """新 API build() 按 profile.build.adapter=cmake 派发。"""
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
+        r = build_mod.build(profile_file)
+    assert r.ok
+    assert r.tool_name == "build"
+    assert r.data.get("adapter") == "cmake"
+
+
+def test_build_dispatch_ninja(profile_ninja):
+    """新 API build() 按 profile.build.adapter=ninja 派发到 NinjaAdapter。"""
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value = MagicMock(returncode=0, stdout="ninja ok", stderr="")
+        r = build_mod.build(profile_ninja)
+    assert r.ok
+    assert r.tool_name == "build"
+    assert r.data.get("adapter") == "ninja"
+
+
+def test_build_unknown_adapter(tmp_path):
+    """profile.build.adapter=unknown 时返回 env 错误，不崩。"""
+    d = tmp_path / "proj" / ".aiflow"
+    d.mkdir(parents=True)
+    p = d / "profile.yaml"
+    p.write_text(f"""
+version: 1
+project:
+  name: x
+  root: {tmp_path}/proj
+build:
+  adapter: totally_unknown_build_system
+  steps: []
+deploy:
+  host: 127.0.0.1
+  user: root
+  target_dir: /tmp
+""")
+    r = build_mod.build(str(p))
+    assert not r.ok
+    assert r.errors[0].type == "env"
+    assert "totally_unknown_build_system" in r.errors[0].message
+
+
+def test_list_build_adapters_includes_cmake():
+    names = build_mod.list_build_adapters()
+    assert "cmake" in names

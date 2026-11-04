@@ -178,8 +178,8 @@ def _cmd_scp_put(profile: str, src: str, dst: str) -> int:
 
 
 def _cmd_build(profile: str, timeout: int) -> int:
-    from aiflow.tools.build import build_cmake
-    r = build_cmake(profile, timeout=timeout)
+    from aiflow.tools.build import build
+    r = build(profile, timeout=timeout)
     print(r.to_json())
     return 0 if r.ok else 1
 
