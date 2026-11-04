@@ -13,6 +13,8 @@ EXPECTED_TOOLS = [
     "scp_put",
     "build",
     "logs",
+    "doctor",
+    "init",
     "start_workflow",
     "get_task",
     "submit_gate",

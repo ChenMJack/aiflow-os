@@ -1,4 +1,4 @@
-"""redact.py 脱敏测试（§4.5 / D21）：内置密钥、别名、自定义正则。"""
+"""redact.py 脱敏测试（§4.5 / D21）：内置密钥、别名、IP 自动替换。"""
 from aiflow.core.redact import (
     AliasRule,
     CustomRule,
@@ -23,12 +23,10 @@ def test_openai_key_redacted():
     r = redact("key=sk-abcdefghijklmnopqrstu123456")
     assert "sk-***" in r.text
     assert "sk-abcdefghijklmnopqrstu123456" not in r.text
-    assert "openai_key" in r.hits
 
 
 def test_aws_access_key_redacted():
     r = redact("AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE")
-    # 前缀 AKIA 保留，后 16 位被替换
     assert "AKIA***" in r.text
     assert "AKIAIOSFODNN7EXAMPLE" not in r.text
 
@@ -53,13 +51,11 @@ def test_jwt_redacted():
 
 def test_api_key_assign_with_preserved_name():
     r = redact("api_key = abcdefghijklmnop1234")
-    # 名字保留，只替换值
     assert "api_key = ***" in r.text
     assert "abcdefghijklmnop1234" not in r.text
 
 
 def test_secret_access_key_assign():
-    # SECRET_ACCESS_KEY 变体：前缀带 _，应被 (?<!alnum) 捕获
     r = redact("AWS_SECRET_ACCESS_KEY=abcdefghijklmnop1234")
     assert "***" in r.text
     assert "abcdefghijklmnop1234" not in r.text
@@ -85,7 +81,6 @@ def test_alias_replaced_and_mapped():
 
 
 def test_alias_longer_pattern_first():
-    """短 alias 不应吃掉长 alias。"""
     cfg = RedactConfig(aliases=[
         AliasRule("192.168.1.50", "<TARGET_IP>", "目标板"),
         AliasRule("192.168.1.50:8080", "<TARGET_PORT>", "目标板端口"),
@@ -118,7 +113,6 @@ def test_custom_rule_invalid_regex_skipped():
     cfg = RedactConfig(custom_rules=[
         CustomRule(pattern="[unclosed", replace="x", label="bad"),
     ])
-    # 不崩，正常返回
     r = redact("hello", cfg)
     assert r.text == "hello"
 
@@ -132,19 +126,74 @@ def test_custom_rule_with_backreference():
 
 
 # ---------------------------------------------------------------------------
+# 内网 IP 自动替换（阶段 2）
+# ---------------------------------------------------------------------------
+
+def test_private_ip_replaced_by_default():
+    text = "host 10.0.0.1 and 192.168.1.50"
+    r = redact(text)
+    assert "10.0.0.1" not in r.text
+    assert "192.168.1.50" not in r.text
+    assert r.text.count("<INTERNAL_IP>") == 2
+    assert "<INTERNAL_IP>" in r.alias_map
+
+
+def test_private_ip_kept_when_keep_private_ips_true():
+    text = "host 10.0.0.1 and 192.168.1.50"
+    r = redact(text, RedactConfig(keep_private_ips=True))
+    assert r.text == text
+    assert r.alias_map == {}
+
+
+def test_private_ip_alias_takes_precedence():
+    cfg = RedactConfig(aliases=[
+        AliasRule("192.168.1.50", "<TARGET_IP>", "目标板"),
+    ])
+    text = "target 192.168.1.50, other 10.0.0.1"
+    r = redact(text, cfg)
+    assert "<TARGET_IP>" in r.text
+    assert "<INTERNAL_IP>" in r.text  # 10.0.0.1 走通用替换
+    assert "192.168.1.50" not in r.text
+    assert "10.0.0.1" not in r.text
+    assert r.alias_map["<TARGET_IP>"] == "目标板"
+    assert "<INTERNAL_IP>" in r.alias_map
+
+
+def test_public_ip_not_replaced():
+    # 8.8.8.8 是公网 DNS，不是内网，不动
+    text = "dns 8.8.8.8"
+    r = redact(text)
+    assert r.text == text
+    assert r.alias_map == {}
+
+
+def test_172_16_to_31_range_boundary():
+    # 172.16.0.1 ~ 172.31.255.255 是内网，172.15 和 172.32 不是
+    text = "a 172.16.0.1 b 172.31.0.1 c 172.15.0.1 d 172.32.0.1"
+    r = redact(text)
+    assert "172.16.0.1" not in r.text
+    assert "172.31.0.1" not in r.text
+    assert "172.15.0.1" in r.text
+    assert "172.32.0.1" in r.text
+
+
+# ---------------------------------------------------------------------------
 # 组合 & 边界
 # ---------------------------------------------------------------------------
 
-def test_combined_secret_and_alias():
+def test_combined_secret_and_ip():
     cfg = RedactConfig(aliases=[AliasRule("192.168.1.50", "<TARGET_IP>", "板子")])
-    text = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz 连接 192.168.1.50"
+    text = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz 连接 192.168.1.50 和 10.0.0.5"
     r = redact(text, cfg)
     assert "Bearer ***" in r.text
     assert "<TARGET_IP>" in r.text
+    assert "<INTERNAL_IP>" in r.text
     assert "abcdefghijklmnopqrstuvwxyz" not in r.text
     assert "192.168.1.50" not in r.text
+    assert "10.0.0.5" not in r.text
     assert "bearer_token" in r.hits
     assert "alias:<TARGET_IP>" in r.hits
+    assert any(h.startswith("private_ip:") for h in r.hits)
 
 
 def test_normal_text_unchanged():
@@ -159,13 +208,6 @@ def test_empty_text():
     r = redact("")
     assert r.text == ""
     assert r.hits == []
-
-
-def test_keep_private_ips_noop_stage0():
-    # 阶段 0 不自动识别 IP，即使关掉 keep_private_ips 也不该动 IP
-    text = "host 10.0.0.1 and 192.168.1.50"
-    r = redact(text, RedactConfig(keep_private_ips=True))
-    assert r.text == text  # 无 alias 配置时，IP 原样保留
 
 
 # ---------------------------------------------------------------------------

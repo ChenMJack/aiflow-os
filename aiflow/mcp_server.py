@@ -6,7 +6,9 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
+from aiflow.doctor.checks import run_doctor
 from aiflow.tools.build import build_cmake as build_cmake_tool
+from aiflow.tools.init import init_project as init_project_tool
 from aiflow.tools.ping import ping as ping_tool
 from aiflow.tools.ssh import scp_put as scp_put_tool, ssh_run as ssh_run_tool
 from aiflow.tools.telemetry import service_logs as service_logs_tool
@@ -52,8 +54,7 @@ _TOOL_NAMES.append("ping")
 @server.tool(
     description=(
         "Run a shell command on the target host over SSH (batch mode, no "
-        "password prompt). Dangerous patterns (rm -rf /, curl|bash, etc.) "
-        "are denied by policy. Returns {stdout, stderr} on success."
+        "password prompt). Dangerous patterns denied by policy."
     )
 )
 def ssh_run(profile: str, command: str, timeout: int = 60) -> dict:
@@ -101,6 +102,39 @@ def logs(profile: str, service: str, lines: int = 100) -> dict:
 
 
 _TOOL_NAMES.append("logs")
+
+
+# ---------------------------------------------------------------------------
+# 阶段 2：doctor / init
+# ---------------------------------------------------------------------------
+
+@server.tool(
+    description=(
+        "Check local/project/target environment. Set check_target=True to "
+        "also probe SSH auth and target host (requires profile). Returns a "
+        "structured {ok, items[]} report."
+    )
+)
+def doctor(profile: str | None = None, check_target: bool = False) -> dict:
+    report = run_doctor(profile, check_target_host=check_target)
+    return report.to_dict()
+
+
+_TOOL_NAMES.append("doctor")
+
+
+@server.tool(
+    description=(
+        "Scan a project directory and generate .aiflow/profile.yaml + profile.md "
+        "drafts. Refuses to overwrite existing profile unless force=True. "
+        "Returns {build_system, write_paths, readonly_paths, gaps[]}."
+    )
+)
+def init(project_dir: str, output: str | None = None, force: bool = False) -> dict:
+    return init_project_tool(project_dir, output_dir=output, force=force).to_dict()
+
+
+_TOOL_NAMES.append("init")
 
 
 # ---------------------------------------------------------------------------

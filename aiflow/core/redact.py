@@ -2,17 +2,12 @@
 
 位置：aiflow/core/redact.py —— 发给模型前的脱敏层，本地 artifact 保留原文。
 依赖：标准库（re / dataclasses）。
-被依赖：阶段 2 起的 analyze / summary 节点。
+被依赖：analyze / summary 节点。
 
-阶段 0 范围：
-  - API key / Bearer / JWT / AWS / GitHub token 等少量明确模式（硬编码，不可关闭）
-  - alias 机制接口（供阶段 2 IP 别名 + .aiflow/redact.yaml 使用）
-  - 只作用于外发 prompt，本地 artifact 完全不受影响
-
-阶段 0 不做（留给阶段 2）：
-  - 内网 IP 自动识别
-  - .aiflow/redact.yaml 加载
-  - 邮箱 / 公司绝对路径默认规则
+优先级（高 → 低）：
+  1. 用户配置的 aliases（精确字符串 → 语义别名）
+  2. 内置密钥规则（Bearer / API key / JWT / AWS / GitHub token，不可关闭）
+  3. 通用内网 IP 替换（<INTERNAL_IP>），受 keep_private_ips 控制
 """
 from __future__ import annotations
 
@@ -44,7 +39,8 @@ class CustomRule:
 class RedactConfig:
     aliases: list[AliasRule] = field(default_factory=list)
     custom_rules: list[CustomRule] = field(default_factory=list)
-    # 阶段 2 生效；阶段 0 不自动识别 IP，只作为接口占位
+    # True: 保留内网 IP 原文（不自动替换）
+    # False: 未命中 aliases 的内网 IP 统一替换为 <INTERNAL_IP>
     keep_private_ips: bool = False
 
 
@@ -56,9 +52,8 @@ class RedactResult:
 
 
 # ---------------------------------------------------------------------------
-# 内置规则（不可关闭，§4.5）
-# 顺序很重要：特定前缀规则先跑，通用 key=value 兜底最后跑。
-# 每条：(label, 编译后正则, 替换串)。用捕获组保留字段名/前缀，方便模型理解上下文。
+# 内置规则（§4.5，不可关闭）
+# 顺序：特定前缀 → 通用兜底
 # ---------------------------------------------------------------------------
 
 _SECRET_NAMES = (
@@ -78,12 +73,9 @@ _BUILTIN_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("github_token", re.compile(r"\b(ghp_)[A-Za-z0-9]{36}\b"), r"\1***"),
     (
         "jwt",
-        re.compile(
-            r"\b(eyJ)[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+"
-        ),
+        re.compile(r"\b(eyJ)[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+"),
         r"\1***",
     ),
-    # 通用兜底：specific 规则未命中时才生效
     (
         "api_key_assign",
         re.compile(
@@ -93,6 +85,18 @@ _BUILTIN_RULES: list[tuple[str, re.Pattern[str], str]] = [
         r"\1***",
     ),
 ]
+
+# 内网 IP：10.x / 172.16-31.x / 192.168.x（不匹配公网 IP）
+_PRIVATE_IP_PATTERN = re.compile(
+    r"\b(?:"
+    r"10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+    r"|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}"
+    r"|192\.168\.\d{1,3}\.\d{1,3}"
+    r")\b"
+)
+
+_INTERNAL_IP_ALIAS = "<INTERNAL_IP>"
+_INTERNAL_IP_DESC = "内网 IP（已脱敏）"
 
 
 # ---------------------------------------------------------------------------
@@ -104,14 +108,21 @@ def redact(text: str, config: RedactConfig | None = None) -> RedactResult:
     hits: list[str] = []
     alias_map: dict[str, str] = {}
 
-    # 1) 内置密钥模式（不可关闭）
+    # 1) 别名替换（长 pattern 优先，避免短串吃掉长串）
+    for alias in sorted(cfg.aliases, key=lambda a: -len(a.pattern)):
+        if alias.pattern and alias.pattern in text:
+            text = text.replace(alias.pattern, alias.alias)
+            alias_map[alias.alias] = alias.description
+            hits.append(f"alias:{alias.alias}")
+
+    # 2) 内置密钥规则（不可关闭）
     for label, rx, replacement in _BUILTIN_RULES:
         new_text, n = rx.subn(replacement, text)
         if n:
             text = new_text
             hits.append(label)
 
-    # 2) 自定义正则（用户配置）
+    # 3) 自定义正则
     for rule in cfg.custom_rules:
         try:
             rx = re.compile(rule.pattern)
@@ -122,12 +133,16 @@ def redact(text: str, config: RedactConfig | None = None) -> RedactResult:
             text = new_text
             hits.append(rule.label)
 
-    # 3) 别名（字面串替换，长 pattern 优先，避免短串先吃掉长串）
-    for alias in sorted(cfg.aliases, key=lambda a: -len(a.pattern)):
-        if alias.pattern and alias.pattern in text:
-            text = text.replace(alias.pattern, alias.alias)
-            alias_map[alias.alias] = alias.description
-            hits.append(f"alias:{alias.alias}")
+    # 4) 通用内网 IP 替换（aliases 未覆盖的剩余 IP）
+    if not cfg.keep_private_ips:
+        def _ip_repl(m: re.Match[str]) -> str:
+            hits.append(f"private_ip:{m.group(0)}")
+            return _INTERNAL_IP_ALIAS
+
+        new_text, n = _PRIVATE_IP_PATTERN.subn(_ip_repl, text)
+        if n:
+            text = new_text
+            alias_map.setdefault(_INTERNAL_IP_ALIAS, _INTERNAL_IP_DESC)
 
     return RedactResult(text=text, alias_map=alias_map, hits=hits)
 

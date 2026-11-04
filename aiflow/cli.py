@@ -28,28 +28,42 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_serve = sub.add_parser("serve", help="start MCP server (stdio)")
     sp_serve.add_argument("--check", action="store_true")
 
-    # 阶段 1：ssh-run
+    # ssh-run
     sp_ssh = sub.add_parser("ssh-run", help="run a command on target host")
     sp_ssh.add_argument("--profile", required=True)
     sp_ssh.add_argument("command", help="shell command to run remotely")
     sp_ssh.add_argument("--timeout", type=int, default=60)
 
-    # 阶段 1：scp-put
+    # scp-put
     sp_scp = sub.add_parser("scp-put", help="upload a file to target host")
     sp_scp.add_argument("--profile", required=True)
     sp_scp.add_argument("src", help="local source path")
     sp_scp.add_argument("dst", help="remote destination path")
 
-    # 阶段 1：build
+    # build
     sp_build = sub.add_parser("build", help="build the project locally")
     sp_build.add_argument("--profile", required=True)
     sp_build.add_argument("--timeout", type=int, default=600)
 
-    # 阶段 1：logs
+    # logs
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
     sp_logs.add_argument("--service", required=True)
     sp_logs.add_argument("--lines", type=int, default=100)
+
+    # doctor
+    sp_doc = sub.add_parser("doctor", help="check local/project/target environment")
+    sp_doc.add_argument("--profile", default=None, help="path to profile.yaml")
+    sp_doc.add_argument(
+        "--target", action="store_true", help="also check target host (requires --profile)"
+    )
+    sp_doc.add_argument("--json", action="store_true", help="print raw JSON instead of pretty text")
+
+    # init
+    sp_init = sub.add_parser("init", help="scan a project dir and generate a profile.yaml draft")
+    sp_init.add_argument("project_dir", help="project directory to scan")
+    sp_init.add_argument("--output", default=None, help="output dir (default: <project>/.aiflow)")
+    sp_init.add_argument("--force", action="store_true", help="overwrite existing profile.yaml")
 
     return p
 
@@ -98,6 +112,30 @@ def _cmd_logs(profile: str, service: str, lines: int) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
+    from aiflow.doctor.checks import run_doctor
+    from aiflow.doctor.report import render
+
+    if target and not profile:
+        print("error: --target requires --profile", file=sys.stderr)
+        return 2
+
+    report = run_doctor(profile, check_target_host=target)
+    if as_json:
+        import json
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(render(report))
+    return 0 if report.ok else 1
+
+
+def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
+    from aiflow.tools.init import init_project
+    r = init_project(project_dir, output_dir=output, force=force)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -114,6 +152,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_build(args.profile, args.timeout)
     if args.cmd == "logs":
         return _cmd_logs(args.profile, args.service, args.lines)
+    if args.cmd == "doctor":
+        return _cmd_doctor(args.profile, args.target, args.json)
+    if args.cmd == "init":
+        return _cmd_init(args.project_dir, args.output, args.force)
 
     parser.print_help()
     return 0
