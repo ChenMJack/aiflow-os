@@ -1,7 +1,4 @@
-"""debug_crash 工作流（阶段 3，规则 + LLM 分析）。
-
-位置：aiflow/graphs/debug_crash.py
-"""
+"""debug_crash 工作流（阶段 3，规则 + LLM 分析）。"""
 from __future__ import annotations
 
 import json
@@ -10,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from aiflow.core import llm, state
-from aiflow.core.profile import load_profile
 from aiflow.tools.telemetry import service_logs
 
 _CRASH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -37,8 +33,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
     params = state_dict["params"]
-    
-    # 优先支持本地日志分析
+
     local_log = params.get("local_log_path")
     if local_log:
         p = Path(local_log)
@@ -49,7 +44,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     else:
         profile_path = params.get("profile")
         if not profile_path:
-            raise ValueError("params.profile or params.local_log_path is required for debug_crash")
+            raise ValueError("params.profile or params.local_log_path is required")
         service_name = params.get("service", "ssh")
         r = service_logs(profile_path, service_name, lines=100)
         logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
@@ -80,12 +75,12 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
     log_path = collect.get("log_path")
 
     if not log_path or not Path(log_path).exists():
-        return {"analyze": {"ok": False, "reason": "no log artifact", "hypothesis": "无法分析：缺少日志"}}
+        return {"analyze": {"ok": False, "reason": "no log artifact",
+                            "hypothesis": "无法分析：缺少日志"}}
 
     text = Path(log_path).read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
 
-    # --- 1. 规则分析 ---
     hits: list[dict[str, Any]] = []
     seen_types: set[str] = set()
     for idx, line in enumerate(lines):
@@ -108,7 +103,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     rule_hypothesis = "未发现明显崩溃关键字" if not hits else f"规则命中 {len(hits)} 处，类型: {sorted(seen_types)}"
 
-    # --- 2. LLM 分析（如果配置了） ---
     symptom = state_dict["params"].get("symptom", "")
     llm_result = llm.analyze_crash_logs(text, symptom=symptom)
     tokens_used = llm_result.get("tokens_used", 0)
@@ -128,13 +122,11 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         "tokens_used": tokens_used,
     }
 
-    # 组合最终假设
     if analysis["llm_ok"] and analysis["llm_hypothesis"]:
         analysis["hypothesis"] = analysis["llm_hypothesis"]
     else:
         analysis["hypothesis"] = rule_hypothesis
 
-    # --- 3. 写 artifact ---
     art_dir = _artifact_dir(db_path, task_id)
     analysis_path = art_dir / "analysis.json"
     analysis_path.write_text(json.dumps(analysis, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -143,7 +135,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         path=str(analysis_path), size_bytes=analysis_path.stat().st_size,
     )
 
-    # --- 4. 记录 token ---
     if tokens_used > 0:
         state.update_task(db_path, task_id, token_used_delta=tokens_used)
 
@@ -151,6 +142,9 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
 
 
 def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
+    if state_dict.get("gates", {}).get("g-review"):
+        return {}
+
     collect = state_dict.get("collect", {})
     analyze = state_dict.get("analyze", {})
     llm_ok = analyze.get("llm_ok", False)
@@ -163,7 +157,7 @@ def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
     )
 
     return {
-        "review": {
+        "_gate": {
             "gate_id": "g-review",
             "gate_type": "review_diff",
             "question": {

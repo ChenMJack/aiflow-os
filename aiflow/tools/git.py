@@ -268,6 +268,7 @@ def git_push(
 
 
 def git_apply_strategy(profile_path: str, file_path: str, strategy: str) -> ToolResult:
+    """解决单个冲突文件。关键：checkout 之后必须 git add 标记 resolved。"""
     t0 = time.monotonic()
     tool_name = "git_apply_strategy"
     try:
@@ -275,8 +276,7 @@ def git_apply_strategy(profile_path: str, file_path: str, strategy: str) -> Tool
     except Exception as e:
         return make_failure(tool_name, errors=[{"type": "env", "message": str(e)}])
 
-    full = root / file_path
-    ws = policy.check_workspace(str(full), prof.workspace)
+    ws = policy.check_workspace(str(root / file_path), prof.workspace)
     if ws and ws.action == "deny":
         return make_denied(
             tool_name,
@@ -299,15 +299,29 @@ def git_apply_strategy(profile_path: str, file_path: str, strategy: str) -> Tool
         shutil.copy2(src, backup_dir / Path(file_path).name.replace("/", "_"))
 
     rc, out, err = _run_git(["checkout", f"--{strategy}", "--", file_path], str(root))
+    if rc != 0:
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        return make_failure(
+            tool_name,
+            errors=[{"type": "unknown", "message": f"checkout --{strategy} failed: {err}"}],
+            exit_code=rc, duration_ms=duration_ms,
+        )
+
+    # 关键修复：git add 标记 resolved
+    rc, out, err = _run_git(["add", "--", file_path], str(root))
     duration_ms = int((time.monotonic() - t0) * 1000)
     if rc != 0:
         return make_failure(
             tool_name,
-            errors=[{"type": "unknown", "message": err}],
+            errors=[{"type": "unknown", "message": f"git add failed: {err}"}],
             exit_code=rc, duration_ms=duration_ms,
         )
+
     return make_success(
         tool_name,
-        data={"file": file_path, "strategy": strategy, "backup_dir": str(backup_dir)},
+        data={
+            "file": file_path, "strategy": strategy,
+            "backup_dir": str(backup_dir),
+        },
         duration_ms=duration_ms,
     )

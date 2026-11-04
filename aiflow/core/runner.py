@@ -1,9 +1,4 @@
-"""异步任务执行器（契约 §6.3 / §8 阶段 3）。
-
-位置：aiflow/core/runner.py —— 后台线程调度与任务生命周期管理。
-依赖：aiflow.core.state、aiflow.graphs.*。
-被依赖：cli.py、mcp_server.py。
-"""
+"""异步任务执行器（契约 §6.3 / §8 阶段 3-4）。"""
 from __future__ import annotations
 
 import threading
@@ -11,26 +6,29 @@ from typing import Any, Callable
 
 from aiflow.core import state
 from aiflow.core.result import ToolResult, make_failure, make_success
-from aiflow.graphs import debug_crash
+from aiflow.graphs import debug_crash, git_merge
 
 _LOCK = threading.Lock()
 _CANCEL_EVENTS: dict[str, threading.Event] = {}
 _ACTIVE_THREADS: dict[str, threading.Thread] = {}
 
-# 每个 workflow 定义两个阶段：
-#   pre_gate：跑到第一个 awaiting_input 前的所有节点（按序执行）
-#   post_gate：gate 通过后恢复执行的所有节点
-_WORKFLOWS: dict[str, dict[str, list[tuple[str, Callable[[dict], dict]]]]] = {
-    "debug_crash": {
-        "pre_gate": [
-            ("collect_evidence", debug_crash.node_collect_evidence),
-            ("analyze_crash",    debug_crash.node_analyze_crash),
-            ("review_gate",      debug_crash.node_review_gate),
-        ],
-        "post_gate": [
-            ("verify",           debug_crash.node_verify),
-        ],
-    },
+_WORKFLOWS: dict[str, list[tuple[str, Callable[[dict], dict]]]] = {
+    "debug_crash": [
+        ("collect_evidence", debug_crash.node_collect_evidence),
+        ("analyze_crash",    debug_crash.node_analyze_crash),
+        ("review_gate",      debug_crash.node_review_gate),
+        ("verify",           debug_crash.node_verify),
+    ],
+    "git_merge": [
+        ("preflight",         git_merge.node_preflight),
+        ("conflict_detect",   git_merge.node_conflict_detect),
+        ("conflict_summary",  git_merge.node_conflict_summary),
+        ("strategy_gate",     git_merge.node_strategy_gate),
+        ("apply_strategy",    git_merge.node_apply_strategy),
+        ("verify_clean",      git_merge.node_verify_clean),
+        ("push_gate",         git_merge.node_push_gate),
+        ("push",              git_merge.node_push),
+    ],
 }
 
 
@@ -45,6 +43,9 @@ def _load_merged_state(db_path: str, task_id: str) -> dict[str, Any]:
     if not t.ok:
         raise RuntimeError(f"task {task_id} not found")
     merged = dict(t.data["state"])
+    merged.setdefault("completed_nodes", [])
+    merged.setdefault("gates", {})
+    merged.setdefault("_pending_gate", None)
     merged["db_path"] = db_path
     merged["task_id"] = task_id
     merged["params"] = t.data["params"]
@@ -56,58 +57,60 @@ def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> No
     state.update_task(db_path, task_id, state=persisted)
 
 
-def _run_node(fn: Callable[[dict], dict], db_path: str, task_id: str, node_name: str) -> dict[str, Any]:
-    state.update_task(db_path, task_id, status="running", current_node=node_name)
-    merged = _load_merged_state(db_path, task_id)
-    delta = fn(merged)
-    if not isinstance(delta, dict):
-        raise TypeError(f"node {node_name} must return dict, got {type(delta)}")
-    merged.update(delta)
-    _save_merged_state(db_path, task_id, merged)
-    return merged
-
-
 def _workflow_thread(
-    db_path: str, task_id: str, event: threading.Event,
-    stage: str, workflow_name: str,
+    db_path: str, task_id: str, event: threading.Event, workflow_name: str,
 ) -> None:
     try:
         wf = _WORKFLOWS.get(workflow_name)
         if not wf:
-            # 未知 workflow：保留最简 mock
-            if stage == "pre_gate":
-                if event.wait(0.5):
-                    state.update_task(db_path, task_id, status="cancelled", finished=True)
-                    return
-                state.update_task(db_path, task_id, status="awaiting_input", current_node="review")
-            elif stage == "post_gate":
-                if event.wait(0.5):
-                    state.update_task(db_path, task_id, status="cancelled", finished=True)
-                    return
-                state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
+            if event.wait(0.5):
+                state.update_task(db_path, task_id, status="cancelled", finished=True)
+                return
+            state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
             return
 
-        nodes = wf.get(stage, [])
-        for node_name, fn in nodes:
+        for node_name, fn in wf:
             if event.is_set():
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
                 return
-            _run_node(fn, db_path, task_id, node_name)
 
-        if stage == "pre_gate":
-            state.update_task(db_path, task_id, status="awaiting_input", current_node="review")
-        else:
-            state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
-    except Exception as e:
+            merged = _load_merged_state(db_path, task_id)
+            if node_name in merged["completed_nodes"]:
+                continue
+
+            state.update_task(db_path, task_id, status="running", current_node=node_name)
+            merged = _load_merged_state(db_path, task_id)
+            delta = fn(merged)
+
+            if not isinstance(delta, dict):
+                raise TypeError(f"node {node_name} must return dict, got {type(delta)}")
+
+            if "_gate" in delta:
+                merged["_pending_gate"] = delta["_gate"]
+                _save_merged_state(db_path, task_id, merged)
+                state.update_task(
+                    db_path, task_id, status="awaiting_input", current_node=node_name,
+                )
+                return
+
+            merged.update(delta)
+            merged["completed_nodes"].append(node_name)
+            merged["_pending_gate"] = None
+            _save_merged_state(db_path, task_id, merged)
+
+        state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
+    except Exception:
         state.update_task(
             db_path, task_id, status="failed",
-            current_node=f"error:{type(e).__name__}", finished=True,
+            current_node="error", finished=True,
         )
     finally:
         _cleanup(task_id)
 
 
-def start_workflow(db_path: str, workflow_name: str, project: str, params: dict[str, Any] | None = None) -> ToolResult:
+def start_workflow(
+    db_path: str, workflow_name: str, project: str, params: dict[str, Any] | None = None,
+) -> ToolResult:
     r = state.create_task(db_path, workflow_name, project, params)
     if not r.ok:
         return r
@@ -119,32 +122,62 @@ def start_workflow(db_path: str, workflow_name: str, project: str, params: dict[
 
     t = threading.Thread(
         target=_workflow_thread,
-        args=(db_path, task_id, event, "pre_gate", workflow_name),
+        args=(db_path, task_id, event, workflow_name),
         daemon=True,
     )
     with _LOCK:
         _ACTIVE_THREADS[task_id] = t
     t.start()
 
-    return make_success("start_workflow", data={"task_id": task_id, "status": "running"}, task_id=task_id)
+    return make_success(
+        "start_workflow", data={"task_id": task_id, "status": "running"}, task_id=task_id,
+    )
 
 
-def submit_gate(db_path: str, task_id: str, gate_id: str, answer: dict[str, Any], scope: str = "once") -> ToolResult:
+def submit_gate(
+    db_path: str, task_id: str, gate_id: str, answer: dict[str, Any], scope: str = "once",
+) -> ToolResult:
     t = state.get_task(db_path, task_id)
     if not t.ok:
         return t
     if t.data["status"] != "awaiting_input":
         return make_failure(
             "submit_gate",
-            errors=[{"type": "unknown", "message": f"task not awaiting input (status={t.data['status']})"}],
+            errors=[{"type": "unknown",
+                     "message": f"task not awaiting input (status={t.data['status']})"}],
             task_id=task_id,
         )
 
-    state.record_decision(db_path, task_id, gate_id, gate_type="review_diff", question={"text": "gate"}, answer=answer, scope=scope)
+    merged = _load_merged_state(db_path, task_id)
+    pending = merged.get("_pending_gate") or {}
+    if pending.get("gate_id") != gate_id:
+        return make_failure(
+            "submit_gate",
+            errors=[{"type": "unknown",
+                     "message": f"gate_id mismatch: expected {pending.get('gate_id')!r}, got {gate_id!r}"}],
+            task_id=task_id,
+        )
+
+    merged["gates"][gate_id] = answer
+    merged["_pending_gate"] = None
+
+    state.record_decision(
+        db_path, task_id, gate_id,
+        gate_type=pending.get("gate_type", "unknown"),
+        question=pending.get("question", {}),
+        answer=answer,
+        scope=scope,
+    )
 
     if answer.get("value") == "reject":
+        _save_merged_state(db_path, task_id, merged)
         state.update_task(db_path, task_id, status="cancelled", finished=True)
-        return make_success("submit_gate", data={"task_id": task_id, "status": "cancelled"}, task_id=task_id)
+        return make_success(
+            "submit_gate", data={"task_id": task_id, "status": "cancelled"}, task_id=task_id,
+        )
+
+    _save_merged_state(db_path, task_id, merged)
+    state.update_task(db_path, task_id, status="running")
 
     event = threading.Event()
     with _LOCK:
@@ -152,14 +185,16 @@ def submit_gate(db_path: str, task_id: str, gate_id: str, answer: dict[str, Any]
 
     t_thread = threading.Thread(
         target=_workflow_thread,
-        args=(db_path, task_id, event, "post_gate", t.data["workflow_name"]),
+        args=(db_path, task_id, event, t.data["workflow_name"]),
         daemon=True,
     )
     with _LOCK:
         _ACTIVE_THREADS[task_id] = t_thread
     t_thread.start()
 
-    return make_success("submit_gate", data={"task_id": task_id, "status": "running"}, task_id=task_id)
+    return make_success(
+        "submit_gate", data={"task_id": task_id, "status": "running"}, task_id=task_id,
+    )
 
 
 def cancel_task(db_path: str, task_id: str) -> ToolResult:
@@ -178,4 +213,9 @@ def cancel_task(db_path: str, task_id: str) -> ToolResult:
         state.update_task(db_path, task_id, status="cancelled", finished=True)
         return make_success("cancel_task", data={"task_id": task_id}, task_id=task_id)
 
-    return make_failure("cancel_task", errors=[{"type": "unknown", "message": f"task not running (status={t.data['status']})"}], task_id=task_id)
+    return make_failure(
+        "cancel_task",
+        errors=[{"type": "unknown",
+                 "message": f"task not running (status={t.data['status']})"}],
+        task_id=task_id,
+    )
