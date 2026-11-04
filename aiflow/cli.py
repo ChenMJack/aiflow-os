@@ -31,7 +31,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sp_ssh = sub.add_parser("ssh-run", help="run a command on target host")
     sp_ssh.add_argument("--profile", required=True)
-    sp_ssh.add_argument("command", help="shell command to run remotely")
+    sp_ssh.add_argument("command")
     sp_ssh.add_argument("--timeout", type=int, default=60)
 
     sp_scp = sub.add_parser("scp-put", help="upload a file to target host")
@@ -80,7 +80,6 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_submit.add_argument("--answer", required=True)
     sp_submit.add_argument("--db", default=".aiflow/aiflow.db")
 
-    # 阶段 4：policy 子命令
     sp_policy = sub.add_parser("policy", help="manage policy rules")
     policy_sub = sp_policy.add_subparsers(dest="policy_cmd", metavar="<subcommand>")
 
@@ -104,6 +103,31 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_approve.add_argument("--scope", required=True, choices=["project", "global"])
     sp_approve.add_argument("--profile", default=None)
 
+    # ---- 阶段 5：观测 ----
+    sp_list = sub.add_parser("list", help="list tasks")
+    sp_list.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_list.add_argument("--status", default=None)
+    sp_list.add_argument("--project", default=None)
+    sp_list.add_argument("--limit", type=int, default=20)
+
+    sp_show2 = sub.add_parser("show", help="show task detail + summary.md")
+    sp_show2.add_argument("task_id")
+    sp_show2.add_argument("--db", default=".aiflow/aiflow.db")
+
+    sp_logs2 = sub.add_parser("task-logs", help="list artifacts of a task with content preview")
+    sp_logs2.add_argument("task_id")
+    sp_logs2.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_logs2.add_argument("--preview-lines", type=int, default=30)
+
+    sp_stats = sub.add_parser("stats", help="global statistics")
+    sp_stats.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_stats.add_argument("--json", action="store_true")
+
+    sp_clean = sub.add_parser("clean", help="clean expired artifacts")
+    sp_clean.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_clean.add_argument("--artifacts-days", type=int, default=90)
+    sp_clean.add_argument("--yes", action="store_true", help="actually delete (default: dry-run)")
+
     return p
 
 
@@ -114,7 +138,6 @@ def _ensure_db(db_path: str) -> None:
 
 
 def _project_root_from_profile(profile: str | None) -> Path | None:
-    """从 profile 提取 project_root，用于 policy 作用域。"""
     if not profile:
         return None
     try:
@@ -259,7 +282,7 @@ def _cmd_submit(task_id: str, gate_id: str, answer_json: str, db: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# policy 命令
+# policy
 # ---------------------------------------------------------------------------
 
 def _cmd_policy_show(profile: str | None, as_json: bool) -> int:
@@ -270,13 +293,12 @@ def _cmd_policy_show(profile: str | None, as_json: bool) -> int:
     if as_json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0
-
-    # 文本渲染
-    lines = []
-    lines.append(f"global:  {data['global_path']}")
-    lines.append(f"project: {data['project_path']}")
-    lines.append("")
-    lines.append("== global rules ==")
+    lines = [
+        f"global:  {data['global_path']}",
+        f"project: {data['project_path']}",
+        "",
+        "== global rules ==",
+    ]
     if not data["global_rules"]:
         lines.append("  (none)")
     else:
@@ -297,7 +319,7 @@ def _cmd_policy_set(action: str, mode: str, scope: str, profile: str | None) -> 
     from aiflow.core.policy import make_policy_store
     root = _project_root_from_profile(profile)
     if scope == "project" and root is None:
-        print("error: --scope project requires --profile (to know project_root)", file=sys.stderr)
+        print("error: --scope project requires --profile", file=sys.stderr)
         return 2
     store = make_policy_store(root)
     try:
@@ -333,11 +355,207 @@ def _cmd_policy_approve(action: str, scope: str, profile: str | None) -> int:
     if store.mark_approved(action, scope):
         print(f"policy rule approved: {action} ({scope})")
         return 0
-    print(
-        f"policy rule not found: {action} ({scope}) — set it first with 'policy set'",
-        file=sys.stderr,
-    )
+    print(f"policy rule not found: {action} ({scope}) — set it first", file=sys.stderr)
     return 1
+
+
+# ---------------------------------------------------------------------------
+# 阶段 5：list / show / task-logs / stats / clean
+# ---------------------------------------------------------------------------
+
+def _cmd_list(db: str, status: str | None, project: str | None, limit: int) -> int:
+    from aiflow.core import state
+    _ensure_db(db)
+    r = state.list_tasks(db, status=status, project=project, limit=limit)
+    if not r.ok:
+        print(r.to_json())
+        return 1
+    tasks = r.data["tasks"]
+    if not tasks:
+        print(f"(no tasks; db={db})")
+        return 0
+    print(f"{'task_id':<28} {'status':<16} {'project':<16} {'current_node':<20} {'tokens':>7}")
+    print("-" * 92)
+    for t in tasks:
+        print(f"{t['task_id']:<28} {t['status']:<16} {t['project']:<16} "
+              f"{(t.get('current_node') or '-'):<20} {t['token_used']:>7}")
+    return 0
+
+
+def _cmd_show(task_id: str, db: str) -> int:
+    from aiflow.core import state, summary
+    _ensure_db(db)
+    t = state.get_task(db, task_id)
+    if not t.ok:
+        print(t.to_json())
+        return 1
+
+    md = summary.generate_summary(db, task_id)
+    if md is None:
+        print(f"error: cannot generate summary for {task_id}", file=sys.stderr)
+        return 1
+    print(md)
+
+    # 如果磁盘上有 summary.md 就提示路径
+    art_dir = Path(db).parent / "artifacts" / task_id
+    md_path = art_dir / "summary.md"
+    if md_path.exists():
+        print(f"\n[summary file: {md_path}]")
+    return 0
+
+
+def _cmd_task_logs(task_id: str, db: str, preview_lines: int) -> int:
+    from aiflow.core import state
+    _ensure_db(db)
+    t = state.get_task(db, task_id)
+    if not t.ok:
+        print(t.to_json())
+        return 1
+
+    arts = state.list_artifacts(db, task_id)
+    if not arts.ok:
+        print(arts.to_json())
+        return 1
+    items = arts.data["artifacts"]
+    if not items:
+        print(f"(no artifacts for {task_id})")
+        return 0
+
+    print(f"# Artifacts of {task_id} ({len(items)} total)")
+    for a in items:
+        size = a.get("size_bytes") or 0
+        print(f"\n## [{a['type']}] {a.get('node') or '-'} — {size} bytes")
+        print(f"   path: {a['path']}")
+        p = Path(a["path"])
+        if p.exists() and p.is_file():
+            try:
+                text = p.read_text(encoding="utf-8", errors="replace")
+                lines = text.splitlines()
+                if len(lines) > preview_lines:
+                    preview = lines[:preview_lines]
+                    print(f"   preview (first {preview_lines} of {len(lines)} lines):")
+                else:
+                    preview = lines
+                    print(f"   content ({len(lines)} lines):")
+                for line in preview:
+                    print(f"     {line}")
+            except Exception as e:
+                print(f"   (cannot read: {e})")
+        else:
+            print("   (file missing on disk)")
+    return 0
+
+
+def _cmd_stats(db: str, as_json: bool) -> int:
+    from aiflow.core import state
+    _ensure_db(db)
+
+    all_tasks = state.list_tasks(db, limit=10000)
+    if not all_tasks.ok:
+        print(all_tasks.to_json())
+        return 1
+    tasks = all_tasks.data["tasks"]
+
+    total = len(tasks)
+    by_status: dict[str, int] = {}
+    by_workflow: dict[str, int] = {}
+    total_tokens = 0
+    for t in tasks:
+        by_status[t["status"]] = by_status.get(t["status"], 0) + 1
+        by_workflow[t["workflow_name"]] = by_workflow.get(t["workflow_name"], 0) + 1
+        total_tokens += t["token_used"]
+
+    finished = [t for t in tasks if t["status"] in ("succeeded", "failed")]
+    succeeded = sum(1 for t in finished if t["status"] == "succeeded")
+    success_rate = (succeeded / len(finished)) if finished else 0.0
+
+    result = {
+        "total_tasks": total,
+        "by_status": by_status,
+        "by_workflow": by_workflow,
+        "total_tokens": total_tokens,
+        "success_rate": round(success_rate, 3),
+    }
+
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    print(f"total tasks:   {total}")
+    print(f"total tokens:  {total_tokens}")
+    print(f"success rate:  {success_rate:.1%} ({succeeded}/{len(finished)} finished)")
+    print()
+    print("by status:")
+    for k, v in sorted(by_status.items()):
+        print(f"  {k:<20} {v}")
+    print()
+    print("by workflow:")
+    for k, v in sorted(by_workflow.items()):
+        print(f"  {k:<20} {v}")
+    return 0
+
+
+def _cmd_clean(db: str, artifacts_days: int, yes: bool) -> int:
+    """按 artifacts-days 清理过期 artifact（磁盘 + DB）。默认 dry-run。"""
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    _ensure_db(db)
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=artifacts_days)).isoformat(timespec="seconds")
+
+    conn = sqlite3.connect(db)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT artifact_id, path, created_at FROM artifacts WHERE created_at < ?",
+            (cutoff,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    if not rows:
+        print(f"nothing to clean (cutoff={cutoff})")
+        return 0
+
+    print(f"would remove {len(rows)} artifact(s) older than {cutoff}:")
+    to_delete_files: list[str] = []
+    to_delete_ids: list[str] = []
+    for r in rows:
+        p = Path(r["path"])
+        exists = p.exists()
+        print(f"  [{r['created_at']}] {r['path']} (file exists: {exists})")
+        to_delete_files.append(r["path"])
+        to_delete_ids.append(r["artifact_id"])
+
+    if not yes:
+        print()
+        print("dry-run: pass --yes to actually delete")
+        return 0
+
+    # 真删：先删文件，再删 DB 行
+    deleted_files = 0
+    for fp in to_delete_files:
+        try:
+            p = Path(fp)
+            if p.exists():
+                p.unlink()
+                deleted_files += 1
+        except Exception:
+            pass
+
+    conn = sqlite3.connect(db)
+    try:
+        conn.executemany(
+            "DELETE FROM artifacts WHERE artifact_id = ?",
+            [(aid,) for aid in to_delete_ids],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    print()
+    print(f"deleted {deleted_files} file(s), {len(to_delete_ids)} db row(s)")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -379,6 +597,16 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_policy_approve(args.action, args.scope, args.profile)
         parser.parse_args(["policy", "--help"])
         return 2
+    if args.cmd == "list":
+        return _cmd_list(args.db, args.status, args.project, args.limit)
+    if args.cmd == "show":
+        return _cmd_show(args.task_id, args.db)
+    if args.cmd == "task-logs":
+        return _cmd_task_logs(args.task_id, args.db, args.preview_lines)
+    if args.cmd == "stats":
+        return _cmd_stats(args.db, args.json)
+    if args.cmd == "clean":
+        return _cmd_clean(args.db, args.artifacts_days, args.yes)
 
     parser.print_help()
     return 0

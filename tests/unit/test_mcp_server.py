@@ -33,6 +33,9 @@ EXPECTED_TOOLS = [
     "policy_set",
     "policy_revoke",
     "policy_approve",
+    # 阶段 5 新增
+    "task_stats",
+    "task_summary",
 ]
 
 

@@ -317,6 +317,58 @@ def policy_approve(action: str, scope: str, profile: str | None = None) -> dict:
 
 _TOOL_NAMES.append("policy_approve")
 
+# ---------------------------------------------------------------------------
+# 阶段 5：观测工具
+# ---------------------------------------------------------------------------
+
+@server.tool(description="Global task statistics: totals, by status, by workflow, tokens, success rate.")
+def task_stats(db: str = ".aiflow/aiflow.db") -> dict:
+    _ensure_db(db)
+    all_tasks = state.list_tasks(db, limit=10000)
+    if not all_tasks.ok:
+        return all_tasks.to_dict()
+    tasks = all_tasks.data["tasks"]
+    by_status: dict[str, int] = {}
+    by_workflow: dict[str, int] = {}
+    total_tokens = 0
+    for t in tasks:
+        by_status[t["status"]] = by_status.get(t["status"], 0) + 1
+        by_workflow[t["workflow_name"]] = by_workflow.get(t["workflow_name"], 0) + 1
+        total_tokens += t["token_used"]
+    finished = [t for t in tasks if t["status"] in ("succeeded", "failed")]
+    succeeded = sum(1 for t in finished if t["status"] == "succeeded")
+    rate = (succeeded / len(finished)) if finished else 0.0
+    return {
+        "ok": True,
+        "data": {
+            "total_tasks": len(tasks),
+            "by_status": by_status,
+            "by_workflow": by_workflow,
+            "total_tokens": total_tokens,
+            "success_rate": round(rate, 3),
+        },
+    }
+
+
+_TOOL_NAMES.append("task_stats")
+
+
+@server.tool(description="Generate markdown summary for a task (read-only, does not write file).")
+def task_summary(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
+    from aiflow.core import summary as summary_mod
+    _ensure_db(db)
+    md = summary_mod.generate_summary(db, task_id)
+    if md is None:
+        return {
+            "ok": False,
+            "errors": [{"type": "unknown", "message": f"task not found: {task_id}"}],
+        }
+    return {"ok": True, "data": {"task_id": task_id, "markdown": md}}
+
+
+_TOOL_NAMES.append("task_summary")
+
+
 
 # ---------------------------------------------------------------------------
 
