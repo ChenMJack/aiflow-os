@@ -205,3 +205,37 @@ def test_all_hosts_are_host():
 def test_host_abc_cannot_instantiate():
     with pytest.raises(TypeError):
         Host()  # type: ignore[abstract]
+
+
+# ---------------------------------------------------------------------------
+# 阶段 7：get_host → WinHost 派发
+# ---------------------------------------------------------------------------
+
+def test_get_host_win_adapter_no_host():
+    cfg = {"deploy": {"adapter": "win"}}
+    assert isinstance(get_host(cfg), WinHost)
+
+
+def test_get_host_win_adapter_with_host():
+    """adapter=win 优先于 host_val，不被 SshHost 抢走。"""
+    cfg = {"deploy": {"adapter": "win", "host": "1.2.3.4"}}
+    assert isinstance(get_host(cfg), WinHost)
+
+
+def test_get_host_win_from_profile_object(tmp_path):
+    from aiflow.core.profile import load_profile
+
+    profile_dir = tmp_path / ".aiflow"
+    profile_dir.mkdir()
+    p = profile_dir / "profile.yaml"
+    p.write_text("""
+version: 1
+project:
+  name: win-test
+  root: ..
+deploy:
+  adapter: win
+  target_dir: C:/app
+""")
+    prof = load_profile(p)
+    assert isinstance(get_host(prof), WinHost)

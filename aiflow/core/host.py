@@ -312,6 +312,10 @@ def get_host(profile: Any) -> Host:
     user_val = _get(deploy, "user", "")
     adapter = _get(deploy, "adapter", "ssh")
 
+    # 阶段 7：WinHost 是"本机 Windows"语义，不看 host_val
+    if adapter == "win":
+        return WinHost()
+
     if host_val:
         if adapter == "ssh":
             # 端口：Profile 里阶段 1-5 没暴露 port，默认 22
