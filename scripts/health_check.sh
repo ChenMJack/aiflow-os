@@ -44,13 +44,18 @@ check "pytest 全绿" bash -c 'python -m pytest -q 2>&1 | tail -1 | grep -q "pas
 
 echo ""
 echo "===== 4. MCP 工具数 ====="
-check "25 tools" bash -c './.venv/bin/aiflow serve --check 2>&1 | grep -q "25 tool(s)"'
+# 检查工具数 ≥ 27（阶段 8 结束时的下限）。
+# 加新工具不需要改这里；删工具/暴露数下降才 FAIL——这才是 health_check 该管的防回归。
+check "≥27 tools" bash -c '
+  N=$(./.venv/bin/aiflow serve --check 2>&1 | grep -oE "[0-9]+ tool" | head -1 | grep -oE "^[0-9]+")
+  [ -n "$N" ] && [ "$N" -ge 27 ]
+'
 
 echo ""
 echo "===== 5. Git 状态 ====="
 check "git 已 init" test -d .git
 check "git 工作区干净" bash -c 'test -z "$(git status --porcelain)"'
-check "交接文档已 tracked" bash -c 'git ls-files --error-unmatch BOOTSTRAP.md docs/PROGRESS.md scripts/health_check.sh > /dev/null 2>&1'
+check "交接文档已 tracked" bash -c 'git ls-files --error-unmatch ARCHITECTURE.md CONVERSATION_RULES.md BOOTSTRAP.md docs/PROGRESS.md scripts/health_check.sh > /dev/null 2>&1'
 
 echo ""
 echo "===== 6. 文档存在 ====="
@@ -59,6 +64,9 @@ check "docs/PROGRESS.md"           test -f docs/PROGRESS.md
 check "docs/adding-a-tool.md"      test -f docs/adding-a-tool.md
 check "docs/adding-an-adapter.md"  test -f docs/adding-an-adapter.md
 check "docs/adding-a-graph.md"     test -f docs/adding-a-graph.md
+check "ARCHITECTURE.md"            test -f ARCHITECTURE.md
+check "CONVERSATION_RULES.md"      test -f CONVERSATION_RULES.md
+check "README v3.0 marker"         grep -q "v3.0" README.md
 
 
 echo ""

@@ -1,5 +1,7 @@
 # Adding an adapter
 
+> 开发对话硬规则见 `CONVERSATION_RULES.md`（20 条硬规则 + 每轮自查清单）。本文档只讲"怎么加 adapter"。
+
 adapter 是"某类动作的具体实现"。当前五类：`build` / `deploy` / `debug` / `telemetry` / `vcs`。
 
 **这是 aiflow 扩展性的核心机制**：加一个新 adapter **只新增一个文件**，不改核心代码。

@@ -1,5 +1,7 @@
 # Adding a tool
 
+> 开发对话硬规则见 `CONVERSATION_RULES.md`（20 条硬规则 + 每轮自查清单）。本文档只讲"怎么加工具"。
+
 一个 aiflow 工具 = 一个函数 + policy 检查 + ToolResult 返回。工具被 CLI 和 MCP 双入口共用。
 
 ## 1. 最小工具模板
