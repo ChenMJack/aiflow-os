@@ -23,6 +23,8 @@ from aiflow.tools.git import (
     git_status as git_status_tool,
 )
 from aiflow.tools.init import init_project as init_project_tool
+from aiflow.cognition.analyze import analyze_project as analyze_project_tool
+from aiflow.cognition.retrieve import retrieve_context as retrieve_context_tool
 from aiflow.tools.ping import ping as ping_tool
 from aiflow.tools.ssh import scp_put as scp_put_tool, ssh_run as ssh_run_tool
 from aiflow.tools.telemetry import service_logs as service_logs_tool
@@ -131,6 +133,22 @@ def init(project_dir: str, output: str | None = None, force: bool = False) -> di
 
 
 _TOOL_NAMES.append("init")
+
+
+@server.tool(description="Scan project and build symbol index (project.yaml + .aiflow/index/).")
+def analyze_project(profile: str, force: bool = False) -> dict:
+    return analyze_project_tool(profile, force=force).to_dict()
+
+
+_TOOL_NAMES.append("analyze_project")
+
+
+@server.tool(description="Retrieve relevant code snippets for a query (symbol-first + line fallback).")
+def retrieve_context(profile: str, query: str, top_k: int = 10) -> dict:
+    return retrieve_context_tool(profile, query, top_k=top_k).to_dict()
+
+
+_TOOL_NAMES.append("retrieve_context")
 
 
 # ---------------------------------------------------------------------------

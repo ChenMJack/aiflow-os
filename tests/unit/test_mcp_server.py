@@ -17,6 +17,8 @@ EXPECTED_TOOLS = [
     "logs",
     "doctor",
     "init",
+    "analyze_project",
+    "retrieve_context",
     "start_workflow",
     "get_task",
     "submit_gate",

@@ -112,7 +112,7 @@ def test_cli_serve_check_passes():
     assert cp.returncode == 0, f"serve --check failed: {cp.stderr}"
     out = cp.stdout.strip()
     assert "OK" in out
-    assert "27 tool(s)" in out
+    assert "29 tool(s)" in out
     assert "ping" in out
 
 

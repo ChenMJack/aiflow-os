@@ -38,7 +38,7 @@ def test_win_namespace_prefixes_server_name():
 def test_tool_names_unchanged_under_namespace():
     a = _server_info(None)
     b = _server_info("vm")
-    assert a["tool_count"] == b["tool_count"] == 27
+    assert a["tool_count"] == b["tool_count"] == 29
     assert a["has_ping"] and b["has_ping"]
 
 
