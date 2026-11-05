@@ -138,6 +138,8 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **token 预算有记录无刹车**：`token_used` 会更新，但没人检查是否超限；阶段 10 补
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
 - **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
+- **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
+- **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点（Qt 深链内），没有 `collect_logs` / `collect_runtime` / `collect_physical` 的分层；阶段 11 补（见 `docs/VISION.md` §3）
 
 ---
 
