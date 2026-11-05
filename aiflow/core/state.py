@@ -451,6 +451,18 @@ def heartbeat(db_path: str | Path, resource_id: str, task_id: str, lease_minutes
     return make_success("heartbeat", data={"resource_id": resource_id}, task_id=task_id)
 
 
+def claim_task(db_path: str | Path, task_id: str) -> ToolResult:
+    """原子 CAS：created -> running。daemon 抢占任务用，多实例不会重复执行。"""
+    with _connect(db_path, immediate=True) as conn:
+        cur = conn.execute(
+            "UPDATE tasks SET status = 'running', updated_at = ? "
+            "WHERE task_id = ? AND status = 'created'",
+            (_now_iso(), task_id),
+        )
+        claimed = cur.rowcount == 1
+    return make_success("claim_task", data={"claimed": claimed}, task_id=task_id)
+
+
 def get_lock(db_path: str | Path, resource_id: str) -> ToolResult:
     """查询某资源当前的锁状态（并发测试 / 排障用）。"""
     with _connect(db_path) as conn:

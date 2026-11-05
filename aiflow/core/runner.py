@@ -192,6 +192,16 @@ def recover_running_tasks(
 def start_workflow(
     db_path: str, workflow_name: str, project: str, params: dict[str, Any] | None = None,
 ) -> ToolResult:
+    from aiflow import daemon as _daemon
+    if _daemon.is_daemon_running(db_path):
+        r = state.create_task(db_path, workflow_name, project, params)
+        if not r.ok:
+            return r
+        return make_success(
+            "start_workflow",
+            data={"task_id": r.data["task_id"], "status": "created", "mode": "daemon"},
+            task_id=r.data["task_id"],
+        )
     r = state.create_task(db_path, workflow_name, project, params)
     if not r.ok:
         return r
@@ -258,6 +268,14 @@ def submit_gate(
         )
 
     _save_merged_state(db_path, task_id, merged)
+    from aiflow import daemon as _daemon
+    if _daemon.is_daemon_running(db_path):
+        state.update_task(db_path, task_id, status="created")
+        return make_success(
+            "submit_gate",
+            data={"task_id": task_id, "status": "created", "mode": "daemon"},
+            task_id=task_id,
+        )
     state.update_task(db_path, task_id, status="running")
 
     event = threading.Event()

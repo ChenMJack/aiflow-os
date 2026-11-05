@@ -128,6 +128,16 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_clean.add_argument("--artifacts-days", type=int, default=90)
     sp_clean.add_argument("--yes", action="store_true", help="actually delete (default: dry-run)")
 
+    sp_daemon = sub.add_parser("daemon", help="run/stop the background task daemon")
+    daemon_sub = sp_daemon.add_subparsers(dest="daemon_cmd", metavar="<subcommand>")
+    sp_d_start = daemon_sub.add_parser("start", help="run the daemon loop in foreground")
+    sp_d_start.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_d_start.add_argument("--interval", type=float, default=2.0)
+    sp_d_stop = daemon_sub.add_parser("stop", help="stop a running daemon (SIGTERM)")
+    sp_d_stop.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_d_status = daemon_sub.add_parser("status", help="show daemon status")
+    sp_d_status.add_argument("--db", default=".aiflow/aiflow.db")
+
     return p
 
 
@@ -558,6 +568,30 @@ def _cmd_clean(db: str, artifacts_days: int, yes: bool) -> int:
     return 0
 
 
+def _cmd_daemon_start(db: str, interval: float) -> int:
+    from aiflow import daemon
+    _ensure_db(db)
+    r = daemon.start_daemon(db, interval=interval)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_daemon_stop(db: str) -> int:
+    from aiflow import daemon
+    _ensure_db(db)
+    r = daemon.stop_daemon(db)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_daemon_status(db: str) -> int:
+    from aiflow import daemon
+    _ensure_db(db)
+    r = daemon.daemon_status(db)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -607,6 +641,15 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_stats(args.db, args.json)
     if args.cmd == "clean":
         return _cmd_clean(args.db, args.artifacts_days, args.yes)
+    if args.cmd == "daemon":
+        if args.daemon_cmd == "start":
+            return _cmd_daemon_start(args.db, args.interval)
+        if args.daemon_cmd == "stop":
+            return _cmd_daemon_stop(args.db)
+        if args.daemon_cmd == "status":
+            return _cmd_daemon_status(args.db)
+        parser.parse_args(["daemon", "--help"])
+        return 2
 
     parser.print_help()
     return 0
