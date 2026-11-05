@@ -2,6 +2,13 @@
 
 一个 workflow 是"节点列表 + 人工 gate"。当前有两个：`debug_crash` / `git_merge`。
 
+> ⚠️ **本文档讲的是当前实现**（`runner._WORKFLOWS` 私有 dict）。
+> 阶段 9 会把 workflow 架构重写为 `@register_node` 装饰器 + `workflows/*.yaml` + 动态选链，
+> 届时本文档会重写。新架构的设计方向见 `ARCHITECTURE.md` §5。
+> **现在加 workflow 照本文做；阶段 9 之后照新文档做。**
+
+---
+
 ## 1. 节点函数约定
 
 ```python
@@ -26,13 +33,17 @@ def node_xxx(state_dict: dict) -> dict:
 
 **不要修改 `state_dict["completed_nodes"]`** —— runner 会负责维护。
 
+---
+
 ## 2. 最小图示例
 
 新建 `aiflow/graphs/my_workflow.py`：
 
 ```python
+from pathlib import Path
+
 from aiflow.core import state
-from aiflow.core.result import make_success
+
 
 def node_step1(state_dict):
     # 做点事，写 artifact
@@ -45,6 +56,7 @@ def node_step1(state_dict):
         node="step1", type="runtime_log", path=str(p),
     )
     return {"step1": {"done": True}}
+
 
 def node_gate(state_dict):
     if state_dict.get("gates", {}).get("g-main"):
@@ -61,13 +73,16 @@ def node_gate(state_dict):
         }
     }
 
+
 def node_finish(state_dict):
     return {"finish": {"ok": True}}
 ```
 
+---
+
 ## 3. 注册到 runner
 
-`aiflow/core/runner.py` 里 `_WORKFLOWS` 加一行：
+`aiflow/core/runner.py` 的 `_WORKFLOWS` 加一段：
 
 ```python
 from aiflow.graphs import my_workflow
@@ -84,6 +99,8 @@ _WORKFLOWS["my_workflow"] = [
 - 已在 `completed_nodes` 里 → 跳过
 - `event.is_set()`（用户 cancel）→ 直接 cancelled
 
+---
+
 ## 4. 运行
 
 ```bash
@@ -94,19 +111,25 @@ aiflow submit <task_id> g-main --answer '{"value":"accept"}' --db /tmp/x.db
 # 继续跑到 finish
 ```
 
+---
+
 ## 5. 加测试
 
 新建 `tests/unit/test_my_workflow.py`，参考 `tests/unit/test_graphs.py`：
 
 ```python
-from aiflow.core import runner, state
 import time
+import pytest
+
+from aiflow.core import runner, state
+
 
 def test_my_workflow(tmp_path):
     db = str(tmp_path / "test.db")
     state.init_db(db)
     r = runner.start_workflow(db, "my_workflow", "proj")
     tid = r.data["task_id"]
+
     # 等 gate
     for _ in range(100):
         t = state.get_task(db, tid)
@@ -114,8 +137,10 @@ def test_my_workflow(tmp_path):
             break
         time.sleep(0.05)
     assert t.data["current_node"] == "gate"
+
     # 提交
     runner.submit_gate(db, tid, "g-main", {"value": "accept"})
+
     # 等 succeeded
     for _ in range(100):
         t = state.get_task(db, tid)
@@ -125,18 +150,24 @@ def test_my_workflow(tmp_path):
     assert t.data["status"] == "succeeded"
 ```
 
-## 6. 注意
+---
+
+## 6. 注意事项
 
 - **不要 import runner 内部的 `_WORKFLOWS`**：这是模块级私有，加图只能改 runner.py
 - **节点必须幂等**：submit_gate 后会从断点恢复，已完成节点会跳过，但半截节点会重跑
 - **失败自动落 failed**：节点抛异常时 runner 会 `status=failed` + `current_node=error`，需自己看 state 排查
 - **摘要自动生成**：任务成功时 runner 会自动调 `summary.write_summary_artifact`，除非要自定义摘要格式，否则无需手动
 
-## 7. 阶段 3 未做的：LangGraph
+---
 
-当前 runner 用纯 Python 列表驱动。README §3.1 D3 提到“LangGraph 图封装成 MCP 工具”。**当前未引入 LangGraph**：
+## 7. 当前限制（阶段 9 会解决）
 
-- 原因：节点少（4-8 个），纯 Python 列表 + 游标足够
-- 何时引入：图节点 > 20 个、或需要复杂分支/并行/子图时再评估
-- 引入方式：`_WORKFLOWS` 的值从 list 换成 `langgraph.StateGraph`，runner 的 `_workflow_thread` 改调 `graph.invoke()`。**其他代码不用改**
+| 限制 | 影响 | 阶段 9 的解决 |
+|---|---|---|
+| 加图必须改 `runner.py` | 违反 README "新增优于修改"原则 | `@register_node` 装饰器 + `workflows/*.yaml` 自动加载 |
+| 节点只能线性执行 | 不能分支、不能并行 | workflow_engine 支持 `next` / `on_fail` 字段 |
+| 无法根据 `profile.type` 自动选链 | CC 必须显式指定 `name="xxx"` | `select_workflow(profile, intent)` 自动选 |
+| 节点不能声明 `skill` | prompt 硬编码在 Python 里 | workflow.yaml 里 `skill: analyze_crash` |
 
+**现在加 workflow 用 §1-§6 的老方式，阶段 9 后照新文档（待写）。**
