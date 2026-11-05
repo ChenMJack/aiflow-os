@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-05，阶段 0-8 全部完成（`464a391` 之后收尾），待启动阶段 9。
+> **最后更新**：2026-11-05，阶段 0-9 全部完成（阶段 9 收尾 `b473d27`），待启动阶段 10。
 
 ---
 
@@ -20,23 +20,32 @@
 | 6 | daemon / offline / 多 namespace / 资源锁 | ✅ | `ccb4a0c` / `a857a88` / `254de13` / `e6e0c72` |
 | 7 | MCU（WinHost / build_keil / deploy_keil / measurement） | ✅ 核心 | `ae35bbf` / `345cde4` / `59b0af5` / `f62e5ee` |
 | 8 | 项目识别 / doctor 就绪 / multi-system / skill prompt 外置 | ✅ 核心 | `7f116f3` / `1940a54` / `14e5625` / `464a391` |
-| **9-12** | **编排层 + 认知层 + 两条深链** | ⬜ **未开始** | — |
+| **9** | **编排层 + 认知层骨架** | ✅ | `addaace`…`b473d27` |
+| **10-12** | **两条深链 + 通用化** | ⬜ **未开始** | — |
 
 ### 关键数字
 
-- **测试**：460 passed，0 failed
-- **MCP 工具**：27 个
-- **CLI 子命令**：21 个顶层（policy 下 4 个、daemon 下 3 个）
+- **测试**：523 passed，0 failed
+- **MCP 工具**：29 个
+- **CLI 子命令**：23 个顶层（policy 下 4 个、daemon 下 3 个）
 - **项目类型**：14 种（`aiflow init` 识别）
+
+### 阶段 9 完成情况
+
+**代码全部完成**（测试 523 passed），§8 九项任务均落地：
+
+- `core/project_knowledge.py` / `cognition/analyze.py` / `cognition/retrieve.py`
+- `core/workflow_engine.py`（注册/YAML/选链）+ `workflows/qt_debug_crash.yaml`（12 节点）
+- `nodes/`（4 老节点 + qt 真 retrieve 节点 + 7 骨架节点）+ `runner` 接 engine + token_budget 刹车
+- MCP 29 工具、CLI `analyze`/`retrieve`
+
+**两条真机验收未做**（仅临时小项目验证，阶段 10 前补）：
+- 真实大项目 `aiflow analyze` 符号数 > 1000
+- 真实项目 `aiflow retrieve "PageStack"` 返回 top5 且相关性合理
 
 ### 下一步是什么
 
-**阶段 9：编排层 + 认知层骨架**（详见 `ARCHITECTURE.md` §8）：
-
-- `analyze_project` → 生成 `project.yaml`
-- `retrieve_context` → grep + 符号检索
-- `workflow_engine` + `workflows/qt_debug_crash.yaml`
-- MCP 工具 27 → 29
+**阶段 10：Qt-Linux 完整闭环**（详见 `ARCHITECTURE.md` §8）：propose_fix / apply_patch / build_x86/cross / deploy / verify 真实现，skill 框架，token_budget 接 profile。
 
 **先读 `ARCHITECTURE.md` 理解"为什么"，再读本文了解"现在到哪"。**
 
@@ -134,8 +143,8 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 - **老 README 说"LangGraph 图编排"**，实际是手写 dict 遍历；`ARCHITECTURE.md` v3.0 已决策改为自研 workflow_engine（见其 §9.3）
 - **`debug_crash` 图只有 4 节点**（采集→分析→gate→假 verify），**没有 locate / propose_fix / apply_patch / build / deploy / summarize**；阶段 10 补齐
-- **没有检索层**：LLM 分析 bug 时看不到项目代码；阶段 9 补 `retrieve_context`
-- **token 预算有记录无刹车**：`token_used` 会更新，但没人检查是否超限；阶段 10 补
+- **没有检索层**：LLM 分析 bug 时看不到项目代码；~~阶段 9 补 `retrieve_context`~~ ✅ 已补（`cognition/retrieve.py`，符号优先+行兜底）
+- **token 预算有记录无刹车**：~~阶段 10 补~~ ✅ 阶段 9 已加刹车（每节点后检查，超 `params.token_budget` 默认 50000 挂 gate）。**预算来源暂为 params，接 profile/policy 留阶段 10**
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
 - **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
 - **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
@@ -156,7 +165,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 ```bash
 cd ~/aiflow && source .venv/bin/activate
-python -m pytest -q        # 确认 460 passed
+python -m pytest -q        # 确认 523 passed
 aiflow serve --check       # 确认 27 tools
 ./scripts/health_check.sh  # 全 PASS
 git log --oneline -10      # 看最近 commits
