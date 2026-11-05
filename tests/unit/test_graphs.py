@@ -38,7 +38,7 @@ def _write_log(tmp_path, content):
     return str(log)
 
 
-@patch("aiflow.graphs.debug_crash.service_logs")
+@patch("aiflow.nodes.debug_crash_nodes.service_logs")
 def test_collect_evidence_writes_artifact(mock_logs, db, profile_file):
     from aiflow.core.result import make_success
     mock_logs.return_value = make_success(
