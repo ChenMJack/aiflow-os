@@ -86,6 +86,12 @@ assert src.count(old) == 1, f"anchor count = {src.count(old)}"
 - 用户说的和日志显示的不一致 → 直接指出
 - **不要为了"显得进度顺利"掩盖问题**
 
+**R21. 这台机器双系统**：
+- Ubuntu 是主开发环境，新 AI 只在 Ubuntu 侧工作
+- 代码改动必须 push 到 ~/aiflow-bare.git（不只 commit）
+- Windows 侧（MCU 真机验证）由用户手动 git pull，新 AI 不主动操作
+- 只在用户明确说"Windows 侧验证"时才提 Windows 命令
+
 ---
 
 ## 六、用户偏好（附加，非硬规则）
@@ -126,3 +132,42 @@ assert src.count(old) == 1, f"anchor count = {src.count(old)}"
 - [ ] 是否回答了用户当前问题，没跑题？
 
 **任何一项为"否"，本轮不合格。**
+
+
+
+## 七点五、补录（2026-11-05 对话结束时补充，优先于前面所有条目）
+
+> 这一节是本次对话结束时补充的，覆盖前面 20 条没覆盖到的关键点。
+> **元规则 R22 优先级最高，违反它整个协作模式就崩了。**
+
+**R22（元规则，最高优先级）· AI 没有文件访问权**
+- AI 只能通过"给用户命令 + 用户把命令输出贴回来"来操作文件。
+- **用户贴回的输出是唯一事实来源**。
+- 不许假装执行了命令，不许凭空猜文件内容，不许说"我已经修改了 xxx.py"（实际要等用户贴 patch 执行结果）。
+- 如果用户没贴回输出，必须追问，不许"假设成功"进入下一步。
+
+**R23 · 代码必须兼容 Python 3.10**
+- Ubuntu 侧 `.venv` 是 **Python 3.10.12**，Windows 侧是 3.12。
+- 代码必须兼容 3.10：不能用 3.11+ 语法（`except*` / `typing.Self` / PEP 695 类型参数化）、不能用 3.12+ 的 `sys.monitoring`。
+- 3.10 允许：`match` 语句、`X | Y` 类型注解、dataclass 等。
+
+**R24 · 不擅自引入新依赖**
+- `pyproject.toml` 的 core 依赖只有：`mcp` / `pyyaml` / `openai`；dev 只有 `pytest`。
+- 加新依赖是重大决定（体积、冷启动时间、离线打包、内网审查都要重做），**必须先问用户**。
+- 禁止"顺手就装"：`rich` / `loguru` / `typer` / `click` / `pydantic-settings` / `requests` 等（有替代手段用标准库）。
+- 加新依赖时必须同时：更新 `pyproject.toml` + 重新 `scripts/pack_wheels.sh` + 更新 PROGRESS 环境表。
+
+**R25 · Python 命令必须在 `.venv` 激活后执行**
+- 每次让用户跑 `python` / `pip` / `pytest` / `aiflow` 前，要么命令里带 `source ~/aiflow/.venv/bin/activate`，要么提醒用户"确认提示符前有 `(.venv)`"。
+- 不激活的后果：`ModuleNotFoundError` / `PEP 668 externally-managed-environment` / `aiflow: command not found`。
+
+**R26 · 新增 .py 文件必须有 3 行 docstring**
+- 格式（参照 `state.py` / `policy.py` / `runner.py`）：
+  - 第 1 行：一句话说明
+  - 第 2 行：`位置：<路径> —— <职责>`
+  - 第 3 行：`依赖：<依赖什么>。被依赖：<被谁依赖>。`
+- 不加 docstring 的新文件不接受。
+
+**R27 · 加测试不能减少老测试**
+- 460 passed 是底线。改完代码后 `pytest -q` 的 passed 数**不能降低**。
+- 如果某个老测试被"合理作废"（比如删了某工具），必须在 commit message 里明确说明删了哪个、为什么。

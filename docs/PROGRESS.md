@@ -58,6 +58,11 @@
 | Windows Python | 3.12.10 官方版 `E:\soltware\python\py3.12`（Store 版 3.14 SSL 损坏，已弃用） |
 | Windows SSL_CERT_FILE | `C:\Users\PC\.aiflow\cacert.pem`（venv 外稳定文件，见 §3-6） |
 
+
+> ⚠️ **所有 Python 命令必须在 `.venv` 激活后执行**（提示符前有 `(.venv)`）。
+> 未激活会：`ModuleNotFoundError`（找不到 aiflow 包） / `PEP 668` 拒绝 pip 安装 / `aiflow` 命令找不到。
+> 激活命令：`source ~/aiflow/.venv/bin/activate`
+
 ### ⚠️ 板子特殊设置（一次性）
 
 RK3568 出厂镜像把 `/root` 属主设成 `1001:spi`、权限 `775`，会导致 SSH 拒绝公钥。**已修复**：
@@ -124,6 +129,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 6. **Windows Python `SSL_CERT_FILE` 必须指向 venv 外稳定文件**：官方 3.12 首次安装后 pip 报 `SSLError(WRONG_VERSION_NUMBER)`，修法见 `C:\Users\PC\.aiflow\cacert.pem`；每台新 Windows 机器都要做一次
 7. **`profiles/rk3568-demo.yaml` 的 `root: .` 语义**：示例 profile 在 `profiles/` 目录，`root: .` 解析成 `profiles/` 而不是 `~/aiflow`；用户复制到真实项目时改 `root: ..`。不是 bug，但直接拿 example 跑会误导
 
+
 ### 3.3 已知的"文档 vs 实现"落差（可能在阶段 9-12 中解决）
 
 - **老 README 说"LangGraph 图编排"**，实际是手写 dict 遍历；`ARCHITECTURE.md` v3.0 已决策改为自研 workflow_engine（见其 §9.3）
@@ -131,6 +137,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **没有检索层**：LLM 分析 bug 时看不到项目代码；阶段 9 补 `retrieve_context`
 - **token 预算有记录无刹车**：`token_used` 会更新，但没人检查是否超限；阶段 10 补
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
+- **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
 
 ---
 
