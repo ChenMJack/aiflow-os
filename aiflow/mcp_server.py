@@ -1,6 +1,8 @@
 """MCP 入口（§1.3 双入口之一）。"""
 from __future__ import annotations
 
+import os
+
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from pathlib import Path
 from typing import Any
@@ -47,7 +49,10 @@ def _project_root_from_profile(profile: str | None) -> Path | None:
         return None
 
 
-server = MCPServer(name="aiflow", version=_get_version())
+_NAMESPACE = os.environ.get("AIFLOW_MCP_NAMESPACE", "").strip()
+_SERVER_NAME = f"aiflow_{_NAMESPACE}" if _NAMESPACE else "aiflow"
+
+server = MCPServer(name=_SERVER_NAME, version=_get_version())
 _TOOL_NAMES: list[str] = []
 
 
@@ -374,6 +379,11 @@ _TOOL_NAMES.append("task_summary")
 
 def list_tool_names() -> list[str]:
     return list(_TOOL_NAMES)
+
+
+def get_server_name() -> str:
+    """当前 MCP server 名（含 namespace 前缀），供 --check 与测试断言。"""
+    return _SERVER_NAME
 
 
 def run() -> None:
