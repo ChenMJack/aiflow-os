@@ -84,6 +84,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_init.add_argument("--output", default=None)
     sp_init.add_argument("--force", action="store_true")
 
+    sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
+    sp_analyze.add_argument("profile")
+    sp_analyze.add_argument("--force", action="store_true")
+
+    sp_retrieve = sub.add_parser("retrieve", help="retrieve relevant code snippets for a query")
+    sp_retrieve.add_argument("profile")
+    sp_retrieve.add_argument("query")
+    sp_retrieve.add_argument("--top-k", type=int, default=10)
+
     sp_start = sub.add_parser("start", help="start a workflow and block until it reaches a gate")
     sp_start.add_argument("workflow_name")
     sp_start.add_argument("--project", default="default")
@@ -261,6 +270,20 @@ def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
     else:
         print(render(report))
     return 0 if report.ok else 1
+
+
+def _cmd_analyze(profile: str, force: bool) -> int:
+    from aiflow.cognition.analyze import analyze_project
+    r = analyze_project(profile, force=force)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_retrieve(profile: str, query: str, top_k: int) -> int:
+    from aiflow.cognition.retrieve import retrieve_context
+    r = retrieve_context(profile, query, top_k=top_k)
+    print(r.to_json())
+    return 0 if r.ok else 1
 
 
 def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
@@ -668,6 +691,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "init":
         return _cmd_init(args.project_dir, args.output, args.force)
+    if args.cmd == "analyze":
+        return _cmd_analyze(args.profile, args.force)
+    if args.cmd == "retrieve":
+        return _cmd_retrieve(args.profile, args.query, args.top_k)
     if args.cmd == "start":
         return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom)
     if args.cmd == "status":
