@@ -1,0 +1,154 @@
+"""retrieve_context 的单元测试：tokenize、符号命中、行命中、snippet、缺失索引。"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from aiflow.cognition.analyze import analyze_project
+from aiflow.cognition.retrieve import _tokenize, retrieve_context
+
+
+def _mk_indexed_project(tmp_path, files: dict[str, str]) -> Path:
+    """建项目 → 写 profile → 跑 analyze 生成索引，返回 profile 路径。"""
+    for rel, content in files.items():
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+    af = tmp_path / ".aiflow"
+    af.mkdir(exist_ok=True)
+    prof = {
+        "version": 1,
+        "project": {"name": "demo", "type": "linux-arm", "root": ".."},
+        "workspace": {"write_paths": ["."], "readonly_paths": []},
+        "modules": [{"path": "app/", "source_available": True}],
+    }
+    pp = af / "profile.yaml"
+    pp.write_text(yaml.safe_dump(prof), encoding="utf-8")
+    r = analyze_project(str(pp))
+    assert r.ok, r.to_dict()
+    return pp
+
+
+# ---------- tokenize ----------
+
+def test_tokenize_drops_stopwords():
+    assert _tokenize("PageStack if return pop") == ["PageStack", "pop"]
+
+
+def test_tokenize_dedupes_preserving_order():
+    assert _tokenize("foo bar foo bar baz") == ["foo", "bar", "baz"]
+
+
+def test_tokenize_short_tokens_excluded():
+    # 单字母 a、数字开头 123 都不匹配 [A-Za-z_]\w{1,}
+    assert _tokenize("a 123 _x Foo") == ["_x", "Foo"]
+
+
+# ---------- 符号命中 ----------
+
+def test_retrieve_symbol_hit(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.py": "class PageStack:\n    def pop(self):\n        return None\n",
+    })
+    r = retrieve_context(str(pp), "PageStack pop")
+    assert r.ok
+    assert r.data["count"] >= 1
+    files = [h["file"] for h in r.data["results"]]
+    assert "app/ui.py" in files
+    # 至少一条是符号命中（kind 为 class/function）
+    assert any(h["kind"] in ("class", "function") for h in r.data["results"])
+
+
+def test_retrieve_symbol_hit_has_snippet_with_header(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.py": "class PageStack:\n    def pop(self):\n        return None\n",
+    })
+    r = retrieve_context(str(pp), "PageStack")
+    assert r.ok
+    top = r.data["results"][0]
+    assert top["snippet"].startswith("# app/ui.py:")
+
+
+# ---------- 行命中兜底 ----------
+
+def test_retrieve_line_hit_fallback(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.py": "def keep():\n    pass\n\n# MAGIC_TOKEN 出现在注释里\nx = 1\n",
+    })
+    r = retrieve_context(str(pp), "MAGIC_TOKEN")
+    assert r.ok
+    hits = r.data["results"]
+    assert hits
+    assert any(h["kind"] == "line" for h in hits)
+    assert hits[0]["snippet"].startswith("# app/ui.py:")
+
+
+def test_retrieve_snippet_contains_context_lines(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.py": "\n".join(f"line{i}" for i in range(1, 21)) + "\nTARGET_LINE here\n" + "\n".join(f"tail{i}" for i in range(1, 6)) + "\n",
+    })
+    r = retrieve_context(str(pp), "TARGET_LINE")
+    assert r.ok
+    snippet = r.data["results"][0]["snippet"]
+    # 应包含目标行本身
+    assert "TARGET_LINE" in snippet
+    # ±5 行上下文：line16~line20 中至少有一条应在
+    assert any(f"line{i}" in snippet for i in range(16, 21))
+
+
+# ---------- 去重与排序 ----------
+
+def test_retrieve_dedupes_symbol_vs_line(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.py": "def handleTick():\n    return 1\n",
+    })
+    r = retrieve_context(str(pp), "handleTick")
+    assert r.ok
+    positions = [(h["file"], h["line"]) for h in r.data["results"]]
+    assert len(positions) == len(set(positions))
+
+
+def test_retrieve_sorted_by_score_desc(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/a.py": "def alpha_one():\n    pass\n",
+        "app/b.py": "# alpha_one alpha_one alpha_one\n# alpha_one alpha_one alpha_one\n",
+    })
+    r = retrieve_context(str(pp), "alpha_one")
+    assert r.ok
+    scores = [h["score"] for h in r.data["results"]]
+    assert scores == sorted(scores, reverse=True)
+
+
+# ---------- 错误路径 ----------
+
+def test_retrieve_all_stopwords_fails(tmp_path):
+    af = tmp_path / ".aiflow"
+    af.mkdir()
+    prof = {"version": 1, "project": {"name": "d", "type": "x", "root": ".."},
+            "workspace": {"write_paths": ["."], "readonly_paths": []}}
+    pp = af / "profile.yaml"
+    pp.write_text(yaml.safe_dump(prof), encoding="utf-8")
+    r = retrieve_context(str(pp), "if return int")
+    assert not r.ok
+    assert r.to_dict()["errors"][0]["type"] == "env"
+
+
+def test_retrieve_missing_project_yaml_fails(tmp_path):
+    af = tmp_path / ".aiflow"
+    af.mkdir()
+    prof = {"version": 1, "project": {"name": "d", "type": "x", "root": ".."},
+            "workspace": {"write_paths": ["."], "readonly_paths": []}}
+    pp = af / "profile.yaml"
+    pp.write_text(yaml.safe_dump(prof), encoding="utf-8")
+    r = retrieve_context(str(pp), "anything")
+    assert not r.ok
+    assert "run analyze_project first" in r.to_dict()["errors"][0]["message"]
+
+
+def test_retrieve_missing_profile_fails(tmp_path):
+    r = retrieve_context(str(tmp_path / "nope" / "profile.yaml"), "x")
+    assert not r.ok
+    assert r.to_dict()["errors"][0]["type"] == "env"
