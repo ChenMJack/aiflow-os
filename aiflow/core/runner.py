@@ -33,6 +33,17 @@ _WORKFLOWS: dict[str, list[tuple[str, Callable[[dict], dict]]]] = {
 }
 
 
+_DEFAULT_TOKEN_BUDGET = 50000
+
+
+def _resolve_workflow(name: str) -> list[tuple[str, Callable[[dict], dict]]] | None:
+    """优先 _WORKFLOWS（debug_crash/git_merge/测试 monkeypatch），再问 engine（yaml 定义）。"""
+    if name in _WORKFLOWS:
+        return _WORKFLOWS[name]
+    from aiflow.core import workflow_engine
+    return workflow_engine.get_workflow(name)
+
+
 def _cleanup(task_id: str) -> None:
     with _LOCK:
         _CANCEL_EVENTS.pop(task_id, None)
@@ -81,7 +92,7 @@ def run_workflow_sync(
     }
 
     try:
-        wf = _WORKFLOWS.get(workflow_name)
+        wf = _resolve_workflow(workflow_name)
         if not wf:
             if cancel_event.wait(0.5):
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
@@ -125,6 +136,37 @@ def run_workflow_sync(
             merged["completed_nodes"].append(node_name)
             merged["_pending_gate"] = None
             _save_merged_state(db_path, task_id, merged)
+
+            # token_budget 刹车（阶段 9 切片 7）
+            t_now = state.get_task(db_path, task_id)
+            used = t_now.data["token_used"] if t_now.ok else 0
+            budget_raw = merged.get("params", {}).get("token_budget", _DEFAULT_TOKEN_BUDGET)
+            try:
+                budget = int(budget_raw) if budget_raw is not None else _DEFAULT_TOKEN_BUDGET
+            except (TypeError, ValueError):
+                budget = _DEFAULT_TOKEN_BUDGET
+            if used > budget and "g-token-budget" not in merged["gates"]:
+                budget_gate = {
+                    "gate_id": "g-token-budget",
+                    "gate_type": "review_diff",
+                    "question": {
+                        "text": f"已用 token {used} 超过预算 {budget}，继续还是停止？",
+                        "context_summary": f"token_used={used}, budget={budget}",
+                    },
+                    "options": [
+                        {"value": "accept", "label": "继续"},
+                        {"value": "reject", "label": "停止"},
+                    ],
+                }
+                merged["_pending_gate"] = budget_gate
+                _save_merged_state(db_path, task_id, merged)
+                state.update_task(
+                    db_path, task_id, status="awaiting_input", current_node="token_budget",
+                )
+                outcome["status"] = "awaiting_input"
+                outcome["current_node"] = "token_budget"
+                outcome["pending_gate"] = budget_gate
+                return outcome
 
         state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
         outcome["status"] = "succeeded"
