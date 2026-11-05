@@ -1,4 +1,10 @@
-"""doctor 报告渲染（纯文本，无第三方依赖；阶段 5 换 rich）。"""
+"""doctor 报告渲染（纯文本，无第三方依赖）。
+
+阶段 8 变更：
+  - 有 project_recognition 时头部前插 "=== Project Recognition ===" 段
+  - 有 ready 时 summary 前插 "=== Ready ===" 段
+  - 现有 items 渲染格式 100% 不变（向后兼容）
+"""
 from __future__ import annotations
 
 from aiflow.doctor.checks import DoctorReport
@@ -6,11 +12,47 @@ from aiflow.doctor.checks import DoctorReport
 _SYMBOLS = {"ok": "✓", "warn": "!", "fail": "✗"}
 
 
+def _render_recognition(pr: dict) -> list[str]:
+    lines = ["=== Project Recognition ==="]
+    lines.append(f"  Type: {pr.get('type', 'unknown')}")
+    if pr.get("root"):
+        lines.append(f"  Root: {pr['root']}")
+    if pr.get("detected_files"):
+        lines.append(f"  Detected: {', '.join(pr['detected_files'])}")
+    if pr.get("targets"):
+        lines.append(f"  Targets: {', '.join(pr['targets'])}")
+    lines.append("")
+    return lines
+
+
+def _render_ready(rd: dict) -> list[str]:
+    lines = ["", "=== Ready ==="]
+    lines.append("  Can run:")
+    for c in rd.get("can_run", []):
+        lines.append(f"    {c['command']}")
+    missing = rd.get("missing", [])
+    if missing:
+        lines.append("  Missing:")
+        for m in missing:
+            lines.append(f"    - {m}")
+    else:
+        lines.append("  Missing: (none)")
+    return lines
+
+
 def render(report: DoctorReport) -> str:
-    lines = []
+    lines: list[str] = []
+
+    if report.project_recognition:
+        lines.extend(_render_recognition(report.project_recognition))
+
     for item in report.items:
         sym = _SYMBOLS.get(item.status, "?")
         lines.append(f"  [{sym}] {item.name:<22} {item.message}")
+
+    if report.ready:
+        lines.extend(_render_ready(report.ready))
+
     summary = "OK" if report.ok else "NEEDS ATTENTION"
     lines.append(f"\naiflow doctor: {summary}")
     return "\n".join(lines)

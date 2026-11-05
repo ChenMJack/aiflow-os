@@ -1,8 +1,16 @@
-"""环境探测（契约 §8 阶段 2）。
+"""环境探测（契约 §8 阶段 2 + 阶段 8 扩展）。
 
-位置：aiflow/doctor/checks.py —— 确定性地检查本机、工程、目标板的环境。
-依赖：标准库（subprocess / shutil / platform / sys）、aiflow.core.profile。
+位置：aiflow/doctor/checks.py —— 确定性地检查本机、工程、目标板的环境，
+并识别项目类型、推导"能跑什么命令、还缺什么"。
+依赖：标准库、aiflow.core.profile、aiflow.tools.init（懒加载）、
+      aiflow.tools.build_keil（懒加载）。
 被依赖：aiflow/cli.py、aiflow/mcp_server.py、aiflow/doctor/report.py。
+
+阶段 8 变更：
+  - DoctorReport 新增 project_recognition / ready 两字段（可选）
+  - 新增 detect_project_info / compute_ready 两个函数
+  - run_doctor 有 profile 时自动调上述两个
+  - 保持 items / ok / to_dict 现有语义不变（向后兼容）
 """
 from __future__ import annotations
 
@@ -30,16 +38,28 @@ class CheckItem:
 @dataclass
 class DoctorReport:
     items: list[CheckItem] = field(default_factory=list)
+    # 阶段 8 新增（可选；无 profile 时为 None）
+    project_recognition: dict[str, Any] | None = None
+    ready: dict[str, Any] | None = None
 
     def add(self, name: str, status: str, message: str) -> None:
         self.items.append(CheckItem(name, status, message))
 
     @property
     def ok(self) -> bool:
+        # 保持原语义：只看 items，不看 ready
         return all(i.status == "ok" for i in self.items)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"ok": self.ok, "items": [i.to_dict() for i in self.items]}
+        d: dict[str, Any] = {
+            "ok": self.ok,
+            "items": [i.to_dict() for i in self.items],
+        }
+        if self.project_recognition is not None:
+            d["project_recognition"] = self.project_recognition
+        if self.ready is not None:
+            d["ready"] = self.ready
+        return d
 
 
 # ---------------------------------------------------------------------------
@@ -47,20 +67,17 @@ class DoctorReport:
 # ---------------------------------------------------------------------------
 
 def check_local(report: DoctorReport) -> None:
-    # Python
     py_ver = platform.python_version()
     if sys.version_info >= (3, 10):
         report.add("python", "ok", f"Python {py_ver}")
     else:
         report.add("python", "fail", f"Python {py_ver} (need >=3.10)")
 
-    # Git
     if shutil.which("git"):
         report.add("git", "ok", "git found")
     else:
         report.add("git", "warn", "git not found (workspace.vcs needs it)")
 
-    # SSH client
     if shutil.which("ssh"):
         report.add("ssh", "ok", "ssh client found")
     else:
@@ -96,6 +113,116 @@ def check_project(report: DoctorReport, profile_path: str | Path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 阶段 8：项目识别 + 就绪检查
+# ---------------------------------------------------------------------------
+
+def detect_project_info(report: DoctorReport, profile_path: str | Path) -> None:
+    """从 profile 读 type（优先）或实时探测，写入 report.project_recognition。"""
+    try:
+        prof = load_profile(profile_path)
+    except Exception:
+        return
+
+    raw = getattr(prof, "raw", {}) or {}
+    project_type = ((raw.get("project") or {}).get("type") or "").strip() or "unknown"
+    detected_files: list[str] = []
+    targets: list[str] = []
+
+    # profile 未填 type 时，用 init 的探测逻辑兜底
+    if project_type == "unknown":
+        try:
+            from aiflow.tools.init import _detect_project_type
+            project_type, _hints, detected_files = _detect_project_type(Path(prof.root))
+        except Exception:
+            pass
+
+    # mcu-keil 时再读 targets
+    if project_type == "mcu-keil":
+        try:
+            from aiflow.tools.build_keil import _read_targets_from_uvprojx
+            keil = (raw.get("build") or {}).get("keil") or {}
+            proj_name = (keil.get("project") or "").strip()
+            if proj_name:
+                uvproj = Path(prof.root) / proj_name
+                if uvproj.exists():
+                    targets = _read_targets_from_uvprojx(uvproj)
+                    if proj_name not in detected_files:
+                        detected_files.append(proj_name)
+        except Exception:
+            pass
+
+    report.project_recognition = {
+        "type": project_type,
+        "root": str(prof.root),
+        "detected_files": detected_files,
+        "targets": targets,
+    }
+
+
+def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
+    """推导"能跑什么命令、还缺什么"，写入 report.ready。"""
+    try:
+        prof = load_profile(profile_path)
+    except Exception:
+        return
+
+    raw = getattr(prof, "raw", {}) or {}
+    project_type = ((raw.get("project") or {}).get("type") or "").strip() or "unknown"
+
+    # 能跑什么命令
+    can_run: list[dict[str, str]] = []
+    if prof.build.adapter:
+        can_run.append({
+            "command": f"aiflow build --profile {profile_path}",
+            "adapter": prof.build.adapter,
+            "kind": "build",
+        })
+    if prof.deploy.adapter:
+        can_run.append({
+            "command": f"aiflow deploy --profile {profile_path}",
+            "adapter": prof.deploy.adapter,
+            "kind": "deploy",
+        })
+    can_run.append({
+        "command": "aiflow measurement --instrument <name> --target <x> [--task-id <id> --db <path>]",
+        "adapter": "n/a",
+        "kind": "measurement",
+    })
+
+    # 缺什么（按 project_type 定制）
+    missing: list[str] = []
+    if project_type == "mcu-keil":
+        keil = (raw.get("build") or {}).get("keil") or {}
+        if not (keil.get("uv4_path") or "").strip():
+            missing.append("build.keil.uv4_path (path to UV4.exe)")
+        if not (keil.get("project") or "").strip():
+            missing.append("build.keil.project (path to .uvprojx)")
+    elif project_type in ("mcu-gcc", "mcu-iar", "mcu-platformio"):
+        if not prof.deploy.adapter:
+            missing.append("deploy.adapter (jlink / openocd / stlink)")
+    elif project_type in (
+        "linux-arm", "linux-generic-cmake", "linux-arm-make",
+        "qt-cmake", "qt-qmake",
+    ):
+        if not prof.build.toolchain.path:
+            missing.append("build.toolchain.path (cross compiler bin dir)")
+        if not prof.deploy.host:
+            missing.append("deploy.host (board IP)")
+        if not prof.deploy.target_dir:
+            missing.append("deploy.target_dir (path on board)")
+    else:
+        # python / node / rust / unknown / generic-make：不强制
+        if not prof.deploy.host:
+            missing.append("deploy.host (board IP, if remote deploy needed)")
+
+    report.ready = {
+        "can_run": can_run,
+        "missing": missing,
+        "fully_ready": len(missing) == 0,
+    }
+
+
+# ---------------------------------------------------------------------------
 # 目标板检查
 # ---------------------------------------------------------------------------
 
@@ -120,14 +247,12 @@ def check_target(report: DoctorReport, profile_path: str | Path) -> None:
 
     target = prof.get_target_host()
 
-    # 1. Ping
     rc, _, err = _run_quick(["ping", "-c", "1", "-W", "2", host])
     if rc == 0:
         report.add("target_ping", "ok", f"ping {host} ok")
     else:
         report.add("target_ping", "fail", f"ping {host} failed: {err}")
 
-    # 2. SSH auth
     rc, out, err = _run_quick(
         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", target, "echo ok"]
     )
@@ -140,7 +265,6 @@ def check_target(report: DoctorReport, profile_path: str | Path) -> None:
             f"ssh key auth to {target} failed: {err or 'prompted for password'}",
         )
 
-    # 3. /root perms
     rc, out, _ = _run_quick(
         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", target,
          "stat -c '%a %U:%G' /root"]
@@ -156,7 +280,6 @@ def check_target(report: DoctorReport, profile_path: str | Path) -> None:
                 f"Fix: chown root:root /root && chmod 700 /root",
             )
 
-    # 4. Target dir
     if prof.deploy.target_dir:
         rc, _, _ = _run_quick(
             ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", target,
@@ -185,4 +308,7 @@ def run_doctor(
         check_project(report, profile_path)
         if check_target_host:
             check_target(report, profile_path)
+        # 阶段 8：项目识别 + 就绪检查（有 profile 才做）
+        detect_project_info(report, profile_path)
+        compute_ready(report, profile_path)
     return report
