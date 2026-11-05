@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from aiflow.core import state, summary
@@ -57,22 +58,46 @@ def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> No
     state.update_task(db_path, task_id, state=persisted)
 
 
-def _workflow_thread(
-    db_path: str, task_id: str, event: threading.Event, workflow_name: str,
-) -> None:
+def run_workflow_sync(
+    db_path: str,
+    task_id: str,
+    workflow_name: str,
+    cancel_event: threading.Event | None = None,
+) -> dict[str, Any]:
+    """同步驱动一个 workflow 直到终态或遇 gate。
+
+    与线程解耦 —— daemon 主循环 / CLI / 线程包装器都能直接调用。
+    返回: {"status", "current_node", "pending_gate", "error"}
+    status ∈ {succeeded, failed, cancelled, awaiting_input}
+    """
+    if cancel_event is None:
+        cancel_event = threading.Event()
+
+    outcome: dict[str, Any] = {
+        "status": "failed",
+        "current_node": None,
+        "pending_gate": None,
+        "error": None,
+    }
+
     try:
         wf = _WORKFLOWS.get(workflow_name)
         if not wf:
-            if event.wait(0.5):
+            if cancel_event.wait(0.5):
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
-                return
+                outcome["status"] = "cancelled"
+                return outcome
             state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
-            return
+            outcome["status"] = "succeeded"
+            outcome["current_node"] = "done"
+            return outcome
 
         for node_name, fn in wf:
-            if event.is_set():
+            if cancel_event.is_set():
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
-                return
+                outcome["status"] = "cancelled"
+                outcome["current_node"] = node_name
+                return outcome
 
             merged = _load_merged_state(db_path, task_id)
             if node_name in merged["completed_nodes"]:
@@ -91,7 +116,10 @@ def _workflow_thread(
                 state.update_task(
                     db_path, task_id, status="awaiting_input", current_node=node_name,
                 )
-                return
+                outcome["status"] = "awaiting_input"
+                outcome["current_node"] = node_name
+                outcome["pending_gate"] = delta["_gate"]
+                return outcome
 
             merged.update(delta)
             merged["completed_nodes"].append(node_name)
@@ -99,17 +127,66 @@ def _workflow_thread(
             _save_merged_state(db_path, task_id, merged)
 
         state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
+        outcome["status"] = "succeeded"
+        outcome["current_node"] = "done"
         try:
             summary.write_summary_artifact(db_path, task_id)
         except Exception:
             pass  # 摘要失败不影响任务成功
-    except Exception:
+    except Exception as e:
         state.update_task(
             db_path, task_id, status="failed",
             current_node="error", finished=True,
         )
+        outcome["status"] = "failed"
+        outcome["current_node"] = "error"
+        outcome["error"] = str(e)
+
+    return outcome
+
+
+def _workflow_thread(
+    db_path: str, task_id: str, event: threading.Event, workflow_name: str,
+) -> None:
+    """线程包装器：薄壳，只负责 cleanup。逻辑全在 run_workflow_sync。"""
+    try:
+        run_workflow_sync(db_path, task_id, workflow_name, event)
     finally:
         _cleanup(task_id)
+
+
+def recover_running_tasks(
+    db_path: str,
+    stale_seconds: int = 60,
+) -> ToolResult:
+    """识别卡在 running 的孤儿任务（进程崩过、无人接手）。
+
+    只识别不执行 —— daemon / CLI 拿到清单后决定 resume 还是标 failed。
+    过滤: status='running' AND updated_at < now - stale_seconds
+    """
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=stale_seconds)).isoformat(timespec="seconds")
+    all_running = state.list_tasks(db_path, status="running", limit=10000)
+    if not all_running.ok:
+        return all_running
+    orphans = [t for t in all_running.data["tasks"] if t["updated_at"] < cutoff]
+    return make_success(
+        "recover_running_tasks",
+        data={
+            "count": len(orphans),
+            "stale_seconds": stale_seconds,
+            "cutoff": cutoff,
+            "orphans": [
+                {
+                    "task_id": t["task_id"],
+                    "workflow_name": t["workflow_name"],
+                    "current_node": t["current_node"],
+                    "updated_at": t["updated_at"],
+                    "completed_nodes": t["state"].get("completed_nodes", []),
+                }
+                for t in orphans
+            ],
+        },
+    )
 
 
 def start_workflow(
