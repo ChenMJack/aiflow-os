@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：新对话读 README + 本文件即可无缝接手。每个阶段完成后更新。
-> **最后更新**：2026-11-05，**阶段 7（MCU）部分完成**（commits `ae35bbf` / `345cde4` / `59b0af5` / `f62e5ee`；剩余 3 项见 §4）
+> **最后更新**：2026-11-05，**阶段 8（持续演进）核心项完成**（commits `7f116f3` / `1940a54` / `14e5625` / `464a391`；不做项见 §5）
 
 ---
 
@@ -18,9 +18,9 @@
 | 阶段 6 前半（registry/host/build/ninja） | ✅ commit `55a67ae`。验证：`grep -q '^def build(' aiflow/tools/build.py && test -f aiflow/tools/build_ninja.py` |
 | 阶段 6 剩余（daemon / offline / 多 namespace） | ✅ namespace `254de13` / daemon `ccb4a0c` / offline `a857a88` |
 | 阶段 7（MCU，部分完成） | 🟡 WinHost `ae35bbf` / build_keil `345cde4` / deploy_keil `59b0af5` / record_physical_measurement `f62e5ee`；剩余见 §4 |
-| 阶段 8（持续演进） | ⬜ 未做 |
+| 阶段 8（持续演进，核心项完成） | ✅ init `7f116f3` / doctor `1940a54` / multi-system.md `14e5625` / skill `464a391`；不做项见 §5 |
 
-**测试总数**：419 passed，0 failed
+**测试总数**：460 passed，0 failed
 **CLI 子命令**：21 个顶层（ping/serve/ssh-run/scp-put/build/deploy/measurement/logs/doctor/init/start/status/cancel/submit/policy/list/show/task-logs/stats/clean/daemon），policy 下 show/set/revoke/approve 4 个，daemon 下 start/stop/status 3 个
 **MCP 工具数**：27 个（阶段 6 结束 25，加 deploy → 26，加 record_physical_measurement → 27）
 
@@ -136,6 +136,34 @@ Windows 侧环境：
 - `SSL_CERT_FILE` 指向 `C:\Users\PC\.aiflow\cacert.pem`（venv 外稳定文件，见 §7-6）
 - aiflow 源码通过 `git clone ssh://embedsky@192.168.31.189/home/embedsky/aiflow-bare.git` 同步（bare repo，不走 GitHub）
 
+### 阶段 8：持续演进（核心项完成）
+
+已完成：
+- `tools/init.py` 项目类型识别（`7f116f3`）
+  - 14 种类型：mcu-keil / mcu-iar / mcu-platformio / mcu-gcc / linux-arm / qt-cmake / qt-qmake / linux-generic-cmake / linux-arm-make / generic-make / python / node / rust / unknown
+  - `ScanResult` 新增 `project_type` / `toolchain_hints` / `detected_files`，`build_system` 保留向后兼容
+  - 按 type 预填 build.adapter / deploy.adapter / toolchain；MCU 项目自动生成 keil 配置块
+- `doctor/checks.py` 项目识别 + 就绪检查（`1940a54`）
+  - `DoctorReport` 新增 `project_recognition` / `ready` 两字段（无 profile 时保持原输出）
+  - `=== Project Recognition ===` 显示项目类型、detected_files、targets（mcu-keil 时）
+  - `=== Ready ===` 推导"能跑什么命令"、"还缺什么"
+- `docs/multi-system.md`（`14e5625`）
+  - 双系统/多项目/跨系统决策指南
+  - 一项目一 profile 原则、不跨机器 MCP 的三条理由
+- `core/skill.py` prompt 外置（`464a391`）
+  - 只做 prompt 外置，不做 skill.yaml 的 allowed_tools / 验收标准 / 重试策略
+  - `llm.py` 优先读 `skills/analyze_crash/prompt.md`，找不到 fallback 到内置
+  - 改 prompt 不用改 Python 代码
+
+不做（有合理理由，见 §5 + §6）：
+- skill.yaml 完整框架：runner 一行不读，做了是死代码
+- `feature_dev` 图：`debug_crash` + `deploy` 链已够
+- `aiflow migrate`：全仓只有 version=1，无真实迁移场景
+- 容器隔离测试工作区：个人使用不需要
+- `push_mode: review`、SVN adapter：无环境，留接口不实现
+
+**阶段 8 收尾时的判断**：aiflow 核心能力（Linux 部署 / MCU 烧写 / 物理测量 / 项目识别 / doctor 就绪检查 / skill prompt 外置）已完整。剩余项都是 nice-to-have，不是 must-have。**接下来应该由真实使用痛点驱动，而不是继续按 README 清单做。**
+
 ---
 
 ## 3. 阶段 6 剩余待办
@@ -162,14 +190,18 @@ Windows 侧环境：
 
 ---
 
-## 5. 阶段 8（持续演进）待办
+## 5. 阶段 8（持续演进）
 
-- [ ] `feature_dev` 图
-- [ ] skill 库沉淀
-- [ ] 容器隔离测试工作区（D8）
-- [ ] `push_mode: review` 完整实现（Gerrit `refs/for/`）
-- [ ] SVN adapter（有环境时）
-- [ ] `aiflow migrate` 版本迁移
+- [x] 项目类型识别 —— **2026-11-05 完成**（commit `7f116f3`）。init 扩展到 14 种类型，`build_system` 保留向后兼容
+- [x] doctor 项目识别 + 就绪检查 —— **2026-11-05 完成**（commit `1940a54`）。`=== Project Recognition ===` / `=== Ready ===` 两段
+- [x] `docs/multi-system.md` —— **2026-11-05 完成**（commit `14e5625`）。双系统/多项目/跨系统决策指南
+- [x] skill prompt 外置 —— **2026-11-05 完成**（commit `464a391`）。`skills/analyze_crash/prompt.md` + `core/skill.py`，llm.py 优先读 skill
+- [x] ~~`feature_dev` 图~~ —— **不做**。`debug_crash` + `deploy` 链已够
+- [x] ~~skill.yaml 完整框架~~ —— **不做**（见 §6-14）。runner 不消费 allowed_tools/验收/重试
+- [x] ~~容器隔离测试工作区（D8）~~ —— **不做**。个人使用不需要
+- [x] ~~`push_mode: review` 完整实现（Gerrit `refs/for/`）~~ —— **不做**。无 Gerrit 环境
+- [x] ~~SVN adapter~~ —— **不做**。无 SVN 环境
+- [x] ~~`aiflow migrate` 版本迁移~~ —— **不做**（见 §6-15）。全仓只有 version=1，无真实迁移场景
 
 ---
 
@@ -219,6 +251,21 @@ Windows 侧环境：
     - 阶段 7 新增了 `deploy.py` dispatcher + `deploy_keil.py`，`deploy.adapter` 可派发
     - 未来补 `deploy_ssh.py`（Linux 侧 scp + restart）时可直接注册到 `deploy` 分类
 
+13. **README §8 阶段 2 "aiflow doctor --project" 参数不存在**：实际参数是 `--profile <path>`
+    - 代码行为正确（`--profile`），README §8 和 PROGRESS §8 接手第一步都写错
+    - 不改 README（v2.1 定稿原则），此处记录备查
+    - 用户实际用法：`aiflow doctor --profile .aiflow/profile.yaml`
+
+14. **skills/ 完整框架未实现**：README §7.2 提到的 `skills/<name>/skill.yaml`（含 `allowed_tools` / 验收标准 / 重试策略）实际只做了 `prompt.md`
+    - runner 一行都不读 skill.yaml，做了是死代码
+    - 阶段 8 只做 prompt 外置（`skills/analyze_crash/prompt.md` + `core/skill.py`）
+    - 未来真要消费 skill.yaml 时再做
+
+15. **`aiflow migrate` 未实现**：README 附录 G 描述版本迁移，但全仓只有 version=1
+    - `profile.py:95` / `policy.py:218` / `state.py` 都写死 1；`core/migrations/` 目录不存在
+    - 现有的 `!= 1 raise` 就是"无迁移器则拒绝加载"的最小实现（符合 README 附录 G）
+    - 真出现 version 1→2 升级场景时再做
+
 ---
 
 ## 7. 已知小瑕疵（不阻塞，未来顺手修）
@@ -241,6 +288,13 @@ Windows 侧环境：
    - **不要**把 `SSL_CERT_FILE` 指向 venv 内的 certifi 路径：venv 重建瞬间 certifi 还没装，pip 跑不了，死循环
    - Windows 侧每台新机器都要做一次，future 加进 `install.ps1` 或 `doctor` 检查项
 
+7. **`profiles/rk3568-demo.yaml` 的 `root: .` 语义**（阶段 8 用 doctor 输出时发现）
+   - 该 profile 在 `profiles/` 目录，`root: .` 解析成 `profiles/`（README §7.3 规则：相对 profile 所在目录）
+   - `aiflow doctor --profile profiles/rk3568-demo.yaml` 显示 `Root: /home/embedsky/aiflow/profiles`
+   - 示例 profile 的 `root: .` 是占位符，实际用户复制到项目里改，不是 bug
+   - 如果直接拿 example 跑会误导（`detected_files: []` 因为 `profiles/` 下没有构建文件），未来可考虑改 `root: ..` 或加注释
+   - 不阻塞，记录备查
+
 ---
 
 ## 8. 新对话接手第一步
@@ -249,7 +303,7 @@ Windows 侧环境：
 1. 读 README.md（总纲）
 2. 读本文件 docs/PROGRESS.md（进度 + 缺口）
 3. cd ~/aiflow && source .venv/bin/activate
-4. python -m pytest -q  # 确认 419 passed
+4. python -m pytest -q  # 确认 460 passed
 5. aiflow serve --check  # 确认 27 tools
 6. git log --oneline -10  # 看最近 commits
 ```
