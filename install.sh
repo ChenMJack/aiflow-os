@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # aiflow 安装脚本（阶段 0：core + dev）
 # 幂等：可反复执行；.venv 已存在则复用。
-# 阶段 0 不做 --offline（阶段 6 实现，wheels/ 目录已占位）。
+# --offline: 走 --no-index --find-links wheels/（先 scripts/pack_wheels.sh 预下载）。
 set -euo pipefail
 
 PY="${AIFLOW_PYTHON:-python3}"
