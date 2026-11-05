@@ -37,6 +37,7 @@ EXPECTED_TOOLS = [
     # 阶段 5 新增
     "task_stats",
     "task_summary",
+    "record_physical_measurement",
 ]
 
 

@@ -383,6 +383,33 @@ def task_summary(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
 _TOOL_NAMES.append("task_summary")
 
 
+# ---------------------------------------------------------------------------
+# 阶段 7：物理测量记录
+# ---------------------------------------------------------------------------
+
+@server.tool(description="Record a physical measurement request/result (oscilloscope/multimeter/logic analyzer/...). observed empty = request state.")
+def record_physical_measurement(
+    instrument: str,
+    target: str,
+    observed: str = "",
+    unit: str = "",
+    expected: str = "",
+    notes: str = "",
+    label: str = "",
+    attachment_path: str = "",
+    task_id: str | None = None,
+    db: str = ".aiflow/aiflow.db",
+) -> dict:
+    from aiflow.tools.measurement import record_physical_measurement as _m
+    return _m(
+        instrument, target, observed,
+        unit=unit, expected=expected, notes=notes, label=label,
+        attachment_path=attachment_path, task_id=task_id, db=db,
+    ).to_dict()
+
+
+_TOOL_NAMES.append("record_physical_measurement")
+
 
 # ---------------------------------------------------------------------------
 

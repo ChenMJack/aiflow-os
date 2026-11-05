@@ -48,6 +48,27 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
     sp_deploy.add_argument("--timeout", type=int, default=600)
 
+    sp_measure = sub.add_parser(
+        "measurement",
+        help="record a physical measurement (oscilloscope/multimeter/logic analyzer/...)",
+    )
+    sp_measure.add_argument(
+        "--instrument", required=True,
+        choices=[
+            "oscilloscope", "multimeter", "logic_analyzer", "spectrum_analyzer",
+            "power_supply", "current_probe", "temperature", "other",
+        ],
+    )
+    sp_measure.add_argument("--target", required=True)
+    sp_measure.add_argument("--observed", default="", help="empty = request state (waiting for user)")
+    sp_measure.add_argument("--unit", default="")
+    sp_measure.add_argument("--expected", default="")
+    sp_measure.add_argument("--notes", default="")
+    sp_measure.add_argument("--label", default="")
+    sp_measure.add_argument("--attachment", default="", help="local path to image/csv/log")
+    sp_measure.add_argument("--task-id", default=None)
+    sp_measure.add_argument("--db", default=".aiflow/aiflow.db")
+
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
     sp_logs.add_argument("--service", required=True)
@@ -202,6 +223,21 @@ def _cmd_build(profile: str, timeout: int) -> int:
 def _cmd_deploy(profile: str, rebuild: bool, timeout: int) -> int:
     from aiflow.tools.deploy import deploy
     r = deploy(profile, rebuild=rebuild, timeout=timeout)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_measurement(
+    instrument: str, target: str, observed: str,
+    unit: str, expected: str, notes: str, label: str,
+    attachment: str, task_id: str | None, db: str,
+) -> int:
+    from aiflow.tools.measurement import record_physical_measurement
+    r = record_physical_measurement(
+        instrument, target, observed,
+        unit=unit, expected=expected, notes=notes, label=label,
+        attachment_path=attachment, task_id=task_id, db=db,
+    )
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -620,6 +656,12 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_build(args.profile, args.timeout)
     if args.cmd == "deploy":
         return _cmd_deploy(args.profile, not args.no_rebuild, args.timeout)
+    if args.cmd == "measurement":
+        return _cmd_measurement(
+            args.instrument, args.target, args.observed,
+            args.unit, args.expected, args.notes, args.label,
+            args.attachment, args.task_id, args.db,
+        )
     if args.cmd == "logs":
         return _cmd_logs(args.profile, args.service, args.lines)
     if args.cmd == "doctor":
