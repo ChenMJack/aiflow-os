@@ -1487,6 +1487,12 @@ def test_write_outside_with_override_gate(tmp_project):
 }
 ```
 
+> ⚠️ **注记（阶段 7 收尾补，2026-11-05）**：上面的 json 示例只适用于**同一台机器上跑多个 aiflow 实例**的场景（例如 WSL 里的 aiflow + Windows 原生的 aiflow）。它**不能**让一个 CC 同时连"Windows 上的 aiflow"和"Ubuntu 上的 aiflow"——因为 MCP 是**本地子进程 stdio 协议**，`command` 路径必须在 CC 所在机器上可执行。
+>
+> 跨机器的正确做法（工程实践推荐）：
+> - **一个项目 = 一个系统**（Qt/Linux 交叉编译在 Ubuntu，MCU/Keil 在 Windows），两个系统各装一份 aiflow，各配一份 `.mcp.json`，各自独立使用
+> - 真要跨机器，需要 `aiflow serve --http` 常驻（`MCPServer.run(transport="streamable-http")` 已支持），但目前无此需求，**不做**
+
 ### H.3 启动与验证
 
 ```bash
