@@ -1,0 +1,47 @@
+version: 1
+
+# 阶段 7 MCU 示例 profile（HC32L110 + Keil + JLink）
+#
+# 用法：把本文件复制到你的 Keil 工程目录，重命名为
+#   <工程目录>/.aiflow/profile.yaml
+# 然后：
+#   aiflow build --profile <工程目录>/.aiflow/profile.yaml
+#
+# root: "." 表示"相对本 profile 所在目录"。
+
+project:
+  name: hc32l110-demo
+  type: mcu-keil
+  root: .
+
+workspace:
+  vcs: none
+  write_paths:
+    - app/
+    - drv/
+    - protocol/
+    - periph/
+  readonly_paths:
+    - driver/
+    - mcu/
+  allow_modify_outside_write_paths: false
+
+build:
+  adapter: keil
+  command: null
+  keil:
+    # 改成你机器上 UV4.exe 的实际路径
+    uv4_path: "E:/soltware/Keil5/Self/CORE/UV4/UV4.exe"
+    # 相对 root，或绝对路径
+    project: "wirelessLed.uvprojx"
+    # null = 自动取 .uvprojx 里第一个 <TargetName>
+    target: null
+
+deploy:
+  adapter: win
+  host: ""
+  user: ""
+  target_dir: ""
+  status: placeholder
+
+gaps: []
