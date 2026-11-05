@@ -17,7 +17,7 @@ Usage: ./install.sh [options]
 Options:
   --with-retrieval   also install retrieval extras (lancedb etc.)
   --with-graph       also install graph extras (langgraph)
-  --offline          reserved for stage 6; not implemented in stage 0
+  --offline          install from wheels/ only (run scripts/pack_wheels.sh first)
   -h, --help         show this help
 
 Environment:
@@ -46,8 +46,11 @@ if ! command -v "$PY" >/dev/null 2>&1; then
 fi
 
 if [[ "$OFFLINE" -eq 1 ]]; then
-  echo "error: --offline is reserved for stage 6 (not implemented in stage 0)" >&2
-  exit 1
+  if [[ ! -d wheels ]] || [[ -z "$(ls -A wheels/*.whl 2>/dev/null)" ]]; then
+    echo "error: --offline requires wheels/*.whl. Run scripts/pack_wheels.sh first." >&2
+    exit 1
+  fi
+  echo "[install] offline mode: using wheels/ only (no network)"
 fi
 
 # 1) 创建或复用 venv
@@ -62,16 +65,26 @@ fi
 source .venv/bin/activate
 
 # 2) 升级基础构建工具
-echo "[install] upgrading pip / setuptools / wheel"
-python -m pip install --upgrade pip setuptools wheel -q
+if [[ "$OFFLINE" -eq 1 ]]; then
+  echo "[install] upgrading pip / setuptools / wheel (offline from wheels/)"
+  python -m pip install --no-index --find-links wheels/ --upgrade pip setuptools wheel -q
+else
+  echo "[install] upgrading pip / setuptools / wheel"
+  python -m pip install --upgrade pip setuptools wheel -q
+fi
 
 # 3) 组装 extras
 if [[ "$WITH_RETRIEVAL" -eq 1 ]]; then EXTRAS="$EXTRAS,retrieval"; fi
 if [[ "$WITH_GRAPH" -eq 1 ]];     then EXTRAS="$EXTRAS,graph"; fi
 
 # 4) 安装（editable）
-echo "[install] pip install -e \".[$EXTRAS]\""
-python -m pip install -e ".[$EXTRAS]"
+if [[ "$OFFLINE" -eq 1 ]]; then
+  echo "[install] pip install --no-index --find-links wheels/ -e \".[$EXTRAS]\""
+  python -m pip install --no-index --find-links wheels/ -e ".[$EXTRAS]"
+else
+  echo "[install] pip install -e \".[$EXTRAS]\""
+  python -m pip install -e ".[$EXTRAS]"
+fi
 
 # 5) 自检
 echo "[install] self-check: aiflow --version"
