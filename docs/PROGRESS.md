@@ -20,7 +20,7 @@
 | 阶段 7（MCU） | ⬜ 未做 |
 | 阶段 8（持续演进） | ⬜ 未做 |
 
-**测试总数**：345 passed，0 failed
+**测试总数**：351 passed，0 failed
 **CLI 子命令**：18 个顶层（ping/serve/ssh-run/scp-put/build/logs/doctor/init/start/status/cancel/submit/policy/list/show/task-logs/stats/clean），policy 下另有 show/set/revoke/approve 4 个
 **MCP 工具数**：25 个
 
@@ -120,8 +120,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - [ ] `install.sh --offline` + `wheels/` 真打包（当前 `--offline` 显式报"阶段 6 再做"）
 - [x] `docs/adding-a-tool.md` / `adding-a-graph.md` / `adding-an-adapter.md` 三份文档 —— **2026-11-04 核实：三份均存在且内容完整**（105/142/124 行，含模板与示例），此前误标未做
 - [ ] MCP 多 namespace：`aiflow_vm.build` / `aiflow_win.build`（阶段 7 前置）
-- [ ] 资源锁并发测试：两个任务抢同一板子，一个等待或失败（`state.py` 有 API，缺图级集成；**另见 §7 第 5 条：acquire_lock 有竞态 bug，须先修再测**）
-
+- [x] 资源锁并发测试 —— **2026-11-04 完成**（commit `e6e0c72`）。`acquire_lock` 改 `BEGIN IMMEDIATE` + UPSERT 原子化；`_connect` 开 WAL + busy_timeout；新增 `get_lock`；`tests/unit/test_state_lock.py` 6 个测试（含 10 线程并发抢锁、零异常冒泡）
 ---
 
 ## 4. 阶段 7（MCU）待办
@@ -188,7 +187,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 2. `aiflow task-logs` 遇到 DB 有记录但磁盘文件丢失时显示 `(file missing on disk)`，可考虑加 `--prune-missing` 参数
 3. `runner.py` 的 `_WORKFLOWS` 是模块级 dict，daemon 模式下可能需要热加载（阶段 6 daemon 时解决）
 4. `test_runner.py` 里 `test_success_auto_writes_summary_artifact` 断言 `finished_at is not None`，但 summary 里 `Finished: -` 的历史数据曾出现过（已修复顺序，旧 DB 里的历史数据不变）
-5. **【BUG】`core/state.py` 的 `acquire_lock` 有竞态**：SELECT-then-INSERT 无原子性，两个线程/进程同时抢同一 `resource_id` 时，后到者 INSERT 触发 `sqlite3.IntegrityError`，异常冒泡出 `_connect` 变成**崩溃**，而不是返回 `make_failure(type=permission)`。
+5. ~~**【BUG】`acquire_lock` 竞态**~~ —— **2026-11-04 已修**（commit `e6e0c72`）。SELECT-then-INSERT 改为 `INSERT ... ON CONFLICT(resource_id) DO UPDATE ... WHERE lease_expires_at <= now OR task_id = excluded.task_id` 单语句原子化；`_connect` 新增 `immediate=True` 走 `BEGIN IMMEDIATE`；全连接开 `journal_mode=WAL` + `busy_timeout=5000`；新增 `get_lock(resource_id)`。并发测试见 `tests/unit/test_state_lock.py`。
    - 触发条件：单进程多线程即可触发，daemon 多进程更严重
    - 修法方向：改为 `INSERT ... ON CONFLICT(resource_id) DO UPDATE ... WHERE lease_expires_at <= now` 单语句原子化；`_connect` 加 `PRAGMA journal_mode=WAL` + `PRAGMA busy_timeout`
    - 附带缺口：缺 `get_lock(resource_id)` 查询函数，并发测试无法直接断言锁持有者
