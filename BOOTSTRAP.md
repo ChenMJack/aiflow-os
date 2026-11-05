@@ -6,15 +6,17 @@
 
 ---
 
-## 第 0 步：读五份文档（严格按序）
+## 第 0 步：读六份文档（严格按序）
 
-1. **`ARCHITECTURE.md`** —— 目标、哲学、五层架构、阶段 9-12 路线（**最高权威**）
-2. **`README.md`** —— 使用、契约、安全模型
-3. **`docs/PROGRESS.md`** —— 现在到哪、缺什么
-4. **`CONVERSATION_RULES.md`** —— 20 条硬规则 + 10 个教训 + 自查清单
-5. **本文件 `BOOTSTRAP.md`**
+1. **`docs/VISION.md`** —— 终局场景、真实故障全景、证据节点族、三项技术路线落点（**先知道"搭成什么样算成"**）
+2. **`ARCHITECTURE.md`** —— 目标、哲学、五层架构、阶段 9-12 路线（**最高权威**）
+3. **`README.md`** —— 使用、契约、安全模型
+4. **`docs/PROGRESS.md`** —— 现在到哪、缺什么
+5. **`CONVERSATION_RULES.md`** —— 20 条硬规则 + 10 个教训 + 自查清单
+6. **本文件 `BOOTSTRAP.md`**
 
 **严禁跳过任何一份**：
+- VISION 定义"搭成什么样算成"（终局场景 + 验收哲学，防止走弯路）
 - ARCHITECTURE 定义"为什么"（最高权威，路线性内容只看它）
 - README 定义"是什么/怎么用"（接口契约）
 - PROGRESS 定义"到哪了/缺什么"（当前状态）
@@ -40,13 +42,14 @@ cd ~/aiflow && source .venv/bin/activate && ./scripts/health_check.sh
 - 关键源码符号存在性
 - 文档存在性
 
-**人工补检**（health_check 暂未覆盖，2026-11-05 架构重构后新增）：
+**人工补检**（health_check 暂未覆盖）：
 
+- `docs/VISION.md` 存在，且有"真实故障全景"和"三项技术路线落点"
 - `ARCHITECTURE.md` 存在，且 §8 有"阶段 9-12"
 - `CONVERSATION_RULES.md` 存在
 - `README.md` 顶部标注 `v3.0`
 
-（这三条 future 应加进 `scripts/health_check.sh`。）
+（前两条 future 应加进 `scripts/health_check.sh`。）
 
 ---
 
@@ -55,6 +58,7 @@ cd ~/aiflow && source .venv/bin/activate && ./scripts/health_check.sh
 向用户复述：
 
 - **aiflow 是什么**（一句话）、当前到哪个阶段、最近 commit
+- **`docs/VISION.md` 的终局判据**（一句话 + 四类证据缺口 + 三项技术落点）
 - **`docs/PROGRESS.md` §2 遗留待办**（逐条列出）
 - **`docs/PROGRESS.md` §3 已知缺口**（逐条列出）
 - **`ARCHITECTURE.md` §8 阶段 9 的具体任务**（逐条列出）
@@ -97,7 +101,7 @@ git add -A && git commit -qm init
 ## 严禁
 
 - ❌ 不跑 health_check 就写代码
-- ❌ 凭"我理解了 PROGRESS"跳过第 0 步
+- ❌ 凭"我理解了 PROGRESS/VISION"跳过第 0 步
 - ❌ 在 `~/aiflow` 上跑 `git reset --hard` / `git merge` 演练
 - ❌ 一轮给 5+ 个文件让用户同时粘
 - ❌ 跑完不 commit 就结束一轮
