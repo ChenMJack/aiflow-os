@@ -1,19 +1,29 @@
 # BOOTSTRAP：新对话接手必做清单
 
 > 这是强制清单，不是参考。跳过任一项 → 后续工作不可信。
+>
+> **开发对话硬规则见 `CONVERSATION_RULES.md`。** 本文件只保留"接手必做"和"沙盒重建"，通用的对话规则、代码修改规范、输出格式都在 C_RULES 里，**冲突时以 C_RULES 为准**。
 
-## 第 0 步：读三份文档（严格按序）
+---
 
-1. `README.md` —— 项目定位、架构、契约。**500+ 行，分段 cat**：
+## 第 0 步：读五份文档（严格按序）
 
-   ```bash
-   cat ~/aiflow/README.md | head -200
-   cat ~/aiflow/README.md | sed -n '200,400p'
-   cat ~/aiflow/README.md | sed -n '400,$p'
-   ```
+1. **`ARCHITECTURE.md`** —— 目标、哲学、五层架构、阶段 9-12 路线（**最高权威**）
+2. **`README.md`** —— 使用、契约、安全模型
+3. **`docs/PROGRESS.md`** —— 现在到哪、缺什么
+4. **`CONVERSATION_RULES.md`** —— 20 条硬规则 + 10 个教训 + 自查清单
+5. **本文件 `BOOTSTRAP.md`**
 
-2. `docs/PROGRESS.md` —— 进度、待办、已知缺口（阶段 0-6 已完成部分可略读）
-3. 本文件 `BOOTSTRAP.md`
+**严禁跳过任何一份**：
+- ARCHITECTURE 定义"为什么"（最高权威，路线性内容只看它）
+- README 定义"是什么/怎么用"（接口契约）
+- PROGRESS 定义"到哪了/缺什么"（当前状态）
+- C_RULES 定义"怎么做"（对话规范）
+- BOOTSTRAP 定义"现在做什么"（接手清单）
+
+**老 README v2.1 的 8 阶段路线已作废**，不要按它做事（C_RULES R3）。
+
+---
 
 ## 第 1 步：跑 health_check（必须全 PASS）
 
@@ -25,30 +35,46 @@ cd ~/aiflow && source .venv/bin/activate && ./scripts/health_check.sh
 
 **health_check 已覆盖的验证**（不需要单独跑）：
 
-- PROGRESS 表格里“验证：xxx”那 7 条命令
+- PROGRESS 表格里"验证：xxx"的命令
 - 全部单元测试
 - 关键源码符号存在性
 - 文档存在性
+
+**人工补检**（health_check 暂未覆盖，2026-11-05 架构重构后新增）：
+
+- `ARCHITECTURE.md` 存在，且 §8 有"阶段 9-12"
+- `CONVERSATION_RULES.md` 存在
+- `README.md` 顶部标注 `v3.0`
+
+（这三条 future 应加进 `scripts/health_check.sh`。）
+
+---
 
 ## 第 2 步：复述并确认待办
 
 向用户复述：
 
-- aiflow 是什么、完成到哪阶段、最近 commit
-- PROGRESS §3（阶段 6 剩余）/ §4（阶段 7 MCU）/ §5（阶段 8 持续演进）**逐条列出**
+- **aiflow 是什么**（一句话）、当前到哪个阶段、最近 commit
+- **`docs/PROGRESS.md` §2 遗留待办**（逐条列出）
+- **`docs/PROGRESS.md` §3 已知缺口**（逐条列出）
+- **`ARCHITECTURE.md` §8 阶段 9 的具体任务**（逐条列出）
 - 问：从哪项开始？还是按阶段顺序？
 
-**不要自作主张选任务。**
+**不要自作主张选任务**（C_RULES R10）。
 
-## 第 3 步：开发前必须知道的 5 条工作方式
+---
 
-本对话（前序）积累的硬规则，必须延续：
+## 第 3 步：开发前必知的 3 条核心工作方式
 
-1. **一次只给 1-3 个相关文件**。用户是手动 `nano` + 粘贴。一次给 5 个文件必漏粘。
-2. **完整覆盖，不要碎片修改**。给“整个文件覆盖”，不要说“把第 X 行改成 Y”。
-3. **绝对不要用 `python - <<'PY'` 里嵌 `write_text('''...''')`**——转义会出 bug。给多个文件时用 `cat > file <<'EOF'`（单引号防解释）。
-4. **每轮结束前必须让用户 commit**。对话随时可能被截断，commit 是唯一保险。
-5. **`~/aiflow` 是源码仓库，禁止 `git reset --hard` / `git merge` 演练**。演练走 `~/tmp/merge-demo`。
+本对话（前序）积累的最关键三条，**其余全部见 `CONVERSATION_RULES.md`**：
+
+1. **一轮最多 1-3 个文件**：用户手动 `nano` + 粘贴，一次 5 个文件必漏粘（C_RULES R5）。
+2. **完整覆盖，不碎片 diff**：给"整个文件内容"，不说"把第 X 行改成 Y"（C_RULES R6）。
+3. **每轮结束必须 commit + push**：对话随时可能被截断，commit 是唯一保险（C_RULES R8）。
+
+**更多规范**（锚点断言、四反引号包裹长 md、测试数核对 pytest `collected` 行、不擅自推进、不掩盖不一致、行数不写死）→ 见 `CONVERSATION_RULES.md`。
+
+---
 
 ## 第 4 步：沙盒重建（第一次演练前做）
 
@@ -66,15 +92,36 @@ echo "line1" > README.md
 git add -A && git commit -qm init
 ```
 
+---
+
 ## 严禁
 
 - ❌ 不跑 health_check 就写代码
-- ❌ 凭“我理解了 PROGRESS”跳过第 0 步
-- ❌ 在 `~/aiflow` 上跑 `git reset --hard`
+- ❌ 凭"我理解了 PROGRESS"跳过第 0 步
+- ❌ 在 `~/aiflow` 上跑 `git reset --hard` / `git merge` 演练
 - ❌ 一轮给 5+ 个文件让用户同时粘
 - ❌ 跑完不 commit 就结束一轮
 - ❌ 用 `python - <<PY` 内嵌 `write_text` 写多文件
 
+**`CONVERSATION_RULES.md` §八"验收自查"是更全面的清单，每轮结束前对照自查。**
+
+---
+
 ## 发现不一致怎么办
 
-health_check PASS 但代码有问题（例如某功能没落地）？→ 修完更新 PROGRESS，把对应 ✅ 改成 🟡，注明“health_check 覆盖不到，手动发现”。
+### 代码与文档冲突
+
+- **代码是真相**（C_RULES R19）：文档说的功能可能没实现，代码行为才是"现在"。
+- 发现不一致**立刻指出**，不假装（C_RULES R20）。
+- 记录的偏差进 `docs/PROGRESS.md` §3.3 "文档 vs 实现落差"。
+
+### health_check PASS 但代码有问题
+
+修完更新 `docs/PROGRESS.md`，把对应 ✅ 改成 🟡，注明"health_check 覆盖不到，手动发现"。
+
+### 用户没贴回预期输出
+
+**追问**（C_RULES R20）：
+- 说"好的"但没 commit hash → 追问 `git log -1` 输出
+- `git status` 显示非本轮产生的 modified 文件 → 追问 `git diff` 看是什么
+- 命令执行了但没贴回结果 → 追问
