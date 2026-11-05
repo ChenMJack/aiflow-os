@@ -3,3 +3,4 @@
 依赖：core/workflow_engine.py。被依赖：engine.discover_nodes()。
 """
 from aiflow.nodes import debug_crash_nodes  # noqa: F401  （import 触发 @register_node）
+from aiflow.nodes import qt_debug_nodes  # noqa: F401

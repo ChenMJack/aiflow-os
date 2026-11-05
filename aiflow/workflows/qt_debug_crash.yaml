@@ -1,0 +1,23 @@
+version: 1
+name: qt_debug_crash
+display_name: "Qt/Linux 修 bug 闭环"
+requires:
+  project_type: [linux-arm, linux-generic-cmake, qt-cmake, qt-qmake]
+  profile_fields: [deploy.host, telemetry]
+nodes:
+  - collect_evidence
+  - retrieve_context
+  - analyze_crash
+  - locate
+  - propose_fix
+  - review_diff
+  - apply_patch
+  - build_x86
+  - build_cross
+  - deploy
+  - verify
+  - summarize
+gates:
+  review_diff:
+    type: review_diff
+    question: "这个 patch 可以接受吗？"
