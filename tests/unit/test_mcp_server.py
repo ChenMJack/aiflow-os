@@ -13,6 +13,7 @@ EXPECTED_TOOLS = [
     "ssh_run",
     "scp_put",
     "build",
+    "deploy",
     "logs",
     "doctor",
     "init",

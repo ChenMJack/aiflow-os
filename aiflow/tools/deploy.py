@@ -1,0 +1,112 @@
+"""deploy 工具（契约 §8 阶段 1 + 阶段 7 扩展）。
+
+位置：aiflow/tools/deploy.py —— deploy 派发器。
+依赖：aiflow.core.profile、aiflow.core.registry、aiflow.core.result。
+被依赖：cli.py、mcp_server.py。
+
+阶段 7 新增：
+  - deploy 按 profile.deploy.adapter 从 registry 拿 adapter
+  - adapter 新增只需 tools/deploy_<name>.py 文件，不改本文件
+  - 具体 adapter 示例见 deploy_keil.py（MCU flash 烧写）
+
+deploy.adapter 与 host 派发的关系：
+  - deploy.adapter  决定"用哪个 deploy adapter"（keil / openocd / ssh）
+  - deploy.host     非空 → SshHost（远程 SSH 部署）
+  - deploy.host     空   → LocalHost（本机部署，含 MCU 本机烧写）
+  - 二者互不干扰：keil + 空 host = LocalHost + keil adapter
+"""
+from __future__ import annotations
+
+import importlib
+import time
+from abc import ABC, abstractmethod
+from typing import Any
+
+from aiflow.core import registry
+from aiflow.core.profile import load_profile
+from aiflow.core.result import ToolResult, make_failure
+
+
+class DeployAdapter(ABC):
+    """所有 deploy adapter 的基类。
+
+    子类必须实现 deploy()，签名统一为 (profile, *, rebuild, timeout) -> ToolResult。
+    注册方式：
+        @registry.register_adapter("deploy", "<name>", description="...")
+        class MyAdapter(DeployAdapter): ...
+    """
+
+    name: str = "abstract"
+
+    @abstractmethod
+    def deploy(
+        self, profile: Any, *,
+        rebuild: bool = True, timeout: int = 600,
+    ) -> ToolResult:
+        ...
+
+
+def _ensure_adapter_loaded(adapter_name: str) -> None:
+    """尝试 import aiflow.tools.deploy_<name> 触发注册。找不到静默忽略。"""
+    try:
+        importlib.import_module(f"aiflow.tools.deploy_{adapter_name}")
+    except ModuleNotFoundError:
+        pass
+
+
+def deploy(
+    profile_path: str,
+    *,
+    rebuild: bool = True,
+    timeout: int = 600,
+) -> ToolResult:
+    """根据 profile.deploy.adapter 派发到对应 adapter。
+
+    rebuild=True: 先 build 再 flash（一步到位）
+    rebuild=False: 只 flash（调试场景，改硬件配置不重编）
+    """
+    t0 = time.monotonic()
+    tool_name = "deploy"
+
+    try:
+        prof = load_profile(profile_path)
+    except Exception as e:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": str(e)}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    adapter_name = (prof.deploy.adapter or "ssh").strip()
+    _ensure_adapter_loaded(adapter_name)
+
+    try:
+        cls = registry.resolve_adapter("deploy", adapter_name)
+    except registry.AdapterNotFoundError as e:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": str(e)}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    instance = cls()
+    if not isinstance(instance, DeployAdapter):
+        return make_failure(
+            tool_name,
+            errors=[{
+                "type": "env",
+                "message": f"adapter {adapter_name} does not subclass DeployAdapter",
+            }],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    result = instance.deploy(prof, rebuild=rebuild, timeout=timeout)
+    result.duration_ms = int((time.monotonic() - t0) * 1000)
+    if result.tool_name != tool_name:
+        result.tool_name = tool_name
+    return result
+
+
+def list_deploy_adapters() -> list[str]:
+    """返回所有已注册的 deploy adapter 名。"""
+    return registry.list_adapters("deploy")

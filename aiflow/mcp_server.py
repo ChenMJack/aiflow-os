@@ -96,6 +96,15 @@ def build(profile: str, timeout: int = 600) -> dict:
 _TOOL_NAMES.append("build")
 
 
+@server.tool(description="Deploy/flash via profile.deploy.adapter (keil/openocd/ssh). rebuild=True builds first.")
+def deploy(profile: str, rebuild: bool = True, timeout: int = 600) -> dict:
+    from aiflow.tools.deploy import deploy as deploy_tool
+    return deploy_tool(profile, rebuild=rebuild, timeout=timeout).to_dict()
+
+
+_TOOL_NAMES.append("deploy")
+
+
 @server.tool(description="Fetch systemd service logs from target host.")
 def logs(profile: str, service: str, lines: int = 100) -> dict:
     return service_logs_tool(profile, service, lines).to_dict()

@@ -43,6 +43,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_build.add_argument("--profile", required=True)
     sp_build.add_argument("--timeout", type=int, default=600)
 
+    sp_deploy = sub.add_parser("deploy", help="deploy/flash via profile.deploy.adapter (keil/openocd/ssh)")
+    sp_deploy.add_argument("--profile", required=True)
+    sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
+    sp_deploy.add_argument("--timeout", type=int, default=600)
+
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
     sp_logs.add_argument("--service", required=True)
@@ -190,6 +195,13 @@ def _cmd_scp_put(profile: str, src: str, dst: str) -> int:
 def _cmd_build(profile: str, timeout: int) -> int:
     from aiflow.tools.build import build
     r = build(profile, timeout=timeout)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_deploy(profile: str, rebuild: bool, timeout: int) -> int:
+    from aiflow.tools.deploy import deploy
+    r = deploy(profile, rebuild=rebuild, timeout=timeout)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -606,6 +618,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_scp_put(args.profile, args.src, args.dst)
     if args.cmd == "build":
         return _cmd_build(args.profile, args.timeout)
+    if args.cmd == "deploy":
+        return _cmd_deploy(args.profile, not args.no_rebuild, args.timeout)
     if args.cmd == "logs":
         return _cmd_logs(args.profile, args.service, args.lines)
     if args.cmd == "doctor":

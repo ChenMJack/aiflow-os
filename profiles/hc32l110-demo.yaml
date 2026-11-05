@@ -38,7 +38,7 @@ build:
     target: null
 
 deploy:
-  adapter: win
+  adapter: keil
   host: ""
   user: ""
   target_dir: ""
