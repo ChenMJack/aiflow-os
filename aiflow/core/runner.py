@@ -1,6 +1,7 @@
 """异步任务执行器（契约 §6.3 / §8 阶段 3-4）。"""
 from __future__ import annotations
 
+import os
 import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
@@ -214,7 +215,14 @@ def run_workflow_sync(
         "error": None,
     }
 
+    res_id = f"proj:{os.path.abspath(db_path)}"
+    lock_acquired = False
     try:
+        lock_res = state.acquire_lock(db_path, res_id, task_id, lease_minutes=30)
+        if not lock_res.ok:
+            raise RuntimeError(f"无法获取项目锁: {lock_res.errors}")
+        lock_acquired = True
+
         wf = _resolve_workflow(workflow_name)
         if not wf:
             # 找不到 workflow 或 workflow 无节点，直接失败，不能当成功。
@@ -310,13 +318,20 @@ def run_workflow_sync(
         except Exception:
             pass  # 摘要失败不影响任务成功
     except Exception as e:
+        import traceback
+        merged = _load_merged_state(db_path, task_id)
+        merged["error"] = str(e)
+        merged["traceback"] = traceback.format_exc()
         state.update_task(
             db_path, task_id, status="failed",
-            current_node="error", finished=True,
+            current_node="error", finished=True, state=merged
         )
         outcome["status"] = "failed"
         outcome["current_node"] = "error"
         outcome["error"] = str(e)
+    finally:
+        if lock_acquired:
+            state.release_lock(db_path, res_id, task_id)
 
     return outcome
 
