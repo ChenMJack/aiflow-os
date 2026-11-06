@@ -17,7 +17,9 @@ from aiflow.tools.telemetry import service_logs
 # 顺序即分类优先级：更具体的信号在前，core_dumped 作兜底放最后
 # （"Illegal instruction (core dumped)" 应先归 illegal_instr 而非 core_dumped）
 _CRASH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("segfault",       re.compile(r"segmentation fault|\bsegfault\b|\bSIGSEGV\b|\bSIGBUS\b|段错误", re.I)),
+    ("segfault",       re.compile(
+        r"segmentation fault|\bsegfault\b|\bSIGSEGV\b|\bSIGBUS\b|段错误"
+        r"|\bSEGV\b|status=11\b", re.I)),
     ("illegal_instr",  re.compile(r"illegal instruction|\bSIGILL\b", re.I)),
     ("aborted",        re.compile(r"\baborted\b|\bSIGABRT\b", re.I)),
     ("core_dumped",    re.compile(r"\bcore dumped\b|核心已转储", re.I)),

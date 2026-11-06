@@ -101,6 +101,8 @@ def test_crash_patterns_match_real_linux_output():
     assert classify("bash: 段错误 (核心已转储)") == "segfault"
     assert classify("Illegal instruction (core dumped)") == "illegal_instr"
     assert classify("Aborted (core dumped)") == "aborted"
+    # systemd 原生格式：code=dumped, status=11/SEGV（无 "Segmentation fault" 文本）
+    assert classify("bugdemo.service: Main process exited, code=dumped, status=11/SEGV") == "segfault"
     assert classify("all good, no crash") is None
 
 
