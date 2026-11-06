@@ -305,24 +305,38 @@ def node_review_diff(state_dict: dict[str, Any]) -> dict[str, Any]:
     analyze = state_dict.get("analyze", {})
     retrieved = state_dict.get("retrieved", {})
     not_impl = state_dict.get("not_implemented_steps", [])
+    patch = state_dict.get("patch", "")
+    propose_info = state_dict.get("propose_fix", {}) or {}
 
-    text = (
-        f"假设：{analyze.get('hypothesis', 'N/A')}\n"
-        f"已检索代码片段：{retrieved.get('count', 0)} 个\n"
-        f"未实现步骤：{', '.join(not_impl) if not_impl else '(none)'}\n"
-        f"接受这个分析结果继续吗？"
-    )
+    lines = [
+        f"假设：{analyze.get('hypothesis', 'N/A')}",
+        f"已检索代码片段：{retrieved.get('count', 0)} 个",
+        f"未实现步骤：{', '.join(not_impl) if not_impl else '(none)'}",
+    ]
+    if patch:
+        # 截断展示，完整 patch 走 artifact_ref
+        shown = patch if len(patch) <= 2000 else patch[:2000] + "\n... (truncated, full diff in artifact)"
+        lines.append("")
+        lines.append("待审 patch：")
+        lines.append(shown)
+    else:
+        lines.append("（无 patch：未走 propose_fix 或未生成 diff）")
+    lines.append("")
+    lines.append("接受并继续吗？")
+
+    artifact_ref = propose_info.get("artifact") or analyze.get("artifact_ref")
 
     return {
         "_gate": {
             "gate_id": "g-review-diff",
             "gate_type": "review_diff",
             "question": {
-                "text": text,
-                "artifact_ref": analyze.get("artifact_ref"),
+                "text": "\n".join(lines),
+                "artifact_ref": artifact_ref,
                 "context_summary": (
                     f"tokens={analyze.get('tokens_used', 0)}, "
-                    f"not_implemented={len(not_impl)}"
+                    f"not_implemented={len(not_impl)}, "
+                    f"patch_chars={len(patch)}"
                 ),
             },
             "options": [
