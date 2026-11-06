@@ -4,8 +4,8 @@
 依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
 被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）。
-骨架（阶段 10 后续）：locate / propose_fix / deploy / summarize。
+已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）。
+骨架（阶段 10 后续）：locate / deploy / summarize。
 骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
@@ -16,14 +16,14 @@ from pathlib import Path
 from typing import Any
 
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
-from aiflow.core import policy, state
+from aiflow.core import llm, policy, state
 from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.build import build as _build_tool
 
 # 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
 _SKELETON_NODES = (
-    "locate", "propose_fix", "deploy", "summarize",
+    "locate", "deploy", "summarize",
 )
 
 
@@ -240,6 +240,60 @@ def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
         msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
         raise RuntimeError(f"build_cross failed: {msgs or tail[:300]}")
     return {"build_cross": {"ok": True, "exit_code": r.exit_code}}
+
+
+@register_node("propose_fix")
+def node_propose_fix(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """真节点：症状 + 分析假设 + 已检索代码 → 调 DS 生成 unified diff。
+
+    无 profile → skipped；DS 失败/无合法 diff → 抛异常（防止带未修复代码去 build/deploy）。
+    patch 写入 state["patch"]，供 apply_patch 应用（review_diff 展示 patch 留下一轮）。
+    """
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"propose_fix": {"ok": False, "skipped": True, "reason": "no profile in params"}}
+
+    symptom = params.get("symptom", "")
+    analyze = state_dict.get("analyze", {}) or {}
+    hypothesis = analyze.get("hypothesis", "")
+    retrieved = state_dict.get("retrieved", {}) or {}
+    snippets = retrieved.get("results", []) if retrieved.get("ok") else []
+
+    r = llm.propose_fix(symptom, hypothesis, snippets)
+    tokens = int(r.get("tokens_used", 0) or 0)
+
+    db_path = state_dict.get("db_path")
+    task_id = state_dict.get("task_id")
+    if tokens > 0 and db_path and task_id:
+        state.update_task(db_path, task_id, token_used_delta=tokens)
+
+    if not r.get("ok"):
+        raise RuntimeError(f"propose_fix failed: {r.get('error', 'unknown')}")
+    patch = r.get("patch", "")
+    if not patch:
+        raise RuntimeError("propose_fix produced empty patch")
+
+    patch_path = None
+    if db_path and task_id:
+        art_dir = Path(db_path).parent / "artifacts" / task_id
+        art_dir.mkdir(parents=True, exist_ok=True)
+        patch_path = art_dir / "proposed.patch"
+        patch_path.write_text(patch, encoding="utf-8")
+        state.write_artifact(
+            db_path, task_id, node="propose_fix", type="patch",
+            path=str(patch_path), size_bytes=len(patch.encode("utf-8")),
+        )
+
+    return {
+        "patch": patch,
+        "propose_fix": {
+            "ok": True,
+            "model": r.get("model"),
+            "tokens_used": tokens,
+            "artifact": str(patch_path) if patch_path else None,
+        },
+    }
 
 
 @register_node("review_diff")
