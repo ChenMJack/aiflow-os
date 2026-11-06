@@ -49,6 +49,41 @@ def test_symptom_tokens_empty():
     assert words == [] and bigrams == []
 
 
+# ---------- _resolve_service ----------
+
+def test_resolve_service_explicit_wins(tmp_path):
+    pp = _profile(tmp_path)
+    assert dn._resolve_service({"params": {"service": "explicit", "profile": pp}}) == "explicit"
+
+
+def test_resolve_service_from_profile_telemetry(tmp_path):
+    root = tmp_path / "proj"
+    root.mkdir()
+    af = root / ".aiflow"
+    af.mkdir()
+    prof = {
+        "version": 1,
+        "project": {"name": "p", "type": "qt-qmake", "root": ".."},
+        "workspace": {"write_paths": ["."], "readonly_paths": []},
+        "telemetry": [
+            {"type": "dmesg"},
+            {"type": "service_logs", "service": "mysvc"},
+        ],
+    }
+    pp = af / "profile.yaml"
+    pp.write_text(yaml.safe_dump(prof), encoding="utf-8")
+    assert dn._resolve_service({"params": {"profile": str(pp)}}) == "mysvc"
+
+
+def test_resolve_service_fallback_ssh():
+    assert dn._resolve_service({"params": {}}) == "ssh"
+
+
+def test_resolve_service_bad_profile_falls_back(tmp_path):
+    # profile 不存在 -> 加载异常 -> fallback ssh
+    assert dn._resolve_service({"params": {"profile": str(tmp_path / "nope.yaml")}}) == "ssh"
+
+
 # ---------- crash pattern 真实日志格式（端到端发现）----------
 
 def test_crash_patterns_match_real_linux_output():

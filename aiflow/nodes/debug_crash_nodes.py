@@ -53,6 +53,25 @@ def _symptom_tokens(symptom: str) -> tuple[list[str], list[str]]:
     return words, bigrams
 
 
+def _resolve_service(state_dict: dict[str, Any]) -> str:
+    """解析要拉的 service 名：params.service > profile.telemetry 首个 service_logs > "ssh"。"""
+    params = state_dict.get("params", {}) or {}
+    explicit = (params.get("service") or "").strip()
+    if explicit:
+        return explicit
+    profile_path = params.get("profile")
+    if profile_path:
+        try:
+            from aiflow.core.profile import load_profile
+            prof = load_profile(profile_path)
+            for t in (prof.raw.get("telemetry") or []):
+                if isinstance(t, dict) and t.get("type") == "service_logs" and t.get("service"):
+                    return str(t["service"])
+        except Exception:
+            pass
+    return "ssh"
+
+
 def _artifact_dir(db_path: str, task_id: str) -> Path:
     p = Path(db_path).parent / "artifacts" / task_id
     p.mkdir(parents=True, exist_ok=True)
@@ -76,7 +95,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
         profile_path = params.get("profile")
         if not profile_path:
             raise ValueError("params.profile or params.local_log_path is required")
-        service_name = params.get("service", "ssh")
+        service_name = _resolve_service(state_dict)
         r = service_logs(profile_path, service_name, lines=100)
         logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
 
@@ -231,7 +250,7 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
     gates = state_dict.get("gates", {}) or {}
     accepted = gates.get("g-verify-failed", {}).get("value") == "accept"
 
-    service = params.get("service", "ssh")
+    service = _resolve_service(state_dict)
     r = service_logs(profile_path, service, lines=100)
     if not r.ok:
         if accepted:

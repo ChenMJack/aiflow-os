@@ -100,6 +100,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_start.add_argument("--profile", default=None)
     sp_start.add_argument("--log-file", default=None)
     sp_start.add_argument("--symptom", default="")
+    sp_start.add_argument("--service", default="")
 
     sp_status = sub.add_parser("status", help="get task status")
     sp_status.add_argument("task_id")
@@ -293,7 +294,7 @@ def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
     return 0 if r.ok else 1
 
 
-def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str) -> int:
+def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
     params: dict = {}
@@ -303,6 +304,8 @@ def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, l
         params["local_log_path"] = log_file
     if symptom:
         params["symptom"] = symptom
+    if service:
+        params["service"] = service
     r = runner.start_workflow(db, workflow_name, project, params=params)
     if not r.ok:
         print(r.to_json())
@@ -696,7 +699,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "retrieve":
         return _cmd_retrieve(args.profile, args.query, args.top_k)
     if args.cmd == "start":
-        return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom)
+        return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom, args.service)
     if args.cmd == "status":
         return _cmd_status(args.task_id, args.db)
     if args.cmd == "cancel":
