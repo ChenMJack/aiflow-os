@@ -1,12 +1,25 @@
 version: 1
 name: mcu_debug_crash
-display_name: "MCU 修 bug 闭环（骨架）"
+display_name: "MCU 修 bug 闭环"
 requires:
   project_type: [mcu-keil, mcu-generic]
-  profile_fields: [build.uv4_path, deploy.host]
+  profile_fields: [build.keil.uv4_path]
 nodes:
   - collect_evidence
   - retrieve_context
   - analyze_crash
+  - locate
+  - propose_fix
   - review_diff
+  - apply_patch
+  - build_cross
+  - deploy
+  - verify
   - summarize
+gates:
+  review_diff:
+    type: review_diff
+    question: "这个 patch 可以接受吗？烧写到实机验证？"
+  verify_failed:
+    type: review_diff
+    question: "验证失败，重试还是回滚？"
