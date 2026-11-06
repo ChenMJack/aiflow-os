@@ -8,19 +8,13 @@ from typing import Any, Callable
 from aiflow.core import state, summary
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_failure, make_success
-from aiflow.graphs import debug_crash, git_merge
+from aiflow.graphs import git_merge
 
 _LOCK = threading.Lock()
 _CANCEL_EVENTS: dict[str, threading.Event] = {}
 _ACTIVE_THREADS: dict[str, threading.Thread] = {}
 
 _WORKFLOWS: dict[str, list[tuple[str, Callable[[dict], dict]]]] = {
-    "debug_crash": [
-        ("collect_evidence", debug_crash.node_collect_evidence),
-        ("analyze_crash",    debug_crash.node_analyze_crash),
-        ("review_gate",      debug_crash.node_review_gate),
-        ("verify",           debug_crash.node_verify),
-    ],
     "git_merge": [
         ("preflight",         git_merge.node_preflight),
         ("conflict_detect",   git_merge.node_conflict_detect),
@@ -223,13 +217,10 @@ def run_workflow_sync(
     try:
         wf = _resolve_workflow(workflow_name)
         if not wf:
-            if cancel_event.wait(0.5):
-                state.update_task(db_path, task_id, status="cancelled", finished=True)
-                outcome["status"] = "cancelled"
-                return outcome
-            state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
-            outcome["status"] = "succeeded"
-            outcome["current_node"] = "done"
+            # 找不到 workflow 或 workflow 无节点，直接失败，不能当成功。
+            state.update_task(db_path, task_id, status="failed", current_node="error", finished=True)
+            outcome["status"] = "failed"
+            outcome["current_node"] = "error"
             return outcome
 
         # budget 循环前算一次（避免每节点重复 load_profile 的 IO）

@@ -27,7 +27,6 @@ def local_log(tmp_path):
 # ---------- _resolve_workflow 回退顺序 ----------
 
 def test_resolve_prefers_workflows_dict():
-    assert runner._resolve_workflow("debug_crash") is runner._WORKFLOWS["debug_crash"]
     assert runner._resolve_workflow("git_merge") is runner._WORKFLOWS["git_merge"]
 
 

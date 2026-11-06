@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from aiflow.core import state
-from aiflow.graphs import debug_crash
+from aiflow.nodes import debug_crash_nodes as debug_crash
 
 
 @pytest.fixture
