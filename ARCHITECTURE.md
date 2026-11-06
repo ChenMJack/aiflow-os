@@ -382,6 +382,8 @@ def select_workflow(profile, intent) -> str:
 
 ### 6.2 链 2：MCU 烧写断点调试闭环（阶段 11）
 
+> ⚠️ **跨系统边界**：根据 `docs/multi-system.md` 的决策，**aiflow 不做跨机器 MCP**。MCU 项目应在 Windows 侧的 CC + aiflow 会话中执行（直接调用 `build_keil` / `deploy_keil`）。本文档描述的是逻辑节点链路，物理执行都在 Windows 侧完成。
+
 **用户场景**：MCU 死机/异常，要看变量值/寄存器/断点。
 
 **节点列表**（10 个）：
@@ -453,8 +455,11 @@ def select_workflow(profile, intent) -> str:
 
 ### 7.3 默认预算
 
+> 更新说明（2026-11-06）：预算实际读取的是 `profile.raw.token_budget`（见 `runner.py`），以代码为准（R19）。
+> `policy.yaml` 用于安全权限，不负责预算；预算作为项目环境配置，归入 `profile.yaml`。
+
 ```yaml
-# .aiflow/policy.yaml
+# .aiflow/profile.yaml
 token_budget:
   default: 50000           # 单次任务
   per_llm_call_warn: 20000 # 单次调用超此值告警
@@ -511,6 +516,11 @@ token_budget:
 - 任务结束有可当 commit message 的 summary.md
 
 ### 阶段 11：MCU 完整闭环（约 2-3 周）
+
+> **前置任务（必须先完成）**：
+> 1. 修复选链假成功漏洞（`mcu_debug_crash.yaml` 缺失导致任务跳过）。
+> 2. 迁移双轨 workflow（清理旧 `_WORKFLOWS` dict）。
+> 3. 接入资源锁 `acquire_lock/release_lock/heartbeat`，保证 JLink 争用安全。
 
 **目标**：HC32 真机跑通"死机→串口日志→JLink 断点→定位→修复→编译→烧写→验证"。
 
