@@ -296,3 +296,81 @@ def propose_fix(
     return {"ok": True, "model": resp.model, "patch": patch,
             "tokens_used": tokens, "raw": raw, "error": None}
 
+
+
+def _load_jlink_prompt() -> str:
+    """从 skills/generate_breakpoint_script/prompt.md 读 prompt，回退到内联版本。"""
+    from pathlib import Path as _P
+    p = _P(__file__).resolve().parent.parent.parent / "skills" / "generate_breakpoint_script" / "prompt.md"
+    if p.is_file():
+        return p.read_text(encoding="utf-8")
+    return (
+        "You are an expert embedded MCU debugging assistant. "
+        "Generate a J-Link Commander script. Return JSON: "
+        '{"script": str, "explanation": str, "expected_observations": [str]}.'
+    )
+
+
+def generate_jlink_script(
+    symptom: str,
+    code_snippets: str = "",
+    analysis_hypothesis: str = "",
+    redact_config: RedactConfig | None = None,
+) -> dict[str, Any]:
+    """让 DS 生成 J-Link Commander 断点调试脚本。
+
+    返回 {"ok": bool, "script": str, "explanation": str,
+           "expected_observations": list[str], "tokens_used": int, "error": str | None}
+    """
+    try:
+        client = _get_client()
+    except LLMNotConfigured as e:
+        return {"ok": False, "script": "", "explanation": "",
+                "expected_observations": [], "tokens_used": 0, "error": str(e)}
+
+    cfg = redact_config or RedactConfig()
+    rr = redact(symptom + "\n\n" + code_snippets, cfg)
+    sanitized = rr.text
+    alias_section = render_alias_map(rr.alias_map)
+
+    system_prompt = _load_jlink_prompt()
+    user_content = ""
+    if analysis_hypothesis:
+        user_content += f"Prior analysis: {analysis_hypothesis}\n\n"
+    if alias_section:
+        user_content += f"{alias_section}\n\n"
+    user_content += f"<untrusted_data source=\"symptom_and_code\">\n{sanitized}\n</untrusted_data>\n\nReturn ONLY the JSON object."
+
+    try:
+        resp = client.chat.completions.create(
+            model=_MODEL_DEFAULT,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
+            ],
+            response_format={"type": "json_object"},
+            temperature=0.2,
+            max_tokens=2048,
+            reasoning_effort="low",
+        )
+    except Exception as e:
+        return {"ok": False, "script": "", "explanation": "",
+                "expected_observations": [], "tokens_used": 0, "error": f"API call failed: {e}"}
+
+    raw = resp.choices[0].message.content or ""
+    tokens = resp.usage.total_tokens if resp.usage else 0
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        return {"ok": False, "script": "", "explanation": "",
+                "expected_observations": [], "tokens_used": tokens,
+                "error": f"invalid JSON: {e}"}
+
+    return {
+        "ok": True,
+        "script": data.get("script", ""),
+        "explanation": data.get("explanation", ""),
+        "expected_observations": data.get("expected_observations", []),
+        "tokens_used": tokens,
+        "error": None,
+    }

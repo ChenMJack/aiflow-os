@@ -9,6 +9,8 @@ nodes:
   - retrieve_context
   - analyze_crash
   - locate
+  - generate_breakpoint_script
+  - user_execute_script
   - propose_fix
   - review_diff
   - apply_patch

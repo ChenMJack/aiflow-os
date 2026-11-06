@@ -1,0 +1,117 @@
+"""MCU 链路专属节点：JLink 断点脚本生成 + 用户执行回填。
+位置：aiflow/nodes/mcu_nodes.py —— 阶段 11 MCU 深链，挂在 mcu_debug_crash.yaml。
+依赖：core/llm.py（generate_jlink_script）、core/state.py、core/workflow_engine.py。
+被依赖：engine.discover_nodes()（经 nodes/__init__）。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from aiflow.core import llm, state
+from aiflow.core.workflow_engine import register_node
+
+
+def _artifact_dir(db_path: str, task_id: str) -> Path:
+    p = Path(db_path).parent / "artifacts" / task_id
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+@register_node("generate_breakpoint_script")
+def node_generate_breakpoint_script(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """用 DS 根据症状 + 分析假设生成 JLink Commander 脚本，落 artifact。"""
+    db_path = state_dict["db_path"]
+    task_id = state_dict["task_id"]
+    params = state_dict.get("params", {}) or {}
+    analyze = state_dict.get("analyze", {}) or {}
+    retrieved = state_dict.get("retrieved", {}) or {}
+
+    symptom = params.get("symptom", "")
+    hypothesis = analyze.get("hypothesis", "")
+    snippets = retrieved.get("text") or retrieved.get("snippets_text") or ""
+
+    if not symptom and not hypothesis:
+        return {"breakpoint_script": {
+            "ok": False,
+            "reason": "no symptom and no hypothesis; cannot generate JLink script",
+        }}
+
+    r = llm.generate_jlink_script(
+        symptom=symptom,
+        code_snippets=str(snippets),
+        analysis_hypothesis=hypothesis,
+    )
+
+    if not r["ok"]:
+        return {"breakpoint_script": {
+            "ok": False,
+            "reason": r.get("error") or "llm failed",
+            "tokens_used": r.get("tokens_used", 0),
+        }}
+
+    art_dir = _artifact_dir(db_path, task_id)
+    script_path = art_dir / "jlink_script.jlink"
+    script_path.write_text(r["script"], encoding="utf-8")
+    state.write_artifact(
+        db_path, task_id, node="generate_breakpoint_script",
+        type="script", path=str(script_path),
+        size_bytes=len(r["script"].encode("utf-8")),
+    )
+
+    return {"breakpoint_script": {
+        "ok": True,
+        "path": str(script_path),
+        "script": r["script"],
+        "explanation": r["explanation"],
+        "expected_observations": r["expected_observations"],
+        "tokens_used": r.get("tokens_used", 0),
+    }}
+
+
+@register_node("user_execute_script")
+def node_user_execute_script(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """gate：展示 JLink 脚本，让用户在 Windows 手动执行并回填输出。"""
+    gates = state_dict.get("gates", {}) or {}
+    if gates.get("g-jlink-exec"):
+        return {}
+
+    bp = state_dict.get("breakpoint_script", {}) or {}
+    if not bp.get("ok"):
+        return {"user_execute_script": {
+            "ok": False, "skipped": True,
+            "reason": bp.get("reason", "no script generated"),
+        }}
+
+    script = bp.get("script", "")
+    shown = script if len(script) <= 2000 else script[:2000] + "\n... (truncated, full script in artifact)"
+    observations = bp.get("expected_observations", []) or []
+    obs_text = "\n".join(f"- {o}" for o in observations) if observations else "(none)"
+
+    lines = [
+        "请在 Windows 侧用 JLink Commander 执行以下脚本：",
+        "",
+        shown,
+        "",
+        "关注以下观测点：",
+        obs_text,
+        "",
+        "执行完后，请在 answer 里提供：",
+        '{"value": "accept", "output": "<JLink 输出或关键寄存器/内存值>"}',
+    ]
+
+    return {
+        "_gate": {
+            "gate_id": "g-jlink-exec",
+            "gate_type": "review_diff",
+            "question": {
+                "text": "\n".join(lines),
+                "artifact_ref": bp.get("path"),
+                "context_summary": f"script_chars={len(script)}, obs={len(observations)}",
+            },
+            "options": [
+                {"value": "accept", "label": "已执行，结果见 output"},
+                {"value": "reject", "label": "跳过，继续用日志分析"},
+            ],
+        }
+    }
