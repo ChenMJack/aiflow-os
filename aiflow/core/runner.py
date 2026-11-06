@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from aiflow.core import state, summary
+from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.graphs import debug_crash, git_merge
 
@@ -34,6 +35,42 @@ _WORKFLOWS: dict[str, list[tuple[str, Callable[[dict], dict]]]] = {
 
 
 _DEFAULT_TOKEN_BUDGET = 50000
+
+
+def _resolve_token_budget(params: dict[str, Any], workflow_name: str) -> int:
+    """解析 token 预算，三级回退：params.token_budget > profile.token_budget > 默认。
+
+    profile.token_budget 支持两种写法：整数，或 {default: N, <workflow>: M} 字典。
+    任何一级解析失败静默降级，不因预算读不到而中断任务。
+    """
+    if "token_budget" in params:
+        try:
+            v = int(params["token_budget"])
+            if v > 0:
+                return v
+        except (TypeError, ValueError):
+            pass
+
+    profile_path = params.get("profile")
+    if profile_path:
+        try:
+            prof = load_profile(profile_path)
+        except (ValueError, OSError):
+            # 预期失败：profile 不存在/格式错/读不了 -> 降级到默认。
+            # 不捕获 Exception：NameError 等代码 bug 必须暴露，不能被静默降级掩盖。
+            return _DEFAULT_TOKEN_BUDGET
+        tb = (prof.raw or {}).get("token_budget")
+        if isinstance(tb, bool):
+            tb = None
+        if isinstance(tb, int) and tb > 0:
+            return tb
+        if isinstance(tb, dict):
+            if workflow_name in tb:
+                return int(tb[workflow_name])
+            if "default" in tb:
+                return int(tb["default"])
+
+    return _DEFAULT_TOKEN_BUDGET
 
 
 def _resolve_workflow(name: str) -> list[tuple[str, Callable[[dict], dict]]] | None:
@@ -103,6 +140,10 @@ def run_workflow_sync(
             outcome["current_node"] = "done"
             return outcome
 
+        # budget 循环前算一次（避免每节点重复 load_profile 的 IO）
+        _initial_state = _load_merged_state(db_path, task_id)
+        _budget = _resolve_token_budget(_initial_state.get("params", {}) or {}, workflow_name)
+
         for node_name, fn in wf:
             if cancel_event.is_set():
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
@@ -137,14 +178,10 @@ def run_workflow_sync(
             merged["_pending_gate"] = None
             _save_merged_state(db_path, task_id, merged)
 
-            # token_budget 刹车（阶段 9 切片 7）
+            # token_budget 刹车
             t_now = state.get_task(db_path, task_id)
             used = t_now.data["token_used"] if t_now.ok else 0
-            budget_raw = merged.get("params", {}).get("token_budget", _DEFAULT_TOKEN_BUDGET)
-            try:
-                budget = int(budget_raw) if budget_raw is not None else _DEFAULT_TOKEN_BUDGET
-            except (TypeError, ValueError):
-                budget = _DEFAULT_TOKEN_BUDGET
+            budget = _budget
             if used > budget and "g-token-budget" not in merged["gates"]:
                 budget_gate = {
                     "gate_id": "g-token-budget",
