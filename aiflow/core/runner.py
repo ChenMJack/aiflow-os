@@ -382,8 +382,21 @@ def recover_running_tasks(
 
 def start_workflow(
     db_path: str, workflow_name: str, project: str, params: dict[str, Any] | None = None,
+    intent: str | None = None,
 ) -> ToolResult:
     from aiflow import daemon as _daemon
+    if workflow_name == "auto":
+        if not intent:
+            intent = "debug_crash"
+        profile_path = (params or {}).get("profile")
+        if not profile_path:
+            return make_failure("start_workflow", errors=[{"type": "env", "message": "auto workflow requires params.profile"}])
+        from aiflow.core import workflow_engine
+        prof = load_profile(profile_path)
+        real_wf = workflow_engine.select_workflow(prof.type, intent)
+        if not real_wf:
+            return make_failure("start_workflow", errors=[{"type": "env", "message": f"cannot select workflow for type={prof.type}, intent={intent}"}])
+        workflow_name = real_wf
     if _daemon.is_daemon_running(db_path):
         r = state.create_task(db_path, workflow_name, project, params)
         if not r.ok:

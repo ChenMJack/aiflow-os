@@ -94,7 +94,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_retrieve.add_argument("--top-k", type=int, default=10)
 
     sp_start = sub.add_parser("start", help="start a workflow and block until it reaches a gate")
-    sp_start.add_argument("workflow_name")
+    sp_start.add_argument("workflow_name", help="workflow name or 'auto'")
+    sp_start.add_argument("--intent", default="debug_crash", help="intent when workflow is auto")
     sp_start.add_argument("--project", default="default")
     sp_start.add_argument("--db", default=".aiflow/aiflow.db")
     sp_start.add_argument("--profile", default=None)
@@ -294,7 +295,7 @@ def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
     return 0 if r.ok else 1
 
 
-def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "") -> int:
+def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
     params: dict = {}
@@ -306,7 +307,7 @@ def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, l
         params["symptom"] = symptom
     if service:
         params["service"] = service
-    r = runner.start_workflow(db, workflow_name, project, params=params)
+    r = runner.start_workflow(db, workflow_name, project, params=params, intent=intent)
     if not r.ok:
         print(r.to_json())
         return 1
@@ -699,7 +700,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "retrieve":
         return _cmd_retrieve(args.profile, args.query, args.top_k)
     if args.cmd == "start":
-        return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom, args.service)
+        return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom, args.service, args.intent)
     if args.cmd == "status":
         return _cmd_status(args.task_id, args.db)
     if args.cmd == "cancel":

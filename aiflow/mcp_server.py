@@ -161,9 +161,10 @@ def start_workflow(
     project: str = "default",
     params: dict[str, Any] | None = None,
     db: str = ".aiflow/aiflow.db",
+    intent: str = "debug_crash",
 ) -> dict:
     _ensure_db(db)
-    return runner.start_workflow(db, name, project, params).to_dict()
+    return runner.start_workflow(db, name, project, params, intent=intent).to_dict()
 
 
 _TOOL_NAMES.append("start_workflow")

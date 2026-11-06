@@ -1,0 +1,12 @@
+version: 1
+name: mcu_debug_crash
+display_name: "MCU 修 bug 闭环（骨架）"
+requires:
+  project_type: [mcu-keil, mcu-generic]
+  profile_fields: [build.uv4_path, deploy.host]
+nodes:
+  - collect_evidence
+  - retrieve_context
+  - analyze_crash
+  - review_diff
+  - summarize
