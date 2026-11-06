@@ -14,6 +14,7 @@ from aiflow.core import llm, state
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.telemetry import service_logs
 from aiflow.tools.serial import serial_read
+from aiflow.tools.core_dump import core_dump_info, core_dump_backtrace
 
 # 顺序即分类优先级：更具体的信号在前，core_dumped 作兜底放最后
 # （"Illegal instruction (core dumped)" 应先归 illegal_instr 而非 core_dumped）
@@ -127,6 +128,30 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
         r = service_logs(profile_path, service_name, lines=100)
         logs_text = r.data.get("logs", "") if r.ok else f"FAILED: {r.raw_tail}"
 
+    # 可选：采集 core dump（仅 SSH 场景，且 params.collect_core_dump=True 时）
+    core_dump_meta: dict[str, Any] = {"requested": bool(params.get("collect_core_dump")), "ok": False}
+    if core_dump_meta["requested"] and not local_log and not serial_port:
+        profile_path = params.get("profile")
+        if profile_path:
+            info = core_dump_info(profile_path)
+            if info.ok:
+                core_dump_meta["info"] = info.data
+                candidates = info.data.get("candidates", [])
+                if candidates:
+                    core_path = candidates[0]["path"]
+                    bt = core_dump_backtrace(profile_path, core_path)
+                    if bt.ok:
+                        core_dump_meta["ok"] = True
+                        core_dump_meta["backtrace_method"] = bt.data.get("method")
+                        core_dump_meta["backtrace"] = bt.data.get("backtrace", "")[:8000]
+                        logs_text += "\n\n===== CORE DUMP BACKTRACE =====\n" + core_dump_meta["backtrace"]
+                    else:
+                        core_dump_meta["error"] = "backtrace failed"
+                else:
+                    core_dump_meta["error"] = "no core file found"
+            else:
+                core_dump_meta["error"] = "info query failed"
+
     art_dir = _artifact_dir(db_path, task_id)
     log_path = art_dir / "service_logs.txt"
     log_path.write_text(logs_text, encoding="utf-8")
@@ -142,6 +167,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
             "log_path": str(log_path),
             "line_count": len(logs_text.splitlines()),
             "tool_ok": True,
+            "core_dump": core_dump_meta,
         }
     }
 
