@@ -1,3 +1,5 @@
+> 📋 层级：L3 状态｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-06
+
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
@@ -187,30 +189,23 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 ## 4. 新对话接手第一步
 
-**读文档顺序（严格按此序）**：
-
-1. **`ARCHITECTURE.md`** —— 目标、哲学、五层架构、阶段 9-12 路线。**这是最高权威**
-2. **`README.md`** —— 怎么用、接口契约、安全模型
-3. **`docs/PROGRESS.md`** —— 本文件：现在到哪、缺什么
-4. **`BOOTSTRAP.md`** —— 强制接手清单（跑 health_check、确认待办）
+**严格按 `BOOTSTRAP.md` §1 的顺序读完必读文档。**
 
 **环境自检**：
 
 ```bash
 cd ~/aiflow && source .venv/bin/activate
-python -m pytest -q        # 确认 598 passed
-aiflow serve --check       # 确认 27 tools
 ./scripts/health_check.sh  # 全 PASS
-git log --oneline -10      # 看最近 commits
+git log --oneline -5       # 看最近 commits
 ```
 
 **然后**：
 
-- 按 `ARCHITECTURE.md` §8 "阶段 9" 开始开发
-- 或者按用户当次指定任务
+- 按 `BOOTSTRAP.md` §2 复述并确认待办
+- 按 `ARCHITECTURE.md` §8 "阶段 11" 或用户当次指定任务开始开发
 
 **不要**：
 
-- ❌ 按老 README v2.1 的"8 阶段路线"做事（已作废，全部迁移到 `ARCHITECTURE.md` 阶段 9-12）
-- ❌ 凭"我理解了"跳过 `ARCHITECTURE.md`
+- ❌ 按老 README v2.1 的"8 阶段路线"做事（已作废）
+- ❌ 凭"我理解了"跳过 `BOOTSTRAP.md`
 - ❌ 在 `~/aiflow` 上跑 `git reset --hard` / `git merge` 演练
