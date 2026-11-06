@@ -179,3 +179,9 @@ assert src.count(old) == 1, f"anchor count = {src.count(old)}"
 - 当某条规则与达成目标冲突、或显得不合理时，AI 应**指出冲突并提议完善规则**，而非机械遵守到损害目标，也非擅自违反。
 - 规则变更须：说明哪条、为何改、影响什么，经用户确认后落到本文件，并 commit。
 - 本对话已按此原则调整：R24（依赖从"禁止"放宽为"说明目的+用户确认"）、R27（测试底线改为随阶段更新）。
+
+**R29 · 静默降级只捕获预期异常，编程错误必须暴露**
+- 兜底/降级逻辑只捕获**预期失败**：文件不存在、格式错、网络超时（`ValueError` / `OSError` / `TimeoutError` 等）。
+- **禁止** `except Exception: pass` 吞掉一切——`NameError` / `AttributeError` / `TypeError` 等**代码 bug** 会因此伪装成"优雅降级"，真问题永远不暴露。
+- 反例（本对话 B2 踩到）：`_resolve_token_budget` 漏 `import load_profile` → NameError → 被 `except Exception: pass` 吞 → 永远静默返回默认值，预算功能形同虚设。测试立刻抓出。
+- 判断标准：**"这个异常发生时，降级是正确行为吗？"** 是 → 精确捕获该类；否（说明代码写错了）→ 让它抛，让测试/用户看到。
