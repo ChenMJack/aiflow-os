@@ -85,7 +85,7 @@ cd ~/aiflow
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
 aiflow ping                        # {"ok": true, "policy_decision": {...}}
-aiflow serve --check               # 27 tool(s) exposed: [...]
+aiflow serve --check               # 29 tool(s) exposed: [...]（具体以 PROGRESS §0 为准）
 ```
 
 ### 4.3 接入 CC
@@ -104,7 +104,7 @@ aiflow serve --check               # 27 tool(s) exposed: [...]
 }
 ```
 
-CC 启动后 `/mcp` 能看到 aiflow 的 27 个工具。
+CC 启动后 `/mcp` 能看到 aiflow 的 29 个工具（具体以 PROGRESS §0 为准）。
 
 ### 4.4 第一次进新项目
 
