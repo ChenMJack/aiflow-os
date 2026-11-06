@@ -174,7 +174,10 @@ def test_verify_clean_log_passes(tmp_path):
 def test_verify_crash_hit_gates(tmp_path):
     pp = _profile(tmp_path)
     db, tid = _db(tmp_path)
-    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "闪退"}}
+    # 预填 retry_counts 已达上限，强制走 gate 兜底分支
+    st = {"db_path": db, "task_id": tid,
+          "params": {"profile": pp, "service": "app", "symptom": "闪退"},
+          "retry_counts": {"propose_fix": 2}}
     logs = "line a\nsegfault at 0x0\nline c\n"
     with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
         out = dn.node_verify(st)
@@ -188,7 +191,10 @@ def test_verify_crash_hit_gates(tmp_path):
 def test_verify_chinese_symptom_still_present_gates(tmp_path):
     pp = _profile(tmp_path)
     db, tid = _db(tmp_path)
-    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "切换页面闪退"}}
+    # 预填 retry_counts 已达上限，强制走 gate 兜底分支
+    st = {"db_path": db, "task_id": tid,
+          "params": {"profile": pp, "service": "app", "symptom": "切换页面闪退"},
+          "retry_counts": {"propose_fix": 2}}
     logs = "切换页面时闪退 again\nnormal line\n"
     with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
         out = dn.node_verify(st)
@@ -249,3 +255,31 @@ def test_verify_log_fail_accepted_by_human(tmp_path):
     with patch.object(dn, "service_logs", return_value=make_failure("logs", errors=[{"type": "network", "message": "down"}])):
         out = dn.node_verify(st)
     assert out["verify"]["accepted_by_human"] is True
+
+# ---------- verify 失败 -> 自动回 propose_fix（首次） ----------
+
+def test_verify_crash_hit_retries_first_time(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid,
+          "params": {"profile": pp, "service": "app", "symptom": "闪退"}}
+    logs = "segfault at 0x0\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert "_gate" not in out
+    assert out["_retry_from"] == "propose_fix"
+    assert out["verify"]["auto_retry"] == "attempt 1/2"
+    assert "crash" in out["verify"]["retry_reason"]
+
+
+def test_verify_crash_hit_retries_second_time(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid,
+          "params": {"profile": pp, "service": "app", "symptom": "闪退"},
+          "retry_counts": {"propose_fix": 1}}
+    logs = "segfault at 0x0\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert out["_retry_from"] == "propose_fix"
+    assert out["verify"]["auto_retry"] == "attempt 2/2"

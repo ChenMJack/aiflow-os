@@ -259,7 +259,8 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     无 profile → 兼容旧行为（不拉日志、ok=True、标注 skipped）。
     有 profile → 硬信号（crash pattern）+ 软信号（中文 bigram / ASCII 症状词）判定；
-                 判定不通过或日志拉取失败 → 挂 g-verify-failed gate 等人决定。
+                 判定不通过 → 先自动回 propose_fix（最多 verify_max_retries 次，默认 2）；
+                 用尽后挂 g-verify-failed gate 等人决定；日志拉取失败直接挂 gate。
     不调 DS（确定性优先）；中文只做 2-gram 软信号，语义判断留阶段 11。
     """
     analyze = state_dict.get("analyze", {})
@@ -360,14 +361,29 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
         detail.append(f"症状片段仍在：{cn_hit}")
     if ascii_hit:
         detail.append(f"症状词仍在：{ascii_hit}")
+
+    # 自动重试：回 propose_fix 重新生成 patch（最多 verify_max_retries 次）
+    retry_counts = state_dict.get("retry_counts", {}) or {}
+    already = int(retry_counts.get("propose_fix", 0))
+    max_retries = int(params.get("verify_max_retries", 2))
+
+    if already < max_retries:
+        result["auto_retry"] = f"attempt {already + 1}/{max_retries}"
+        result["retry_reason"] = "；".join(detail)
+        return {
+            "_retry_from": "propose_fix",
+            "max_retries": max_retries,
+            "verify": result,
+        }
+
+    # 重试用尽，人工兜底
     return {"_gate": {
         "gate_id": "g-verify-failed",
         "gate_type": "review_diff",
         "question": {
-            "text": "验证未通过：" + "；".join(detail) + "\n"
-                    "继续（accept 放行到总结）还是终止（reject）？\n"
-                    "（当前无自动重试循环，不会自动回 propose_fix）",
-            "context_summary": f"crash_hits={len(crash_hits)}, soft_hits={soft_hits}",
+            "text": f"验证未通过（自动重试已用尽 {max_retries} 次）：" + "；".join(detail) + "\n"
+                    "继续（accept 放行到总结）还是终止（reject）？",
+            "context_summary": f"crash_hits={len(crash_hits)}, soft_hits={soft_hits}, retries={already}",
         },
         "options": [
             {"value": "accept", "label": "继续到总结"},
