@@ -1,23 +1,28 @@
-"""qt_debug_crash 专属节点：真 retrieve_context + review_diff gate + 未实现骨架。
-位置：aiflow/nodes/qt_debug_nodes.py —— 阶段 9 Qt 深链骨架，复用 debug_crash_nodes 的
-      collect_evidence/analyze_crash/verify，本模块只补 qt yaml 独有的 9 个节点。
-依赖：cognition/retrieve.py、core/workflow_engine.py、core/state.py。
-被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（切片 7 经 engine）。
+"""qt_debug_crash 专属节点：真 retrieve_context / apply_patch + review_diff gate + 未实现骨架。
+位置：aiflow/nodes/qt_debug_nodes.py —— 阶段 9-10 Qt 深链，复用 debug_crash_nodes 的
+      collect_evidence/analyze_crash/verify，本模块补 qt yaml 独有的节点。
+依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
+被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-未实现骨架说明（阶段 9 决策）：骨架节点不挂 gate，只把自身名追加进
-state["not_implemented_steps"] 透传，让工作流能跑到 review_diff gate；
-gate 与 summarize 展示这些步骤，信息透明。真实现留阶段 10。
+已实现：retrieve_context（阶段 9）、apply_patch（阶段 10a）。
+骨架（阶段 10 后续）：locate / propose_fix / build_x86 / build_cross / deploy / summarize。
+骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
 
+import subprocess
+import time
+from pathlib import Path
 from typing import Any
 
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
+from aiflow.core import policy, state
+from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
 
-# 骨架节点名（阶段 10 逐个真实现）
+# 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
 _SKELETON_NODES = (
-    "locate", "propose_fix", "apply_patch",
+    "locate", "propose_fix",
     "build_x86", "build_cross", "deploy", "summarize",
 )
 
@@ -38,7 +43,7 @@ def _mk_skeleton(name: str):
     return fn
 
 
-# 注册 7 个骨架节点
+# 注册 6 个骨架节点
 for _n in _SKELETON_NODES:
     register_node(_n)(_mk_skeleton(_n))
 
@@ -64,6 +69,111 @@ def node_retrieve_context(state_dict: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _parse_patch_paths(patch: str) -> list[str]:
+    """从 unified diff 提取目标文件路径（+++ b/<path> 行），保序去重。"""
+    paths: list[str] = []
+    for line in patch.splitlines():
+        if line.startswith("+++ b/"):
+            p = line[6:].strip()
+            if p and p != "/dev/null" and p not in paths:
+                paths.append(p)
+    return paths
+
+
+@register_node("apply_patch")
+def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """真节点：把 state['patch']（unified diff）应用到项目。
+
+    流程：解析路径 → 逐路径 workspace 检查（越界 deny 不动文件）→
+          写 artifact → git apply --check 预验 → git apply 真应用。
+    不自动 commit、不自动回滚：verify 失败会回 propose_fix，git 本身可恢复。
+    """
+    t0 = time.monotonic()
+    patch = state_dict.get("patch", "")
+    if not patch:
+        return {"applied_patch": {"ok": False, "reason": "no patch in state"}}
+
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"applied_patch": {"ok": False, "reason": "no profile in params"}}
+
+    try:
+        prof = load_profile(profile_path)
+    except ValueError as e:
+        return {"applied_patch": {"ok": False, "reason": f"profile load failed: {e}"}}
+
+    root = prof.root
+    paths = _parse_patch_paths(patch)
+    if not paths:
+        return {"applied_patch": {"ok": False, "reason": "no file paths in patch (+++ b/ missing)"}}
+
+    # workspace 越界检查：readonly 直接拒，write_paths 外按 allow_modify_outside 走 ask/deny
+    ws = policy.WorkspacePolicy(
+        write_paths=prof.workspace.write_paths,
+        readonly_paths=prof.workspace.readonly_paths,
+        allow_modify_outside_write_paths=prof.workspace.allow_modify_outside_write_paths,
+    )
+    for p in paths:
+        abs_path = str((root / p).resolve())
+        decision = policy.check_workspace(abs_path, ws)
+        if decision is not None and decision.action == "deny":
+            return {"applied_patch": {
+                "ok": False,
+                "reason": f"workspace denied: {p}: {decision.reason}",
+                "denied_path": p,
+            }}
+
+    # 写 artifact
+    db_path = state_dict["db_path"]
+    task_id = state_dict["task_id"]
+    art_dir = Path(db_path).parent / "artifacts" / task_id
+    art_dir.mkdir(parents=True, exist_ok=True)
+    patch_path = art_dir / "applied.patch"
+    patch_path.write_text(patch, encoding="utf-8")
+    state.write_artifact(
+        db_path, task_id, node="apply_patch", type="patch",
+        path=str(patch_path), size_bytes=len(patch.encode("utf-8")),
+    )
+
+    # git apply --check 预验（不通过就不动文件）
+    try:
+        chk = subprocess.run(
+            ["git", "apply", "--check", str(patch_path)],
+            cwd=str(root), capture_output=True, text=True, timeout=60,
+        )
+    except subprocess.TimeoutExpired:
+        return {"applied_patch": {"ok": False, "reason": "git apply --check timed out"}}
+    if chk.returncode != 0:
+        return {"applied_patch": {
+            "ok": False,
+            "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
+            "artifact": str(patch_path),
+        }}
+
+    # 真应用
+    try:
+        ap = subprocess.run(
+            ["git", "apply", str(patch_path)],
+            cwd=str(root), capture_output=True, text=True, timeout=60,
+        )
+    except subprocess.TimeoutExpired:
+        return {"applied_patch": {"ok": False, "reason": "git apply timed out"}}
+    if ap.returncode != 0:
+        return {"applied_patch": {
+            "ok": False,
+            "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
+            "artifact": str(patch_path),
+        }}
+
+    return {"applied_patch": {
+        "ok": True,
+        "files": paths,
+        "artifact": str(patch_path),
+        "duration_ms": int((time.monotonic() - t0) * 1000),
+    }}
+
+
 @register_node("review_diff")
 def node_review_diff(state_dict: dict[str, Any]) -> dict[str, Any]:
     """gate：展示分析假设 + 未实现步骤清单，等人 accept/reject。"""
@@ -78,7 +188,7 @@ def node_review_diff(state_dict: dict[str, Any]) -> dict[str, Any]:
         f"假设：{analyze.get('hypothesis', 'N/A')}\n"
         f"已检索代码片段：{retrieved.get('count', 0)} 个\n"
         f"未实现步骤：{', '.join(not_impl) if not_impl else '(none)'}\n"
-        f"接受这个分析结果继续吗？（阶段 9 仅骨架，patch/编译/部署阶段 10 实现）"
+        f"接受这个分析结果继续吗？"
     )
 
     return {
