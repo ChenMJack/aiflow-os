@@ -88,6 +88,52 @@ def check_local(report: DoctorReport) -> None:
 # 工程检查
 # ---------------------------------------------------------------------------
 
+def _is_plain_gcc(fname: str) -> bool:
+    """文件名是否为 <prefix>gcc；要求 prefix 含 '-'（真实交叉工具链前缀惯例）。
+
+    排除裸 gcc 与无连字符的垃圾名（如 notgcc）；版本/binutils 变体不以 gcc 结尾，自然排除。
+    """
+    if not fname.endswith("gcc") or fname == "gcc":
+        return False
+    return "-" in fname[:-3]
+
+
+def _detect_cross_toolchains(
+    max_depth: int = 6,
+    roots: tuple[Path, ...] | None = None,
+) -> list[tuple[str, str]]:
+    """扫有限深度找交叉编译器，返回 [(bin_dir, prefix)]。
+
+    从 <prefix>gcc 文件名反推 prefix，不依赖用户先填对 prefix。
+    只探测、不写入 profile —— 多版本机器由用户确认候选。
+    roots 默认 (/opt, /usr/local)；测试可注入。
+    """
+    found: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    for root in (roots if roots is not None else (Path("/opt"), Path("/usr/local"))):
+        if not root.is_dir():
+            continue
+        try:
+            for p in root.rglob("*-gcc"):
+                if len(p.relative_to(root).parts) > max_depth:
+                    continue
+                if not p.is_file():
+                    continue
+                fname = p.name
+                if not _is_plain_gcc(fname):
+                    continue
+                bin_dir = str(p.parent)
+                prefix = fname[: -len("gcc")]
+                key = (bin_dir, prefix)
+                if key not in seen:
+                    seen.add(key)
+                    found.append(key)
+        except OSError:
+            continue
+    return found
+
+
 def check_project(report: DoctorReport, profile_path: str | Path) -> None:
     try:
         prof = load_profile(profile_path)
@@ -104,6 +150,19 @@ def check_project(report: DoctorReport, profile_path: str | Path) -> None:
             report.add("toolchain", "fail", f"toolchain path not found: {tc}")
     else:
         report.add("toolchain", "warn", "no toolchain configured")
+        cands = _detect_cross_toolchains()
+        if cands:
+            desc = "; ".join(f"path={d} prefix={pfx}" for d, pfx in cands)
+            report.add(
+                "toolchain_candidates", "warn",
+                f"发现 {len(cands)} 个交叉编译器候选（未自动写入 profile，请确认后手填 "
+                f"build.toolchain.path/prefix）: {desc}",
+            )
+        else:
+            report.add(
+                "toolchain_candidates", "warn",
+                "/opt 与 /usr/local 下未找到交叉编译器，请手动提供工具链位置",
+            )
 
     if prof.build.adapter == "cmake":
         if shutil.which("cmake"):
