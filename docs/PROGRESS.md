@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-06，阶段 10 完成——**端到端整链真机验证成功**（真板子+真 DS+真 bug 闭环），测试 638。阶段 11 待启动。
+> **最后更新**：2026-11-06，阶段 10 完成 + B 系列（环境适配/预算接 profile/回退循环）完成，测试 663。阶段 11 待启动。
 
 ---
 
@@ -26,7 +26,7 @@
 
 ### 关键数字
 
-- **测试**：638 passed，0 failed
+- **测试**：663 passed，0 failed
 - **MCP 工具**：29 个
 - **CLI 子命令**：23 个顶层（policy 下 4 个、daemon 下 3 个）
 - **项目类型**：14 种（`aiflow init` 识别）
@@ -63,12 +63,12 @@
 collect→retrieve→analyze(661 token)→locate→propose_fix→review_diff gate→apply→build_cross→deploy→verify(通过)→summarize，
 **status=succeeded**，token 2013，用户仅 1 次 gate 决策。DS 生成正确根因修复（`lines.empty()` 检查），verify 确认崩溃消失。
 
-**端到端暴露并修复的 13 个真机问题**（mock 全绿也发现不了）：
+**端到端 + B 系列暴露并修复的 15 个真机问题**（mock 全绿也发现不了）：
 init 承诺 qmake/ssh 无实现、crash pattern 漏 Segmentation fault 全称、漏 systemd status=11/SEGV、
 service 名取不到、propose_fix 不吃 locate 结果、patch 行号不准（--recount）、no-op patch 放行、
-build 产物没传给 deploy、verify 拉历史日志误判、时区差 8 小时、_board_now 挂错装饰器、基线恢复脚本格式、registry 注册测试盲区。
+build 产物没传给 deploy、verify 拉历史日志误判、时区差 8 小时、_board_now 挂错装饰器、基线恢复脚本格式、registry 注册测试盲区、**回退不还原工作区（B3）**、**apply_patch 失败静默继续（B3）**。
 
-**已知缺口**（见 §3.3）：失败无 on_fail 回退循环；token_budget 来源仍是 params 未接 profile；summary 时间显示用 UTC。
+**已知缺口**（见 §3.3）：deploy/verify 失败暂未接入回退循环（build/apply 已接）；其余已补。
 
 ### 下一步是什么
 
@@ -76,7 +76,7 @@ build 产物没传给 deploy、verify 拉历史日志误判、时区差 8 小时
 - MCU 链路：串口/RTT 采集、JLink 断点脚本、mcu_debug_crash.yaml
 - 向量检索（含中文 query，解决 retrieve 中文限制）
 - 物理证据视觉闭环（拍照/截图→DS 视觉，`docs/VISION.md` §2 C/D 类）
-- 可选：on_fail 回退循环、token_budget 接 profile
+- （B 系列已完成：时间本地化+环境画像、token_budget 接 profile、on_fail 回退循环）
 
 **先读 `ARCHITECTURE.md` 理解"为什么"，再读 `docs/VISION.md` 了解终局，再读本文了解"现在到哪"。**
 
@@ -179,7 +179,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
 - **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
 - **跨行 C/C++ 函数声明未索引**：阶段 10 已扩展正则（类内声明/构造初始化列表/枚举值），跨行声明仍未索引，彻底解决留阶段 11 评估 ctags/tree-sitter
-- **失败无自动回退循环（on_fail）**：build/deploy/verify 失败一律抛异常→任务 failed；架构 §6.1「失败回 propose_fix 最多 3 次」未实现，留阶段 11
+- **失败回退循环（on_fail）**：~~未实现~~ ✅ build_cross / apply_patch 失败已接 `_retry_from` 回退（最多 N 次，超限 failed），回退时按 backup_manifest 恢复工作区（git/none 通用）。**deploy/verify 失败仍直接 failed**，接入留阶段 11
 - **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
 - **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点（Qt 深链内），没有 `collect_logs` / `collect_runtime` / `collect_physical` 的分层；阶段 11 补（见 `docs/VISION.md` §3）
 
