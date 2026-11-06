@@ -1,6 +1,6 @@
 # Adding an adapter
 
-> 开发对话硬规则见 `CONVERSATION_RULES.md`（20 条硬规则 + 每轮自查清单）。本文档只讲"怎么加 adapter"。
+> 开发对话硬规则见 `CONVERSATION_RULES.md`。本文档只讲"怎么加 adapter"。
 
 adapter 是"某类动作的具体实现"。当前五类：`build` / `deploy` / `debug` / `telemetry` / `vcs`。
 
@@ -105,7 +105,7 @@ def test_meson_runs(tmp_path):
 
 ## 5. 其他类别的 adapter
 
-- `deploy` adapter：放在 `aiflow/tools/deploy_<name>.py`，装饰器用 `"deploy"` 类别。**需要先创建一个 `DeployAdapter` 基类**（当前只有 `BuildAdapter`，deploy 类还没抽象）
+- `deploy` adapter：放在 `aiflow/tools/deploy_<name>.py`，装饰器用 `"deploy"` 类别，并继承 `aiflow.tools.deploy` 中定义的 `DeployAdapter` 基类。
 - `vcs` adapter：类似，需要先有 `VcsAdapter` 基类（当前只有 git 实现，没有抽象）
 
 **加新类别时的步骤**：

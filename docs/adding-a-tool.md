@@ -1,6 +1,6 @@
 # Adding a tool
 
-> 开发对话硬规则见 `CONVERSATION_RULES.md`（20 条硬规则 + 每轮自查清单）。本文档只讲"怎么加工具"。
+> 开发对话硬规则见 `CONVERSATION_RULES.md`。本文档只讲"怎么加工具"。
 
 一个 aiflow 工具 = 一个函数 + policy 检查 + ToolResult 返回。工具被 CLI 和 MCP 双入口共用。
 
@@ -95,7 +95,7 @@ def test_denied(monkeypatch):
 ```
 
 同时在 `tests/unit/test_mcp_server.py` 的 `EXPECTED_TOOLS` 里加 `"my_tool"`，
-在 `tests/contract/test_ping_cli_mcp.py` 里把 `"25 tool(s)"` 改成 `"26 tool(s)"`。
+在 `tests/contract/test_ping_cli_mcp.py` 中更新对应的工具数断言（当前最新工具数见 `docs/PROGRESS.md` §0）。
 
 ## 4. 常见错误
 
