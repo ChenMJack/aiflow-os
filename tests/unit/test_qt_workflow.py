@@ -69,9 +69,15 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
     log = tmp_path / "crash.log"
     log.write_text("segfault\n", encoding="utf-8")
 
+    from aiflow.core import state as _state
+    _db = str(tmp_path / ".aiflow" / "x.db")
+    (tmp_path / ".aiflow").mkdir(exist_ok=True)
+    _state.init_db(_db)
+    _tid = _state.create_task(_db, "qt_debug_crash", "p").data["task_id"]
+
     initial = {
-        "db_path": str(tmp_path / ".aiflow" / "x.db"),
-        "task_id": "T2",
+        "db_path": _db,
+        "task_id": _tid,
         "params": {"local_log_path": str(log), "symptom": "segfault"},
     }
 
@@ -94,8 +100,10 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
 
     assert gate2 is None
     # 4 个骨架全部累计（apply_patch/build_x86/build_cross 已真实现）
-    expected = {"locate", "summarize"}
+    expected = {"locate"}
     assert expected <= set(st2["not_implemented_steps"])
+    assert "summarize" not in st2["not_implemented_steps"]
+    assert st2["summarize"]["ok"] is True
     assert "deploy" not in st2["not_implemented_steps"]
     assert st2["deploy"]["skipped"] is True
     assert "propose_fix" not in st2["not_implemented_steps"]

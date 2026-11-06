@@ -4,8 +4,8 @@
 依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
 被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）、deploy。
-骨架（阶段 10 后续）：locate / summarize。
+已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）、deploy、summarize。
+骨架（阶段 10 后续）：locate。
 骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from aiflow.tools.deploy import deploy as _deploy_tool
 
 # 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
 _SKELETON_NODES = (
-    "locate", "summarize",
+    "locate",
 )
 
 
@@ -314,6 +314,26 @@ def node_deploy(state_dict: dict[str, Any]) -> dict[str, Any]:
         msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
         raise RuntimeError(f"deploy failed: {msgs or tail[:300]}")
     return {"deploy": {"ok": True, "exit_code": r.exit_code}}
+
+
+@register_node("summarize")
+def node_summarize(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """汇总：读 artifact + decisions 生成 summary.md（不调 DS、不改代码）。
+
+    注：节点执行时任务仍 running，写出的 summary status=running；
+        runner 成功后自动再写一次（status=succeeded）覆盖同文件，内容一致无害。
+    """
+    db_path = state_dict.get("db_path")
+    task_id = state_dict.get("task_id")
+    if not db_path or not task_id:
+        return {"summarize": {"ok": False, "reason": "no db_path/task_id"}}
+
+    from aiflow.core import summary as summary_mod
+    info = summary_mod.write_summary_artifact(db_path, task_id)
+    if not info:
+        return {"summarize": {"ok": False, "reason": "summary generation failed"}}
+
+    return {"summarize": {"ok": True, "artifact": info["path"], "bytes": info["bytes"]}}
 
 
 @register_node("review_diff")

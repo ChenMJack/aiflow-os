@@ -85,9 +85,73 @@ def _state_summary_generic(state: dict[str, Any]) -> list[str]:
     return [f"- 状态键: {', '.join(keys)}"]
 
 
+def _state_summary_qt_debug_crash(state: dict[str, Any]) -> list[str]:
+    """qt_debug_crash 工作流的结构化摘要：检索/分析/patch/构建/部署/验证/未实现。"""
+    out: list[str] = []
+
+    retrieved = state.get("retrieved", {}) or {}
+    if retrieved:
+        if retrieved.get("ok"):
+            out.append(f"- 检索代码片段: {retrieved.get('count', 0)} 个")
+        else:
+            out.append(f"- 检索: 未执行/失败（{retrieved.get('reason', 'n/a')}）")
+
+    analyze = state.get("analyze", {}) or {}
+    if analyze.get("hypothesis"):
+        out.append(f"- 分析假设: {analyze['hypothesis']}")
+    if analyze.get("tokens_used"):
+        out.append(f"- 分析 token: {analyze['tokens_used']}")
+
+    patch = state.get("patch", "")
+    if patch:
+        pf = state.get("propose_fix", {}) or {}
+        out.append(f"- 生成 patch: {len(patch)} 字符（artifact: {pf.get('artifact', '-')}）")
+
+    applied = state.get("applied_patch", {}) or {}
+    if applied:
+        if applied.get("ok"):
+            out.append(f"- patch 已应用: {', '.join(applied.get('files', []))}")
+        else:
+            out.append(f"- patch 未应用: {applied.get('reason', '')}")
+
+    for key, label in (
+        ("build_x86", "x86 构建"),
+        ("build_cross", "交叉构建"),
+        ("deploy", "部署"),
+    ):
+        r = state.get(key, {}) or {}
+        if not r:
+            continue
+        if r.get("skipped"):
+            out.append(f"- {label}: skipped（{r.get('reason', '')}）")
+        elif r.get("ok"):
+            out.append(f"- {label}: 成功")
+        else:
+            out.append(f"- {label}: 失败（{r.get('reason', '')}）")
+
+    verify = state.get("verify", {}) or {}
+    if verify:
+        if verify.get("accepted_by_human"):
+            out.append("- 验证: 人工放行")
+        elif verify.get("ok"):
+            out.append(f"- 验证: 通过（crash_hits={verify.get('crash_hits', 0)}）")
+        else:
+            out.append(
+                f"- 验证: 未通过（crash_hits={verify.get('crash_hits', 0)}, "
+                f"soft_hits={verify.get('soft_hits', 0)}）"
+            )
+
+    not_impl = state.get("not_implemented_steps", [])
+    if not_impl:
+        out.append(f"- 未实现步骤: {', '.join(not_impl)}")
+
+    return out or ["- (无结构化状态)"]
+
+
 _STATE_SUMMARIZERS = {
     "debug_crash": _state_summary_debug_crash,
     "git_merge":   _state_summary_git_merge,
+    "qt_debug_crash": _state_summary_qt_debug_crash,
 }
 
 
