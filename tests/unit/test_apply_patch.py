@@ -140,6 +140,25 @@ def test_apply_patch_check_fail_leaves_file_untouched(tmp_path):
 
 # ---------- 边界 ----------
 
+def test_apply_patch_wrong_lineno_but_context_ok(tmp_path):
+    """LLM 常生成行号不准的 patch；--recount 应按上下文正确应用（端到端真机发现）。"""
+    root, pp, db = _git_repo(tmp_path)
+    # 真实内容在 1-3 行，但 patch 声称 @@ -7,6 —— 行号错，上下文对
+    bad_lineno_patch = (
+        "--- a/app/main.c\n"
+        "+++ b/app/main.c\n"
+        "@@ -7,6 +7,7 @@\n"
+        " int main(void) {\n"
+        "-    return 0;\n"
+        "+    return 1;\n"
+        " }\n"
+    )
+    st = _make_state(db, pp, bad_lineno_patch)
+    out = node_apply_patch(st)
+    assert out["applied_patch"]["ok"] is True
+    assert "return 1" in (root / "app" / "main.c").read_text(encoding="utf-8")
+
+
 def test_apply_patch_no_patch(tmp_path):
     root, pp, db = _git_repo(tmp_path)
     st = _make_state(db, pp, "")

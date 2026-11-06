@@ -84,7 +84,8 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     """真节点：把 state['patch']（unified diff）应用到项目。
 
     流程：解析路径 → 逐路径 workspace 检查（越界 deny 不动文件）→
-          写 artifact → git apply --check 预验 → git apply 真应用。
+          写 artifact → git apply --recount --check 预验 → git apply --recount 真应用。
+    --recount：LLM 生成的 patch 行号常不准，按上下文重新计算（端到端真机发现）。
     不自动 commit、不自动回滚：verify 失败会回 propose_fix，git 本身可恢复。
     """
     t0 = time.monotonic()
@@ -138,7 +139,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     # git apply --check 预验（不通过就不动文件）
     try:
         chk = subprocess.run(
-            ["git", "apply", "--check", str(patch_path)],
+            ["git", "apply", "--recount", "--check", str(patch_path)],
             cwd=str(root), capture_output=True, text=True, timeout=60,
         )
     except subprocess.TimeoutExpired:
@@ -153,7 +154,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     # 真应用
     try:
         ap = subprocess.run(
-            ["git", "apply", str(patch_path)],
+            ["git", "apply", "--recount", str(patch_path)],
             cwd=str(root), capture_output=True, text=True, timeout=60,
         )
     except subprocess.TimeoutExpired:
