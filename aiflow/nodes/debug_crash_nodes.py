@@ -13,6 +13,7 @@ from typing import Any
 from aiflow.core import llm, state
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.telemetry import service_logs
+from aiflow.tools.serial import serial_read
 
 # 顺序即分类优先级：更具体的信号在前，core_dumped 作兜底放最后
 # （"Illegal instruction (core dumped)" 应先归 illegal_instr 而非 core_dumped）
@@ -87,7 +88,32 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     params = state_dict["params"]
 
     local_log = params.get("local_log_path")
-    if local_log:
+    serial_port = params.get("serial_port")
+
+    # 如果没给本地文件，看看有没有串口配置
+    if not local_log and not serial_port:
+        profile_path = params.get("profile")
+        if profile_path:
+            from aiflow.core.profile import load_profile
+            try:
+                prof = load_profile(profile_path)
+                for t in (prof.raw or {}).get("telemetry", []):
+                    if t.get("type") == "serial" and t.get("port"):
+                        serial_port = t["port"]
+                        params["baudrate"] = t.get("baudrate", 115200)
+                        break
+            except Exception:
+                pass # profile 读不到就跳过，走 SSH 兜底
+
+    if serial_port:
+        baud = params.get("baudrate", 115200)
+        r = serial_read(serial_port, baudrate=baud, timeout_sec=5.0)
+        if not r.ok:
+            logs_text = f"FAILED serial read: {r.raw_tail}"
+        else:
+            logs_text = r.data["text"]
+        service_name = f"serial:{serial_port}"
+    elif local_log:
         p = Path(local_log)
         if not p.exists():
             raise FileNotFoundError(f"local log not found: {local_log}")
