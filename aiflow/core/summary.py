@@ -17,9 +17,21 @@ from aiflow.core import state
 
 
 def _fmt_time(iso: str | None) -> str:
+    """把存储的 UTC ISO 时间转成本机时区显示，带时区缩写。
+
+    存储统一 UTC（国际标准、可比）；展示按运行环境本地时区。
+    解析失败原样返回（不崩）——环境可能给出非预期格式。
+    """
     if not iso:
         return "-"
-    return iso.replace("T", " ").replace("+00:00", " UTC")
+    try:
+        from datetime import datetime
+        dt = datetime.fromisoformat(iso)
+        local = dt.astimezone()
+        tzname = local.tzname() or ""
+        return local.strftime("%Y-%m-%d %H:%M:%S") + (f" {tzname}" if tzname else "")
+    except (ValueError, OSError):
+        return iso.replace("T", " ")
 
 
 def _state_summary_debug_crash(state: dict[str, Any]) -> list[str]:

@@ -83,6 +83,43 @@ def check_local(report: DoctorReport) -> None:
     else:
         report.add("ssh", "fail", "ssh client not found")
 
+    _add_env_profile(report)
+
+
+def _add_env_profile(report: DoctorReport) -> None:
+    """记录本机环境特征（只记录不评判）：时区、locale、shell、文件编码。
+
+    目的：环境差异不是错误，但要知道它存在。不同公司/项目环境不同，
+    aiflow 适配环境而非假设环境。
+    """
+    from datetime import datetime
+    import locale
+
+    # 时区
+    try:
+        tz = datetime.now().astimezone().strftime("%Z %z")
+        report.add("env_timezone", "warn", f"local timezone: {tz}")
+    except Exception:
+        report.add("env_timezone", "warn", "local timezone: unknown")
+
+    # locale（影响外部工具输出语言，如 Aborted / 已中止）
+    try:
+        loc = locale.getlocale()
+        report.add("env_locale", "warn", f"locale: {loc[0] or 'C'}.{loc[1] or ''}")
+    except Exception:
+        report.add("env_locale", "warn", "locale: unknown")
+
+    # shell（影响工具拼的命令语法兼容性）
+    import os
+    shell = os.environ.get("SHELL", "unknown")
+    report.add("env_shell", "warn", f"SHELL={shell}")
+
+    # 默认文件编码（影响读源码/日志）
+    import sys
+    enc = sys.getdefaultencoding()
+    fsenc = sys.getfilesystemencoding()
+    report.add("env_encoding", "warn", f"default={enc}, filesystem={fsenc}")
+
 
 # ---------------------------------------------------------------------------
 # 工程检查
