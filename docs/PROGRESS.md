@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-05，阶段 0-9 全部完成（阶段 9 收尾 `b473d27`），待启动阶段 10。
+> **最后更新**：2026-11-06，阶段 10 节点层完成（整链真机未验证），测试 598。阶段 11 待启动。
 
 ---
 
@@ -21,11 +21,12 @@
 | 7 | MCU（WinHost / build_keil / deploy_keil / measurement） | ✅ 核心 | `ae35bbf` / `345cde4` / `59b0af5` / `f62e5ee` |
 | 8 | 项目识别 / doctor 就绪 / multi-system / skill prompt 外置 | ✅ 核心 | `7f116f3` / `1940a54` / `14e5625` / `464a391` |
 | **9** | **编排层 + 认知层骨架** | ✅ | `addaace`…`b473d27` |
-| **10-12** | **两条深链 + 通用化** | ⬜ **未开始** | — |
+| **10** | **Qt-Linux 闭环（节点层）** | 🟡 节点全实现，整链真机未验证 | `24fbb3b`…`b783c85` |
+| **11-12** | **MCU 闭环 + 通用化** | ⬜ **未开始** | — |
 
 ### 关键数字
 
-- **测试**：532 passed，0 failed
+- **测试**：598 passed，0 failed
 - **MCP 工具**：29 个
 - **CLI 子命令**：23 个顶层（policy 下 4 个、daemon 下 3 个）
 - **项目类型**：14 种（`aiflow init` 识别）
@@ -45,11 +46,32 @@
 - 过程中发现并修复 3 个真实问题：`write_paths` 为空崩溃、符号提取盲区（类内声明/构造初始化列表/枚举注释吞值）、`init` 子目录识别
 - 遗留限制：跨行函数声明仍靠单行正则，彻底解决留阶段 10 评估 ctags
 
+### 阶段 10 完成情况
+
+**节点层全部完成**（测试 598 passed），qt_debug_crash 12 节点无一骨架：
+
+- 10a apply_patch：unified diff + workspace 检查 + `git apply --check` 预验（失败不动文件）
+- 10b build_x86/build_cross：复用 dispatcher；失败抛异常，不部署坏构建
+- 10c verify：crash pattern 硬信号 + 中文 bigram 软信号（无依赖）；不通过/拉日志失败挂 `g-verify-failed` gate
+- 10d propose_fix：真调 DS（Beta 前缀续写），token 记账；`review_diff` gate 展示待审 diff（>2000 字符截断 + artifact）
+- deploy（rebuild=False 复用 dispatcher）/ summarize（qt 专属结构化摘要）/ locate（llm_causes 二次检索）全部真实现
+- 10e doctor 交叉工具链自动探测：从 `<prefix>gcc` 反推 prefix（真机发现 4 个候选，含 PROGRESS 旧文档缺失的真实前缀）
+- llm.py 适配 DeepSeek 当前 API（deepseek-flash / reasoning_effort=low / 前缀续写），见 `docs/DEEPSEEK_API_NOTES.md`
+
+**⚠️ 整链真机端到端未验证**：598 测试几乎全 mock（llm/deploy/retrieve/service_logs）。
+组件级真机验证过（analyze 9908 符号、retrieve 0.45s、llm 真调返回合法 diff），
+但「改码→编译→部署→验证」整链从未在真实板子上跑通。阶段 10 验收标准
+（真实 Qt 闪退 bug 闭环、2 次 gate、token ≤ 80k）**未达成**。
+
+**已知缺口**（见 §3.3）：失败无 on_fail 回退循环；token_budget 来源仍是 params 未接 profile。
+
 ### 下一步是什么
 
-**阶段 10：Qt-Linux 完整闭环**（详见 `ARCHITECTURE.md` §8）：propose_fix / apply_patch / build_x86/cross / deploy / verify 真实现，skill 框架，token_budget 接 profile。
+1. **整链真机端到端验证**（阶段 10 验收）：真实 Qt 项目 + 真实 bug，跑 `aiflow start qt_debug_crash`，
+   验证闭环、gate 交互、token 消耗、summary 产出
+2. 然后阶段 11：MCU 完整闭环（串口/RTT/JLink）+ 向量检索（含中文 query）+ 物理证据视觉闭环
 
-**先读 `ARCHITECTURE.md` 理解"为什么"，再读本文了解"现在到哪"。**
+**先读 `ARCHITECTURE.md` 理解"为什么"，再读 `docs/VISION.md` 了解终局，再读本文了解"现在到哪"。**
 
 ---
 
@@ -149,7 +171,8 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **token 预算有记录无刹车**：~~阶段 10 补~~ ✅ 阶段 9 已加刹车（每节点后检查，超 `params.token_budget` 默认 50000 挂 gate）。**预算来源暂为 params，接 profile/policy 留阶段 10**
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
 - **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
-- **跨行 C/C++ 函数声明未索引**：单行正则抓不到「返回类型换行 + 函数名」，彻底解决需 ctags/tree-sitter；阶段 10 评估（见 analyze.py 遗留）
+- **跨行 C/C++ 函数声明未索引**：阶段 10 已扩展正则（类内声明/构造初始化列表/枚举值），跨行声明仍未索引，彻底解决留阶段 11 评估 ctags/tree-sitter
+- **失败无自动回退循环（on_fail）**：build/deploy/verify 失败一律抛异常→任务 failed；架构 §6.1「失败回 propose_fix 最多 3 次」未实现，留阶段 11
 - **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
 - **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点（Qt 深链内），没有 `collect_logs` / `collect_runtime` / `collect_physical` 的分层；阶段 11 补（见 `docs/VISION.md` §3）
 
@@ -168,7 +191,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 ```bash
 cd ~/aiflow && source .venv/bin/activate
-python -m pytest -q        # 确认 532 passed
+python -m pytest -q        # 确认 598 passed
 aiflow serve --check       # 确认 27 tools
 ./scripts/health_check.sh  # 全 PASS
 git log --oneline -10      # 看最近 commits
