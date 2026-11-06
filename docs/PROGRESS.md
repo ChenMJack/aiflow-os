@@ -25,23 +25,25 @@
 
 ### 关键数字
 
-- **测试**：523 passed，0 failed
+- **测试**：532 passed，0 failed
 - **MCP 工具**：29 个
 - **CLI 子命令**：23 个顶层（policy 下 4 个、daemon 下 3 个）
 - **项目类型**：14 种（`aiflow init` 识别）
 
 ### 阶段 9 完成情况
 
-**代码全部完成**（测试 523 passed），§8 九项任务均落地：
+**代码全部完成**（测试 532 passed），§8 九项任务均落地：
 
 - `core/project_knowledge.py` / `cognition/analyze.py` / `cognition/retrieve.py`
 - `core/workflow_engine.py`（注册/YAML/选链）+ `workflows/qt_debug_crash.yaml`（12 节点）
 - `nodes/`（4 老节点 + qt 真 retrieve 节点 + 7 骨架节点）+ `runner` 接 engine + token_budget 刹车
 - MCP 29 工具、CLI `analyze`/`retrieve`
 
-**两条真机验收未做**（仅临时小项目验证，阶段 10 前补）：
-- 真实大项目 `aiflow analyze` 符号数 > 1000
-- 真实项目 `aiflow retrieve "PageStack"` 返回 top5 且相关性合理
+**真机验收已完成**（2026-11-06，两个真实项目，副本测完即删，未碰原目录）：
+- `/opt/App/Tool_App`（67 文件 Qt）：980 符号（小项目真实上限）；`retrieve` 精确命中类定义/实现/声明
+- `/opt/App/Temp/V023b`（1870 文件 C，分层布局）：**9908 符号**；`retrieve` 精确命中，0.45s
+- 过程中发现并修复 3 个真实问题：`write_paths` 为空崩溃、符号提取盲区（类内声明/构造初始化列表/枚举注释吞值）、`init` 子目录识别
+- 遗留限制：跨行函数声明仍靠单行正则，彻底解决留阶段 10 评估 ctags
 
 ### 下一步是什么
 
@@ -147,6 +149,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **token 预算有记录无刹车**：~~阶段 10 补~~ ✅ 阶段 9 已加刹车（每节点后检查，超 `params.token_budget` 默认 50000 挂 gate）。**预算来源暂为 params，接 profile/policy 留阶段 10**
 - **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
 - **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
+- **跨行 C/C++ 函数声明未索引**：单行正则抓不到「返回类型换行 + 函数名」，彻底解决需 ctags/tree-sitter；阶段 10 评估（见 analyze.py 遗留）
 - **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
 - **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点（Qt 深链内），没有 `collect_logs` / `collect_runtime` / `collect_physical` 的分层；阶段 11 补（见 `docs/VISION.md` §3）
 
@@ -165,7 +168,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 ```bash
 cd ~/aiflow && source .venv/bin/activate
-python -m pytest -q        # 确认 523 passed
+python -m pytest -q        # 确认 532 passed
 aiflow serve --check       # 确认 27 tools
 ./scripts/health_check.sh  # 全 PASS
 git log --oneline -10      # 看最近 commits
