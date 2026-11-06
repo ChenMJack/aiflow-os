@@ -106,6 +106,53 @@ def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> No
     state.update_task(db_path, task_id, state=persisted)
 
 
+def _restore_applied_backup(merged: dict[str, Any]) -> None:
+    """按 applied_patch.backup_manifest 恢复工作区到 patch 应用前。
+
+    与版本控制无关（git/none 通用）：原本存在 -> 从备份拷回；原本不存在 -> 删除。
+    仅在 applied_patch 成功且备份信息存在时执行；备份缺失（旧状态/未应用）则跳过。
+    IO 失败抛 RuntimeError——不能带着脏文件继续（那等于在错误前提上重试）。
+    """
+    ap = merged.get("applied_patch") or {}
+    if not ap.get("ok"):
+        return
+    manifest = ap.get("backup_manifest")
+    backup_dir = ap.get("backup_dir")
+    if not manifest or not backup_dir:
+        return
+    # 从 params.profile 加载项目根（与节点内部一致，不额外维护字段）
+    params = merged.get("params", {}) or {}
+    profile_path = params.get("profile")
+    if not profile_path:
+        raise RuntimeError("cannot restore backup: no profile in params")
+    try:
+        prof = load_profile(profile_path)
+    except (ValueError, OSError) as e:
+        raise RuntimeError(f"cannot restore backup: profile load failed: {e}")
+    root_p = prof.root
+
+    from pathlib import Path as _P
+    backup_p = _P(backup_dir)
+    for item in manifest:
+        rel = item["path"]
+        target = root_p / rel
+        if item.get("existed"):
+            src_file = backup_p / rel
+            if not src_file.is_file():
+                raise RuntimeError(f"backup missing for {rel}: {src_file}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(src_file.read_bytes())
+        else:
+            # 原本不存在（patch 新建的）-> 删除
+            try:
+                if target.exists():
+                    target.unlink()
+            except OSError as e:
+                raise RuntimeError(f"failed to remove patch-created file {rel}: {e}")
+    # 恢复后清掉 applied_patch，避免下次误判已完成/误恢复
+    merged["applied_patch"] = {"ok": False, "reason": "rolled back before retry"}
+
+
 def _apply_retry(
     merged: dict[str, Any],
     delta: dict[str, Any],
@@ -134,6 +181,12 @@ def _apply_retry(
     completed = list(merged.get("completed_nodes", []))
     if target in completed:
         completed = completed[: completed.index(target)]
+
+    # 回退点若在 apply_patch 之前或等于它（apply_patch 被清 -> 要重跑），
+    # 则当前工作区带着上一轮 patch 的修改，必须先恢复，否则新 patch 基于脏文件应用不上。
+    if "apply_patch" in merged.get("completed_nodes", []) and "apply_patch" not in completed:
+        _restore_applied_backup(merged)
+
     merged["completed_nodes"] = completed
 
     merged["gates"] = {
