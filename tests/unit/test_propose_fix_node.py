@@ -102,6 +102,56 @@ def test_propose_fix_zero_tokens_no_update(tmp_path):
     assert state.get_task(db, tid).data["token_used"] == 0
 
 
+def test_propose_fix_merges_located_when_retrieved_fails(tmp_path):
+    """中文 symptom 首轮 retrieved 失败时，locate 的二次检索结果必须被用上（端到端发现）。"""
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "symptom": "空指针崩溃"},
+        "analyze": {"hypothesis": "null deref", "llm_causes": ["null deref"]},
+        "retrieved": {"ok": False, "reason": "no usable tokens"},
+        "located": {"ok": True, "results": [{"file": "main.cpp", "line": 7, "snippet": "int *p = nullptr;"}]},
+    }
+    captured = {}
+
+    def fake_propose(symptom, hypothesis, snippets, redact_config=None):
+        captured["snippets"] = snippets
+        return {"ok": True, "model": "m", "patch": VALID_PATCH,
+                "tokens_used": 1, "raw": "", "error": None}
+
+    with patch.object(qn.llm, "propose_fix", side_effect=fake_propose):
+        out = qn.node_propose_fix(st)
+    assert out["propose_fix"]["ok"] is True
+    assert captured["snippets"] == [{"file": "main.cpp", "line": 7, "snippet": "int *p = nullptr;"}]
+
+
+def test_propose_fix_dedupes_retrieved_and_located(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    same = {"file": "a.c", "line": 10, "snippet": "s"}
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "symptom": "x"},
+        "analyze": {},
+        "retrieved": {"ok": True, "results": [same, {"file": "b.c", "line": 1, "snippet": "t"}]},
+        "located": {"ok": True, "results": [same, {"file": "c.c", "line": 2, "snippet": "u"}]},
+    }
+    captured = {}
+
+    def fake_propose(symptom, hypothesis, snippets, redact_config=None):
+        captured["snippets"] = snippets
+        return {"ok": True, "model": "m", "patch": VALID_PATCH,
+                "tokens_used": 1, "raw": "", "error": None}
+
+    with patch.object(qn.llm, "propose_fix", side_effect=fake_propose):
+        qn.node_propose_fix(st)
+    # a.c:10 只出现一次，共 3 条
+    assert len(captured["snippets"]) == 3
+    files = sorted(s["file"] for s in captured["snippets"])
+    assert files == ["a.c", "b.c", "c.c"]
+
+
 def test_propose_fix_passes_snippets_and_hypothesis(tmp_path):
     pp = _profile(tmp_path)
     db, tid = _db(tmp_path)

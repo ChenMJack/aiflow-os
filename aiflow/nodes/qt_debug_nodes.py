@@ -256,8 +256,20 @@ def node_propose_fix(state_dict: dict[str, Any]) -> dict[str, Any]:
     symptom = params.get("symptom", "")
     analyze = state_dict.get("analyze", {}) or {}
     hypothesis = analyze.get("hypothesis", "")
-    retrieved = state_dict.get("retrieved", {}) or {}
-    snippets = retrieved.get("results", []) if retrieved.get("ok") else []
+    # snippets 合并两轮检索：首轮 symptom 检索 + locate 的二次检索（llm_causes），按 file:line 去重。
+    # 中文 symptom 首轮检索会失败，此时 locate 的英文 causes 检索结果是唯一来源。
+    snippets: list[dict] = []
+    seen: set[tuple[str, int]] = set()
+    for src_key in ("retrieved", "located"):
+        block = state_dict.get(src_key, {}) or {}
+        if not block.get("ok"):
+            continue
+        for s in block.get("results", []):
+            key = (str(s.get("file", "")), int(s.get("line", 0)))
+            if key in seen:
+                continue
+            seen.add(key)
+            snippets.append(s)
 
     r = llm.propose_fix(symptom, hypothesis, snippets)
     tokens = int(r.get("tokens_used", 0) or 0)
