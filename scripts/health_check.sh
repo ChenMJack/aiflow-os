@@ -58,15 +58,20 @@ check "git 工作区干净" bash -c 'test -z "$(git status --porcelain)"'
 check "交接文档已 tracked" bash -c 'git ls-files --error-unmatch ARCHITECTURE.md CONVERSATION_RULES.md BOOTSTRAP.md docs/PROGRESS.md scripts/health_check.sh > /dev/null 2>&1'
 
 echo ""
-echo "===== 6. 文档存在 ====="
-check "README.md"                  test -f README.md
-check "docs/PROGRESS.md"           test -f docs/PROGRESS.md
-check "docs/adding-a-tool.md"      test -f docs/adding-a-tool.md
-check "docs/adding-an-adapter.md"  test -f docs/adding-an-adapter.md
-check "docs/adding-a-graph.md"     test -f docs/adding-a-graph.md
-check "ARCHITECTURE.md"            test -f ARCHITECTURE.md
-check "CONVERSATION_RULES.md"      test -f CONVERSATION_RULES.md
-check "README v3.0 marker"         grep -q "v3.0" README.md
+echo "===== 6. 文档存在与规范 ====="
+check "BOOTSTRAP.md"                 test -f BOOTSTRAP.md
+check "docs/VISION.md"               test -f docs/VISION.md
+check "ARCHITECTURE.md"              test -f ARCHITECTURE.md
+check "README.md"                    test -f README.md
+check "docs/PROGRESS.md"             test -f docs/PROGRESS.md
+check "CONVERSATION_RULES.md"        test -f CONVERSATION_RULES.md
+check "docs/adding-a-tool.md"        test -f docs/adding-a-tool.md
+check "docs/adding-an-adapter.md"    test -f docs/adding-an-adapter.md
+check "docs/adding-a-workflow.md"    test -f docs/adding-a-workflow.md
+check "docs/multi-system.md"         test -f docs/multi-system.md
+check "docs/DEEPSEEK_API_NOTES.md"   test -f docs/DEEPSEEK_API_NOTES.md
+check "README v3.0 marker"           grep -q "v3.0" README.md
+check "元信息头规范 (核心6份)"       test -z "$(grep -L '📋 层级：' BOOTSTRAP.md docs/VISION.md ARCHITECTURE.md README.md docs/PROGRESS.md CONVERSATION_RULES.md)"
 
 
 echo ""
