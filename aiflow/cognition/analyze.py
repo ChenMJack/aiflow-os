@@ -36,7 +36,22 @@ _FINGERPRINT_FILES = (
 
 # C/C++ 函数与类型：正则近似（阶段 9 够用，精确解析留阶段 10 评估 ctags/tree-sitter）
 _C_FUNC_RE = re.compile(
-    r"^(?:[A-Za-z_][\w\s\*&:<>,]*?)\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*(?:const)?\s*\{",
+    r"^(?:[A-Za-z_][\w\s\*&:<>,]*?)\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*"
+    r"(?:const\s*)?(?::[^{;]*)?\s*\{",
+    re.M,
+)
+# 类内方法声明：有返回类型 + 函数名 + 分号（头文件重头）
+_C_DECL_RE = re.compile(
+    r"^[ \t]+(?:(?:virtual|static|inline|explicit|friend|constexpr)\s+)*"
+    r"([A-Za-z_][\w:<>]*)[\s*&]+"
+    r"([A-Za-z_]\w*)\s*\([^;{}]*\)\s*"
+    r"(?:const\s*)?(?:override\s*)?(?:=\s*0\s*)?;",
+    re.M,
+)
+# 枚举定义：enum [class|struct] Name [: type] { A, B, C }
+_C_ENUM_RE = re.compile(
+    r"\benum\s+(?:class\s+|struct\s+)?[A-Za-z_]\w*\s*"
+    r"(?::\s*[A-Za-z_][\w:]*\s*)?\{([^}]*)\}",
     re.M,
 )
 _C_TYPE_RE = re.compile(r"^(?:class|struct)\s+([A-Za-z_]\w*)", re.M)
@@ -82,10 +97,43 @@ def _extract_c(text: str) -> list[tuple[str, int, str]]:
         out.append((m.group(1), line, "class"))
     for m in _C_FUNC_RE.finditer(text):
         name = m.group(1)
-        if name in _C_KEYWORDS:
+        if name in _C_KEYWORDS or len(name) < 2:
             continue
         line = text[: m.start()].count("\n") + 1
         out.append((name, line, "function"))
+    for m in _C_DECL_RE.finditer(text):
+        ret, name = m.group(1), m.group(2)
+        if name in _C_KEYWORDS or len(name) < 2:
+            continue
+        if ret.split(":")[-1] == name:  # 返回类型==名字（构造声明误判），跳过
+            continue
+        line = text[: m.start()].count("\n") + 1
+        out.append((name, line, "function"))
+    out.extend(_extract_enum_values(text))
+    return out
+
+
+def _extract_enum_values(text: str) -> list[tuple[str, int, str]]:
+    """提枚举值：enum [class] X { A, B, C } 的每个值。"""
+    out: list[tuple[str, int, str]] = []
+    for m in _C_ENUM_RE.finditer(text):
+        body = m.group(1)
+        base = m.start(1)
+        pos = 0
+        for item in body.split(","):
+            item_start = body.find(item, pos)
+            if item_start < 0:
+                item_start = pos
+            clean = re.sub(r"//[^\n]*", "", item)
+            clean = re.sub(r"/\*.*?\*/", "", clean, flags=re.S).strip()
+            if clean:
+                vm = re.match(r"([A-Za-z_]\w*)", clean)
+                if vm:
+                    name = vm.group(1)
+                    if name not in _C_KEYWORDS and len(name) >= 2:
+                        line = text[: base + item_start].count("\n") + 1
+                        out.append((name, line, "enum_value"))
+            pos = item_start + len(item) + 1
     return out
 
 

@@ -45,6 +45,44 @@ def test_extract_python_syntax_error_returns_empty():
     assert _extract_python("def broken(:\n") == []
 
 
+def test_extract_c_constructor_with_init_list():
+    src = "Foo::Foo() : a_(1), b_(2) {\n}\n"
+    names = {n for n, _l, _k in _extract_c(src)}
+    assert "Foo" in names
+
+
+def test_extract_c_method_declarations():
+    src = "    bool launchApp(const QString &p);\n    virtual void onEnter() override;\n"
+    names = {n for n, _l, _k in _extract_c(src)}
+    assert "launchApp" in names
+    assert "onEnter" in names
+
+
+def test_extract_c_enum_values_with_trailing_comments():
+    src = (
+        "    enum PageState {\n"
+        "        STATE_IDLE,           // 空闲\n"
+        "        STATE_RUNNING,        // 运行\n"
+        "        STATE_STOPPING        // 停止\n"
+        "    };\n"
+    )
+    rows = _extract_c(src)
+    values = {n for n, _l, k in rows if k == "enum_value"}
+    assert values == {"STATE_IDLE", "STATE_RUNNING", "STATE_STOPPING"}
+
+
+def test_extract_c_enum_class():
+    src = "enum class Color { Red, Green, Blue };\n"
+    values = {n for n, _l, k in _extract_c(src) if k == "enum_value"}
+    assert values == {"Red", "Green", "Blue"}
+
+
+def test_extract_c_skips_short_names():
+    src = "    int a(int x);\n"
+    rows = _extract_c(src)
+    assert all(len(n) >= 2 for n, _l, _k in rows)
+
+
 def test_extract_c_function_and_class():
     src = "class Foo {\n};\n\nint main(void) {\n    return 0;\n}\n"
     names = {n for n, _l, _k in _extract_c(src)}
