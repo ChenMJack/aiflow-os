@@ -105,6 +105,7 @@ def test_apply_patch_denies_outside_write_paths(tmp_path):
     out = node_apply_patch(st)
     assert out["applied_patch"]["ok"] is False
     assert "workspace denied" in out["applied_patch"]["reason"]
+    assert "_retry_from" not in out  # 权限问题重试无用，不回退
     # 文件未被修改
     assert (root / "secret" / "x.c").read_text(encoding="utf-8") == "int x;\n"
 
@@ -135,6 +136,8 @@ def test_apply_patch_check_fail_leaves_file_untouched(tmp_path):
     out = node_apply_patch(st)
     assert out["applied_patch"]["ok"] is False
     assert "check failed" in out["applied_patch"]["reason"]
+    assert out["_retry_from"] == "propose_fix"
+    assert out["max_retries"] == 3
     assert (root / "app" / "main.c").read_text(encoding="utf-8") == before
 
 
@@ -176,6 +179,39 @@ def test_apply_patch_noop_rejected(tmp_path):
     out = node_apply_patch(st)
     assert out["applied_patch"]["ok"] is False
     assert "no-op" in out["applied_patch"]["reason"]
+    assert out["_retry_from"] == "propose_fix"
+
+
+def test_apply_patch_success_records_backup_manifest(tmp_path):
+    root, pp, db = _git_repo(tmp_path)
+    st = _make_state(db, pp, _diff_for("app/main.c", "return 0", "return 1"))
+    out = node_apply_patch(st)
+    ap = out["applied_patch"]
+    assert ap["ok"] is True
+    assert "backup_dir" in ap
+    assert ap["backup_manifest"] == [{"path": "app/main.c", "existed": True}]
+    # 备份里是改前内容
+    from pathlib import Path as _P
+    backup_file = _P(ap["backup_dir"]) / "app" / "main.c"
+    assert backup_file.exists()
+    assert "return 0" in backup_file.read_text(encoding="utf-8")
+
+
+def test_apply_patch_backup_marks_new_file_not_existed(tmp_path):
+    root, pp, db = _git_repo(tmp_path)
+    # 新建文件的 patch（原本不存在）
+    new_file_patch = (
+        "--- /dev/null\n"
+        "+++ b/app/new.c\n"
+        "@@ -0,0 +1,2 @@\n"
+        "+int add(int a, int b) { return a + b; }\n"
+        "+\n"
+    )
+    st = _make_state(db, pp, new_file_patch)
+    out = node_apply_patch(st)
+    ap = out["applied_patch"]
+    assert ap["ok"] is True
+    assert {"path": "app/new.c", "existed": False} in ap["backup_manifest"]
 
 
 def test_apply_patch_no_patch(tmp_path):

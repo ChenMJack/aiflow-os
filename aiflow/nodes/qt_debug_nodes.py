@@ -88,6 +88,24 @@ def _parse_patch_paths(patch: str) -> list[str]:
     return paths
 
 
+def _backup_files(root: Path, paths: list[str], backup_dir: Path) -> list[dict]:
+    """把 paths 里每个文件的当前内容备份到 backup_dir；记录原本是否存在。
+
+    覆盖 git / 非 git 项目：与版本控制无关，纯文件内容快照。
+    返回 [{path, existed}]，供回退时恢复（存在→拷回，不存在→删除）。
+    """
+    manifest: list[dict] = []
+    for rel in paths:
+        src_file = root / rel
+        existed = src_file.is_file()
+        manifest.append({"path": rel, "existed": existed})
+        if existed:
+            dst = backup_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src_file.read_bytes())
+    return manifest
+
+
 @register_node("apply_patch")
 def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     """真节点：把 state['patch']（unified diff）应用到项目。
@@ -136,11 +154,14 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     # no-op 检测基线：记录 patch 涉及文件当前内容摘要
     pre_digests = {p: _file_digest(root / p) for p in paths}
 
-    # 写 artifact
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
     art_dir = Path(db_path).parent / "artifacts" / task_id
     art_dir.mkdir(parents=True, exist_ok=True)
+
+    # 应用前备份原文件内容（回退时恢复；git/none 通用，端到端真机发现回退需还原脏文件）
+    backup_dir = art_dir / "backup"
+    backup_manifest = _backup_files(root, paths, backup_dir)
     patch_path = art_dir / "applied.patch"
     patch_path.write_text(patch, encoding="utf-8")
     state.write_artifact(
@@ -157,11 +178,15 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {"applied_patch": {"ok": False, "reason": "git apply --check timed out"}}
     if chk.returncode != 0:
-        return {"applied_patch": {
-            "ok": False,
-            "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
-            "artifact": str(patch_path),
-        }}
+        return {
+            "_retry_from": "propose_fix",
+            "max_retries": int(params.get("build_max_retries", 3)),
+            "applied_patch": {
+                "ok": False,
+                "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
+                "artifact": str(patch_path),
+            },
+        }
 
     # 真应用
     try:
@@ -172,26 +197,36 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {"applied_patch": {"ok": False, "reason": "git apply timed out"}}
     if ap.returncode != 0:
-        return {"applied_patch": {
-            "ok": False,
-            "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
-            "artifact": str(patch_path),
-        }}
+        return {
+            "_retry_from": "propose_fix",
+            "max_retries": int(params.get("build_max_retries", 3)),
+            "applied_patch": {
+                "ok": False,
+                "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
+                "artifact": str(patch_path),
+            },
+        }
 
     # no-op 检测：patch 应用后文件内容无变化 = 假修复，拒收（端到端真机发现）
     changed = [p for p in paths if _file_digest(root / p) != pre_digests.get(p)]
     if not changed:
-        return {"applied_patch": {
-            "ok": False,
-            "reason": "patch is a no-op: applied but no file content changed",
-            "files": paths,
-            "artifact": str(patch_path),
-        }}
+        return {
+            "_retry_from": "propose_fix",
+            "max_retries": int(params.get("build_max_retries", 3)),
+            "applied_patch": {
+                "ok": False,
+                "reason": "patch is a no-op: applied but no file content changed",
+                "files": paths,
+                "artifact": str(patch_path),
+            },
+        }
 
     return {"applied_patch": {
         "ok": True,
         "files": paths,
         "changed_files": changed,
+        "backup_dir": str(backup_dir),
+        "backup_manifest": backup_manifest,
         "artifact": str(patch_path),
         "duration_ms": int((time.monotonic() - t0) * 1000),
     }}
