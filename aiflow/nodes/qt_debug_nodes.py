@@ -261,7 +261,14 @@ def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
     if not r.ok:
         tail = (r.raw_tail or "")[-2000:]
         msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
-        raise RuntimeError(f"build_cross failed: {msgs or tail[:300]}")
+        detail = str(msgs or tail[:300])
+        # 编译失败回退到 propose_fix 重新生成 patch（最多 3 次，架构 §6.1）；
+        # 超限由 runner 抛 RuntimeError -> 任务 failed。不静默继续部署坏构建。
+        return {
+            "_retry_from": "propose_fix",
+            "max_retries": int(params.get("build_max_retries", 3)),
+            "build_cross": {"ok": False, "reason": f"build failed: {detail}"},
+        }
     return {"build_cross": {
         "ok": True,
         "exit_code": r.exit_code,

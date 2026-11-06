@@ -106,6 +106,45 @@ def _save_merged_state(db_path: str, task_id: str, merged: dict[str, Any]) -> No
     state.update_task(db_path, task_id, state=persisted)
 
 
+def _apply_retry(
+    merged: dict[str, Any],
+    delta: dict[str, Any],
+    wf: list[tuple[str, Callable[[dict], dict]]],
+) -> int:
+    """处理 _retry_from 信号：清下游 completed_nodes 与 gate，返回回退目标索引。
+
+    - 清 target 及之后节点（要重跑）
+    - 清 gate 答案（patch 变了下游决策失效），但保留 g-token-budget（预算一次性累计决策）
+    - 重试计数落 state，超上限抛 RuntimeError（任务 failed，不假装成功）
+    """
+    target = delta["_retry_from"]
+    names = [n for n, _ in wf]
+    if target not in names:
+        raise RuntimeError(f"retry target {target!r} not in workflow {names}")
+    max_retries = int(delta.get("max_retries", 3))
+
+    counts = dict(merged.get("retry_counts", {}))
+    cnt = counts.get(target, 0) + 1
+    if cnt > max_retries:
+        raise RuntimeError(
+            f"retry limit exceeded for {target!r}: {cnt - 1} retries (max {max_retries})"
+        )
+    counts[target] = cnt
+
+    completed = list(merged.get("completed_nodes", []))
+    if target in completed:
+        completed = completed[: completed.index(target)]
+    merged["completed_nodes"] = completed
+
+    merged["gates"] = {
+        k: v for k, v in (merged.get("gates", {}) or {}).items() if k == "g-token-budget"
+    }
+    merged["retry_counts"] = counts
+    merged["_pending_gate"] = None
+
+    return names.index(target)
+
+
 def run_workflow_sync(
     db_path: str,
     task_id: str,
@@ -144,7 +183,9 @@ def run_workflow_sync(
         _initial_state = _load_merged_state(db_path, task_id)
         _budget = _resolve_token_budget(_initial_state.get("params", {}) or {}, workflow_name)
 
-        for node_name, fn in wf:
+        idx = 0
+        while idx < len(wf):
+            node_name, fn = wf[idx]
             if cancel_event.is_set():
                 state.update_task(db_path, task_id, status="cancelled", finished=True)
                 outcome["status"] = "cancelled"
@@ -153,6 +194,7 @@ def run_workflow_sync(
 
             merged = _load_merged_state(db_path, task_id)
             if node_name in merged["completed_nodes"]:
+                idx += 1
                 continue
 
             state.update_task(db_path, task_id, status="running", current_node=node_name)
@@ -172,6 +214,15 @@ def run_workflow_sync(
                 outcome["current_node"] = node_name
                 outcome["pending_gate"] = delta["_gate"]
                 return outcome
+
+            if "_retry_from" in delta:
+                # 节点请求回退：合并其非下划线字段（如失败信息），清下游，跳回目标节点
+                merged.update({k: v for k, v in delta.items() if not k.startswith("_")})
+                idx = _apply_retry(merged, delta, wf)
+                _save_merged_state(db_path, task_id, merged)
+                state.update_task(db_path, task_id, status="running",
+                                  current_node=delta["_retry_from"])
+                continue
 
             merged.update(delta)
             merged["completed_nodes"].append(node_name)
@@ -204,6 +255,8 @@ def run_workflow_sync(
                 outcome["current_node"] = "token_budget"
                 outcome["pending_gate"] = budget_gate
                 return outcome
+
+            idx += 1
 
         state.update_task(db_path, task_id, status="succeeded", current_node="done", finished=True)
         outcome["status"] = "succeeded"

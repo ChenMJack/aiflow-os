@@ -85,11 +85,25 @@ def test_build_cross_success(tmp_path, monkeypatch):
     assert out["build_cross"]["ok"] is True
 
 
-def test_build_cross_failure_raises(tmp_path, monkeypatch):
+def test_build_cross_failure_returns_retry(tmp_path, monkeypatch):
+    """编译失败返回 _retry_from 回退信号（B3），不抛异常、不部署坏构建。"""
     pp = _profile(tmp_path)
     monkeypatch.setattr(
         qn, "_build_tool",
         lambda p, timeout=600: make_failure("build", errors=[{"type": "build", "message": "boom"}]),
     )
-    with pytest.raises(RuntimeError, match="build_cross failed"):
-        qn.node_build_cross({"params": {"profile": pp}})
+    out = qn.node_build_cross({"params": {"profile": pp}})
+    assert out["_retry_from"] == "propose_fix"
+    assert out["max_retries"] == 3
+    assert out["build_cross"]["ok"] is False
+    assert "boom" in out["build_cross"]["reason"]
+
+
+def test_build_cross_failure_custom_max_retries(tmp_path, monkeypatch):
+    pp = _profile(tmp_path)
+    monkeypatch.setattr(
+        qn, "_build_tool",
+        lambda p, timeout=600: make_failure("build", errors=[{"type": "build", "message": "x"}]),
+    )
+    out = qn.node_build_cross({"params": {"profile": pp, "build_max_retries": 5}})
+    assert out["max_retries"] == 5
