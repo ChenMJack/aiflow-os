@@ -4,8 +4,8 @@
 依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
 被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）、deploy、summarize。
-骨架（阶段 10 后续）：locate。
+已全部真实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、
+propose_fix（10d）、deploy、summarize、locate（二次检索）。
 骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
@@ -23,9 +23,7 @@ from aiflow.tools.build import build as _build_tool
 from aiflow.tools.deploy import deploy as _deploy_tool
 
 # 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
-_SKELETON_NODES = (
-    "locate",
-)
+_SKELETON_NODES: tuple[str, ...] = ()
 
 
 def _append_not_impl(state_dict: dict[str, Any], name: str) -> list[str]:
@@ -334,6 +332,38 @@ def node_summarize(state_dict: dict[str, Any]) -> dict[str, Any]:
         return {"summarize": {"ok": False, "reason": "summary generation failed"}}
 
     return {"summarize": {"ok": True, "artifact": info["path"], "bytes": info["bytes"]}}
+
+
+@register_node("locate")
+def node_locate(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """二次定位：用 analyze.llm_causes（可疑原因）再检索一轮，与首轮 symptom 检索互补。
+
+    无 profile / 无可疑原因 → skipped；检索失败（如原因为纯中文）→ ok=False 但不阻塞，
+    首轮 retrieved 结果仍在，propose_fix 照用。不花 token。
+    """
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"located": {"ok": False, "skipped": True, "reason": "no profile in params"}}
+
+    analyze = state_dict.get("analyze", {}) or {}
+    causes = analyze.get("llm_causes") or []
+    query = " ".join(str(c) for c in causes if c).strip()
+    if not query:
+        return {"located": {"ok": False, "skipped": True, "reason": "no llm_causes to locate"}}
+
+    r = _retrieve_tool(profile_path, query, top_k=5)
+    if not r.ok:
+        return {"located": {"ok": False, "reason": r.raw_tail, "query": query}}
+
+    return {
+        "located": {
+            "ok": True,
+            "query": query,
+            "count": r.data["count"],
+            "results": r.data["results"],
+        }
+    }
 
 
 @register_node("review_diff")

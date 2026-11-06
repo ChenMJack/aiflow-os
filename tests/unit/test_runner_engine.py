@@ -64,7 +64,7 @@ def test_qt_workflow_via_runner_stops_at_review_diff(db, local_log):
     assert out["pending_gate"]["gate_id"] == "g-review-diff"
     # 骨架节点已透传
     t = state.get_task(db, tid)
-    assert "locate" in t.data["state"].get("not_implemented_steps", [])
+    assert t.data["state"].get("located", {}).get("skipped") is True
 
 
 # ---------- token_budget 刹车 ----------

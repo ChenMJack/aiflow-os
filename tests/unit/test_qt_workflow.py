@@ -56,10 +56,10 @@ def test_qt_workflow_runs_to_review_diff_gate(tmp_path):
     assert gate["gate_type"] == "review_diff"
     # gate 前已走 collect/retrieve/analyze/locate/propose_fix
     # locate/propose_fix 是骨架，应已累计
-    assert "locate" in st["not_implemented_steps"]
+    assert st["located"]["skipped"] is True
     assert st["propose_fix"]["skipped"] is True
     # gate 文案含未实现清单
-    assert "locate" in gate["question"]["text"]
+    assert "未实现步骤：(none)" in gate["question"]["text"]
 
 
 def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
@@ -100,8 +100,8 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
 
     assert gate2 is None
     # 4 个骨架全部累计（apply_patch/build_x86/build_cross 已真实现）
-    expected = {"locate"}
-    assert expected <= set(st2["not_implemented_steps"])
+    assert st2["not_implemented_steps"] == []
+    assert st2["located"]["skipped"] is True
     assert "summarize" not in st2["not_implemented_steps"]
     assert st2["summarize"]["ok"] is True
     assert "deploy" not in st2["not_implemented_steps"]
