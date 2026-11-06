@@ -159,6 +159,25 @@ def test_apply_patch_wrong_lineno_but_context_ok(tmp_path):
     assert "return 1" in (root / "app" / "main.c").read_text(encoding="utf-8")
 
 
+def test_apply_patch_noop_rejected(tmp_path):
+    """patch 应用后内容不变（-x/+x）应拒收，不当作成功（端到端真机发现）。"""
+    root, pp, db = _git_repo(tmp_path)
+    # 改一行又改回同一内容：等价 no-op
+    noop_patch = (
+        "--- a/app/main.c\n"
+        "+++ b/app/main.c\n"
+        "@@ -1,3 +1,3 @@\n"
+        " int main(void) {\n"
+        "-    return 0;\n"
+        "+    return 0;\n"
+        " }\n"
+    )
+    st = _make_state(db, pp, noop_patch)
+    out = node_apply_patch(st)
+    assert out["applied_patch"]["ok"] is False
+    assert "no-op" in out["applied_patch"]["reason"]
+
+
 def test_apply_patch_no_patch(tmp_path):
     root, pp, db = _git_repo(tmp_path)
     st = _make_state(db, pp, "")

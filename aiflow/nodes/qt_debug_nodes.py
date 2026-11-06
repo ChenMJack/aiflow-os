@@ -10,6 +10,7 @@ propose_fix（10d）、deploy、summarize、locate（二次检索）。
 """
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import time
 from pathlib import Path
@@ -68,6 +69,14 @@ def node_retrieve_context(state_dict: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _file_digest(path: Path) -> str:
+    """文件 sha256；不存在返回空串。用于 no-op patch 检测。"""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
 def _parse_patch_paths(patch: str) -> list[str]:
     """从 unified diff 提取目标文件路径（+++ b/<path> 行），保序去重。"""
     paths: list[str] = []
@@ -124,6 +133,9 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
                 "denied_path": p,
             }}
 
+    # no-op 检测基线：记录 patch 涉及文件当前内容摘要
+    pre_digests = {p: _file_digest(root / p) for p in paths}
+
     # 写 artifact
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
@@ -166,9 +178,20 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
             "artifact": str(patch_path),
         }}
 
+    # no-op 检测：patch 应用后文件内容无变化 = 假修复，拒收（端到端真机发现）
+    changed = [p for p in paths if _file_digest(root / p) != pre_digests.get(p)]
+    if not changed:
+        return {"applied_patch": {
+            "ok": False,
+            "reason": "patch is a no-op: applied but no file content changed",
+            "files": paths,
+            "artifact": str(patch_path),
+        }}
+
     return {"applied_patch": {
         "ok": True,
         "files": paths,
+        "changed_files": changed,
         "artifact": str(patch_path),
         "duration_ms": int((time.monotonic() - t0) * 1000),
     }}
