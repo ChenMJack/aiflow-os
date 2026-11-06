@@ -1,7 +1,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-06，阶段 10 节点层完成（整链真机未验证），测试 598。阶段 11 待启动。
+> **最后更新**：2026-11-06，阶段 10 完成——**端到端整链真机验证成功**（真板子+真 DS+真 bug 闭环），测试 638。阶段 11 待启动。
 
 ---
 
@@ -21,12 +21,12 @@
 | 7 | MCU（WinHost / build_keil / deploy_keil / measurement） | ✅ 核心 | `ae35bbf` / `345cde4` / `59b0af5` / `f62e5ee` |
 | 8 | 项目识别 / doctor 就绪 / multi-system / skill prompt 外置 | ✅ 核心 | `7f116f3` / `1940a54` / `14e5625` / `464a391` |
 | **9** | **编排层 + 认知层骨架** | ✅ | `addaace`…`b473d27` |
-| **10** | **Qt-Linux 闭环（节点层）** | 🟡 节点全实现，整链真机未验证 | `24fbb3b`…`b783c85` |
+| **10** | **Qt-Linux 完整闭环** | ✅ 端到端真机验证成功 | `24fbb3b`…`532dfdd` |
 | **11-12** | **MCU 闭环 + 通用化** | ⬜ **未开始** | — |
 
 ### 关键数字
 
-- **测试**：598 passed，0 failed
+- **测试**：638 passed，0 failed
 - **MCP 工具**：29 个
 - **CLI 子命令**：23 个顶层（policy 下 4 个、daemon 下 3 个）
 - **项目类型**：14 种（`aiflow init` 识别）
@@ -48,28 +48,35 @@
 
 ### 阶段 10 完成情况
 
-**节点层全部完成**（测试 598 passed），qt_debug_crash 12 节点无一骨架：
+**端到端整链真机验证成功**（测试 638 passed）。qt_debug_crash 12 节点全部真实现：
 
-- 10a apply_patch：unified diff + workspace 检查 + `git apply --check` 预验（失败不动文件）
+- 10a apply_patch：unified diff + workspace 检查 + `git apply --recount --check` 预验 + no-op 检测
 - 10b build_x86/build_cross：复用 dispatcher；失败抛异常，不部署坏构建
-- 10c verify：crash pattern 硬信号 + 中文 bigram 软信号（无依赖）；不通过/拉日志失败挂 `g-verify-failed` gate
-- 10d propose_fix：真调 DS（Beta 前缀续写），token 记账；`review_diff` gate 展示待审 diff（>2000 字符截断 + artifact）
-- deploy（rebuild=False 复用 dispatcher）/ summarize（qt 专属结构化摘要）/ locate（llm_causes 二次检索）全部真实现
-- 10e doctor 交叉工具链自动探测：从 `<prefix>gcc` 反推 prefix（真机发现 4 个候选，含 PROGRESS 旧文档缺失的真实前缀）
-- llm.py 适配 DeepSeek 当前 API（deepseek-flash / reasoning_effort=low / 前缀续写），见 `docs/DEEPSEEK_API_NOTES.md`
+- 10c verify：crash pattern（含 Segmentation fault / status=11/SEGV / 中文段错误）+ 中文 bigram 软信号；
+  **只看 deploy 后新日志**（deploy 记录板子本地时间作 since）
+- 10d propose_fix：真调 DS（Beta 前缀续写），合并 retrieve+locate 两轮检索结果；gate 展示 diff
+- deploy（ssh adapter 新实现，artifact 从 build_cross 显式传递）/ summarize（qt 结构化摘要）/ locate（llm_causes 二次检索）
+- 10e doctor 交叉工具链自动探测；llm.py 适配 deepseek-flash（见 `docs/DEEPSEEK_API_NOTES.md`）
+- 新增 `build_qmake` / `deploy_ssh` adapter（此前 init 承诺 qmake/ssh 但无实现）
 
-**⚠️ 整链真机端到端未验证**：598 测试几乎全 mock（llm/deploy/retrieve/service_logs）。
-组件级真机验证过（analyze 9908 符号、retrieve 0.45s、llm 真调返回合法 diff），
-但「改码→编译→部署→验证」整链从未在真实板子上跑通。阶段 10 验收标准
-（真实 Qt 闪退 bug 闭环、2 次 gate、token ≤ 80k）**未达成**。
+**真机端到端实录**（2026-11-06，bug-demo 空配置越界 bug，RK3568 + deepseek-flash）：
+collect→retrieve→analyze(661 token)→locate→propose_fix→review_diff gate→apply→build_cross→deploy→verify(通过)→summarize，
+**status=succeeded**，token 2013，用户仅 1 次 gate 决策。DS 生成正确根因修复（`lines.empty()` 检查），verify 确认崩溃消失。
 
-**已知缺口**（见 §3.3）：失败无 on_fail 回退循环；token_budget 来源仍是 params 未接 profile。
+**端到端暴露并修复的 13 个真机问题**（mock 全绿也发现不了）：
+init 承诺 qmake/ssh 无实现、crash pattern 漏 Segmentation fault 全称、漏 systemd status=11/SEGV、
+service 名取不到、propose_fix 不吃 locate 结果、patch 行号不准（--recount）、no-op patch 放行、
+build 产物没传给 deploy、verify 拉历史日志误判、时区差 8 小时、_board_now 挂错装饰器、基线恢复脚本格式、registry 注册测试盲区。
+
+**已知缺口**（见 §3.3）：失败无 on_fail 回退循环；token_budget 来源仍是 params 未接 profile；summary 时间显示用 UTC。
 
 ### 下一步是什么
 
-1. **整链真机端到端验证**（阶段 10 验收）：真实 Qt 项目 + 真实 bug，跑 `aiflow start qt_debug_crash`，
-   验证闭环、gate 交互、token 消耗、summary 产出
-2. 然后阶段 11：MCU 完整闭环（串口/RTT/JLink）+ 向量检索（含中文 query）+ 物理证据视觉闭环
+**阶段 11：MCU 完整闭环 + 认知增强**（详见 `ARCHITECTURE.md` §8）：
+- MCU 链路：串口/RTT 采集、JLink 断点脚本、mcu_debug_crash.yaml
+- 向量检索（含中文 query，解决 retrieve 中文限制）
+- 物理证据视觉闭环（拍照/截图→DS 视觉，`docs/VISION.md` §2 C/D 类）
+- 可选：on_fail 回退循环、token_budget 接 profile
 
 **先读 `ARCHITECTURE.md` 理解"为什么"，再读 `docs/VISION.md` 了解终局，再读本文了解"现在到哪"。**
 
