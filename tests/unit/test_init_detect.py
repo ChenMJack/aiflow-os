@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from aiflow.tools.init import _detect_project_type, init_project
+from aiflow.tools.init import _detect_project_type, _find_build_markers, init_project
 
 
 def _p(tmp_path, name="p"):
@@ -121,6 +121,60 @@ def test_detect_rust(tmp_path):
     (root / "Cargo.toml").write_text("[package]\nname='x'\n")
     t, _, _ = _detect_project_type(root)
     assert t == "rust"
+
+
+# ---------- 子目录构建文件识别（通用分层布局）----------
+
+def test_subdir_qmake_detected(tmp_path):
+    root = _p(tmp_path)
+    sub = root / "FIRMWARE" / "D8013"
+    sub.mkdir(parents=True)
+    (sub / "D8013.pro").write_text("SOURCES += main.cpp\n")
+    r = init_project(str(root))
+    assert r.ok
+    assert r.data["project_type"] == "qt-qmake"
+    assert any("FIRMWARE/D8013" in g for g in r.data["gaps"])
+
+
+def test_subdir_mixed_types_not_auto_selected(tmp_path):
+    root = _p(tmp_path)
+    a = root / "fw_a"
+    a.mkdir()
+    (a / "a.pro").write_text("SOURCES += x.cpp\n")
+    b = root / "fw_b"
+    b.mkdir()
+    (b / "CMakeLists.txt").write_text("project(b)\n")
+    r = init_project(str(root))
+    assert r.ok
+    assert r.data["project_type"] == "unknown"
+    assert any("多种类型" in g for g in r.data["gaps"])
+
+
+def test_root_build_file_still_wins(tmp_path):
+    root = _p(tmp_path)
+    (root / "top.uvprojx").write_text("<Project/>")
+    sub = root / "fw"
+    sub.mkdir()
+    (sub / "x.pro").write_text("SOURCES += m.cpp\n")
+    r = init_project(str(root))
+    assert r.ok
+    assert r.data["project_type"] == "mcu-keil"
+
+
+def test_find_build_markers_depth_limit(tmp_path):
+    root = _p(tmp_path)
+    (root / "top.pro").write_text("x\n")
+    a = root / "a"
+    a.mkdir()
+    (a / "CMakeLists.txt").write_text("project(a)\n")
+    deep = root / "a" / "b" / "c"
+    deep.mkdir(parents=True)
+    (deep / "deep.pro").write_text("x\n")
+    hits = _find_build_markers(root, max_depth=3)
+    names = {p.name for _d, p in hits}
+    assert "top.pro" in names
+    assert "CMakeLists.txt" in names
+    assert "deep.pro" not in names
 
 
 def test_detect_unknown(tmp_path):

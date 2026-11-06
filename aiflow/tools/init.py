@@ -34,6 +34,12 @@ _SKIP_DIRS = {
 _WRITE_HINTS = {"app", "src", "source", "tests", "test", "include", "lib", "libs", "modules"}
 _READONLY_HINTS = {"kernel", "third_party", "vendor", "external", "deps", "external_libs"}
 
+# 通用构建标记：根目录识别不出时，有限深度递归找（不写死任何项目布局）
+_BUILD_MARKERS = (
+    "*.pro", "*.uvprojx", "*.uvproj", "*.ewp",
+    "CMakeLists.txt", "Makefile", "platformio.ini",
+)
+
 # 构建系统特征
 _CMAKE_FILE = "CMakeLists.txt"
 _MAKE_FILE = "Makefile"
@@ -79,6 +85,28 @@ def _find_toolchain_cmake(root: Path) -> list[Path]:
                 if hits:
                     break
     return hits[:3]
+
+
+def _find_build_markers(root: Path, max_depth: int = 2) -> list[tuple[int, Path]]:
+    """在 root 下 1..max_depth 层找通用构建文件，返回 [(depth, path)]。跳过 _SKIP_DIRS。"""
+    out: list[tuple[int, Path]] = []
+
+    def walk(d: Path, depth: int) -> None:
+        if depth > max_depth:
+            return
+        try:
+            entries = sorted(d.iterdir())
+        except OSError:
+            return
+        for e in entries:
+            if e.is_file():
+                if any(e.match(pat) for pat in _BUILD_MARKERS):
+                    out.append((depth, e))
+            elif e.is_dir() and e.name not in _SKIP_DIRS:
+                walk(e, depth + 1)
+
+    walk(root, 1)
+    return out
 
 
 def _detect_project_type(root: Path) -> tuple[str, dict[str, str], list[str]]:
@@ -197,6 +225,27 @@ def _scan(project_dir: Path) -> ScanResult:
 
     # 阶段 8：项目类型识别
     r.project_type, r.toolchain_hints, r.detected_files = _detect_project_type(project_dir)
+
+    # 根目录识别不出时：有限深度递归找构建标记，处理分层项目布局（通用，不写死路径）
+    if r.project_type == "unknown":
+        markers = _find_build_markers(project_dir, max_depth=3)
+        if markers:
+            by_type: dict[str, list[Path]] = {}
+            for _depth, mpath in markers:
+                sub_type, _h, _f = _detect_project_type(mpath.parent)
+                by_type.setdefault(sub_type, []).append(mpath.parent)
+            if len(by_type) == 1:
+                sub_type, dirs = next(iter(by_type.items()))
+                r.project_type = sub_type
+                for d in sorted(set(dirs)):
+                    r.gaps.append(
+                        f"构建文件不在根目录：在 {d.relative_to(project_dir)} 发现 {sub_type} 入口"
+                        "（build 执行时需确认 cwd）"
+                    )
+            else:
+                r.gaps.append(
+                    f"根目录无构建文件，子目录发现多种类型入口 {sorted(by_type)}，请手动确认 project.type"
+                )
 
     # README 首行
     for candidate in ("README.md", "README", "README.txt"):
