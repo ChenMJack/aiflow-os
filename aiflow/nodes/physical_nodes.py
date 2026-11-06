@@ -31,6 +31,21 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
     gates = state_dict.get("gates", {}) or {}
     answer = gates.get("g-physical")
 
+    # Qt 链场景：本节点挂在 verify 之后。verify 通过/跳过 → 不需要物理证据；
+    # verify 失败但用户放行（accepted_by_human）→ 才触发物理证据 gate（VISION C 类）。
+    verify = state_dict.get("verify")
+    if verify is not None:
+        if verify.get("ok") or verify.get("skipped"):
+            return {"collect_physical": {
+                "ok": False, "skipped": True,
+                "reason": "verify passed or skipped; no physical evidence needed",
+            }}
+        if not verify.get("accepted_by_human"):
+            return {"collect_physical": {
+                "ok": False, "skipped": True,
+                "reason": "verify not accepted; physical evidence gate deferred",
+            }}
+
     # 无答案：发 gate
     if not answer:
         analyze = state_dict.get("analyze", {}) or {}

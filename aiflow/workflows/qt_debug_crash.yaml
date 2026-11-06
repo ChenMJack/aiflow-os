@@ -16,6 +16,7 @@ nodes:
   - build_cross
   - deploy
   - verify
+  - collect_physical
   - summarize
 gates:
   review_diff:

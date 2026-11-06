@@ -27,7 +27,7 @@ def _drive(workflow, initial_state, gates=None):
 def test_qt_workflow_runs_to_review_diff_gate(tmp_path):
     discover_nodes()
     wf = get_workflow("qt_debug_crash")
-    assert wf is not None and len(wf) == 12
+    assert wf is not None and len(wf) == 13
 
     log = tmp_path / "crash.log"
     log.write_text("segfault at 0x0\nline2\nline3\n", encoding="utf-8")

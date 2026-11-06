@@ -34,7 +34,7 @@ def test_resolve_qt_goes_to_engine():
     discover_nodes()
     wf = runner._resolve_workflow("qt_debug_crash")
     assert wf is not None
-    assert len(wf) == 12
+    assert len(wf) == 13
     assert wf[0][0] == "collect_evidence"
 
 
