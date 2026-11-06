@@ -34,10 +34,6 @@ def _run_build(profile: Any, timeout: int):
     return cls().build(profile, timeout=timeout)
 
 
-@registry.register_adapter(
-    "deploy", "ssh",
-    description="SSH deploy: scp artifact to host:target_dir + optional restart_cmd",
-)
 def _board_now(remote: str, port: int) -> str | None:
     """取板子本地时间（YYYY-MM-DD HH:MM:SS），失败返回 None。
 
@@ -55,6 +51,10 @@ def _board_now(remote: str, port: int) -> str | None:
     return None
 
 
+@registry.register_adapter(
+    "deploy", "ssh",
+    description="SSH deploy: scp artifact to host:target_dir + optional restart_cmd",
+)
 class SshDeployAdapter(DeployAdapter):
     name = "ssh"
 
