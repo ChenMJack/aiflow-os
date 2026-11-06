@@ -8,6 +8,7 @@ nodes:
   - collect_evidence
   - retrieve_context
   - analyze_crash
+  - collect_physical
   - locate
   - generate_breakpoint_script
   - user_execute_script

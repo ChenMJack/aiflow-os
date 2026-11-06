@@ -6,3 +6,4 @@ from aiflow.nodes import debug_crash_nodes  # noqa: F401  （import 触发 @regi
 from aiflow.nodes import qt_debug_nodes  # noqa: F401
 from aiflow.nodes import git_merge_nodes  # noqa: F401
 from aiflow.nodes import mcu_nodes  # noqa: F401
+from aiflow.nodes import physical_nodes  # noqa: F401
