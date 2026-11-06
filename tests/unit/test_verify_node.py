@@ -1,0 +1,154 @@
+"""verify 节点测试：无 profile 兼容、crash 判定、中文 bigram、日志拉取失败、人工放行。"""
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import pytest
+import yaml
+
+from aiflow.core import state
+from aiflow.core.result import make_failure, make_success
+from aiflow.nodes import debug_crash_nodes as dn
+
+
+def _profile(tmp_path):
+    root = tmp_path / "proj"
+    root.mkdir()
+    af = root / ".aiflow"
+    af.mkdir()
+    prof = {
+        "version": 1,
+        "project": {"name": "p", "type": "linux-generic-cmake", "root": ".."},
+        "workspace": {"write_paths": ["."], "readonly_paths": []},
+        "deploy": {"host": "127.0.0.1", "user": "root", "target_dir": "/tmp"},
+    }
+    pp = af / "profile.yaml"
+    pp.write_text(yaml.safe_dump(prof), encoding="utf-8")
+    return str(pp)
+
+
+def _db(tmp_path):
+    p = tmp_path / "proj" / ".aiflow" / "aiflow.db"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    state.init_db(str(p))
+    tid = state.create_task(str(p), "qt_debug_crash", "p").data["task_id"]
+    return str(p), tid
+
+
+# ---------- _symptom_tokens ----------
+
+def test_symptom_tokens_mixed():
+    words, bigrams = dn._symptom_tokens("切换页面闪退 PageStack pop")
+    assert words == ["PageStack", "pop"]
+    assert "闪退" in bigrams
+    assert "切换" in bigrams
+
+
+def test_symptom_tokens_empty():
+    words, bigrams = dn._symptom_tokens("")
+    assert words == [] and bigrams == []
+
+
+# ---------- 无 profile 兼容 ----------
+
+def test_verify_no_profile_compat():
+    out = dn.node_verify({"task_id": "T1", "analyze": {"hypothesis": "null pointer"}})
+    v = out["verify"]
+    assert v["ok"] is True
+    assert v["skipped"] is True
+    assert "null pointer" in v["summary"]
+
+
+# ---------- 有 profile：日志干净 ----------
+
+def test_verify_clean_log_passes(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "切换闪退"}}
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": "all normal\nstarted ok\n"})):
+        out = dn.node_verify(st)
+    assert "verify" in out
+    assert out["verify"]["ok"] is True
+    assert out["verify"]["crash_hits"] == 0
+
+
+# ---------- 有 profile：crash 命中 -> gate ----------
+
+def test_verify_crash_hit_gates(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "闪退"}}
+    logs = "line a\nsegfault at 0x0\nline c\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert "_gate" in out
+    assert out["_gate"]["gate_id"] == "g-verify-failed"
+    assert "crash" in out["_gate"]["question"]["text"]
+
+
+# ---------- 有 profile：中文 bigram 软信号 -> gate ----------
+
+def test_verify_chinese_symptom_still_present_gates(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "切换页面闪退"}}
+    logs = "切换页面时闪退 again\nnormal line\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert "_gate" in out
+    assert "症状片段仍在" in out["_gate"]["question"]["text"]
+
+
+def test_verify_single_soft_hit_does_not_gate(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    # 只命中一个 bigram "页面"，低于阈值 2
+    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "切换页面闪退"}}
+    logs = "页面加载完成\nno crash\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert "verify" in out
+    assert out["verify"]["ok"] is True
+    assert out["verify"]["soft_hits"] == 1
+
+
+# ---------- 日志拉取失败 -> gate ----------
+
+def test_verify_log_fetch_fail_gates(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {"db_path": db, "task_id": tid, "params": {"profile": pp, "service": "app", "symptom": "x"}}
+    with patch.object(dn, "service_logs", return_value=make_failure("logs", errors=[{"type": "network", "message": "ssh down"}])):
+        out = dn.node_verify(st)
+    assert "_gate" in out
+    assert "拉取日志失败" in out["_gate"]["question"]["text"]
+
+
+# ---------- 人工放行 ----------
+
+def test_verify_accepted_by_human_passes(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "service": "app", "symptom": "闪退"},
+        "gates": {"g-verify-failed": {"value": "accept"}},
+    }
+    logs = "segfault here\n"
+    with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
+        out = dn.node_verify(st)
+    assert "verify" in out
+    assert out["verify"]["accepted_by_human"] is True
+
+
+def test_verify_log_fail_accepted_by_human(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "service": "app", "symptom": "x"},
+        "gates": {"g-verify-failed": {"value": "accept"}},
+    }
+    with patch.object(dn, "service_logs", return_value=make_failure("logs", errors=[{"type": "network", "message": "down"}])):
+        out = dn.node_verify(st)
+    assert out["verify"]["accepted_by_human"] is True

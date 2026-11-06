@@ -28,6 +28,27 @@ _CRASH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+_CN_SEG_RE = re.compile(r"[\u4e00-\u9fff]+")
+_ASCII_WORD_RE = re.compile(r"[A-Za-z_]\w{1,}")
+# 软信号阈值：中文 bigram / ASCII 症状词合计命中 >= 此值才判"症状可能还在"
+_VERIFY_SOFT_HIT_THRESHOLD = 2
+
+
+def _symptom_tokens(symptom: str) -> tuple[list[str], list[str]]:
+    """拆症状为 (ascii 词, 中文 2-gram)。中文用 bigram，无依赖、无词典。"""
+    words: list[str] = []
+    for w in _ASCII_WORD_RE.findall(symptom):
+        if w not in words:
+            words.append(w)
+    bigrams: list[str] = []
+    for seg in _CN_SEG_RE.findall(symptom):
+        for i in range(len(seg) - 1):
+            bg = seg[i:i + 2]
+            if bg not in bigrams:
+                bigrams.append(bg)
+    return words, bigrams
+
+
 def _artifact_dir(db_path: str, task_id: str) -> Path:
     p = Path(db_path).parent / "artifacts" / task_id
     p.mkdir(parents=True, exist_ok=True)
@@ -183,10 +204,119 @@ def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
 
 @register_node("verify")
 def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """验证：拉新日志，检查 crash pattern 与症状片段是否消失。
+
+    无 profile → 兼容旧行为（不拉日志、ok=True、标注 skipped）。
+    有 profile → 硬信号（crash pattern）+ 软信号（中文 bigram / ASCII 症状词）判定；
+                 判定不通过或日志拉取失败 → 挂 g-verify-failed gate 等人决定。
+    不调 DS（确定性优先）；中文只做 2-gram 软信号，语义判断留阶段 11。
+    """
     analyze = state_dict.get("analyze", {})
-    return {
-        "verify": {
+    params = state_dict.get("params", {}) or {}
+    task_id = state_dict.get("task_id", "")
+    profile_path = params.get("profile")
+
+    if not profile_path:
+        return {"verify": {
             "ok": True,
-            "summary": f"任务 {state_dict['task_id']} 完成。{analyze.get('hypothesis', '')}",
-        }
+            "skipped": True,
+            "reason": "no profile, verify skipped",
+            "summary": f"任务 {task_id} 完成。{analyze.get('hypothesis', '')}",
+        }}
+
+    gates = state_dict.get("gates", {}) or {}
+    accepted = gates.get("g-verify-failed", {}).get("value") == "accept"
+
+    service = params.get("service", "ssh")
+    r = service_logs(profile_path, service, lines=100)
+    if not r.ok:
+        if accepted:
+            return {"verify": {"ok": False, "accepted_by_human": True,
+                               "reason": f"log fetch failed: {r.raw_tail[:300]}",
+                               "summary": "日志拉取失败，人工已放行"}}
+        return {"_gate": {
+            "gate_id": "g-verify-failed",
+            "gate_type": "review_diff",
+            "question": {
+                "text": f"验证阶段拉取日志失败（service={service}）：{r.raw_tail[:200]}\n"
+                        "无法确认症状是否消失。继续（accept）还是终止（reject）？\n"
+                        "（当前无自动重试循环，reject 即终止任务）",
+                "context_summary": "log_fetch_failed",
+            },
+            "options": [
+                {"value": "accept", "label": "继续到总结"},
+                {"value": "reject", "label": "终止任务"},
+            ],
+        }}
+
+    text = r.data.get("logs", "") or ""
+    lines = text.splitlines()
+    crash_hits: list[dict[str, Any]] = []
+    for idx, line in enumerate(lines):
+        for name, rx in _CRASH_PATTERNS:
+            if rx.search(line):
+                crash_hits.append({"line_no": idx + 1, "type": name, "text": line.strip()[:200]})
+                break
+
+    symptom = params.get("symptom", "")
+    ascii_words, cn_bigrams = _symptom_tokens(symptom)
+    low = text.lower()
+    ascii_hit = [w for w in ascii_words if w.lower() in low]
+    cn_hit = [b for b in cn_bigrams if b in text]
+    soft_hits = len(ascii_hit) + len(cn_hit)
+
+    ok = (not crash_hits) and soft_hits < _VERIFY_SOFT_HIT_THRESHOLD
+
+    db_path = state_dict.get("db_path")
+    result = {
+        "ok": ok,
+        "service": service,
+        "line_count": len(lines),
+        "crash_hits": len(crash_hits),
+        "crash_samples": crash_hits[:5],
+        "symptom": symptom,
+        "symptom_ascii_hit": ascii_hit,
+        "symptom_cn_hit": cn_hit,
+        "soft_hits": soft_hits,
     }
+
+    if db_path:
+        art_dir = _artifact_dir(db_path, task_id)
+        log_path = art_dir / "verify_logs.txt"
+        log_path.write_text(text, encoding="utf-8")
+        state.write_artifact(
+            db_path, task_id, node="verify", type="runtime_log",
+            path=str(log_path), size_bytes=len(text.encode("utf-8")),
+        )
+        result["log_path"] = str(log_path)
+
+    if ok:
+        result["summary"] = "新日志无 crash 命中，症状片段未出现，验证通过"
+        return {"verify": result}
+
+    if accepted:
+        result["accepted_by_human"] = True
+        result["summary"] = "验证未通过，人工已放行"
+        return {"verify": result}
+
+    detail = []
+    if crash_hits:
+        detail.append(f"crash 命中 {len(crash_hits)} 处（{sorted({h['type'] for h in crash_hits})}）")
+    if cn_hit:
+        detail.append(f"症状片段仍在：{cn_hit}")
+    if ascii_hit:
+        detail.append(f"症状词仍在：{ascii_hit}")
+    return {"_gate": {
+        "gate_id": "g-verify-failed",
+        "gate_type": "review_diff",
+        "question": {
+            "text": "验证未通过：" + "；".join(detail) + "\n"
+                    "继续（accept 放行到总结）还是终止（reject）？\n"
+                    "（当前无自动重试循环，不会自动回 propose_fix）",
+            "context_summary": f"crash_hits={len(crash_hits)}, soft_hits={soft_hits}",
+        },
+        "options": [
+            {"value": "accept", "label": "继续到总结"},
+            {"value": "reject", "label": "终止任务"},
+        ],
+    }}
