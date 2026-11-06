@@ -1,0 +1,129 @@
+"""qmake build adapter：.pro 项目影子构建。
+位置：aiflow/tools/build_qmake.py —— 跑 qmake + make，产物在 build/ 子目录。
+依赖：subprocess、os、re、aiflow.core.policy、aiflow.tools.build.BuildAdapter。
+被依赖：build dispatcher 自动 import 触发注册（_ensure_adapter_loaded）。
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+
+from aiflow.core import policy, registry
+from aiflow.core.result import make_failure, make_success
+from aiflow.tools.build import BuildAdapter
+
+_TARGET_RE = re.compile(r"^\s*TARGET\s*=\s*(\S+)", re.M)
+
+
+@registry.register_adapter("build", "qmake", description="qmake build adapter (.pro, shadow build)")
+class QMakeAdapter(BuildAdapter):
+    name = "qmake"
+
+    def _find_pro(self, profile) -> tuple[object, str]:
+        """返回 (pro_path, note)。支持 profile.build.pro_file 指定，否则 glob 根目录 *.pro。"""
+        custom = (profile.raw.get("build") or {}).get("pro_file")
+        if custom:
+            p = profile.root / custom
+            if p.exists():
+                return p, ""
+        pros = sorted(profile.root.glob("*.pro"))
+        if not pros:
+            return None, ""
+        note = ""
+        if len(pros) > 1:
+            note = f"multiple .pro files, using first: {pros[0].name} (of {[p.name for p in pros]})"
+        return pros[0], note
+
+    def _target_of(self, pro_path) -> str:
+        try:
+            text = pro_path.read_text(encoding="utf-8", errors="replace")
+            m = _TARGET_RE.search(text)
+            if m:
+                return m.group(1)
+        except OSError:
+            pass
+        return pro_path.stem
+
+    def build(self, profile, timeout: int = 600):
+        tool_name = "build_qmake"
+
+        pro, note = self._find_pro(profile)
+        if pro is None:
+            return make_failure(
+                tool_name,
+                errors=[{"type": "env", "message": "no .pro file found in project root (set build.pro_file to specify)"}],
+            )
+
+        env = os.environ.copy()
+        if profile.build.toolchain.path:
+            env["PATH"] = f"{profile.build.toolchain.path}:{env.get('PATH', '')}"
+
+        build_dir = profile.root / "build"
+        build_dir.mkdir(exist_ok=True)
+
+        # 固定 argv（qmake + make），与 cmake argv 分支一致：直接 allow
+        decision = policy.PolicyDecision(action="allow", mode="allow", reason="argv build mode")
+
+        raw_logs: list[str] = []
+        if note:
+            raw_logs.append(f"# {note}")
+
+        # qmake
+        qmake_argv = ["qmake", str(pro)]
+        try:
+            p = subprocess.run(
+                qmake_argv, cwd=str(build_dir), env=env,
+                capture_output=True, text=True, timeout=timeout, start_new_session=True,
+            )
+        except subprocess.TimeoutExpired:
+            return make_failure(tool_name, errors=[{"type": "timeout", "message": f"qmake timed out after {timeout}s"}])
+        except FileNotFoundError:
+            return make_failure(
+                tool_name,
+                errors=[{"type": "env", "message": "qmake not found in PATH (set build.toolchain.path to cross toolchain bin dir)"}],
+            )
+        except Exception as e:
+            return make_failure(tool_name, errors=[{"type": "build", "message": str(e)}])
+        raw_logs.append(f"$ qmake {pro}\n{p.stdout}\n{p.stderr}")
+        if p.returncode != 0:
+            return make_failure(
+                tool_name,
+                errors=[{"type": "build", "message": f"qmake failed (exit {p.returncode})"}],
+                exit_code=p.returncode, raw_tail="\n\n".join(raw_logs), policy_decision=decision,
+            )
+
+        # make
+        jobs = os.cpu_count() or 1
+        make_argv = ["make", f"-j{jobs}"]
+        try:
+            p = subprocess.run(
+                make_argv, cwd=str(build_dir), env=env,
+                capture_output=True, text=True, timeout=timeout, start_new_session=True,
+            )
+        except subprocess.TimeoutExpired:
+            return make_failure(tool_name, errors=[{"type": "timeout", "message": f"make timed out after {timeout}s"}])
+        except Exception as e:
+            return make_failure(tool_name, errors=[{"type": "build", "message": str(e)}])
+        raw_logs.append(f"$ make -j{jobs}\n{p.stdout}\n{p.stderr}")
+        if p.returncode != 0:
+            return make_failure(
+                tool_name,
+                errors=[{"type": "build", "message": f"make failed (exit {p.returncode})"}],
+                exit_code=p.returncode, raw_tail="\n\n".join(raw_logs), policy_decision=decision,
+            )
+
+        target = self._target_of(pro)
+        artifact = build_dir / target
+        artifact_path = str(artifact) if artifact.exists() else None
+
+        return make_success(
+            tool_name,
+            data={
+                "adapter": "qmake", "exit_code": 0,
+                "pro": str(pro), "build_dir": str(build_dir),
+                "target": target, "artifact": artifact_path,
+            },
+            raw_tail="\n\n".join(raw_logs),
+            policy_decision=decision,
+        )
