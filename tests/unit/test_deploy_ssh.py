@@ -62,6 +62,22 @@ def _make_artifact(root, name="app"):
     return p
 
 
+# ---------- 注册（防装饰器挂错对象类 bug）----------
+
+def test_ssh_adapter_registered_in_registry():
+    from aiflow.core import registry
+    import aiflow.tools.deploy_ssh as m
+    assert registry.resolve_adapter("deploy", "ssh") is m.SshDeployAdapter
+
+
+def test_board_now_is_module_level_not_decorated():
+    """_board_now 必须是普通模块函数，不能被 register_adapter 装饰（曾误插导致注册错对象）。"""
+    import aiflow.tools.deploy_ssh as m
+    assert callable(m._board_now)
+    # 不应是 DeployAdapter 子类（说明装饰器没挂到它身上）
+    assert not (isinstance(m._board_now, type) and issubclass(m._board_now, m.DeployAdapter))
+
+
 # ---------- 配置缺失 ----------
 
 def test_missing_host(tmp_path):
