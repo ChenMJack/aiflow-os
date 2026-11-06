@@ -23,7 +23,6 @@
 | `docs/adding-a-workflow.md` | L5 手册 | 加工作流（YAML + `@register_node`） | ✅ 当前有效 | 按需 |
 | `docs/multi-system.md` | 参考 | 多系统/多项目边界（"一个项目=一个系统"） | ✅ 当前有效 | 阶段 11 前 |
 | `docs/DEEPSEEK_API_NOTES.md` | 参考 | DS API 快照（视觉能力等） | ✅ 当前有效 | 物理证据前 |
-| `docs/adding-a-graph.md` | — | 旧 `_WORKFLOWS` workflow 方式 | ⛔ 已作废 | 否 |
 
 - 状态：✅ 当前有效｜⚠️ 部分过时（看顶部注记）｜⛔ 已作废（不要照做）
 - 必读"是"的六份：新对话必须逐份读完，不跳。
