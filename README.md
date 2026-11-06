@@ -447,12 +447,15 @@ gaps: []
 | 文件 | 用途 |
 |---|---|
 | `ARCHITECTURE.md` | **架构主纲**：哲学、五层架构、两条深链、token 经济学、阶段 9-12 路线 |
+| `docs/VISION.md` | **终局场景与验收哲学**：真实故障四分类、证据节点族、三项技术落点、跨项目通用判据 |
 | `docs/PROGRESS.md` | 进度、缺口、已知问题、当前阶段状态 |
 | `BOOTSTRAP.md` | 新对话接手必做清单 |
+| `CONVERSATION_RULES.md` | 开发对话硬规则（R1-R28）+ 教训 + 每轮自查 |
 | `docs/adding-a-tool.md` | 加新工具（1 个函数 + policy + ToolResult） |
 | `docs/adding-a-graph.md` | 加新工作流（节点注册 + workflow.yaml） |
 | `docs/adding-an-adapter.md` | 加新 adapter（只新增 1 个文件，不改核心） |
 | `docs/multi-system.md` | 双系统/多项目/跨系统决策指南 |
+| `docs/DEEPSEEK_API_NOTES.md` | DeepSeek API 快照：模型名、前缀续写、视觉、缓存等（2026-11 实测+文档） |
 | `profiles/rk3568-demo.yaml` | Linux/ARM 示例 profile |
 | `profiles/hc32l110-demo.yaml` | MCU Keil 示例 profile |
 
