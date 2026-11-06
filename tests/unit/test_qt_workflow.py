@@ -94,8 +94,10 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
 
     assert gate2 is None
     # 4 个骨架全部累计（apply_patch/build_x86/build_cross 已真实现）
-    expected = {"locate", "deploy", "summarize"}
+    expected = {"locate", "summarize"}
     assert expected <= set(st2["not_implemented_steps"])
+    assert "deploy" not in st2["not_implemented_steps"]
+    assert st2["deploy"]["skipped"] is True
     assert "propose_fix" not in st2["not_implemented_steps"]
     assert st2["propose_fix"]["skipped"] is True
     assert "apply_patch" not in st2["not_implemented_steps"]

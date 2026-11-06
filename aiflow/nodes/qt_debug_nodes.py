@@ -4,8 +4,8 @@
 依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
 被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）。
-骨架（阶段 10 后续）：locate / deploy / summarize。
+已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）、propose_fix（10d）、deploy。
+骨架（阶段 10 后续）：locate / summarize。
 骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
@@ -20,10 +20,11 @@ from aiflow.core import llm, policy, state
 from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.build import build as _build_tool
+from aiflow.tools.deploy import deploy as _deploy_tool
 
 # 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
 _SKELETON_NODES = (
-    "locate", "deploy", "summarize",
+    "locate", "summarize",
 )
 
 
@@ -294,6 +295,25 @@ def node_propose_fix(state_dict: dict[str, Any]) -> dict[str, Any]:
             "artifact": str(patch_path) if patch_path else None,
         },
     }
+
+
+@register_node("deploy")
+def node_deploy(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """部署/烧写：复用 deploy dispatcher。rebuild=False（工作流前面已 build_cross）。
+
+    无 profile → skipped；deploy 失败 → 抛异常（不假装成功，与 build_cross 同哲学）。
+    """
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"deploy": {"ok": False, "skipped": True, "reason": "no profile in params"}}
+
+    r = _deploy_tool(profile_path, rebuild=False, timeout=int(params.get("deploy_timeout", 600)))
+    if not r.ok:
+        tail = (r.raw_tail or "")[-2000:]
+        msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
+        raise RuntimeError(f"deploy failed: {msgs or tail[:300]}")
+    return {"deploy": {"ok": True, "exit_code": r.exit_code}}
 
 
 @register_node("review_diff")
