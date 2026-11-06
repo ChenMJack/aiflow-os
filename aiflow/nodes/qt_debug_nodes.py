@@ -239,7 +239,11 @@ def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
         tail = (r.raw_tail or "")[-2000:]
         msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
         raise RuntimeError(f"build_cross failed: {msgs or tail[:300]}")
-    return {"build_cross": {"ok": True, "exit_code": r.exit_code}}
+    return {"build_cross": {
+        "ok": True,
+        "exit_code": r.exit_code,
+        "artifact": (r.data or {}).get("artifact"),
+    }}
 
 
 @register_node("propose_fix")
@@ -319,12 +323,23 @@ def node_deploy(state_dict: dict[str, Any]) -> dict[str, Any]:
     if not profile_path:
         return {"deploy": {"ok": False, "skipped": True, "reason": "no profile in params"}}
 
-    r = _deploy_tool(profile_path, rebuild=False, timeout=int(params.get("deploy_timeout", 600)))
+    # 优先用 build_cross 产出的 artifact（真实链路：build 产出 → deploy 消费）
+    bc = state_dict.get("build_cross", {}) or {}
+    artifact = bc.get("artifact")
+    r = _deploy_tool(
+        profile_path, rebuild=False,
+        timeout=int(params.get("deploy_timeout", 600)),
+        artifact=artifact,
+    )
     if not r.ok:
         tail = (r.raw_tail or "")[-2000:]
         msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
         raise RuntimeError(f"deploy failed: {msgs or tail[:300]}")
-    return {"deploy": {"ok": True, "exit_code": r.exit_code}}
+    return {"deploy": {
+        "ok": True,
+        "exit_code": r.exit_code,
+        "remote_path": (r.data or {}).get("remote_path"),
+    }}
 
 
 @register_node("summarize")

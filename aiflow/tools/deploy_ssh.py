@@ -44,6 +44,7 @@ class SshDeployAdapter(DeployAdapter):
     def deploy(
         self, profile: Any, *,
         rebuild: bool = True, timeout: int = 600,
+        artifact: str | None = None,
     ):
         t0 = time.monotonic()
         tool_name = "deploy_ssh"
@@ -85,6 +86,9 @@ class SshDeployAdapter(DeployAdapter):
                 )
             build_info = br.data
             artifact_path = (br.data or {}).get("artifact")
+
+        if not artifact_path and artifact:
+            artifact_path = artifact
 
         if not artifact_path and local_artifact_cfg:
             p = Path(local_artifact_cfg)

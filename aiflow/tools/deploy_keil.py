@@ -44,7 +44,9 @@ class KeilDeployAdapter(DeployAdapter):
     def deploy(
         self, profile: Any, *,
         rebuild: bool = True, timeout: int = 600,
+        artifact: str | None = None,
     ) -> ToolResult:
+        # artifact 参数为统一接口而存在；keil 烧写用 build.keil 配置的工程，不需要它。
         t0 = time.monotonic()
         tool_name = "deploy_keil"
 

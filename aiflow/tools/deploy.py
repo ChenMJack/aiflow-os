@@ -42,6 +42,7 @@ class DeployAdapter(ABC):
     def deploy(
         self, profile: Any, *,
         rebuild: bool = True, timeout: int = 600,
+        artifact: str | None = None,
     ) -> ToolResult:
         ...
 
@@ -59,6 +60,7 @@ def deploy(
     *,
     rebuild: bool = True,
     timeout: int = 600,
+    artifact: str | None = None,
 ) -> ToolResult:
     """根据 profile.deploy.adapter 派发到对应 adapter。
 
@@ -100,7 +102,7 @@ def deploy(
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    result = instance.deploy(prof, rebuild=rebuild, timeout=timeout)
+    result = instance.deploy(prof, rebuild=rebuild, timeout=timeout, artifact=artifact)
     result.duration_ms = int((time.monotonic() - t0) * 1000)
     if result.tool_name != tool_name:
         result.tool_name = tool_name

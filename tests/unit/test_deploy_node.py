@@ -23,6 +23,18 @@ def test_deploy_success():
     assert m.call_args.kwargs["rebuild"] is False
 
 
+def test_deploy_passes_artifact_from_build_cross():
+    fake = make_success("deploy", exit_code=0, data={"remote_path": "/opt/app/app"})
+    st = {
+        "params": {"profile": "/tmp/p.yaml"},
+        "build_cross": {"ok": True, "artifact": "/tmp/build/app"},
+    }
+    with patch.object(qn, "_deploy_tool", return_value=fake) as m:
+        out = qn.node_deploy(st)
+    assert m.call_args.kwargs["artifact"] == "/tmp/build/app"
+    assert out["deploy"]["remote_path"] == "/opt/app/app"
+
+
 def test_deploy_failure_raises():
     fake = make_failure("deploy", errors=[{"type": "deploy", "message": "scp failed"}])
     with patch.object(qn, "_deploy_tool", return_value=fake):
