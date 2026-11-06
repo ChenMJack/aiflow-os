@@ -107,8 +107,8 @@ def load_profile(path: str | Path) -> Profile:
     ws_raw = data.get("workspace", {})
     ws = WorkspaceConfig(
         vcs=ws_raw.get("vcs", "git"),
-        write_paths=_resolve_under(prof_root, ws_raw.get("write_paths", [])),
-        readonly_paths=_resolve_under(prof_root, ws_raw.get("readonly_paths", [])),
+        write_paths=_resolve_under(prof_root, ws_raw.get("write_paths") or []),
+        readonly_paths=_resolve_under(prof_root, ws_raw.get("readonly_paths") or []),
         allow_modify_outside_write_paths=ws_raw.get(
             "allow_modify_outside_write_paths", False
         ),

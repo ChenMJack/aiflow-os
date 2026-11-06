@@ -339,8 +339,8 @@ def _deploy_block(scan: ScanResult) -> str:
 
 
 def _render_yaml(project_name: str, scan: ScanResult) -> str:
-    wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        # TODO: add write_paths"
-    ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        # (none detected)"
+    wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
+    ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
     build_block = _build_block(scan)
     deploy_block = _deploy_block(scan)
     telemetry = (
