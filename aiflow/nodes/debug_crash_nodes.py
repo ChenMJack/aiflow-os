@@ -14,9 +14,13 @@ from aiflow.core import llm, state
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.telemetry import service_logs
 
+# 顺序即分类优先级：更具体的信号在前，core_dumped 作兜底放最后
+# （"Illegal instruction (core dumped)" 应先归 illegal_instr 而非 core_dumped）
 _CRASH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("segfault",       re.compile(r"\b(segfault|SIGSEGV|SIGBUS)\b", re.I)),
-    ("core_dumped",    re.compile(r"\bcore dumped\b", re.I)),
+    ("segfault",       re.compile(r"segmentation fault|\bsegfault\b|\bSIGSEGV\b|\bSIGBUS\b|段错误", re.I)),
+    ("illegal_instr",  re.compile(r"illegal instruction|\bSIGILL\b", re.I)),
+    ("aborted",        re.compile(r"\baborted\b|\bSIGABRT\b", re.I)),
+    ("core_dumped",    re.compile(r"\bcore dumped\b|核心已转储", re.I)),
     ("panic",          re.compile(r"\b(kernel panic|panic)\b", re.I)),
     ("oom",            re.compile(r"\b(out of memory|oom-killer|oom_kill)\b", re.I)),
     ("assertion",      re.compile(r"\bassertion (failed|`.*' failed)", re.I)),

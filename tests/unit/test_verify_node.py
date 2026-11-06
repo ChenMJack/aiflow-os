@@ -49,6 +49,26 @@ def test_symptom_tokens_empty():
     assert words == [] and bigrams == []
 
 
+# ---------- crash pattern 真实日志格式（端到端发现）----------
+
+def test_crash_patterns_match_real_linux_output():
+    """真机日志格式：Segmentation fault（不是 segfault 单词）、中文段错误、Illegal instruction、Aborted。"""
+    from aiflow.nodes.debug_crash_nodes import _CRASH_PATTERNS
+
+    def classify(text):
+        for name, rx in _CRASH_PATTERNS:
+            if rx.search(text):
+                return name
+        return None
+
+    assert classify("sh[34778]: Segmentation fault (core dumped)") == "segfault"
+    assert classify("Segmentation fault") == "segfault"
+    assert classify("bash: 段错误 (核心已转储)") == "segfault"
+    assert classify("Illegal instruction (core dumped)") == "illegal_instr"
+    assert classify("Aborted (core dumped)") == "aborted"
+    assert classify("all good, no crash") is None
+
+
 # ---------- 无 profile 兼容 ----------
 
 def test_verify_no_profile_compat():
