@@ -30,7 +30,7 @@ def _make_task(db, workflow_name="fake"):
 
 
 def _install_workflow(monkeypatch, name, nodes):
-    monkeypatch.setitem(runner._WORKFLOWS, name, nodes)
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda x: nodes)
 
 
 def test_runs_all_nodes_to_success(db, monkeypatch):

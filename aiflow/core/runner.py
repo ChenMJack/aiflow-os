@@ -9,24 +9,11 @@ from typing import Any, Callable
 from aiflow.core import state, summary
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_failure, make_success
-from aiflow.graphs import git_merge
 
 _LOCK = threading.Lock()
 _CANCEL_EVENTS: dict[str, threading.Event] = {}
 _ACTIVE_THREADS: dict[str, threading.Thread] = {}
 
-_WORKFLOWS: dict[str, list[tuple[str, Callable[[dict], dict]]]] = {
-    "git_merge": [
-        ("preflight",         git_merge.node_preflight),
-        ("conflict_detect",   git_merge.node_conflict_detect),
-        ("conflict_summary",  git_merge.node_conflict_summary),
-        ("strategy_gate",     git_merge.node_strategy_gate),
-        ("apply_strategy",    git_merge.node_apply_strategy),
-        ("verify_clean",      git_merge.node_verify_clean),
-        ("push_gate",         git_merge.node_push_gate),
-        ("push",              git_merge.node_push),
-    ],
-}
 
 
 _DEFAULT_TOKEN_BUDGET = 50000
@@ -69,9 +56,7 @@ def _resolve_token_budget(params: dict[str, Any], workflow_name: str) -> int:
 
 
 def _resolve_workflow(name: str) -> list[tuple[str, Callable[[dict], dict]]] | None:
-    """优先 _WORKFLOWS（debug_crash/git_merge/测试 monkeypatch），再问 engine（yaml 定义）。"""
-    if name in _WORKFLOWS:
-        return _WORKFLOWS[name]
+    """从 engine 加载 workflow 定义。"""
     from aiflow.core import workflow_engine
     return workflow_engine.get_workflow(name)
 

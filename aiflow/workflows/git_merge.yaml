@@ -1,0 +1,14 @@
+version: 1
+name: git_merge
+display_name: "Git 合并冲突闭环"
+requires:
+  profile_fields: [project.root]
+nodes:
+  - preflight
+  - conflict_detect
+  - conflict_summary
+  - strategy_gate
+  - apply_strategy
+  - verify_clean
+  - push_gate
+  - push

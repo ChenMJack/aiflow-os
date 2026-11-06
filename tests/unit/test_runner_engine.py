@@ -26,10 +26,6 @@ def local_log(tmp_path):
 
 # ---------- _resolve_workflow 回退顺序 ----------
 
-def test_resolve_prefers_workflows_dict():
-    assert runner._resolve_workflow("git_merge") is runner._WORKFLOWS["git_merge"]
-
-
 def test_resolve_unknown_returns_none():
     assert runner._resolve_workflow("no_such_workflow_zzz") is None
 
@@ -76,7 +72,7 @@ def test_token_budget_gate_triggered(db, monkeypatch):
     def n2(st):
         return {}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "budget_fake", [("n1", n1), ("n2", n2)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda x: [("n1", n1), ("n2", n2)])
     tid = state.create_task(
         db, "budget_fake", "p", params={"token_budget": 50},
     ).data["task_id"]
@@ -97,7 +93,7 @@ def test_token_budget_gate_accept_resumes(db, monkeypatch):
     def n2(st):
         return {"final": True}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "budget_fake2", [("n1", n1), ("n2", n2)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda x: [("n1", n1), ("n2", n2)])
     tid = state.create_task(
         db, "budget_fake2", "p", params={"token_budget": 50},
     ).data["task_id"]
@@ -121,7 +117,7 @@ def test_token_budget_not_triggered_under_budget(db, monkeypatch):
         state.update_task(db, st["task_id"], token_used_delta=10)
         return {}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "budget_ok", [("n1", n1)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda x: [("n1", n1)])
     tid = state.create_task(
         db, "budget_ok", "p", params={"token_budget": 50},
     ).data["task_id"]
@@ -135,7 +131,7 @@ def test_token_budget_invalid_value_falls_back_to_default(db, monkeypatch):
         state.update_task(db, st["task_id"], token_used_delta=10)
         return {}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "budget_bad", [("n1", n1)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda x: [("n1", n1)])
     tid = state.create_task(
         db, "budget_bad", "p", params={"token_budget": "not-a-number"},
     ).data["task_id"]
