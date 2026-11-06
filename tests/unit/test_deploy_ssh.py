@@ -39,6 +39,18 @@ def _profile(tmp_path, artifact=None, restart_cmd=None, port=None):
     return root, load_profile(str(pp))
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _stub_board_now(monkeypatch):
+    """_board_now 走独立 ssh 调用，stub 掉避免打乱 subprocess.run 的 mock 序列。"""
+    monkeypatch.setattr(
+        "aiflow.tools.deploy_ssh._board_now",
+        lambda remote, port: "2026-11-06 13:00:00",
+    )
+
+
 def _ok(rc=0, out="", err=""):
     return SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 

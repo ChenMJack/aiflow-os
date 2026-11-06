@@ -15,7 +15,6 @@ from __future__ import annotations
 import importlib
 import subprocess
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +38,23 @@ def _run_build(profile: Any, timeout: int):
     "deploy", "ssh",
     description="SSH deploy: scp artifact to host:target_dir + optional restart_cmd",
 )
+def _board_now(remote: str, port: int) -> str | None:
+    """取板子本地时间（YYYY-MM-DD HH:MM:SS），失败返回 None。
+
+    模块级函数便于测试 patch（不打乱 subprocess.run 的 mock 序列）。
+    """
+    try:
+        p = subprocess.run(
+            ["ssh", "-p", str(port), remote, 'date "+%Y-%m-%d %H:%M:%S"'],
+            capture_output=True, text=True, timeout=15,
+        )
+        if p.returncode == 0:
+            return p.stdout.strip()
+    except Exception:
+        pass
+    return None
+
+
 class SshDeployAdapter(DeployAdapter):
     name = "ssh"
 
@@ -174,8 +190,9 @@ class SshDeployAdapter(DeployAdapter):
             "remote_path": remote_path,
             "artifact": str(local_artifact),
             "restart_ran": restart_ran,
-            # 部署完成时间（UTC），供 verify 做 journalctl --since，只看部署后新日志
-            "completed_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            # 部署完成时间：取板子本地时间（与 journalctl 同源），供 verify 做 --since。
+            # 不能用本机时钟：开发机与板子可能时区不同（端到端真机发现，差 8 小时）。
+            "completed_at": _board_now(remote, port),
         }
         if build_info is not None:
             data["build"] = {"adapter": build_info.get("adapter"), "artifact": build_info.get("artifact")}
