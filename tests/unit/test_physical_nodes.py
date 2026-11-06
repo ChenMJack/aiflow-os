@@ -99,3 +99,52 @@ def test_llm_failure(db, tmp_path, monkeypatch):
     })
     assert delta["collect_physical"]["ok"] is False
     assert "API down" in delta["collect_physical"]["error"]
+
+
+# ---------- Qt 链前置检查：verify 状态决定是否触发物理证据 ----------
+
+def test_qt_verify_passed_skips_physical(db):
+    tid = state.create_task(db, "qt_debug_crash", "p").data["task_id"]
+    delta = physical_nodes.node_collect_physical({
+        "db_path": db, "task_id": tid,
+        "gates": {},
+        "verify": {"ok": True},
+    })
+    cp = delta["collect_physical"]
+    assert cp["skipped"] is True
+    assert "verify passed" in cp["reason"]
+
+
+def test_qt_verify_skipped_skips_physical(db):
+    tid = state.create_task(db, "qt_debug_crash", "p").data["task_id"]
+    delta = physical_nodes.node_collect_physical({
+        "db_path": db, "task_id": tid,
+        "gates": {},
+        "verify": {"ok": True, "skipped": True},
+    })
+    assert delta["collect_physical"]["skipped"] is True
+
+
+def test_qt_verify_failed_not_accepted_skips_physical(db):
+    tid = state.create_task(db, "qt_debug_crash", "p").data["task_id"]
+    delta = physical_nodes.node_collect_physical({
+        "db_path": db, "task_id": tid,
+        "gates": {},
+        "verify": {"ok": False, "accepted_by_human": False},
+    })
+    cp = delta["collect_physical"]
+    assert cp["skipped"] is True
+    assert "deferred" in cp["reason"]
+
+
+def test_qt_verify_failed_accepted_triggers_gate(db):
+    tid = state.create_task(db, "qt_debug_crash", "p").data["task_id"]
+    delta = physical_nodes.node_collect_physical({
+        "db_path": db, "task_id": tid,
+        "gates": {},
+        "verify": {"ok": False, "accepted_by_human": True},
+        "analyze": {"hypothesis": "UI 渲染问题"},
+    })
+    g = delta["_gate"]
+    assert g["gate_id"] == "g-physical"
+    assert "UI 渲染问题" in g["question"]["text"]
