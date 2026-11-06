@@ -3,7 +3,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-06，阶段 10 完成 + B 系列（环境适配/预算接 profile/回退循环）完成，测试 663。阶段 11 待启动。
+> **最后更新**：2026-11-06，阶段 10 完成 + B 系列完成，测试 663。阶段 11 待启动。
 
 ---
 
@@ -151,7 +151,7 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 4. **`analyze_crash` artifact type 从 `summary` 改为 `analysis`**
 5. **runner 节点协议**：`fn(state_dict) -> dict`，返回 `{"_gate": ...}` 触发 gate，`{}` 表示已答跳过
 6. **CLI 子命令数**：实际 21 个顶层（老 README §1.3 只列 3 个）
-7. **MCP 工具数**：实际 27 个（老 README §6.1 列 6 个）
+7. **MCP 工具数**：实际 29 个（老 README §6.1 列 6 个）
 8. **老 README §5.3 `resource_locks` 建表语句重复**：`resource_id TEXT PRIMARY KEY` 出现两次（**代码正确，README 笔误**，README v3.0 已修）
 9. **老 README 附录 H.2 双 MCP Server 示例有 bug**：同一份 `.mcp.json` 放两个不同系统的路径不可能（README v3.0 已加注记）
 10. **`ask_user_for_reading` 改名为 `record_physical_measurement`**：原名只覆盖"文本读数"，实测需求覆盖 8 种物理仪器
@@ -172,20 +172,25 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 7. **`profiles/rk3568-demo.yaml` 的 `root: .` 语义**：示例 profile 在 `profiles/` 目录，`root: .` 解析成 `profiles/` 而不是 `~/aiflow`；用户复制到真实项目时改 `root: ..`。不是 bug，但直接拿 example 跑会误导
 
 
+---
+
 ### 3.3 已知的"文档 vs 实现"落差（可能在阶段 9-12 中解决）
 
-- **老 README 说"LangGraph 图编排"**，实际是手写 dict 遍历；`ARCHITECTURE.md` v3.0 已决策改为自研 workflow_engine（见其 §9.3）
-- **`debug_crash` 图只有 4 节点**（采集→分析→gate→假 verify），**没有 locate / propose_fix / apply_patch / build / deploy / summarize**；阶段 10 补齐
-- **没有检索层**：LLM 分析 bug 时看不到项目代码；~~阶段 9 补 `retrieve_context`~~ ✅ 已补（`cognition/retrieve.py`，符号优先+行兜底）
-- **token 预算有记录无刹车**：~~阶段 10 补~~ ✅ 阶段 9 已加刹车（每节点后检查，超 `params.token_budget` 默认 50000 挂 gate）。**预算来源暂为 params，接 profile/policy 留阶段 10**
-- **资源锁有 API 无调用点**：`state.acquire_lock` 写好了，但 `runner` 从不调用；阶段 9-10 接入
-- **daemon 模式从未真机跑过**：`aiflow daemon start/stop/status` 命令 + 10 个单测存在，但"真实任务通过 daemon 跑通"从未验证。正常路径都是 `runner.start_workflow` 起线程。阶段 9 改 `runner.py` 时**要留意 daemon 路径**，最好顺带跑一次真实 daemon 验证（`aiflow daemon start` 在一个终端，另开终端 `aiflow start debug_crash`，观察 daemon 是否真抢任务、pidfile 是否正确）。
-- **跨行 C/C++ 函数声明未索引**：阶段 10 已扩展正则（类内声明/构造初始化列表/枚举值），跨行声明仍未索引，彻底解决留阶段 11 评估 ctags/tree-sitter
-- **失败回退循环（on_fail）**：~~未实现~~ ✅ build_cross / apply_patch 失败已接 `_retry_from` 回退（最多 N 次，超限 failed），回退时按 backup_manifest 恢复工作区（git/none 通用）。**deploy/verify 失败仍直接 failed**，接入留阶段 11
-- **物理证据只到填表**：`record_physical_measurement` 能让人填仪器读数，但没有"拍照/截图 → DS 视觉分析 → 结构化结论"的闭环；阶段 11 补（见 `docs/VISION.md` §2 C/D 类）
-- **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点（Qt 深链内），没有 `collect_logs` / `collect_runtime` / `collect_physical` 的分层；阶段 11 补（见 `docs/VISION.md` §3）
+> 2026-11-06 更新：本轮通过代码 + 文档核对，补充新缺口，修订旧条目。以代码为真相（R19）。
 
----
+- **🔴 `select_workflow` 是死代码**：`workflow_engine.select_workflow` 全仓无调用点；"CC 一句话 → aiflow 自动选链"目前不存在，入口仍必须由 CC 显式传 workflow_name。违反 ARCHITECTURE §5.2 承诺
+- **🔴 选链假成功**：`_SELECT_RULES` 承诺 `debug_crash + mcu- → mcu_debug_crash`，但 `workflows/mcu_debug_crash.yaml` 不存在；`get_workflow()` 返回 None 被 `runner` 当 succeeded 处理。阻塞阶段 11，必须先堵
+- **workflow 双轨现状**：`debug_crash` 已被 `qt_debug_crash` 替代，旧 `_WORKFLOWS` + `graphs/debug_crash.py` 是薄壳可删；`git_merge` 未迁 YAML，永远落回旧 dict（不携带 `requires/gates/locks`）
+- **资源锁仍是死 API**：`state.acquire_lock` / `release_lock` / `heartbeat` 实现完整，但 `runner.py` / `workflow_engine.py` / `cli.py` 零调用；`daemon` 只调 `recover_running_tasks`。后果：阶段 11 的 JLink 争用会真发生
+- **failed 路径无 summary / traceback 丢失**：`runner.py` 只有 succeeded 才写 summary；failed 时 `error` 只存 `str(e)`，丢 traceback。建议：failed 也生成"试过哪些假设"的失败摘要
+- **R29 违规点**：`runner.py` 里 `except Exception: pass` 吞 summary 异常，应精确捕获
+- **新 workflow 系统无文档**：`docs/adding-a-graph.md` 教的是旧 `_WORKFLOWS` 方式，新 YAML 系统缺操作文档
+- **token 预算来源偏差**：实际读 `profile.raw.token_budget`，ARCHITECTURE §7.3 写的是 policy。已拍板以代码为准（改文档）。另有缺口：缺"单次 LLM 调用前预估"
+- **daemon 模式从未真机跑过**：命令+单测存在，但真实任务通过 daemon 跑通从未验证
+- **跨行 C/C++ 函数声明未索引**：跨行声明仍未索引，彻底解决留阶段 11 评估 ctags
+- **失败回退循环（on_fail）**：deploy/verify 失败仍直接 failed，接入留阶段 11
+- **物理证据只到填表**：无"拍照/截图 → DS 视觉分析 → 结构化结论"闭环；阶段 11 补
+- **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点；阶段 11 补
 
 ## 4. 新对话接手第一步
 
