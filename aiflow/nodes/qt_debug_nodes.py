@@ -362,6 +362,7 @@ def node_deploy(state_dict: dict[str, Any]) -> dict[str, Any]:
         "ok": True,
         "exit_code": r.exit_code,
         "remote_path": (r.data or {}).get("remote_path"),
+        "completed_at": (r.data or {}).get("completed_at"),
     }}
 
 

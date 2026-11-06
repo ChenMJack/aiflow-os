@@ -24,7 +24,8 @@ def test_deploy_success():
 
 
 def test_deploy_passes_artifact_from_build_cross():
-    fake = make_success("deploy", exit_code=0, data={"remote_path": "/opt/app/app"})
+    fake = make_success("deploy", exit_code=0,
+                        data={"remote_path": "/opt/app/app", "completed_at": "2026-11-06 13:00:00"})
     st = {
         "params": {"profile": "/tmp/p.yaml"},
         "build_cross": {"ok": True, "artifact": "/tmp/build/app"},
@@ -33,6 +34,7 @@ def test_deploy_passes_artifact_from_build_cross():
         out = qn.node_deploy(st)
     assert m.call_args.kwargs["artifact"] == "/tmp/build/app"
     assert out["deploy"]["remote_path"] == "/opt/app/app"
+    assert out["deploy"]["completed_at"] == "2026-11-06 13:00:00"
 
 
 def test_deploy_failure_raises():

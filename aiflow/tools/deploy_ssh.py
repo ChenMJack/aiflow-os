@@ -15,6 +15,7 @@ from __future__ import annotations
 import importlib
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -173,6 +174,8 @@ class SshDeployAdapter(DeployAdapter):
             "remote_path": remote_path,
             "artifact": str(local_artifact),
             "restart_ran": restart_ran,
+            # 部署完成时间（UTC），供 verify 做 journalctl --since，只看部署后新日志
+            "completed_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         }
         if build_info is not None:
             data["build"] = {"adapter": build_info.get("adapter"), "artifact": build_info.get("artifact")}

@@ -253,7 +253,10 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
     accepted = gates.get("g-verify-failed", {}).get("value") == "accept"
 
     service = _resolve_service(state_dict)
-    r = service_logs(profile_path, service, lines=100)
+    # 只看部署完成之后的新日志，避免拉到修复前的历史崩溃记录（端到端真机发现）
+    deploy_info = state_dict.get("deploy", {}) or {}
+    since = deploy_info.get("completed_at") if deploy_info.get("ok") else None
+    r = service_logs(profile_path, service, lines=100, since=since)
     if not r.ok:
         if accepted:
             return {"verify": {"ok": False, "accepted_by_human": True,

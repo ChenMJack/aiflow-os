@@ -49,6 +49,46 @@ def test_symptom_tokens_empty():
     assert words == [] and bigrams == []
 
 
+# ---------- verify since（只看部署后新日志）----------
+
+def test_verify_uses_deploy_completed_at_as_since(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    captured = {}
+
+    def fake_logs(profile, service, lines=100, since=None):
+        captured["since"] = since
+        return make_success("logs", data={"logs": "all normal\n"})
+
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "service": "app", "symptom": "闪退"},
+        "deploy": {"ok": True, "completed_at": "2026-11-06 13:33:00"},
+    }
+    with patch.object(dn, "service_logs", side_effect=fake_logs):
+        dn.node_verify(st)
+    assert captured["since"] == "2026-11-06 13:33:00"
+
+
+def test_verify_no_since_when_deploy_failed(tmp_path):
+    pp = _profile(tmp_path)
+    db, tid = _db(tmp_path)
+    captured = {}
+
+    def fake_logs(profile, service, lines=100, since=None):
+        captured["since"] = since
+        return make_success("logs", data={"logs": "all normal\n"})
+
+    st = {
+        "db_path": db, "task_id": tid,
+        "params": {"profile": pp, "service": "app", "symptom": "x"},
+        "deploy": {"ok": False},
+    }
+    with patch.object(dn, "service_logs", side_effect=fake_logs):
+        dn.node_verify(st)
+    assert captured["since"] is None
+
+
 # ---------- _resolve_service ----------
 
 def test_resolve_service_explicit_wins(tmp_path):
