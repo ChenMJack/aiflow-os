@@ -4,8 +4,8 @@
 依赖：cognition/retrieve.py、core/policy.py、core/profile.py、core/state.py、core/workflow_engine.py。
 被依赖：engine.discover_nodes()（经 nodes/__init__）、runner（经 engine）。
 
-已实现：retrieve_context（阶段 9）、apply_patch（阶段 10a）。
-骨架（阶段 10 后续）：locate / propose_fix / build_x86 / build_cross / deploy / summarize。
+已实现：retrieve_context（阶段 9）、apply_patch（10a）、build_x86/build_cross（10b）。
+骨架（阶段 10 后续）：locate / propose_fix / deploy / summarize。
 骨架节点不挂 gate，只把名字追加进 state["not_implemented_steps"] 透传，让工作流能跑到 gate。
 """
 from __future__ import annotations
@@ -19,11 +19,11 @@ from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
 from aiflow.core import policy, state
 from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
+from aiflow.tools.build import build as _build_tool
 
 # 骨架节点名（阶段 10 逐个真实现；apply_patch 已实现，从此表移除）
 _SKELETON_NODES = (
-    "locate", "propose_fix",
-    "build_x86", "build_cross", "deploy", "summarize",
+    "locate", "propose_fix", "deploy", "summarize",
 )
 
 
@@ -172,6 +172,74 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
         "artifact": str(patch_path),
         "duration_ms": int((time.monotonic() - t0) * 1000),
     }}
+
+
+def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
+    """跑 profile.build.native（可选）：steps 或 command；未配置返回 skipped。"""
+    native = (prof.raw.get("build") or {}).get("native") or {}
+    steps = native.get("steps") or []
+    command = native.get("command")
+    if not steps and not command:
+        return {"ok": False, "skipped": True,
+                "reason": "no build.native in profile (optional); x86 native build skipped"}
+    root = str(prof.root)
+    if steps:
+        for step in steps:
+            argv = step.get("argv") if isinstance(step, dict) else None
+            if not argv:
+                return {"ok": False, "reason": f"invalid native step: {step!r}"}
+            try:
+                pr = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                return {"ok": False, "reason": f"native step timed out: {argv}"}
+            if pr.returncode != 0:
+                tail = ((pr.stdout or "") + (pr.stderr or ""))[-2000:]
+                return {"ok": False, "exit_code": pr.returncode, "reason": tail}
+        return {"ok": True, "steps": len(steps)}
+    # command 模式：先过 policy（与 cmake adapter 一致）
+    ctx = policy.ActionContext(action="build", command=command)
+    if policy.check(ctx).action == "deny":
+        return {"ok": False, "reason": "policy denied native build command"}
+    try:
+        pr = subprocess.run(command, cwd=root, shell=True, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "reason": "native command timed out"}
+    if pr.returncode != 0:
+        return {"ok": False, "exit_code": pr.returncode,
+                "reason": ((pr.stdout or "") + (pr.stderr or ""))[-2000:]}
+    return {"ok": True, "command": command}
+
+
+@register_node("build_x86")
+def node_build_x86(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """本地 x86 构建（可选 build.native）；未配置 skipped 透传，配置了失败则抛异常。"""
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"build_x86": {"ok": False, "skipped": True, "reason": "no profile in params"}}
+    try:
+        prof = load_profile(profile_path)
+    except ValueError as e:
+        return {"build_x86": {"ok": False, "reason": f"profile load failed: {e}"}}
+    res = _run_native_build(prof, timeout=int(params.get("build_timeout", 600)))
+    if res.get("ok") or res.get("skipped"):
+        return {"build_x86": res}
+    raise RuntimeError(f"build_x86 failed: {res.get('reason', '')[:500]}")
+
+
+@register_node("build_cross")
+def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
+    """交叉编译：复用 build dispatcher（profile.build 已配 toolchain）。失败抛异常，防止部署坏构建。"""
+    params = state_dict.get("params", {})
+    profile_path = params.get("profile")
+    if not profile_path:
+        return {"build_cross": {"ok": False, "skipped": True, "reason": "no profile in params"}}
+    r = _build_tool(profile_path, timeout=int(params.get("build_timeout", 600)))
+    if not r.ok:
+        tail = (r.raw_tail or "")[-2000:]
+        msgs = [e.get("message", "") for e in r.to_dict().get("errors", [])][:5]
+        raise RuntimeError(f"build_cross failed: {msgs or tail[:300]}")
+    return {"build_cross": {"ok": True, "exit_code": r.exit_code}}
 
 
 @register_node("review_diff")

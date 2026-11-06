@@ -93,10 +93,14 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
         st2, gate2 = _drive(wf, st, gates=st["gates"])
 
     assert gate2 is None
-    # 6 个骨架全部累计（apply_patch 已真实现，不在其中）
-    expected = {"locate", "propose_fix", "build_x86",
-                "build_cross", "deploy", "summarize"}
+    # 4 个骨架全部累计（apply_patch/build_x86/build_cross 已真实现）
+    expected = {"locate", "propose_fix", "deploy", "summarize"}
     assert expected <= set(st2["not_implemented_steps"])
     assert "apply_patch" not in st2["not_implemented_steps"]
+    assert "build_x86" not in st2["not_implemented_steps"]
+    assert "build_cross" not in st2["not_implemented_steps"]
     # apply_patch 无 patch 时走 ok=False，不挂 gate、不抛异常
     assert st2["applied_patch"]["ok"] is False
+    # 无 profile 时两个 build 节点 skipped，不抛异常、流程继续
+    assert st2["build_x86"]["skipped"] is True
+    assert st2["build_cross"]["skipped"] is True
