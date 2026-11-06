@@ -53,7 +53,7 @@ def test_retry_restores_file_to_pre_patch_state(monkeypatch, tmp_path):
         content = (root / "main.c").read_text(encoding="utf-8")
         return {"build_cross": {"ok": content == original}, "seen": content}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "rst", [("fix", fix), ("apply_patch", apply), ("build_cross", build)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [("fix", fix), ("apply_patch", apply), ("build_cross", build)])
     tid = state.create_task(db, "rst", "p", params={"profile": pp}).data["task_id"]
     out = runner.run_workflow_sync(db, tid, "rst")
 
@@ -91,7 +91,7 @@ def test_retry_removes_newly_created_file(monkeypatch, tmp_path):
         # 第二次：新建文件应已被删除
         return {"build_cross": {"ok": True}, "exists": (root / "newfile.c").exists()}
 
-    monkeypatch.setitem(runner._WORKFLOWS, "rst2", [("fix", fix), ("apply_patch", apply), ("build_cross", build)])
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [("fix", fix), ("apply_patch", apply), ("build_cross", build)])
     tid = state.create_task(db, "rst2", "p", params={"profile": pp}).data["task_id"]
     out = runner.run_workflow_sync(db, tid, "rst2")
     assert out["status"] == "succeeded"

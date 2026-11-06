@@ -54,7 +54,7 @@ def test_is_daemon_running_true_for_self(db):
 
 def test_start_workflow_daemon_mode_creates_task_only(db, monkeypatch):
     daemon.write_pidfile(db, pid=os.getpid())
-    monkeypatch.setattr(runner, "_WORKFLOWS", {"fake": [("n1", lambda s: {})]})
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [("n1", lambda s: {})])
     r = runner.start_workflow(db, "fake", "proj")
     assert r.ok
     assert r.data["mode"] == "daemon"
@@ -67,7 +67,7 @@ def test_start_workflow_daemon_mode_creates_task_only(db, monkeypatch):
 
 def test_poll_once_runs_created_task(db, monkeypatch):
     calls = []
-    monkeypatch.setattr(runner, "_WORKFLOWS", {"fake": [("n1", lambda s: calls.append(1) or {})]})
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [("n1", lambda s: calls.append(1) or {})])
     tid = state.create_task(db, "fake", "proj").data["task_id"]
     n = daemon.poll_once(db)
     assert n == 1
@@ -77,7 +77,7 @@ def test_poll_once_runs_created_task(db, monkeypatch):
 
 
 def test_poll_once_ignores_running(db, monkeypatch):
-    monkeypatch.setattr(runner, "_WORKFLOWS", {"fake": []})
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [])
     tid = state.create_task(db, "fake", "proj").data["task_id"]
     state.update_task(db, tid, status="running")
     assert daemon.poll_once(db) == 0
@@ -86,7 +86,7 @@ def test_poll_once_ignores_running(db, monkeypatch):
 # ---------- recover ----------
 
 def test_recover_on_startup_resumes_orphan(db, monkeypatch):
-    monkeypatch.setattr(runner, "_WORKFLOWS", {"fake": [("n1", lambda s: {})]})
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [("n1", lambda s: {})])
     tid = state.create_task(db, "fake", "proj").data["task_id"]
     state.update_task(db, tid, status="running", current_node="n1")
     old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat(timespec="seconds")
@@ -103,7 +103,7 @@ def test_recover_on_startup_resumes_orphan(db, monkeypatch):
 # ---------- loop ----------
 
 def test_daemon_loop_exits_on_stop_event(db, monkeypatch):
-    monkeypatch.setattr(runner, "_WORKFLOWS", {"fake": []})
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: [])
     monkeypatch.setattr(daemon, "recover_on_startup", lambda *a, **k: None)
     stop = threading.Event()
     th = threading.Thread(

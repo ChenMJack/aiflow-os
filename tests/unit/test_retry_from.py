@@ -14,7 +14,7 @@ def _db(tmp_path):
 
 
 def _register(monkeypatch, name, nodes):
-    monkeypatch.setitem(runner._WORKFLOWS, name, nodes)
+    monkeypatch.setattr(runner, "_resolve_workflow", lambda wf_name: nodes)
 
 
 # ---------- 基础回退：失败跳回、重跑、最终成功 ----------
