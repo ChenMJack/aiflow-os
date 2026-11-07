@@ -14,6 +14,7 @@ from aiflow.cognition.analyze import _iter_source_files
 from aiflow.core.profile import load_profile
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import ToolResult, make_failure, make_success
+from aiflow.core.textio import read_text_fallback
 
 TOOL_NAME = "retrieve_context"
 
@@ -52,7 +53,7 @@ def _score_text(text: str, tokens: list[str]) -> int:
 def _read_context(root: Path, rel: str, lineno: int) -> str:
     """读 rel 文件 lineno 附近 ±_CONTEXT_LINES 行，带 '# rel:lineno' 头。"""
     try:
-        lines = (root / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = read_text_fallback(root / rel).splitlines()
     except OSError:
         return ""
     lo = max(0, lineno - 1 - _CONTEXT_LINES)
@@ -103,7 +104,7 @@ def _line_hits(root: Path, tokens: list[str], top_k: int, taken: set[tuple[str, 
     hits: list[dict] = []
     for p in _iter_source_files(root):
         try:
-            lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = read_text_fallback(p).splitlines()
         except OSError:
             continue
         rel = str(p.relative_to(root))
