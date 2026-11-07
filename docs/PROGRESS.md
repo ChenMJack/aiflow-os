@@ -195,12 +195,29 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 
 - **🔴 Windows 环境适配重大缺口（阶段 11 真机验证未闭环）**：
-  本轮在真实 Windows 环境下测试 MCU 闭环，发现工具面临极其恶劣的运行环境。目前仅仅是通过“人工手动推 `curl`”、“打临时补丁”等 Hack 手段走通了业务流，**完全达不到工具“自动化、可通用”的标准**。具体表现为：
-  1. **网络层全面瘫痪**：企业级安全管控软件（如 DSE、透明加密）会在底层强行阻断非白名单进程（如 `python.exe`）的 Socket 通信，甚至会把子进程 `curl` 发出的 HTTP 强制套上 TLS 加密。导致 LLM API 接入彻底失败，甚至连接内网代理也会被拦截。
-  2. **文件读取污染**：透明加密会导致 Python 原生 `open()` 读取的源码变成乱码（GBK/二进制），导致 `retrieve_context` 无法提取正确的代码上下文。
-  3. **环境构建脆弱**：Windows 下的 Python 3.12 与 OpenSSL 的证书链机制极易崩溃（报 `WRONG_VERSION_NUMBER`），导致 `pip install` 频繁失败。
+  上一轮在真实 Windows 环境测试 MCU 闭环失败，靠人工推 `curl`、打临时补丁走通，违背“自动化、可通用”标准。
   
-  **下一步目标（极其重要）**：新对话必须彻底重构 Windows 侧的环境部署与网络适配方案。不能靠打补丁，必须实现“前置环境自检（Doctor）”、“网络代理自动探测”与“安全的文件交互机制”，让 Windows 侧能真正作为一等公民，像 Linux 侧一样顺畅地跑通全闭环。
+  **2026-11-07 复诊修正**（本轮诊断推翻旧叙述，代码/实测是真相 R19/R20）：
+  1. ~~网络层全面瘫痪~~ → **不成立**：`curl.exe` 走 schannel 完整通 TCP+TLS+HTTP（收到 401 正常响应）；Python 原生 socket 443 通；openai SDK（httpx/OpenSSL）真调 DS 返回结构化 401，**TLS 未被劫持**。
+  2. ~~文件读取污染~~ → **对 aiflow 自身源码不成立**：`open()` 读 `cli.py` 是正常 UTF-8 中文。**仍待验证**：DSE 透明加密可能只污染特定 MCU 工程文件（`.c/.h/.uvprojx`/`Objects/`），需在 `E:\aiflow\test\*` 实测。
+  3. ~~环境构建脆弱~~ → **不成立**：`pip --dry-run requests` 成功下载 metadata+wheel，SSL 链正常。
+  
+  **真实根因（本轮确认）**：
+  - `.venv\Scripts\Activate.ps1` 被 PowerShell ExecutionPolicy 拦（`UnauthorizedAccess`），导致用户/CC 默认跑全局 `E:\soltware\python\py3.12\python.exe`，缺包 + 缺 key → 表现为“pip 失败 / API 失败 / 包找不到”。
+  - `DEEPSEEK_API_KEY` 未在 Windows 持久化（会话里也没有），`aiflow ping`/LLM 节点会因缺 key 失败。
+  - 依赖版本可疑：venv 里 `httpx2 2.16.0` / `openai 3.46.0`，与上游 PyPI 命名/版本不符，可能是内网镜像重命名包，**供应链风险待审计**（不阻塞本轮）。
+  
+  **本轮重构范围（三件事）**：
+  1. **key 来源统一解析层**：`llm.py:_get_client` 是唯一读 key 点（`grep` 确认）；扩展为 进程 env → 项目 `.aiflow/.env` → 用户 `~/.aiflow/key` → **cc-switch 配置探测**。支持“配一次 cc-switch，aiflow 自动就绪”。
+  2. **Windows 环境 Doctor**：检测 venv 激活失败、key 缺失、SSL 证书、透明加密污染，一眼看出环境为什么跑不起来。
+  3. **`.env` 安全落盘**：自动加 `.gitignore`，不打印 key，不进 shell 历史；满足“关窗口/删项目就找不到”的安全模型。
+  
+  **目标路线补充（2026-11-07 用户新增，本轮不做、Win 重构后落地）**：
+  aiflow 应自动读取 cc-switch 已配置的 DS key，实现“cc-switch 配一次 → VS Code 打开项目 → CC 发现 aiflow → 全链自动就绪”。已探明现状：
+  - `llm.py:37` 是唯一 key 读取点（改一处即可）。
+  - 无 dotenv 加载（需新增）。
+  - cc-switch 配置在 `~/.cc-switch/cc-switch.db`（SQLite）+ `~/.cc-switch/logs/`；CC 配置在 `~/.claude/settings.json`（392B）+ `~/.claude.json`（无 token）。
+  - **待定**：key 存在 `cc-switch.db` 还是 `~/.claude/settings.json`，需看两者内容才能定探测路径（不猜 R22）。
 
 
 ## 4. 新对话接手第一步
