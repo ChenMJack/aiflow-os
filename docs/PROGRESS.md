@@ -207,6 +207,27 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
   - `DEEPSEEK_API_KEY` 未在 Windows 持久化（会话里也没有），`aiflow ping`/LLM 节点会因缺 key 失败。
   - 依赖版本可疑：venv 里 `httpx2 2.16.0` / `openai 3.46.0`，与上游 PyPI 命名/版本不符，可能是内网镜像重命名包，**供应链风险待审计**（不阻塞本轮）。
   
+  **2026-11-07 Windows 环境适配闭环结论**（真机 4 轮验证，全部实测）：
+  
+  **旧叙述三条全部证伪**：① 网络层瘫痪——curl/socket/openai SDK 全通，pip 联网装包成功；② 文件读取污染——aiflow 源码 + 110 个 MCU `.c/.h` 全 text，`open()` 无乱码；③ 环境构建脆弱——`pip install setuptools wheel` + `pip install -e .` 全成功。
+  
+  **真实根因 4 条，全部已处理**：
+  1. Windows venv 从未 `pip install -e .`（git clone 只给源码）→ 补装，`aiflow.exe` 生成。
+  2. Python 3.12 venv 不预装 `setuptools/wheel`（3.10 会预装）→ 补装后 editable 安装成功。
+  3. Keil 工程 `.c/.h` 用 GBK 存中文注释，`retrieve_context` 硬编码 UTF-8 → 新增 `core/textio.py`（`read_text_fallback`：UTF-8→GBK→Latin-1 严格回退），`cognition/retrieve.py` 两处改用它。Windows 实测 `/* 满 */` `/* 空 */` 正常（`b6c305b`）。
+  4. Windows 上 git 用 Git for Windows 自带 ssh，其 `HOME` 解析成 `C:UsersPC`（反斜杠丢失）→ `git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"` 绕过。
+  
+  **技术债（记录，未修）**：
+  - `HOME=C:UsersPC` 根因未查，本轮 `core.sshCommand` 绕过；可能影响其他工具，留待单独排查。
+  - 上一轮 Hack `llm.py.hacked` 备份在 `E:\aiflow\_hack_backup_20261107_133639\`，未复盘。
+  - `analyze.py:143` 等其他读源码/日志处仍用 UTF-8 硬编码，需按同一方案推广（`build_keil.py:191`、`deploy_keil.py:198` 读 Keil 中文日志风险高）。
+  
+  **剩余待办（下一轮）**：
+  1. Doctor 补 Windows 检查：`aiflow.exe` 存在、`setuptools` 存在、venv 激活状态、ExecutionPolicy 拦截提示、git ssh 配置检查。
+  2. key 统一解析层（`llm.py:_get_client` 唯一读 key 点）：进程 env → 项目 `.aiflow/.env` → 用户 `~/.aiflow/key` → cc-switch 探测。
+  3. 安装指引修正：`install.sh` 对 Python 3.12 显式装 `setuptools wheel`；`BOOTSTRAP.md` 附录 A 加 Windows 检查。
+  4. 其余 8 处 `read_text` 读源码/日志处的编码回退推广（`analyze.py`、`build_keil.py`、`deploy_keil.py`、`init.py`、`build_qmake.py`、`debug_crash_nodes.py`、`git_merge_nodes.py`、`graphs/git_merge.py`）。
+  
   **本轮重构范围（三件事）**：
   1. **key 来源统一解析层**：`llm.py:_get_client` 是唯一读 key 点（`grep` 确认）；扩展为 进程 env → 项目 `.aiflow/.env` → 用户 `~/.aiflow/key` → **cc-switch 配置探测**。支持“配一次 cc-switch，aiflow 自动就绪”。
   2. **Windows 环境 Doctor**：检测 venv 激活失败、key 缺失、SSL 证书、透明加密污染，一眼看出环境为什么跑不起来。
