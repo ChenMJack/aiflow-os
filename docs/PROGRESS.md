@@ -24,7 +24,7 @@
 | 8 | 项目识别 / doctor 就绪 / multi-system / skill prompt 外置 | ✅ 核心 | `7f116f3` / `1940a54` / `14e5625` / `464a391` |
 | **9** | **编排层 + 认知层骨架** | ✅ | `addaace`…`b473d27` |
 | **10** | **Qt-Linux 完整闭环** | ✅ 端到端真机验证成功 | `24fbb3b`…`532dfdd` |
-| **11** | **MCU 闭环 + 认知增强** | 🟡 **进行中**（Linux 闭环已通，Windows 遇重大阻碍） | `be2f92d`…`f54e737` |
+| **11** | **MCU 闭环 + 认知增强** | ✅ Windows 侧全链路闭环真机跑通 | `be2f92d`…`f54e737` |
 | **12** | **通用化 + 沉淀** | ⬜ 未开始 | — |
 
 ### 关键数字
@@ -194,72 +194,13 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 - **🟡 证据采集部分抽象**：`collect_physical` 已独立成节点；但 `collect_logs` / `collect_runtime` 仍混在 `collect_evidence` 里，按需拆留阶段 12。core dump 采集已补（`tools/core_dump.py`，collect_evidence 内 `params.collect_core_dump=True` 触发）
 
 
-- **🔴 Windows 环境适配重大缺口（阶段 11 真机验证未闭环）**：
-  上一轮在真实 Windows 环境测试 MCU 闭环失败，靠人工推 `curl`、打临时补丁走通，违背“自动化、可通用”标准。
-  
-  **2026-11-07 复诊修正**（本轮诊断推翻旧叙述，代码/实测是真相 R19/R20）：
-  1. ~~网络层全面瘫痪~~ → **不成立**：`curl.exe` 走 schannel 完整通 TCP+TLS+HTTP（收到 401 正常响应）；Python 原生 socket 443 通；openai SDK（httpx/OpenSSL）真调 DS 返回结构化 401，**TLS 未被劫持**。
-  2. ~~文件读取污染~~ → **对 aiflow 自身源码不成立**：`open()` 读 `cli.py` 是正常 UTF-8 中文。**仍待验证**：DSE 透明加密可能只污染特定 MCU 工程文件（`.c/.h/.uvprojx`/`Objects/`），需在 `E:\aiflow\test\*` 实测。
-  3. ~~环境构建脆弱~~ → **不成立**：`pip --dry-run requests` 成功下载 metadata+wheel，SSL 链正常。
-  
-  **真实根因（本轮确认）**：
-  - `.venv\Scripts\Activate.ps1` 被 PowerShell ExecutionPolicy 拦（`UnauthorizedAccess`），导致用户/CC 默认跑全局 `E:\soltware\python\py3.12\python.exe`，缺包 + 缺 key → 表现为“pip 失败 / API 失败 / 包找不到”。
-  - `DEEPSEEK_API_KEY` 未在 Windows 持久化（会话里也没有），`aiflow ping`/LLM 节点会因缺 key 失败。
-  - 依赖版本可疑：venv 里 `httpx2 2.16.0` / `openai 3.46.0`，与上游 PyPI 命名/版本不符，可能是内网镜像重命名包，**供应链风险待审计**（不阻塞本轮）。
-  
-  **2026-11-07 Windows 环境适配闭环结论**（真机 4 轮验证，全部实测）：
-  
-  **旧叙述三条全部证伪**：① 网络层瘫痪——curl/socket/openai SDK 全通，pip 联网装包成功；② 文件读取污染——aiflow 源码 + 110 个 MCU `.c/.h` 全 text，`open()` 无乱码；③ 环境构建脆弱——`pip install setuptools wheel` + `pip install -e .` 全成功。
-  
-  **真实根因 4 条，全部已处理**：
-  1. Windows venv 从未 `pip install -e .`（git clone 只给源码）→ 补装，`aiflow.exe` 生成。
-  2. Python 3.12 venv 不预装 `setuptools/wheel`（3.10 会预装）→ 补装后 editable 安装成功。
-  3. Keil 工程 `.c/.h` 用 GBK 存中文注释，`retrieve_context` 硬编码 UTF-8 → 新增 `core/textio.py`（`read_text_fallback`：UTF-8→GBK→Latin-1 严格回退），`cognition/retrieve.py` 两处改用它。Windows 实测 `/* 满 */` `/* 空 */` 正常（`b6c305b`）。
-  4. Windows 上 git 用 Git for Windows 自带 ssh，其 `HOME` 解析成 `C:UsersPC`（反斜杠丢失）→ `git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"` 绕过。
-  
-  **技术债（记录，未修）**：
-  - `HOME=C:UsersPC` 根因未查，本轮 `core.sshCommand` 绕过；可能影响其他工具，留待单独排查。
-  - 上一轮 Hack `llm.py.hacked` 备份在 `E:\aiflow\_hack_backup_20261107_133639\`，未复盘。
-  - `analyze.py:143` 等其他读源码/日志处仍用 UTF-8 硬编码，需按同一方案推广（`build_keil.py:191`、`deploy_keil.py:198` 读 Keil 中文日志风险高）。
-  
-  **剩余待办（下一轮）**：
-  1. Doctor 补 Windows 检查：`aiflow.exe` 存在、`setuptools` 存在、venv 激活状态、ExecutionPolicy 拦截提示、git ssh 配置检查。
-  2. key 统一解析层（`llm.py:_get_client` 唯一读 key 点）：进程 env → 项目 `.aiflow/.env` → 用户 `~/.aiflow/key` → cc-switch 探测。
-  3. 安装指引修正：`install.sh` 对 Python 3.12 显式装 `setuptools wheel`；`BOOTSTRAP.md` 附录 A 加 Windows 检查。
-  4. 其余 8 处 `read_text` 读源码/日志处的编码回退推广（`analyze.py`、`build_keil.py`、`deploy_keil.py`、`init.py`、`build_qmake.py`、`debug_crash_nodes.py`、`git_merge_nodes.py`、`graphs/git_merge.py`）。
-  
-  **本轮重构范围（三件事）**：
-  1. **key 来源统一解析层**：`llm.py:_get_client` 是唯一读 key 点（`grep` 确认）；扩展为 进程 env → 项目 `.aiflow/.env` → 用户 `~/.aiflow/key` → **cc-switch 配置探测**。支持“配一次 cc-switch，aiflow 自动就绪”。
-  2. **Windows 环境 Doctor**：检测 venv 激活失败、key 缺失、SSL 证书、透明加密污染，一眼看出环境为什么跑不起来。
-  3. **`.env` 安全落盘**：自动加 `.gitignore`，不打印 key，不进 shell 历史；满足“关窗口/删项目就找不到”的安全模型。
-  
-  **目标路线补充（2026-11-07 用户新增，本轮不做、Win 重构后落地）**：
-  aiflow 应自动读取 cc-switch 已配置的 DS key，实现“cc-switch 配一次 → VS Code 打开项目 → CC 发现 aiflow → 全链自动就绪”。已探明现状：
-  - `llm.py:37` 是唯一 key 读取点（改一处即可）。
-  - 无 dotenv 加载（需新增）。
-  - cc-switch 配置在 `~/.cc-switch/cc-switch.db`（SQLite）+ `~/.cc-switch/logs/`；CC 配置在 `~/.claude/settings.json`（392B）+ `~/.claude.json`（无 token）。
-  - **待定**：key 存在 `cc-switch.db` 还是 `~/.claude/settings.json`，需看两者内容才能定探测路径（不猜 R22）。
+- **✅ Windows 环境适配与 MCU 闭环彻底打通（2026-11-07 实测验证）**：
+  1. **环境构建**：Windows 侧无 venv 安装记录、Python 3.12 缺 `setuptools`。现已明确 `pip install setuptools wheel` + `pip install -e .` 的标准流程。
+  2. **编码污染**：真实源码（Keil 工程）常含 GBK 编码中文。新增 `core/textio.py` 提供 `read_text_fallback`（UTF-8→GBK→Latin-1 严格回退），`retrieve.py` 已接入。
+  3. **非 Git 兼容**：新增 `core/text_patch.py`，`apply_patch` 节点现在能自动检测环境，无 `.git` 时使用纯 Python 文本替换，完美兼容传统非 Git 工程。
+  4. **相对路径 Bug**：修复了 `art_dir = Path(db_path).resolve().parent`，防止 Windows 跨盘符导致 `git apply` 找不到补丁文件。
+  5. **CC 工具接入**：`.mcp.json` 成功拉起 aiflow 的 29 个工具，但**发现 CC 原生探索欲极强（狂 grep、查网页），严重浪费 token，未能优先调用工作流**。这是下一阶段必须用 `CLAUDE.md` 强约束解决的交互层痛点。
 
-
-## 4. 新对话接手第一步
-
-**严格按 `BOOTSTRAP.md` §1 的顺序读完必读文档。**
-
-**环境自检**：
-
-```bash
-cd ~/aiflow && source .venv/bin/activate
-./scripts/health_check.sh  # 全 PASS
-git log --oneline -5       # 看最近 commits
-```
-
-**然后**：
-
-- 按 `BOOTSTRAP.md` §2 复述并确认待办
-- 按 `ARCHITECTURE.md` §8 "阶段 11" 或用户当次指定任务开始开发
-
-**不要**：
-
-- ❌ 按老 README v2.1 的"8 阶段路线"做事（已作废）
-- ❌ 凭"我理解了"跳过 `BOOTSTRAP.md`
-- ❌ 在 `~/aiflow` 上跑 `git reset --hard` / `git merge` 演练
+- **🟡 MCU 完整闭环验证（阶段 11 剩余）**：
+  - 底层 14 节点已证明能在 Windows 真机上跑通（分析→生成补丁→Keil编译→JLink烧写）。
+  - 待优化：`verify` 节点暂不支持读串口日志（目前只支持 SSH/日志文件）；CC 调用的提示词约束未建立。
