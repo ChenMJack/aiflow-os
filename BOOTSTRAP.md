@@ -76,7 +76,7 @@ cd ~/aiflow && source .venv/bin/activate && ./scripts/health_check.sh
 
 ## 3. 第 2 步：复述并确认待办
 
-> ⚠️ **当前最高优先级任务**： §3.3 记录的「Windows 环境适配重大缺口」。
+> ⚠️ **当前最高优先级任务**：`docs/PROGRESS.md` §3.3 记录的「Windows 环境适配重大缺口」。
 > 目前的 aiflow 在 Linux 上运转完美，但在真实的 Windows 开发机（带企业级安全软件）上，安装、联网、源码读取全部瘫痪。请务必先分析该缺口，与用户讨论**根本性**的 Windows 适配方案，杜绝使用临时 Hack。
 
 
