@@ -3,7 +3,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录"现在做到哪、还缺什么、接手时要注意什么"。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-06，阶段 11 进行中：串口采集打通、MCU 11 节点骨架就位、auto 自动选链接入、资源锁接入、双轨清理完成。测试 660。
+> **最后更新**：2026-11-06，阶段 11 核心闭环完成：串口采集/MCU 14 节点/JLink 断点/物理证据视觉闭环/verify 双层回退/core dump 采集/auto 选链/资源锁/双轨清理 全部落地。测试 685。
 
 ---
 
@@ -179,19 +179,29 @@ chown -R root:root /root/.ssh && chmod 700 /root/.ssh && chmod 600 /root/.ssh/au
 
 > 2026-11-06 更新：本轮通过代码 + 文档核对，补充新缺口，修订旧条目。以代码为真相（R19）。
 
-- **🔴 `select_workflow` 是死代码**：`workflow_engine.select_workflow` 全仓无调用点；"CC 一句话 → aiflow 自动选链"目前不存在，入口仍必须由 CC 显式传 workflow_name。违反 ARCHITECTURE §5.2 承诺
-- **🔴 选链假成功**：`_SELECT_RULES` 承诺 `debug_crash + mcu- → mcu_debug_crash`，但 `workflows/mcu_debug_crash.yaml` 不存在；`get_workflow()` 返回 None 被 `runner` 当 succeeded 处理。阻塞阶段 11，必须先堵
-- **workflow 双轨现状**：`debug_crash` 已被 `qt_debug_crash` 替代，旧 `_WORKFLOWS` + `graphs/debug_crash.py` 是薄壳可删；`git_merge` 未迁 YAML，永远落回旧 dict（不携带 `requires/gates/locks`）
-- **资源锁仍是死 API**：`state.acquire_lock` / `release_lock` / `heartbeat` 实现完整，但 `runner.py` / `workflow_engine.py` / `cli.py` 零调用；`daemon` 只调 `recover_running_tasks`。后果：阶段 11 的 JLink 争用会真发生
-- **failed 路径无 summary / traceback 丢失**：`runner.py` 只有 succeeded 才写 summary；failed 时 `error` 只存 `str(e)`，丢 traceback。建议：failed 也生成"试过哪些假设"的失败摘要
+- **✅ `select_workflow` 已接通**：`runner.start_workflow(name="auto", intent=..., params={profile:...})` 走自动选链，CLI/MCP 均支持 `--intent`。违反 ARCHITECTURE §5.2 的问题已解决
+- **✅ 选链假成功已修复**：`mcu_debug_crash.yaml` 已建（14 节点），`runner` 遇 workflow 为空直接 failed 并写 traceback，不再静默 succeeded
+- **✅ workflow 双轨已清理**：`_WORKFLOWS` 字典物理删除，`debug_crash.py` 删除，`git_merge` 迁入 `nodes/git_merge_nodes.py` + `workflows/git_merge.yaml`，全部走 YAML 引擎
+- **✅ 资源锁已接入**：`runner.run_workflow_sync` 在 try 开头 acquire 项目锁（`proj:<abs_db_path>`），finally 自动 release。锁冲突有 1 个单测覆盖。**heartbeat 续租未接入**（长 build 30min lease 内仍可能过期，留阶段 12）
+- **🟡 failed 路径**：traceback 已补（写进 `state.error`/`state.traceback`）；**failed 时仍不生成 summary**，接入留阶段 12
 - **R29 违规点**：`runner.py` 里 `except Exception: pass` 吞 summary 异常，应精确捕获
-- **新 workflow 系统无文档**：`docs/adding-a-graph.md` 教的是旧 `_WORKFLOWS` 方式，新 YAML 系统缺操作文档
+- **✅ 新 workflow 文档已建**：`docs/adding-a-workflow.md`（YAML + @register_node），`adding-a-graph.md` 已删
 - **token 预算来源偏差**：实际读 `profile.raw.token_budget`，ARCHITECTURE §7.3 写的是 policy。已拍板以代码为准（改文档）。另有缺口：缺"单次 LLM 调用前预估"
 - **daemon 模式从未真机跑过**：命令+单测存在，但真实任务通过 daemon 跑通从未验证
 - **跨行 C/C++ 函数声明未索引**：跨行声明仍未索引，彻底解决留阶段 11 评估 ctags
-- **失败回退循环（on_fail）**：deploy/verify 失败仍直接 failed，接入留阶段 11
-- **物理证据只到填表**：无"拍照/截图 → DS 视觉分析 → 结构化结论"闭环；阶段 11 补
-- **证据采集未抽象成节点族**：现在只有 `collect_evidence` 单节点；阶段 11 补
+- **🟡 失败回退循环部分完成**：`verify` 失败已接 `_retry_from: propose_fix`（最多 2 次），用尽后挂 gate；**`deploy` 失败仍直接 failed**，接入留阶段 12
+- **✅ 物理证据闭环已通**：`tools/vision.py`（DS vision API 实测通过）+ `nodes/physical_nodes.py`（gate 收图 → 视觉分析 → 结论落 artifact）。Qt 链在 verify 失败+人工放行时触发，MCU 链在 analyze_crash 后触发
+- **🟡 证据采集部分抽象**：`collect_physical` 已独立成节点；但 `collect_logs` / `collect_runtime` 仍混在 `collect_evidence` 里，按需拆留阶段 12。core dump 采集已补（`tools/core_dump.py`，collect_evidence 内 `params.collect_core_dump=True` 触发）
+
+
+- **🔴 Windows 环境适配重大缺口（阶段 11 真机验证未闭环）**：
+  本轮在真实 Windows 环境下测试 MCU 闭环，发现工具面临极其恶劣的运行环境。目前仅仅是通过“人工手动推 `curl`”、“打临时补丁”等 Hack 手段走通了业务流，**完全达不到工具“自动化、可通用”的标准**。具体表现为：
+  1. **网络层全面瘫痪**：企业级安全管控软件（如 DSE、透明加密）会在底层强行阻断非白名单进程（如 `python.exe`）的 Socket 通信，甚至会把子进程 `curl` 发出的 HTTP 强制套上 TLS 加密。导致 LLM API 接入彻底失败，甚至连接内网代理也会被拦截。
+  2. **文件读取污染**：透明加密会导致 Python 原生 `open()` 读取的源码变成乱码（GBK/二进制），导致 `retrieve_context` 无法提取正确的代码上下文。
+  3. **环境构建脆弱**：Windows 下的 Python 3.12 与 OpenSSL 的证书链机制极易崩溃（报 `WRONG_VERSION_NUMBER`），导致 `pip install` 频繁失败。
+  
+  **下一步目标（极其重要）**：新对话必须彻底重构 Windows 侧的环境部署与网络适配方案。不能靠打补丁，必须实现“前置环境自检（Doctor）”、“网络代理自动探测”与“安全的文件交互机制”，让 Windows 侧能真正作为一等公民，像 Linux 侧一样顺畅地跑通全闭环。
+
 
 ## 4. 新对话接手第一步
 
