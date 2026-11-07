@@ -22,6 +22,7 @@
 | `docs/adding-an-adapter.md` | L5 手册 | 加 adapter | ✅ 当前有效 | 按需 |
 | `docs/adding-a-workflow.md` | L5 手册 | 加工作流（YAML + `@register_node`） | ✅ 当前有效 | 按需 |
 | `docs/multi-system.md` | 参考 | 多系统/多项目边界（"一个项目=一个系统"） | ✅ 当前有效 | 阶段 11 前 |
+| `docs/env-and-testing.md` | L5 手册 | Windows/Linux 环境差异、排障原则、CC 避坑 | ✅ 当前有效 | 按需 |
 | `docs/DEEPSEEK_API_NOTES.md` | 参考 | DS API 快照（视觉能力等） | ✅ 当前有效 | 物理证据前 |
 
 - 状态：✅ 当前有效｜⚠️ 部分过时（看顶部注记）｜⛔ 已作废（不要照做）
