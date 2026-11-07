@@ -156,7 +156,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     db_path = state_dict["db_path"]
     task_id = state_dict["task_id"]
-    art_dir = Path(db_path).parent / "artifacts" / task_id
+    art_dir = Path(db_path).resolve().parent / "artifacts" / task_id
     art_dir.mkdir(parents=True, exist_ok=True)
 
     # 应用前备份原文件内容（回退时恢复；git/none 通用，端到端真机发现回退需还原脏文件）
@@ -357,7 +357,7 @@ def node_propose_fix(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     patch_path = None
     if db_path and task_id:
-        art_dir = Path(db_path).parent / "artifacts" / task_id
+        art_dir = Path(db_path).resolve().parent / "artifacts" / task_id
         art_dir.mkdir(parents=True, exist_ok=True)
         patch_path = art_dir / "proposed.patch"
         patch_path.write_text(patch, encoding="utf-8")
