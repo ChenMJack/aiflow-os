@@ -18,6 +18,7 @@ from typing import Any
 
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
 from aiflow.core import llm, policy, state
+from aiflow.core.text_patch import apply_unified_diff
 from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.build import build as _build_tool
@@ -169,43 +170,60 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
         path=str(patch_path), size_bytes=len(patch.encode("utf-8")),
     )
 
-    # git apply --check 预验（不通过就不动文件）
-    try:
-        chk = subprocess.run(
-            ["git", "apply", "--recount", "--check", str(patch_path)],
-            cwd=str(root), capture_output=True, text=True, timeout=60,
-        )
-    except subprocess.TimeoutExpired:
-        return {"applied_patch": {"ok": False, "reason": "git apply --check timed out"}}
-    if chk.returncode != 0:
-        return {
-            "_retry_from": "propose_fix",
-            "max_retries": int(params.get("build_max_retries", 3)),
-            "applied_patch": {
-                "ok": False,
-                "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
-                "artifact": str(patch_path),
-            },
-        }
+    # 判断是否走 Git
+    use_git = (root / ".git").exists()
 
-    # 真应用
-    try:
-        ap = subprocess.run(
-            ["git", "apply", "--recount", str(patch_path)],
-            cwd=str(root), capture_output=True, text=True, timeout=60,
-        )
-    except subprocess.TimeoutExpired:
-        return {"applied_patch": {"ok": False, "reason": "git apply timed out"}}
-    if ap.returncode != 0:
-        return {
-            "_retry_from": "propose_fix",
-            "max_retries": int(params.get("build_max_retries", 3)),
-            "applied_patch": {
-                "ok": False,
-                "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
-                "artifact": str(patch_path),
-            },
-        }
+    if use_git:
+        # git apply --check 预验（不通过就不动文件）
+        try:
+            chk = subprocess.run(
+                ["git", "apply", "--recount", "--check", str(patch_path)],
+                cwd=str(root), capture_output=True, text=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired:
+            return {"applied_patch": {"ok": False, "reason": "git apply --check timed out"}}
+        if chk.returncode != 0:
+            return {
+                "_retry_from": "propose_fix",
+                "max_retries": int(params.get("build_max_retries", 3)),
+                "applied_patch": {
+                    "ok": False,
+                    "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
+                    "artifact": str(patch_path),
+                },
+            }
+
+        # 真应用
+        try:
+            ap = subprocess.run(
+                ["git", "apply", "--recount", str(patch_path)],
+                cwd=str(root), capture_output=True, text=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired:
+            return {"applied_patch": {"ok": False, "reason": "git apply timed out"}}
+        if ap.returncode != 0:
+            return {
+                "_retry_from": "propose_fix",
+                "max_retries": int(params.get("build_max_retries", 3)),
+                "applied_patch": {
+                    "ok": False,
+                    "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
+                    "artifact": str(patch_path),
+                },
+            }
+    else:
+        # 非 Git 环境，使用纯 Python 降级应用
+        ok, msg = apply_unified_diff(patch, root)
+        if not ok:
+            return {
+                "_retry_from": "propose_fix",
+                "max_retries": int(params.get("build_max_retries", 3)),
+                "applied_patch": {
+                    "ok": False,
+                    "reason": f"python patch apply failed: {msg}",
+                    "artifact": str(patch_path),
+                },
+            }
 
     # no-op 检测：patch 应用后文件内容无变化 = 假修复，拒收（端到端真机发现）
     changed = [p for p in paths if _file_digest(root / p) != pre_digests.get(p)]
