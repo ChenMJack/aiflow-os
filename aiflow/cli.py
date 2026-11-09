@@ -170,6 +170,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_stats.add_argument("--db", default=".aiflow/aiflow.db")
     sp_stats.add_argument("--json", action="store_true")
 
+    sp_setup = sub.add_parser("setup", help="register aiflow into global Claude Code config")
+    
     sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
     sp_clean.add_argument("--db", default=".aiflow/aiflow.db")
     sp_clean.add_argument("--artifacts-days", type=int, default=90)
@@ -292,6 +294,35 @@ def _cmd_analyze(profile: str, force: bool) -> int:
     print(r.to_json())
     return 0 if r.ok else 1
 
+
+def _cmd_setup() -> int:
+    """将 aiflow 注册到全局 Claude Code 配置中。"""
+    import json
+    from pathlib import Path
+    import sys
+    
+    aiflow_cmd = str(Path(sys.executable).parent / ("aiflow.exe" if sys.platform == "win32" else "aiflow"))
+    config_path = Path.home() / ".claude.json"
+    
+    data = {}
+    if config_path.exists():
+        try:
+            data = json.loads(config_path.read_text(encoding="utf-8"))
+        except Exception:
+            print("⚠️ 无法解析现有的 ~/.claude.json，将覆盖部分配置。")
+            
+    if "mcpServers" not in data:
+        data["mcpServers"] = {}
+        
+    data["mcpServers"]["aiflow"] = {
+        "command": aiflow_cmd,
+        "args": ["serve"]
+    }
+    
+    config_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"✅ 成功！aiflow 已注册到全局 CC 配置：{config_path}")
+    print("以后在任何项目下启动 CC，都能直接调用 aiflow，无需再配置 .mcp.json。")
+    return 0
 
 def _cmd_rag_index(profile: str, force: bool) -> int:
     from aiflow.cognition.rag.indexer import build_index
@@ -622,11 +653,25 @@ def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, glo
                     else:
                         t.unlink()
         
+        # 清理全局 CC 配置
+        claude_json = Path.home() / ".claude.json"
+        if claude_json.exists():
+            try:
+                import json
+                cdata = json.loads(claude_json.read_text(encoding="utf-8"))
+                if "mcpServers" in cdata and "aiflow" in cdata["mcpServers"]:
+                    print(f"  - 从全局 CC 配置中移除 aiflow")
+                    if yes:
+                        del cdata["mcpServers"]["aiflow"]
+                        claude_json.write_text(json.dumps(cdata, indent=2, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+
         if global_cache:
             from aiflow.core.paths import DATA_DIR
             global_dir = DATA_DIR
             if global_dir.exists():
-                print(f"  - 删除全局环境目录 {global_dir}")
+                print(f"  - 删除全局资产目录 {global_dir}")
                 if yes:
                     shutil.rmtree(global_dir)
                     
@@ -789,6 +834,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_task_logs(args.task_id, args.db, args.preview_lines)
     if args.cmd == "stats":
         return _cmd_stats(args.db, args.json)
+    if args.cmd == "setup":
+        return _cmd_setup()
     if args.cmd == "clean":
         return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False))
     if args.cmd == "daemon":
