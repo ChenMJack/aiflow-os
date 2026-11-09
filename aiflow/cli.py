@@ -89,6 +89,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_analyze.add_argument("--force", action="store_true")
 
     sp_retrieve = sub.add_parser("retrieve", help="retrieve relevant code snippets for a query")
+    sp_rag = sub.add_parser("rag", help="RAG knowledge base management")
+    rag_sub = sp_rag.add_subparsers(dest="rag_cmd", required=True)
+    sp_rag_index = rag_sub.add_parser("index", help="build or update RAG index")
+    sp_rag_index.add_argument("profile", help="path to profile.yaml")
+    sp_rag_index.add_argument("--force", action="store_true", help="force rebuild")
+    sp_rag_search = rag_sub.add_parser("search", help="search RAG knowledge base")
+    sp_rag_search.add_argument("profile", help="path to profile.yaml")
+    sp_rag_search.add_argument("query", help="search query")
+    sp_rag_search.add_argument("--top-k", type=int, default=5)
     sp_retrieve.add_argument("profile")
     sp_retrieve.add_argument("query")
     sp_retrieve.add_argument("--top-k", type=int, default=10)
@@ -277,6 +286,20 @@ def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
 def _cmd_analyze(profile: str, force: bool) -> int:
     from aiflow.cognition.analyze import analyze_project
     r = analyze_project(profile, force=force)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_rag_index(profile: str, force: bool) -> int:
+    from aiflow.cognition.rag.indexer import build_index
+    r = build_index(profile, force=force)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_rag_search(profile: str, query: str, top_k: int) -> int:
+    from aiflow.cognition.rag.retriever import search_datasheet
+    r = search_datasheet(profile, query, top_k=top_k)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -699,6 +722,13 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
         return _cmd_retrieve(args.profile, args.query, args.top_k)
+    if args.cmd == "rag":
+        if args.rag_cmd == "index":
+            return _cmd_rag_index(args.profile, args.force)
+        if args.rag_cmd == "search":
+            return _cmd_rag_search(args.profile, args.query, args.top_k)
+        parser.parse_args(["rag", "--help"])
+        return 2
     if args.cmd == "start":
         return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom, args.service, args.intent)
     if args.cmd == "status":

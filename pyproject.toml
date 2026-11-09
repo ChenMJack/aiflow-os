@@ -14,6 +14,14 @@ dependencies = []
 core = ["mcp>=2.3,<3", "pyyaml>=6.0", "openai>=1.0", "pyserial>=3.5"]
 graph = ["langgraph>=0.2"]
 retrieval = ["lancedb"]
+rag = [
+    "lancedb>=0.20",
+    "sentence-transformers>=3.0",
+    "pymupdf>=1.24",
+    "pdfplumber>=0.11",
+    "tree-sitter>=0.25",
+    "tree-sitter-language-pack>=0.1",
+]
 dev = ["pytest>=7.0"]
 
 [project.scripts]
