@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import importlib
 import platform
 import shutil
 import subprocess
@@ -77,6 +78,32 @@ def check_local(report: DoctorReport) -> None:
         report.add("git", "ok", "git found")
     else:
         report.add("git", "warn", "git not found (workspace.vcs needs it)")
+
+    # ==== Windows 专项检查（阶段 11.5）====
+    if platform.system() == "Windows":
+        # 1. 检查 setuptools (Python 3.12 venv 默认缺失)
+        try:
+            importlib.import_module("setuptools")
+            report.add("win_setuptools", "ok", "setuptools 已安装")
+        except ImportError:
+            report.add("win_setuptools", "fail", "缺失 setuptools，请运行 `pip install setuptools wheel`")
+
+        # 2. 检查终端编码 (避免乱码)
+        encoding = sys.stdout.encoding or ""
+        if encoding.lower() not in ("utf-8", "utf8"):
+            report.add("win_encoding", "warn", f"当前终端编码为 {encoding}，建议执行 `chcp 65001` 并设置 $PROFILE 强制 UTF-8，否则中文会乱码")
+
+        # 3. 检查 Git SSH 配置 (避免 HOME 路径解析错误)
+        if shutil.which("git"):
+            try:
+                r = subprocess.run(["git", "config", "--global", "core.sshCommand"], capture_output=True, text=True, timeout=3)
+                ssh_cmd = r.stdout.strip()
+                if "ssh.exe" not in ssh_cmd.lower():
+                    report.add("win_git_ssh", "warn", '未配置 core.sshCommand，Git 内置 ssh 可能无法正确处理 HOME 路径。建议：`git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"`')
+                else:
+                    report.add("win_git_ssh", "ok", f"SSH 路径已配置: {ssh_cmd}")
+            except Exception as e:
+                report.add("win_git_ssh", "warn", f"无法读取 Git SSH 配置: {e}")
 
     if shutil.which("ssh"):
         report.add("ssh", "ok", "ssh client found")
