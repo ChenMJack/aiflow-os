@@ -380,8 +380,18 @@ def generate_jlink_script(
 
     raw = resp.choices[0].message.content or ""
     tokens = resp.usage.total_tokens if resp.usage else 0
+    # 容错处理：剥离可能存在的 Markdown 代码块标记
+    raw_clean = raw.strip()
+    if raw_clean.startswith("```json"):
+        raw_clean = raw_clean[7:]
+    elif raw_clean.startswith("```"):
+        raw_clean = raw_clean[3:]
+    if raw_clean.endswith("```"):
+        raw_clean = raw_clean[:-3]
+    raw_clean = raw_clean.strip()
+
     try:
-        data = json.loads(raw)
+        data = json.loads(raw_clean)
     except json.JSONDecodeError as e:
         return {"ok": False, "script": "", "explanation": "",
                 "expected_observations": [], "tokens_used": tokens,

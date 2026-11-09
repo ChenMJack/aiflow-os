@@ -31,9 +31,27 @@ def node_generate_breakpoint_script(state_dict: dict[str, Any]) -> dict[str, Any
     hypothesis = analyze.get("hypothesis", "")
     snippets = retrieved.get("text") or retrieved.get("snippets_text") or ""
 
+    # 前置防呆 1：拦截非 MCU 项目
+    profile_path = params.get("profile")
+    if profile_path:
+        try:
+            from aiflow.core.profile import load_profile
+            prof = load_profile(profile_path)
+            ptype = prof.raw.get("project", {}).get("type", "")
+            if not ptype.startswith("mcu-"):
+                return {"breakpoint_script": {
+                    "ok": False,
+                    "skipped": True,
+                    "reason": f"not an MCU project (type={ptype}), skip JLink script",
+                }}
+        except Exception:
+            pass
+
+    # 前置防呆 2：没有假设或症状直接跳过
     if not symptom and not hypothesis:
         return {"breakpoint_script": {
             "ok": False,
+            "skipped": True,
             "reason": "no symptom and no hypothesis; cannot generate JLink script",
         }}
 
