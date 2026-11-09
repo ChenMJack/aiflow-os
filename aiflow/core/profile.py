@@ -148,3 +148,33 @@ def load_profile(path: str | Path) -> Profile:
         deploy=d,
         raw=data,
     )
+
+
+def resolve_profile_path(cwd: str | Path | None = None) -> Path | None:
+    """无痕架构：当用户没有显式传入 profile 时，根据当前工作目录去寻找全局配置。"""
+    cwd_path = Path(cwd or os.getcwd()).resolve()
+    
+    # 1. 如果有 .aiflow/profile.yaml（向下兼容旧项目）
+    local_prof = cwd_path / ".aiflow" / "profile.yaml"
+    if local_prof.exists():
+        return local_prof
+
+    # 2. 去 ~/.aiflow/workspaces/ 里找 root 匹配的
+    global_ws = Path.home() / ".aiflow" / "workspaces"
+    if not global_ws.exists():
+        return None
+        
+    for proj_dir in global_ws.iterdir():
+        if not proj_dir.is_dir():
+            continue
+        prof_file = proj_dir / "profile.yaml"
+        if prof_file.exists():
+            try:
+                with open(prof_file, "r", encoding="utf-8") as f:
+                    data = yaml.safe_load(f) or {}
+                root_str = data.get("project", {}).get("root", "")
+                if root_str and Path(root_raw := os.path.expandvars(os.path.expanduser(root_str))).resolve() == cwd_path:
+                    return prof_file
+            except Exception:
+                pass
+    return None

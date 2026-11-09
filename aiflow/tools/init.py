@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import time
+import pathlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -470,7 +471,16 @@ def init_project(
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    out = Path(output_dir).resolve() if output_dir else (proj / ".aiflow")
+    # 无痕架构：默认生成到全局 workspaces 目录，使用绝对路径哈希防冲突
+    if output_dir:
+        out = Path(output_dir).resolve()
+    else:
+        import hashlib
+        proj_abs = proj.resolve().as_posix()
+        hash_suffix = hashlib.md5(proj_abs.encode("utf-8")).hexdigest()[:8]
+        global_ws = pathlib.Path.home() / ".aiflow" / "workspaces"
+        out = global_ws / f"{proj.name or 'unnamed'}_{hash_suffix}"
+    
     yaml_path = out / "profile.yaml"
     md_path = out / "profile.md"
 
@@ -489,6 +499,8 @@ def init_project(
 
     project_name = proj.name or "unnamed"
     yaml_text = _render_yaml(project_name, scan)
+    # 强制替换 root 为产品项目的绝对路径，保证配置文件哪怕搬到天南海北也能找对源码
+    yaml_text = yaml_text.replace("root: .", f"root: {proj.resolve().as_posix()}")
     md_text = _render_md(project_name, scan)
 
     yaml_path.write_text(yaml_text, encoding="utf-8")
