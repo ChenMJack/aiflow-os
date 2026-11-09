@@ -494,6 +494,18 @@ def init_project(
     yaml_path.write_text(yaml_text, encoding="utf-8")
     md_path.write_text(md_text, encoding="utf-8")
 
+    # 无痕设计：自动配置 .gitignore，防止 .aiflow 污染公司仓库
+    gitignore_path = proj / ".gitignore"
+    ignore_entry = ".aiflow/"
+    if not gitignore_path.exists():
+        gitignore_path.write_text(ignore_entry + "\n", encoding="utf-8")
+    else:
+        gi_content = gitignore_path.read_text(encoding="utf-8")
+        if ignore_entry not in gi_content:
+            if not gi_content.endswith("\n"):
+                gi_content += "\n"
+            gitignore_path.write_text(gi_content + ignore_entry + "\n", encoding="utf-8")
+
     duration_ms = int((time.monotonic() - t0) * 1000)
     return make_success(
         tool_name,

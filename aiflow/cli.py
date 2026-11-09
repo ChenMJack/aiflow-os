@@ -6,6 +6,7 @@ import json
 import sys
 import time
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
+import pathlib
 from pathlib import Path
 
 from aiflow.tools.ping import ping as ping_tool
@@ -169,10 +170,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_stats.add_argument("--db", default=".aiflow/aiflow.db")
     sp_stats.add_argument("--json", action="store_true")
 
-    sp_clean = sub.add_parser("clean", help="clean expired artifacts")
+    sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
     sp_clean.add_argument("--db", default=".aiflow/aiflow.db")
     sp_clean.add_argument("--artifacts-days", type=int, default=90)
     sp_clean.add_argument("--yes", action="store_true", help="actually delete (default: dry-run)")
+    sp_clean.add_argument("--purge", action="store_true", help="completely remove .aiflow, CLAUDE.md, .mcp.json from project")
+    sp_clean.add_argument("--global-cache", action="store_true", help="also purge ~/.aiflow global cache/models")
 
     sp_daemon = sub.add_parser("daemon", help="run/stop the background task daemon")
     daemon_sub = sp_daemon.add_subparsers(dest="daemon_cmd", metavar="<subcommand>")
@@ -603,8 +606,37 @@ def _cmd_stats(db: str, as_json: bool) -> int:
     return 0
 
 
-def _cmd_clean(db: str, artifacts_days: int, yes: bool) -> int:
-    """按 artifacts-days 清理过期 artifact（磁盘 + DB）。默认 dry-run。"""
+def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, global_cache: bool = False) -> int:
+    """默认按 artifacts-days 清理过期日志；如果 purge=True，则彻底无痕卸载。"""
+    if purge:
+        import shutil
+        proj_root = Path(db).resolve().parent.parent
+        targets = [proj_root / ".aiflow", proj_root / "CLAUDE.md", proj_root / ".mcp.json"]
+        print("=== 准备清理项目痕迹 ===")
+        for t in targets:
+            if t.exists():
+                print(f"  - 删除 {t}")
+                if yes:
+                    if t.is_dir():
+                        shutil.rmtree(t)
+                    else:
+                        t.unlink()
+        
+        if global_cache:
+            global_dir = pathlib.Path.home() / ".aiflow"
+            if global_dir.exists():
+                print(f"  - 删除全局环境目录 {global_dir}")
+                if yes:
+                    shutil.rmtree(global_dir)
+                    
+        if not yes:
+            print("\n当前为 dry-run 模式，未实际删除。请加上 --yes 执行真删。")
+        else:
+            print("\n✅ 清理完成，aiflow 已无痕卸载！")
+        return 0
+
+    # 以下是原有的过期日志清理逻辑
+
     import sqlite3
     from datetime import datetime, timedelta, timezone
 
@@ -757,7 +789,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "stats":
         return _cmd_stats(args.db, args.json)
     if args.cmd == "clean":
-        return _cmd_clean(args.db, args.artifacts_days, args.yes)
+        return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False))
     if args.cmd == "daemon":
         if args.daemon_cmd == "start":
             return _cmd_daemon_start(args.db, args.interval)
