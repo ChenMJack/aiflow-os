@@ -184,6 +184,15 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
                             "hypothesis": "无法分析：缺少日志"}}
 
     text = Path(log_path).read_text(encoding="utf-8", errors="replace")
+    if not text.strip():
+        return {"analyze": {
+            "ok": False,
+            "reason": "empty log",
+            "rule_hits": 0,
+            "llm_ok": False,
+            "hypothesis": "【拦截】日志为空（0 字节）。未发送给 LLM，防止产生幻觉。请检查串口连接、波特率或设备电源。"
+        }}
+    
     lines = text.splitlines()
 
     hits: list[dict[str, Any]] = []
@@ -209,7 +218,24 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
     rule_hypothesis = "未发现明显崩溃关键字" if not hits else f"规则命中 {len(hits)} 处，类型: {sorted(seen_types)}"
 
     symptom = state_dict["params"].get("symptom", "")
-    llm_result = llm.analyze_crash_logs(text, symptom=symptom)
+    
+    # 提取硬件背景，防止 LLM 瞎猜（如把射频配网猜成 Wi-Fi/BLE）
+    profile_path = state_dict["params"].get("profile")
+    hw_context = ""
+    if profile_path:
+        try:
+            from aiflow.core.profile import load_profile
+            prof = load_profile(profile_path)
+            ptype = prof.raw.get("project", {}).get("type", "")
+            chip = prof.raw.get("project", {}).get("chip", "")
+            board = prof.raw.get("project", {}).get("board", "")
+            if ptype or chip:
+                hw_context = f"[硬件背景：{ptype} | 芯片: {chip} | 板子: {board}] "
+        except Exception:
+            pass
+
+    combined_symptom = f"{hw_context}{symptom}"
+    llm_result = llm.analyze_crash_logs(text, symptom=combined_symptom)
     tokens_used = llm_result.get("tokens_used", 0)
 
     analysis = {
