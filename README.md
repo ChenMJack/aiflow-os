@@ -76,7 +76,30 @@ aiflow serve --check               # 29 tool(s) exposed: [...]（具体以 PROGR
 
 该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的 32 个工具，无需在项目中添加任何多余文件。彻底卸载请运行 `aiflow clean --purge --global-cache --yes`。
 
-### 4.4 第一次进新项目
+### 4.4 RAG 语义检索配置（可选）
+
+aiflow 内置了基于 `LanceDB` 和 `bge-m3` 的本地语义检索，作为 `grep` 的强力兜底：
+
+    # 首次使用前（如未安装组件）
+    pip install -e ".[rag]"
+    # 国内网络建议设置镜像加速
+    export HF_ENDPOINT=https://hf-mirror.com
+
+    # 构建项目代码索引
+    aiflow rag index <profile_path>
+
+    # 测试语义检索（支持中文描述搜英文代码）
+    aiflow rag search <profile_path> "空指针导致界面崩溃"
+
+### 4.5 彻底无痕卸载
+
+aiflow 是外挂式幽灵工具，绝不污染原有项目目录：
+
+    aiflow clean --purge --global-cache --yes
+
+该命令会自动移除项目中的 `.aiflow/`（如有），从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，CC 依然可正常裸跑。
+
+### 4.6 第一次进新项目
 
 ```bash
 cd <your-project>
