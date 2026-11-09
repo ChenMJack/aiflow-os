@@ -155,7 +155,7 @@ _TOOL_NAMES.append("retrieve_context")
 # 阶段 3
 # ---------------------------------------------------------------------------
 
-@server.tool(description="Start a workflow in background and return task_id immediately.")
+@server.tool(description="【复杂排错必用】启动 aiflow 工作流。当用户提出：修复 bug、排查崩溃、分析日志、编译烧写等需求时，必须调用此工具。严禁自行使用 bash/grep 检索代码，本工具会自动进行精准检索、分析和验证。参数 intent：debug_crash（排错）、deploy（编译烧写）、git_merge（冲突解决）。")
 def start_workflow(
     name: str,
     project: str = "default",

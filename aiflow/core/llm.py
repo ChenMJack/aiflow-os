@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from pathlib import Path
 from typing import Any
 
 from aiflow.core.redact import RedactConfig, redact, render_alias_map
@@ -31,12 +32,32 @@ class LLMNotConfigured(LLMError):
 _MODEL_DEFAULT = "deepseek-flash"
 
 
+def _get_api_key() -> str | None:
+    """优先读环境变量，否则读 cc-switch/CC 配置文件。"""
+    key = os.environ.get("DEEPSEEK_API_KEY")
+    if key:
+        return key
+
+    for filename in [".claude/settings.json", ".claude.json"]:
+        config_path = Path.home() / filename
+        if config_path.exists():
+            try:
+                import json
+                data = json.loads(config_path.read_text(encoding="utf-8"))
+                env_vars = data.get("env", data)
+                key = env_vars.get("ANTHROPIC_AUTH_TOKEN") or env_vars.get("DEEPSEEK_API_KEY")
+                if key:
+                    return key
+            except Exception:
+                pass
+    return None
+
 def _get_client(beta: bool = False) -> OpenAI:
     if OpenAI is None:
         raise LLMNotConfigured("openai package is not installed. Run: pip install openai")
-    api_key = os.environ.get("DEEPSEEK_API_KEY")
+    api_key = _get_api_key()
     if not api_key:
-        raise LLMNotConfigured("DEEPSEEK_API_KEY environment variable is not set")
+        raise LLMNotConfigured("API Key not found. Please set DEEPSEEK_API_KEY or configure via cc-switch/Claude Code.")
     # DeepSeek 完全兼容 OpenAI 接口；beta 端点支持前缀续写等特性
     base = "https://api.deepseek.com/beta" if beta else "https://api.deepseek.com/v1"
     return OpenAI(api_key=api_key, base_url=base)

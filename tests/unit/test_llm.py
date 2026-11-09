@@ -8,9 +8,11 @@ from aiflow.core import llm
 
 def test_analyze_crash_logs_not_configured(monkeypatch):
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    r = llm.analyze_crash_logs("some logs")
+    # Mock 掉本地配置读取，保证测试环境隔离且不发真实请求
+    with patch("aiflow.core.llm._get_api_key", return_value=None):
+        r = llm.analyze_crash_logs("some logs")
     assert r["ok"] is False
-    assert "DEEPSEEK_API_KEY" in r["error"]
+    assert "API Key not found" in r["error"]
 
 
 @patch("aiflow.core.llm.OpenAI")
