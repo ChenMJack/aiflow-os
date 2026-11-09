@@ -109,11 +109,25 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     if serial_port:
         baud = params.get("baudrate", 115200)
         r = serial_read(serial_port, baudrate=baud, timeout_sec=5.0)
-        if not r.ok:
-            logs_text = f"FAILED serial read: {r.raw_tail}"
+        
+        if not r.ok or not (r.data.get("text") or "").strip():
+            from aiflow.tools.serial import sniff_serial_ports
+            sniff_r = sniff_serial_ports(baudrate=baud, timeout_sec=1.0)
+            if sniff_r.ok and sniff_r.data.get("active_port"):
+                auto_port = sniff_r.data["active_port"]
+                auto_text = sniff_r.data.get("text", "")
+                if auto_text.strip():
+                    logs_text = auto_text + f"\n[Aiflow 自动救场: 配置的 {serial_port} 读不到数据，已自动切换到了 {auto_port}]"
+                    service_name = f"serial:{auto_port} (auto-detected)"
+                else:
+                    logs_text = f"FAILED serial read from {serial_port} and auto-sniff found no data"
+                    service_name = f"serial:{serial_port}"
+            else:
+                logs_text = f"FAILED serial read: {r.raw_tail}"
+                service_name = f"serial:{serial_port}"
         else:
             logs_text = r.data["text"]
-        service_name = f"serial:{serial_port}"
+            service_name = f"serial:{serial_port}"
     elif local_log:
         p = Path(local_log)
         if not p.exists():
@@ -374,6 +388,18 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
             }}
             
         text = r.data.get("text", "") or ""
+        
+        # 自动救场：如果配置的串口没数据，尝试盲扫其他串口
+        if not text.strip():
+            from aiflow.tools.serial import sniff_serial_ports
+            sniff_r = sniff_serial_ports(baudrate=baud, timeout_sec=1.0)
+            if sniff_r.ok and sniff_r.data.get("active_port"):
+                auto_port = sniff_r.data["active_port"]
+                auto_text = sniff_r.data.get("text", "")
+                if auto_text.strip():
+                    text = auto_text + f"\n[Aiflow 自动救场: 你的配置口无数据，已自动切换到有数据的 {auto_port}]"
+                    service = f"serial:{auto_port} (auto-detected)"
+
         if not text.strip():
             # 串口读到空数据，阻断假成功
             if accepted:

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import time
+from serial.tools import list_ports
 from aiflow.core.result import ToolResult, make_success, make_failure
 
 try:
@@ -54,5 +55,64 @@ def serial_read(
             "baudrate": baudrate,
             "bytes_read": len(buf),
             "text": text,
+        },
+    )
+
+
+def list_serial_ports() -> list[str]:
+    """返回本机所有可用的串口名，如 ['COM1', 'COM3', '/dev/ttyUSB0']。"""
+    if serial is None:
+        return []
+    return [p.device for p in list_ports.comports()]
+
+
+def sniff_serial_ports(
+    baudrate: int = 115200,
+    timeout_sec: float = 1.0,
+) -> ToolResult:
+    """盲扫本机所有串口，找出有数据输出的那一个。
+    返回结构包含：有数据的端口列表、端口名、读取到的数据片段。
+    """
+    if serial is None:
+        return make_failure("sniff_serial_ports", errors=[{"type": "env", "message": "pyserial not installed"}])
+
+    ports = list_serial_ports()
+    if not ports:
+        return make_success("sniff_serial_ports", data={"ports": [], "active_port": None, "text": "", "reason": "no ports found"})
+
+    active_port = None
+    active_text = ""
+    details = []
+
+    for port in ports:
+        try:
+            with serial.Serial(port, baudrate, timeout=0.1) as ser:
+                # 清空可能的历史缓冲区
+                ser.reset_input_buffer()
+                buf = bytearray()
+                start = time.time()
+                while time.time() - start < timeout_sec and len(buf) < 1024:
+                    chunk = ser.read(ser.in_waiting or 1)
+                    if chunk:
+                        buf.extend(chunk)
+                    else:
+                        time.sleep(0.05)
+                
+                if len(buf) > 0:
+                    text = buf.decode("utf-8", errors="replace")
+                    details.append({"port": port, "bytes": len(buf), "text_preview": text[:50]})
+                    if not active_port:
+                        active_port = port
+                        active_text = text
+        except Exception:
+            pass
+
+    return make_success(
+        "sniff_serial_ports",
+        data={
+            "ports": ports,
+            "active_port": active_port,
+            "text": active_text,
+            "details": details
         },
     )
