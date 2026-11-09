@@ -93,10 +93,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rag = sub.add_parser("rag", help="RAG knowledge base management")
     rag_sub = sp_rag.add_subparsers(dest="rag_cmd", required=True)
     sp_rag_index = rag_sub.add_parser("index", help="build or update RAG index")
-    sp_rag_index.add_argument("profile", help="path to profile.yaml")
+    sp_rag_index.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_index.add_argument("--force", action="store_true", help="force rebuild")
     sp_rag_search = rag_sub.add_parser("search", help="search RAG knowledge base")
-    sp_rag_search.add_argument("profile", help="path to profile.yaml")
+    sp_rag_search.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_search.add_argument("query", help="search query")
     sp_rag_search.add_argument("--top-k", type=int, default=5)
     sp_retrieve.add_argument("profile")
@@ -324,14 +324,30 @@ def _cmd_setup() -> int:
     print("以后在任何项目下启动 CC，都能直接调用 aiflow，无需再配置 .mcp.json。")
     return 0
 
-def _cmd_rag_index(profile: str, force: bool) -> int:
+def _cmd_rag_index(profile: str | None, force: bool) -> int:
+    if not profile:
+        from aiflow.core.profile import resolve_profile_path
+        p = resolve_profile_path()
+        if not p:
+            print("❌ 当前目录未找到关联的 profile.yaml，请先执行 aiflow init .")
+            return 1
+        profile = str(p)
+        print(f"🔍 自动找到当前项目配置: {profile}")
     from aiflow.cognition.rag.indexer import build_index
     r = build_index(profile, force=force)
     print(r.to_json())
     return 0 if r.ok else 1
 
 
-def _cmd_rag_search(profile: str, query: str, top_k: int) -> int:
+def _cmd_rag_search(profile: str | None, query: str, top_k: int) -> int:
+    if not profile:
+        from aiflow.core.profile import resolve_profile_path
+        p = resolve_profile_path()
+        if not p:
+            print("❌ 当前目录未找到关联的 profile.yaml，请先执行 aiflow init .")
+            return 1
+        profile = str(p)
+        print(f"🔍 自动找到当前项目配置: {profile}")
     from aiflow.cognition.rag.retriever import search_code
     r = search_code(profile, query, top_k=top_k)
     print(r.to_json())
