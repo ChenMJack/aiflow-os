@@ -77,10 +77,20 @@
 
 ## 3. 已知缺口与小瑕疵
 
-### 3.1 当前战役：本地 RAG 体系建设（阶段 13）
-- **知识库构建**：引入 `LanceDB` 和 `bge-m3`，实现 `aiflow rag index` 命令。
-- **混合检索**：重构 `retrieve_context`，实现关键词（现有 grep）与语义向量检索的兜底融合。
-- **手册检索**：新增 `retrieve_datasheet` MCP 工具，让 AI 能查阅芯片手册寄存器。
+### 3.1 阶段 13 当前战役与最新成果
+
+**✅ 已完成：RAG 核心基建**
+- 引入 `LanceDB` + `bge-m3`，实现了 `aiflow rag index` 与 `aiflow rag search`。
+- 验证了强大的语义检索（纯中文搜英文代码“空指针导致界面崩溃”精准命中）。
+- 注册了 MCP 工具 `rag_search_code`（工具总数增至 32）。
+- 实现了离线模型加载（`~/.aiflow/models/bge-m3`）与 `doctor` 的一键安装依赖功能。
+
+**🚧 正在进行：无痕架构大重构（阶段 13.5）**
+- **目标**：彻底剥离产品项目与工具。废除项目内 `.aiflow`，将数据迁移至工具侧 `workspaces/`；废除项目内 `.mcp.json`，改用全局配置；新增一键卸载 `clean --purge`。
+
+**⬜ 待办（无痕重构完成后）**
+- **RAG 兜底融合**：在 `retrieve_context` 中，若 `grep` 为空，自动触发 `rag_search_code`。
+- **Datasheet RAG（手册）**：解析芯片 PDF，建立寄存器索引，并提供 `retrieve_datasheet` 工具。
 - **过度思考（已缓解，需持续优化）**：AI 容易将简单的“传参错误、漏初始化”分析成复杂的“并发死锁”。已通过 Prompt 引入快慢轨策略（先简单后复杂），后续需在代码层引入 AST 辅助判断。
 - **Graph RAG 缺失**：多线程/复杂调用链目前查不准，需后续引入 Tree-sitter 或依赖图谱。
 

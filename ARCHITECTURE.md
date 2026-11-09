@@ -35,6 +35,12 @@
 - 重写 29 个工具的 `description`，明确**“触发条件、禁止事项”**。
 - 提供预置 `CLAUDE.md` 模板，强制约束 CC “能调工具就绝不自己 bash grep”。
 
+### 1.2.1 数据存储与无痕架构（v5.0 演进核心）
+- **工具与资产统一**：工具源码、`.venv`、`models/` 模型库，全部集中在工具根目录（便携化）。
+- **按需分配的记忆库**：废除产品项目内的 `.aiflow/`。所有项目的 `profile.yaml`、`aiflow.db`、RAG 向量库统一存放在工具侧的 `workspaces/<project_name_or_hash>/` 下。
+- **全局挂载**：废弃产品目录下的 `.mcp.json`，改为向用户的 CC 全局配置文件（如 `~/.claude.json`）注册。
+- **彻底卸载**：新增 `aiflow clean --purge --all`，一键清除工具本体、全局挂载配置、所有项目记忆。
+
 ### 1.3 认知进化：Graph RAG 与 Memory
 - **Graph RAG**：引入 Tree-sitter 提取跨文件/多线程调用关系。解决“多层关系”排查。
 - **短期记忆**：长任务上下文滑动窗口压缩，防大模型断片。
