@@ -59,6 +59,14 @@
 
 **下一步**：由用户在 Windows 侧 `git pull`，运行 `aiflow doctor` 查看报告，并用 CC 重新发起排错对话，验证 CC 是否不再乱烧 token。
 
+### 阶段 11.5 真机联调复盘（2026-11-09）
+**成果**：CC 被彻底驯化。在 Windows 侧发起“排查配网超时”指令后，CC 拒绝自行 bash 查代码，精准调用 `start_workflow`，并在遇到 gate 时原样展示 aiflow 的结论。更惊喜的是，CC 识别出 aiflow 生成的 patch 修改了 `readonly_paths`（driver/）且与问题无关，主动建议用户拒绝。
+
+**暴露出的 aiflow 核心缺陷（下一步解决）**：
+1. **无日志时的幻觉**：串口为空（0 行）时，`retrieve_context` 用 "DHCP/scan/clock" 硬配出了 adc/rtc，LLM 强行生成修改 ADC 驱动的假修复。必须增加“无日志时直接终止并提示用户”的强判断。
+2. **Prompt 跑偏**：明明是 `si24r1` 射频配网，LLM 却在猜测 Wi-Fi/BLE，说明 `skills/analyze_crash/mcu/` 的 Prompt 缺乏具体业务的强约束。
+3. **无意义的节点消耗**：`generate_breakpoint_script` 因为大模型未输出合法 JSON 而报错，白白消耗 token。
+
 ---
 
 ## 3. 已知缺口与小瑕疵
