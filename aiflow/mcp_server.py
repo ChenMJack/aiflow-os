@@ -29,6 +29,7 @@ from aiflow.tools.ping import ping as ping_tool
 from aiflow.tools.ssh import scp_put as scp_put_tool, ssh_run as ssh_run_tool
 from aiflow.tools.telemetry import service_logs as service_logs_tool
 from aiflow.tools.debug_gdb import gdb_attach as gdb_attach_tool
+from aiflow.tools.debug_jlink import run_jlink_script as run_jlink_tool
 
 
 def _get_version() -> str:
@@ -75,6 +76,12 @@ def gdb_attach(profile: str, process_name: str, timeout: int = 30) -> dict:
     return gdb_attach_tool(profile, process_name, timeout=timeout).to_dict()
 
 _TOOL_NAMES.append("gdb_attach")
+
+@server.tool(description="【MCU 终极调试】通过 JLink 命令行静默执行断点/读内存脚本。当 MCU 死机、无日志、需要看真实寄存器或调用栈时，优先调用此工具。")
+def debug_jlink(profile: str, script_path: str, timeout: int = 30) -> dict:
+    return run_jlink_tool(profile, script_path, timeout=timeout).to_dict()
+
+_TOOL_NAMES.append("debug_jlink")
 
 
 
