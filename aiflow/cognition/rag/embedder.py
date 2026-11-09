@@ -26,8 +26,14 @@ def get_model():
                 local_model_dir = MODELS_DIR / "bge-m3"
                 if local_model_dir.exists():
                     print(f"📦 发现本地离线模型，正在加载: {local_model_dir}")
-                    os.environ['HF_HUB_OFFLINE'] = '1'  # 强制离线
-                    _model = SentenceTransformer(str(local_model_dir), device="cpu")
+                    os.environ['HF_HUB_OFFLINE'] = '1'
+                    try:
+                        _model = SentenceTransformer(str(local_model_dir), device="cpu")
+                    except Exception as e:
+                        print(f"⚠️ 本地模型加载失败（可能是文件损坏或软链接失效）: {e}")
+                        print("🔄 自动降级为在线下载模式...")
+                        os.environ['HF_HUB_OFFLINE'] = '0'
+                        _model = SentenceTransformer(_MODEL_NAME, device="cpu")
                 else:
                     print("🌐 未发现本地离线模型，将从 HuggingFace (或镜像源) 下载...")
                     _model = SentenceTransformer(_MODEL_NAME, device="cpu")

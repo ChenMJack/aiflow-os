@@ -388,7 +388,7 @@ def _deploy_block(scan: ScanResult) -> str:
     )
 
 
-def _render_yaml(project_name: str, scan: ScanResult) -> str:
+def _render_yaml(project_name: str, scan: ScanResult, abs_root: str = "..") -> str:
     wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
     ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
     build_block = _build_block(scan)
@@ -407,7 +407,7 @@ def _render_yaml(project_name: str, scan: ScanResult) -> str:
 project:
   name: {project_name}
   type: {scan.project_type}
-  root: ..
+  root: {abs_root}
 
 workspace:
   vcs: {'git' if scan.has_git else 'none'}
@@ -499,9 +499,7 @@ def init_project(
     out.mkdir(parents=True, exist_ok=True)
 
     project_name = proj.name or "unnamed"
-    yaml_text = _render_yaml(project_name, scan)
-    # 强制替换 root 为产品项目的绝对路径，保证配置文件哪怕搬到天南海北也能找对源码
-    yaml_text = yaml_text.replace("root: .", f"root: {proj.resolve().as_posix()}")
+    yaml_text = _render_yaml(project_name, scan, abs_root=proj.resolve().as_posix())
     md_text = _render_md(project_name, scan)
 
     yaml_path.write_text(yaml_text, encoding="utf-8")

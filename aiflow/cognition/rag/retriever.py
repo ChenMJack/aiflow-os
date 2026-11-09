@@ -23,7 +23,7 @@ def search_code(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
     # 全局无痕：从 ~/.aiflow/rag_db/<项目名> 读取
     from aiflow.core.paths import DATA_DIR
     global_db_root = DATA_DIR / "rag_db"
-    db_path = global_db_root / prof.project.name
+    db_path = global_db_root / prof.name
     if not db_path.exists():
         return make_failure(
             "rag_search",
