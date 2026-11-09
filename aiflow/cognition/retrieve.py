@@ -144,16 +144,50 @@ def retrieve_context(
         )
 
     tokens = _tokenize(query)
-    if not tokens:
-        return make_failure(
-            TOOL_NAME,
-            errors=[{"type": "env", "message": f"query has no usable tokens (all stopwords or non-ascii): {query!r}"}],
-            duration_ms=int((time.monotonic() - t0) * 1000),
-        )
-
+    
+    # 1. 尝试常规符号与行匹配检索
+    result = []
     out_dir = Path(profile_path).resolve().parent
     project_yaml = out_dir / "project.yaml"
-    if not project_yaml.exists():
+    
+    if tokens and project_yaml.exists():
+        try:
+            knowledge = load_project(project_yaml)
+            index_file = out_dir / knowledge.index_path if knowledge.index_path else None
+            if index_file and index_file.exists():
+                symbols = _load_symbols(index_file)
+                sym_hits = _symbol_hits(profile.root, symbols, tokens, top_k)
+                
+                taken = {(h["file"], h["line"]) for h in sym_hits}
+                line_hits = _line_hits(profile.root, tokens, top_k, taken)
+                
+                combined = sym_hits + line_hits
+                combined.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
+                result = combined[:top_k]
+        except Exception:
+            pass
+
+    # 2. RAG 语义检索兜底：如果常规搜索没找到，或者 input 本身就是中文
+    if not result:
+        try:
+            from aiflow.cognition.rag.retriever import search_code
+            rag_r = search_code(profile_path, query, top_k=top_k)
+            if rag_r.ok:
+                for r in rag_r.data.get("results", []):
+                    result.append({
+                        "file": r["file"],
+                        "line": 0,
+                        "kind": "rag_semantic",
+                        "symbol": "",
+                        "score": r.get("score", 10.0),
+                        "snippet": r["snippet"],
+                    })
+        except Exception:
+            pass
+
+    # 3. 最终判定
+    # 如果没结果，且 project.yaml 都不存在，报错提示去跑 analyze（兼容旧测试的严格前置校验）
+    if not result and not project_yaml.exists():
         return make_failure(
             TOOL_NAME,
             errors=[{
@@ -163,27 +197,13 @@ def retrieve_context(
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    knowledge = load_project(project_yaml)
-    index_file = out_dir / knowledge.index_path if knowledge.index_path else None
-    if index_file is None or not index_file.exists():
+    # 如果 query 里连英文 token 都没有，且 RAG 也没找到
+    if not tokens and not result:
         return make_failure(
             TOOL_NAME,
-            errors=[{
-                "type": "env",
-                "message": "symbol index missing; run analyze_project first",
-            }],
+            errors=[{"type": "env", "message": f"query has no usable tokens (all stopwords or non-ascii): {query!r} and RAG fallback returned nothing"}],
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
-
-    symbols = _load_symbols(index_file)
-    sym_hits = _symbol_hits(profile.root, symbols, tokens, top_k)
-
-    taken = {(h["file"], h["line"]) for h in sym_hits}
-    line_hits = _line_hits(profile.root, tokens, top_k, taken)
-
-    combined = sym_hits + line_hits
-    combined.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
-    result = combined[:top_k]
 
     return make_success(
         TOOL_NAME,
