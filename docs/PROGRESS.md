@@ -85,8 +85,8 @@
 - 注册了 MCP 工具 `rag_search_code`（工具总数增至 32）。
 - 实现了离线模型加载（`~/.aiflow/models/bge-m3`）与 `doctor` 的一键安装依赖功能。
 
-**🚧 正在进行：无痕架构大重构（阶段 13.5）**
-- **目标**：彻底剥离产品项目与工具。废除项目内 `.aiflow`，将数据迁移至工具侧 `workspaces/`；废除项目内 `.mcp.json`，改用全局配置；新增一键卸载 `clean --purge`。
+**✅ 已完成：无痕架构大重构（阶段 13.5）**
+- **成果**：已实现 `aiflow setup` 全局挂载（实测产品目录无任何痕迹即可拉起 32 个工具）；`clean --purge` 实现一键无痕卸载；RAG 数据库已迁移至工具目录 `data/`。
 
 **⬜ 待办（无痕重构完成后）**
 - **RAG 兜底融合**：在 `retrieve_context` 中，若 `grep` 为空，自动触发 `rag_search_code`。

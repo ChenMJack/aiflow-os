@@ -30,19 +30,7 @@ E:\aiflow\test\wirelessLed\    ← MCU 项目（Keil 工程）
   └── .aiflow\profile.yaml     ← project.type: mcu-keil
 ```
 
-Windows 上 `.mcp.json`（放在 VSCode 打开的项目根目录，或用户级 `~/.claude/mcp.json`）：
-
-```json
-{
-  "mcpServers": {
-    "aiflow": {
-      "command": "E:\\aiflow\\aiflow-git\\.venv\\Scripts\\aiflow.exe",
-      "args": ["serve"],
-      "cwd": "E:\\aiflow\\test\\wirelessLed"
-    }
-  }
-}
-```
+Windows 上**无需**配置 `.mcp.json`。安装完毕后直接在终端执行 `aiflow setup` 即可全局挂载。
 
 ### 2.2 Ubuntu 侧（管 Linux / RK3568）
 
