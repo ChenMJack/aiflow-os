@@ -74,7 +74,7 @@ _TOOL_NAMES.append("ping")
 # 阶段 1
 # ---------------------------------------------------------------------------
 
-@server.tool(description="Run a shell command on target host over SSH.")
+@server.tool(description="【底层原语】在目标主机上执行 SSH 命令。除非明确需要拉取特定系统信息，否则排查业务逻辑请优先使用 start_workflow。")
 def ssh_run(profile: str, command: str, timeout: int = 60) -> dict:
     return ssh_run_tool(profile, command, timeout=timeout).to_dict()
 
@@ -90,7 +90,7 @@ def scp_put(profile: str, local_src: str, remote_dst: str) -> dict:
 _TOOL_NAMES.append("scp_put")
 
 
-@server.tool(description="Build the project locally via profile.build.adapter (cmake/ninja/...).")
+@server.tool(description="【底层原语】仅编译不烧写。除非用户仅要求“编译验证语法”，否则必须优先使用 start_workflow(intent='deploy') 以完成闭环。")
 def build(profile: str, timeout: int = 600) -> dict:
     return build_tool(profile, timeout=timeout).to_dict()
 
@@ -98,7 +98,7 @@ def build(profile: str, timeout: int = 600) -> dict:
 _TOOL_NAMES.append("build")
 
 
-@server.tool(description="Deploy/flash via profile.deploy.adapter (keil/openocd/ssh). rebuild=True builds first.")
+@server.tool(description="【底层原语】部署/烧写固件。除非用户仅要求“把现有固件烧进去”，否则建议使用 start_workflow(intent='deploy')。")
 def deploy(profile: str, rebuild: bool = True, timeout: int = 600) -> dict:
     from aiflow.tools.deploy import deploy as deploy_tool
     return deploy_tool(profile, rebuild=rebuild, timeout=timeout).to_dict()
@@ -135,7 +135,7 @@ def init(project_dir: str, output: str | None = None, force: bool = False) -> di
 _TOOL_NAMES.append("init")
 
 
-@server.tool(description="Scan project and build symbol index (project.yaml + .aiflow/index/).")
+@server.tool(description="【认知必需】扫描并建立项目符号索引。进入新项目或大改代码后，必须先调用此工具建立认知，然后再做检索或排错。")
 def analyze_project(profile: str, force: bool = False) -> dict:
     return analyze_project_tool(profile, force=force).to_dict()
 
@@ -143,7 +143,7 @@ def analyze_project(profile: str, force: bool = False) -> dict:
 _TOOL_NAMES.append("analyze_project")
 
 
-@server.tool(description="Retrieve relevant code snippets for a query (symbol-first + line fallback).")
+@server.tool(description="【精准检索必用】检索相关代码。当需要查找函数定义、变量使用、错误来源时，必须调用此工具。严禁使用 bash/grep 自己去翻查源码，直接用此工具即可获得精准结果。")
 def retrieve_context(profile: str, query: str, top_k: int = 10) -> dict:
     return retrieve_context_tool(profile, query, top_k=top_k).to_dict()
 
@@ -170,7 +170,7 @@ def start_workflow(
 _TOOL_NAMES.append("start_workflow")
 
 
-@server.tool(description="Query task status by task_id.")
+@server.tool(description="【状态查询】查询工作流任务的当前状态（running/awaiting_input/failed）。")
 def get_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
     _ensure_db(db)
     return state.get_task(db, task_id).to_dict()
@@ -179,7 +179,7 @@ def get_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
 _TOOL_NAMES.append("get_task")
 
 
-@server.tool(description="Submit a gate answer to resume a task.")
+@server.tool(description="【恢复执行】在人工审批后，向挂起的工作流提交确认答案（如 accept/reject）以继续执行。")
 def submit_gate(
     task_id: str,
     gate_id: str,
@@ -194,7 +194,7 @@ def submit_gate(
 _TOOL_NAMES.append("submit_gate")
 
 
-@server.tool(description="Cancel a running task.")
+@server.tool(description="【终止任务】取消正在运行的工作流。如果发现任务有误，请立刻调用。")
 def cancel_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
     _ensure_db(db)
     return runner.cancel_task(db, task_id).to_dict()
@@ -203,7 +203,7 @@ def cancel_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
 _TOOL_NAMES.append("cancel_task")
 
 
-@server.tool(description="List tasks filtered by status/project.")
+@server.tool(description="【任务列表】列出历史任务。")
 def list_tasks(
     status: str | None = None,
     project: str | None = None,
@@ -217,7 +217,7 @@ def list_tasks(
 _TOOL_NAMES.append("list_tasks")
 
 
-@server.tool(description="List artifacts produced by a task.")
+@server.tool(description="【产物查询】获取任务产生的所有工件（日志、diff、报告等）。")
 def list_artifacts(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
     _ensure_db(db)
     return state.list_artifacts(db, task_id).to_dict()
@@ -386,7 +386,7 @@ def task_stats(db: str = ".aiflow/aiflow.db") -> dict:
 _TOOL_NAMES.append("task_stats")
 
 
-@server.tool(description="Generate markdown summary for a task (read-only, does not write file).")
+@server.tool(description="【总结报告】获取任务最终的结构化总结，可直接作为用户的交付报告。")
 def task_summary(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
     from aiflow.core import summary as summary_mod
     _ensure_db(db)
@@ -406,7 +406,7 @@ _TOOL_NAMES.append("task_summary")
 # 阶段 7：物理测量记录
 # ---------------------------------------------------------------------------
 
-@server.tool(description="Record a physical measurement request/result (oscilloscope/multimeter/logic analyzer/...). observed empty = request state.")
+@server.tool(description="【物理证据】记录示波器/万用表等仪器的测量数据或照片。当软件日志无法解释实机异常时，请调用此工具向用户索要硬件证据。")
 def record_physical_measurement(
     instrument: str,
     target: str,
