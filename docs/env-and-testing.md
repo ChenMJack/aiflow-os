@@ -26,3 +26,13 @@
 - **CC 的破坏欲**：CC 默认会满世界 `grep` 或查网页，产生巨量 token 消耗。
 - **强制约束**：必须在项目根目录放置 `CLAUDE.md`，明文禁止 CC 自行查找代码，强制其调用 `aiflow` 的 `start_workflow` 工具。
 - **模型配置**：CC Switch 映射中，**必须取消勾选所有「声明支持 1M」**，并在 JSON 中加入 `"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000"`，否则 CC 会狂报 `unrecognized_model` 或截断上下文。
+
+## 4. RAG 模型离线化规范（换电脑必读）
+
+aiflow 的 RAG 功能依赖 `bge-m3` 模型（约 2.2GB）。为避免在客户内网或新电脑上浪费大量时间下载，必须遵循以下离线规范：
+
+1. **离线模型目录**：aiflow 会优先加载 `~/.aiflow/models/bge-m3`。如果该目录存在，将强制离线运行（设置 `HF_HUB_OFFLINE=1`），不再尝试联网。
+2. **新电脑部署方案**：
+   - 在老电脑上，模型下载后存放于 HuggingFace 的默认缓存目录（`~/.cache/huggingface/hub/models--BAAI--bge-m3`）。
+   - 换电脑时，直接将这个缓存目录（或手动使用 `snapshot_download` 下载的实体目录）拷贝到新电脑的 `~/.aiflow/models/bge-m3` 即可秒开。
+3. **国内镜像加速**：如果必须首次下载，执行前请务必设置 `export HF_ENDPOINT=https://hf-mirror.com`。

@@ -4,7 +4,9 @@
 被依赖：indexer.py、retriever.py。
 """
 from __future__ import annotations
+import os
 import threading
+from pathlib import Path
 
 _model = None
 _lock = threading.Lock()
@@ -18,7 +20,16 @@ def get_model():
         with _lock:
             if _model is None:
                 from sentence_transformers import SentenceTransformer
-                _model = SentenceTransformer(_MODEL_NAME, device="cpu")
+                
+                # 优先检查本地离线模型目录 (~/.aiflow/models/bge-m3)
+                local_model_dir = Path.home() / ".aiflow" / "models" / "bge-m3"
+                if local_model_dir.exists():
+                    print(f"📦 发现本地离线模型，正在加载: {local_model_dir}")
+                    os.environ['HF_HUB_OFFLINE'] = '1'  # 强制离线
+                    _model = SentenceTransformer(str(local_model_dir), device="cpu")
+                else:
+                    print("🌐 未发现本地离线模型，将从 HuggingFace (或镜像源) 下载...")
+                    _model = SentenceTransformer(_MODEL_NAME, device="cpu")
     return _model
 
 

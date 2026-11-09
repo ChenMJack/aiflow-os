@@ -298,8 +298,8 @@ def _cmd_rag_index(profile: str, force: bool) -> int:
 
 
 def _cmd_rag_search(profile: str, query: str, top_k: int) -> int:
-    from aiflow.cognition.rag.retriever import search_datasheet
-    r = search_datasheet(profile, query, top_k=top_k)
+    from aiflow.cognition.rag.retriever import search_code
+    r = search_code(profile, query, top_k=top_k)
     print(r.to_json())
     return 0 if r.ok else 1
 

@@ -9,9 +9,9 @@ from pathlib import Path
 from aiflow.core.result import ToolResult, make_success, make_failure
 
 _DB_DIR = ".aiflow/rag_db"
+_TABLE_NAME = "code_chunks"
 
-
-def search_datasheet(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
+def search_code(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
     t0 = time.monotonic()
     try:
         from aiflow.core.profile import load_profile
@@ -23,16 +23,37 @@ def search_datasheet(profile_path: str, query: str, top_k: int = 5) -> ToolResul
     if not db_path.exists():
         return make_failure(
             "rag_search",
-            errors=[{"type": "env", "message": f"RAG index not found at {db_path}. Run 'aiflow rag index' first."}],
+            errors=[{"type": "env", "message": "RAG index not found. Run 'aiflow rag index' first."}],
         )
 
-    # TODO: 阶段 13 第一步仅搭骨架，实际检索逻辑在后续补丁中实现
+    print(f"🔍 正在检索: '{query}' ...")
+    from aiflow.cognition.rag.embedder import embed_query
+    import lancedb
+    
+    query_vec = embed_query(query)
+    db = lancedb.connect(str(db_path))
+    
+    if _TABLE_NAME not in db.table_names():
+        return make_failure("rag_search", errors=[{"type": "env", "message": "Table not found in DB."}])
+
+    table = db.open_table(_TABLE_NAME)
+    results = table.search(query_vec).limit(top_k).to_list()
+
+    formatted_results = []
+    for r in results:
+        formatted_results.append({
+            "file": r["file"],
+            "score": r.get("_distance", 0.0),
+            "snippet": r["content"][:300] + ("..." if len(r["content"]) > 300 else "")
+        })
+
+    print(f"✅ 检索完成，命中 {len(formatted_results)} 条结果。")
     return make_success(
         "rag_search",
-        data={
-            "query": query,
-            "results": [],
-            "note": "RAG 检索骨架已就绪，混合检索逻辑待接入",
-        },
+        data={"query": query, "results": formatted_results},
         duration_ms=int((time.monotonic() - t0) * 1000),
     )
+
+# 保留原有的 datasheet 占位
+def search_datasheet(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
+    return make_failure("rag_search", errors=[{"type": "env", "message": "Datasheet RAG not implemented yet."}])
