@@ -68,21 +68,13 @@ aiflow ping                        # {"ok": true, "policy_decision": {...}}
 aiflow serve --check               # 29 tool(s) exposed: [...]（具体以 PROGRESS §0 为准）
 ```
 
-### 4.3 接入 CC
+### 4.3 接入 CC（零痕迹幽灵模式）
 
-在项目根目录写 `.mcp.json`：
+**废弃 `.mcp.json`**。只需在终端运行一次全局注册命令：
 
-```json
-{
-  "mcpServers": {
-    "aiflow": {
-      "command": "/home/<user>/aiflow/.venv/bin/aiflow",
-      "args": ["serve"],
-      "cwd": "/home/<user>/work/<your-proj>"
-    }
-  }
-}
-```
+    aiflow setup
+
+该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的 32 个工具，无需在项目中添加任何多余文件。彻底卸载请运行 `aiflow clean --purge --global-cache --yes`。
 
 ### 4.4 第一次进新项目
 
