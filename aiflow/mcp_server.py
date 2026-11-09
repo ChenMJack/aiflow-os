@@ -28,6 +28,7 @@ from aiflow.cognition.retrieve import retrieve_context as retrieve_context_tool
 from aiflow.tools.ping import ping as ping_tool
 from aiflow.tools.ssh import scp_put as scp_put_tool, ssh_run as ssh_run_tool
 from aiflow.tools.telemetry import service_logs as service_logs_tool
+from aiflow.tools.debug_gdb import gdb_attach as gdb_attach_tool
 
 
 def _get_version() -> str:
@@ -68,6 +69,13 @@ def ping(message: str | None = None) -> dict:
 
 
 _TOOL_NAMES.append("ping")
+
+@server.tool(description="【深度诊断必用】通过 GDB attach 到目标机的运行中进程，自动抓取所有线程的调用栈（Backtrace）和状态。当程序无响应、卡死、多线程死锁时，必须调用此工具获取铁证。")
+def gdb_attach(profile: str, process_name: str, timeout: int = 30) -> dict:
+    return gdb_attach_tool(profile, process_name, timeout=timeout).to_dict()
+
+_TOOL_NAMES.append("gdb_attach")
+
 
 
 # ---------------------------------------------------------------------------

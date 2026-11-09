@@ -10,6 +10,7 @@ from aiflow import mcp_server
 
 EXPECTED_TOOLS = [
     "ping",
+    "gdb_attach",
     "ssh_run",
     "scp_put",
     "build",
