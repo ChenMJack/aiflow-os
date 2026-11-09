@@ -198,13 +198,47 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
                             "hypothesis": "无法分析：缺少日志"}}
 
     text = Path(log_path).read_text(encoding="utf-8", errors="replace")
+    
+    # === 快慢轨分离：如果常规日志为空，自动触发调试器抓取现场（Slow Track） ===
+    if not text.strip():
+        profile_path = state_dict["params"].get("profile")
+        if profile_path:
+            try:
+                from aiflow.core.profile import load_profile
+                prof = load_profile(profile_path)
+                ptype = prof.raw.get("project", {}).get("type", "")
+                
+                # 1. MCU 场景：自动生成并执行 JLink 抓取寄存器
+                if ptype.startswith("mcu-"):
+                    from aiflow.tools.debug_jlink import run_jlink_script
+                    import tempfile
+                    basic_script = "connect\nhalt\nregs\nexit\n"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".jlink", mode="w", encoding="utf-8") as tmp:
+                        tmp.write(basic_script)
+                        tmp_path = tmp.name
+                    r = run_jlink_script(profile_path, tmp_path, timeout=15)
+                    if r.ok and r.data.get("output"):
+                        text = f"=== [Aiflow 自动救场：抓取 JLink 寄存器状态] ===\n{r.data.get('output', '')}\n"
+                        
+                # 2. Linux 场景：自动 GDB attach 抓取线程栈
+                elif ptype.startswith(("linux-", "qt-")):
+                    from aiflow.tools.debug_gdb import gdb_attach
+                    service = _resolve_service(state_dict)
+                    if service and service != "ssh":
+                        r = gdb_attach(profile_path, service, timeout=20)
+                        if r.ok and r.data.get("backtrace"):
+                            text = f"=== [Aiflow 自动救场：抓取 GDB 线程调用栈] ===\n{r.data.get('backtrace', '')}\n"
+            except Exception as e:
+                # 调试器抓取失败，降级回拦截逻辑
+                pass
+
     if not text.strip():
         return {"analyze": {
             "ok": False,
-            "reason": "empty log",
+            "reason": "empty log and debugger failed",
             "rule_hits": 0,
             "llm_ok": False,
-            "hypothesis": "【拦截】日志为空（0 字节）。未发送给 LLM，防止产生幻觉。请检查串口连接、波特率或设备电源。"
+            "hypothesis": "【拦截】日志为空（0 字节），且自动调用 JLink/GDB 抓取现场失败。请检查串口连接、调试器连接或设备电源。"
         }}
     
     lines = text.splitlines()
