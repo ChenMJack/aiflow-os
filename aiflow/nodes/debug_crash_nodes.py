@@ -331,32 +331,95 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
     gates = state_dict.get("gates", {}) or {}
     accepted = gates.get("g-verify-failed", {}).get("value") == "accept"
 
-    service = _resolve_service(state_dict)
-    # 只看部署完成之后的新日志，避免拉到修复前的历史崩溃记录（端到端真机发现）
-    deploy_info = state_dict.get("deploy", {}) or {}
-    since = deploy_info.get("completed_at") if deploy_info.get("ok") else None
-    r = service_logs(profile_path, service, lines=100, since=since)
-    if not r.ok:
-        if accepted:
-            return {"verify": {"ok": False, "accepted_by_human": True,
-                               "reason": f"log fetch failed: {r.raw_tail[:300]}",
-                               "summary": "日志拉取失败，人工已放行"}}
-        return {"_gate": {
-            "gate_id": "g-verify-failed",
-            "gate_type": "review_diff",
-            "question": {
-                "text": f"验证阶段拉取日志失败（service={service}）：{r.raw_tail[:200]}\n"
-                        "无法确认症状是否消失。继续（accept）还是终止（reject）？\n"
-                        "（当前无自动重试循环，reject 即终止任务）",
-                "context_summary": "log_fetch_failed",
-            },
-            "options": [
-                {"value": "accept", "label": "继续到总结"},
-                {"value": "reject", "label": "终止任务"},
-            ],
-        }}
+    # ========== 优先判断是否走串口验证（MCU 场景） ==========
+    serial_port = params.get("serial_port")
+    baud = params.get("baudrate", 115200)
+    if not serial_port and profile_path:
+        try:
+            from aiflow.core.profile import load_profile
+            prof = load_profile(profile_path)
+            for t in (prof.raw or {}).get("telemetry", []):
+                if t.get("type") == "serial" and t.get("port"):
+                    serial_port = t["port"]
+                    baud = t.get("baudrate", baud)
+                    break
+        except Exception:
+            pass
 
-    text = r.data.get("logs", "") or ""
+    text = ""
+    
+    if serial_port:
+        # 走串口读取分支
+        from aiflow.tools.serial import serial_read
+        service = f"serial:{serial_port}"
+        r = serial_read(serial_port, baudrate=baud, timeout_sec=5.0)
+        
+        if not r.ok:
+            if accepted:
+                return {"verify": {"ok": False, "accepted_by_human": True,
+                                   "reason": f"serial read failed: {r.raw_tail[:300]}",
+                                   "summary": "串口读取失败，人工已放行"}}
+            return {"_gate": {
+                "gate_id": "g-verify-failed",
+                "gate_type": "review_diff",
+                "question": {
+                    "text": f"验证阶段串口读取失败（{service}）：{r.raw_tail[:200]}\n"
+                            "无法确认症状是否消失。继续（accept）还是终止（reject）？",
+                    "context_summary": "serial_fetch_failed",
+                },
+                "options": [
+                    {"value": "accept", "label": "继续到总结"},
+                    {"value": "reject", "label": "终止任务"},
+                ],
+            }}
+            
+        text = r.data.get("text", "") or ""
+        if not text.strip():
+            # 串口读到空数据，阻断假成功
+            if accepted:
+                return {"verify": {"ok": False, "accepted_by_human": True,
+                                   "reason": "serial log empty",
+                                   "summary": "串口无输出，人工已放行"}}
+            return {"_gate": {
+                "gate_id": "g-verify-failed",
+                "gate_type": "review_diff",
+                "question": {
+                    "text": f"验证阶段串口（{service}）无数据。\n无法确认症状是否消失。继续（accept）还是终止（reject）？",
+                    "context_summary": "serial_log_empty",
+                },
+                "options": [
+                    {"value": "accept", "label": "继续到总结"},
+                    {"value": "reject", "label": "终止任务"},
+                ],
+            }}
+
+    else:
+        # 走原有的 SSH 分支
+        service = _resolve_service(state_dict)
+        deploy_info = state_dict.get("deploy", {}) or {}
+        since = deploy_info.get("completed_at") if deploy_info.get("ok") else None
+        r = service_logs(profile_path, service, lines=100, since=since)
+        if not r.ok:
+            if accepted:
+                return {"verify": {"ok": False, "accepted_by_human": True,
+                                   "reason": f"log fetch failed: {r.raw_tail[:300]}",
+                                   "summary": "日志拉取失败，人工已放行"}}
+            return {"_gate": {
+                "gate_id": "g-verify-failed",
+                "gate_type": "review_diff",
+                "question": {
+                    "text": f"验证阶段拉取日志失败（service={service}）：{r.raw_tail[:200]}\n"
+                            "无法确认症状是否消失。继续（accept）还是终止（reject）？\n"
+                            "（当前无自动重试循环，reject 即终止任务）",
+                    "context_summary": "log_fetch_failed",
+                },
+                "options": [
+                    {"value": "accept", "label": "继续到总结"},
+                    {"value": "reject", "label": "终止任务"},
+                ],
+            }}
+
+        text = r.data.get("logs", "") or ""
     lines = text.splitlines()
     crash_hits: list[dict[str, Any]] = []
     for idx, line in enumerate(lines):
