@@ -35,11 +35,12 @@
 - 重写 29 个工具的 `description`，明确**“触发条件、禁止事项”**。
 - 提供预置 `CLAUDE.md` 模板，强制约束 CC “能调工具就绝不自己 bash grep”。
 
-### 1.2.1 数据存储与无痕架构（v5.0 演进核心）
-- **工具与资产统一**：工具源码、`.venv`、`models/` 模型库，全部集中在工具根目录（便携化）。
-- **按需分配的记忆库**：废除产品项目内的 `.aiflow/`。所有项目的 `profile.yaml`、`aiflow.db`、RAG 向量库统一存放在工具侧的 `workspaces/<project_name_or_hash>/` 下。
-- **全局挂载**：废弃产品目录下的 `.mcp.json`，改为向用户的 CC 全局配置文件（如 `~/.claude.json`）注册。
-- **彻底卸载**：新增 `aiflow clean --purge --all`，一键清除工具本体、全局挂载配置、所有项目记忆。
+### 1.2.1 绝对无痕与绿色便携架构（v5.0 演进核心）
+- **工具与资产统一**：工具源码、`.venv`、模型库（2.2GB）、各项目记忆，全部集中在工具根目录下的 `data/` 文件夹内。实现“拷贝文件夹即换电脑”。
+- **产品项目纯白无瑕**：产品的代码仓库中绝对不产生任何多余文件（无 `.aiflow/`，无 `.mcp.json`，无 `CLAUDE.md`）。
+- **按需分配的记忆库**：所有项目的 `profile.yaml`、历史记录、RAG 向量库统一存放在 `data/workspaces/<project_name>_<hash>/` 与 `data/rag_db/` 下。
+- **全局挂载**：通过 `aiflow setup` 命令向用户的 CC 全局配置（`~/.claude.json`）注册。依靠当前工作路径（CWD）动态关联全局记忆。
+- **一键拔插**：运行 `aiflow clean --purge --global-cache --yes`，可一键注销 CC 配置并删除 `data/`，彻底无痕卸载。
 
 ### 1.3 认知进化：Graph RAG 与 Memory
 - **Graph RAG**：引入 Tree-sitter 提取跨文件/多线程调用关系。解决“多层关系”排查。
@@ -93,12 +94,14 @@
 - **目标**：解决“多层并发架构”与“公司特定坑”。
 - **任务**：接入 AST 代码依赖图谱；接入轻量向量库解决中英跨语言检索；实现短期上下文压缩与长期 Bug 库沉淀。
 
-### 阶段 13：本地 RAG 体系与多模态解析（Knowledge & Multimodal）
-- **目标**：让 AI 拥有“查阅手册”和“精准找代码”的能力，不瞎猜。
-- **核心架构（分而治之 + 混合检索）**：
-  1. **Code RAG（代码库）**：以现有的 `grep` 快速通道为主。当查不到时，触发基于 `Tree-sitter` 提取的语义向量检索（LanceDB + bge-m3）。
-  2. **Datasheet RAG（手册库）**：解析芯片 PDF 手册，采用 `PyMuPDF` 提取文本、`pdfplumber` 提取表格，并通过 LLM 抽取“寄存器/引脚”实体，存入 LanceDB。提供 `retrieve_datasheet` 工具。
-  3. **多模态扩展**：接入具备 Vision 能力的模型，解析仪器波形图/示波器截图。
+### 阶段 13：本地 RAG 体系与无痕架构（Knowledge & Ghost Architecture）
+- **✅ 已完成：Code RAG 与无痕架构（2026-11-09）**
+  1. **双轨代码检索**：以 `grep` 为主，查不到自动触发 `LanceDB + bge-m3` 语义检索（已支持中英跨语言）。
+  2. **绝对无痕化**：配置数据全局搬家，废除 `.mcp.json`，实现 `aiflow setup` 一键挂载与 `clean --purge` 一键卸载。
+- **⬜ 待办：Datasheet RAG（手册库）**
+  解析芯片 PDF 手册，采用 `PyMuPDF` 提取文本、`pdfplumber` 提取表格，抽取“寄存器/引脚”实体存入 LanceDB。提供 `retrieve_datasheet` 工具。
+- **⬜ 待办：多模态扩展**
+  接入具备 Vision 能力的模型，解析仪器波形图/示波器截图。
 
 ### 阶段 14：全平台通用化生态
 - **目标**：换公司、换项目只改 profile。
