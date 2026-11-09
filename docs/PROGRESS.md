@@ -67,6 +67,11 @@
 2. **Prompt 跑偏**：明明是 `si24r1` 射频配网，LLM 却在猜测 Wi-Fi/BLE，说明 `skills/analyze_crash/mcu/` 的 Prompt 缺乏具体业务的强约束。
 3. **无意义的节点消耗**：`generate_breakpoint_script` 因为大模型未输出合法 JSON 而报错，白白消耗 token。
 
+**阶段 12 第一阶段修复成果（2026-11-09）**：
+- **✅ 空日志拦截**：`analyze_crash` 检测到日志为 0 字节时直接返回拦截提示，不再调用 LLM 产生幻觉。
+- **✅ Prompt 重写**：重写了 `skills/analyze_crash` 和 `skills/propose_fix` 的 Prompt，注入硬件背景，严禁跨领域瞎猜和乱改无关代码。
+- **✅ JSON 容错与防呆**：修复了 `llm.py` 中未剥离 Markdown 导致的 JSON 解析失败；`mcu_nodes.py` 增加了非 MCU 项目跳过 JLink 脚本生成的逻辑，阻止空转烧 token。
+
 ---
 
 ## 3. 已知缺口与小瑕疵
