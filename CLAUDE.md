@@ -14,6 +14,8 @@
   → 必须调用 `start_workflow(workflow_name="auto", intent="deploy", profile="<绝对路径>")`
 - **“分析一下项目”**
   → 必须调用 `analyze_project(profile_path="<绝对路径>")`
+- **“找不到某段代码 / 查一下某个功能怎么写的”**
+  → 如果 `retrieve_context` 没搜到，请调用 `rag_search_code(profile="<绝对路径>", query="中文描述")` 进行语义兜底。
 
 ## 3. 交互规则
 - 当 aiflow 返回 `status="awaiting_input"` 或 `status="failed"` 时，**不要**自己去猜测原因，把 aiflow 的结论和 diff 直接展示给用户，并询问下一步操作。

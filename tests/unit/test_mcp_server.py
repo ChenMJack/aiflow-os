@@ -12,6 +12,7 @@ EXPECTED_TOOLS = [
     "ping",
     "gdb_attach",
     "debug_jlink",
+    "rag_search_code",
     "ssh_run",
     "scp_put",
     "build",
