@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 import time
+import pathlib
 from pathlib import Path
 from aiflow.core.result import ToolResult, make_success, make_failure
 
@@ -19,7 +20,9 @@ def search_code(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
     except Exception as e:
         return make_failure("rag_search", errors=[{"type": "env", "message": str(e)}])
 
-    db_path = prof.root / _DB_DIR
+    # 全局无痕：从 ~/.aiflow/rag_db/<项目名> 读取
+    global_db_root = pathlib.Path.home() / ".aiflow" / "rag_db"
+    db_path = global_db_root / prof.project.name
     if not db_path.exists():
         return make_failure(
             "rag_search",

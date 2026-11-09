@@ -79,6 +79,32 @@ def check_local(report: DoctorReport) -> None:
     else:
         report.add("git", "warn", "git not found (workspace.vcs needs it)")
 
+    # ==== RAG 环境自检与一键安装（阶段 13）====
+    try:
+        import lancedb
+        import sentence_transformers
+        report.add("rag_deps", "ok", "RAG 依赖已安装")
+        
+        model_path = Path.home() / ".aiflow" / "models" / "bge-m3"
+        if model_path.exists():
+            report.add("rag_model", "ok", f"RAG 模型已就位: {model_path}")
+        else:
+            report.add("rag_model", "warn", "缺少 bge-m3 模型，将在首次检索时自动下载。建议设置 HF_ENDPOINT=https://hf-mirror.com")
+    except ImportError:
+        report.add("rag_deps", "warn", "未安装 RAG 依赖 (lancedb, sentence-transformers)")
+        # 交互式提示（只在 CLI 环境下触发）
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            print("\n💡 检测到您尚未安装 RAG 智能检索组件。")
+            ans = input("是否现在为您一键配置国内镜像并安装？(y/N) ")
+            if ans.lower() == 'y':
+                import subprocess
+                print("⏳ 正在配置镜像并安装（可能需要几分钟下载 PyTorch）...")
+                subprocess.run("pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple", shell=True)
+                subprocess.run("pip install lancedb sentence-transformers", shell=True)
+                print("✅ 安装完成！请重新运行 aiflow doctor 检查。")
+            else:
+                print("⏭️ 已跳过。您可以稍后手动执行: pip install -e \".[rag]\"")
+
     # ==== Windows 专项检查（阶段 11.5）====
     if platform.system() == "Windows":
         # 1. 检查 setuptools (Python 3.12 venv 默认缺失)

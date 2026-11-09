@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 import time
+import pathlib
 from pathlib import Path
 from aiflow.core.result import ToolResult, make_success, make_failure
 
@@ -35,7 +36,9 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
         return make_failure("rag_index", errors=[{"type": "env", "message": str(e)}])
 
     root = prof.root
-    db_path = root / _DB_DIR
+    # 全局无痕：数据库放在 ~/.aiflow/rag_db/<项目名> 下，不污染源项目
+    global_db_root = pathlib.Path.home() / ".aiflow" / "rag_db"
+    db_path = global_db_root / prof.project.name
     db_path.mkdir(parents=True, exist_ok=True)
 
     print("⏳ 正在扫描项目文件...")
