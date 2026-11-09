@@ -22,7 +22,8 @@ def get_model():
                 from sentence_transformers import SentenceTransformer
                 
                 # 优先检查本地离线模型目录 (~/.aiflow/models/bge-m3)
-                local_model_dir = Path.home() / ".aiflow" / "models" / "bge-m3"
+                from aiflow.core.paths import MODELS_DIR
+                local_model_dir = MODELS_DIR / "bge-m3"
                 if local_model_dir.exists():
                     print(f"📦 发现本地离线模型，正在加载: {local_model_dir}")
                     os.environ['HF_HUB_OFFLINE'] = '1'  # 强制离线

@@ -160,7 +160,8 @@ def resolve_profile_path(cwd: str | Path | None = None) -> Path | None:
         return local_prof
 
     # 2. 去 ~/.aiflow/workspaces/ 里找 root 匹配的
-    global_ws = Path.home() / ".aiflow" / "workspaces"
+    from aiflow.core.paths import WORKSPACES_DIR
+    global_ws = WORKSPACES_DIR
     if not global_ws.exists():
         return None
         

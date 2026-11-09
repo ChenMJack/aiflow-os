@@ -37,7 +37,8 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
 
     root = prof.root
     # 全局无痕：数据库放在 ~/.aiflow/rag_db/<项目名> 下，不污染源项目
-    global_db_root = pathlib.Path.home() / ".aiflow" / "rag_db"
+    from aiflow.core.paths import DATA_DIR
+    global_db_root = DATA_DIR / "rag_db"
     db_path = global_db_root / prof.project.name
     db_path.mkdir(parents=True, exist_ok=True)
 

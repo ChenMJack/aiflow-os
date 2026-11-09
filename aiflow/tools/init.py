@@ -478,7 +478,8 @@ def init_project(
         import hashlib
         proj_abs = proj.resolve().as_posix()
         hash_suffix = hashlib.md5(proj_abs.encode("utf-8")).hexdigest()[:8]
-        global_ws = pathlib.Path.home() / ".aiflow" / "workspaces"
+        from aiflow.core.paths import WORKSPACES_DIR
+        global_ws = WORKSPACES_DIR
         out = global_ws / f"{proj.name or 'unnamed'}_{hash_suffix}"
     
     yaml_path = out / "profile.yaml"

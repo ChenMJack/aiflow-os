@@ -623,7 +623,8 @@ def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, glo
                         t.unlink()
         
         if global_cache:
-            global_dir = pathlib.Path.home() / ".aiflow"
+            from aiflow.core.paths import DATA_DIR
+            global_dir = DATA_DIR
             if global_dir.exists():
                 print(f"  - 删除全局环境目录 {global_dir}")
                 if yes:
