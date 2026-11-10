@@ -98,8 +98,8 @@
 - **✅ 已完成：Code RAG 与无痕架构（2026-11-09）**
   1. **双轨代码检索**：以 `grep` 为主，查不到自动触发 `LanceDB + bge-m3` 语义检索（已支持中英跨语言）。
   2. **绝对无痕化**：配置数据全局搬家，废除 `.mcp.json`，实现 `aiflow setup` 一键挂载与 `clean --purge` 一键卸载。
-- **⬜ 待办：Datasheet RAG（手册库）**
-  解析芯片 PDF 手册，采用 `PyMuPDF` 提取文本、`pdfplumber` 提取表格，抽取“寄存器/引脚”实体存入 LanceDB。提供 `retrieve_datasheet` 工具。
+- **✅ 已完成：Datasheet RAG（手册库）**
+  已实现 `aiflow rag index-datasheet` 命令与 `rag_search_datasheet` 工具。支持解析项目内 PDF 芯片手册并存入 LanceDB，实测精准命中 HC32L110 的 ADC 配置参数。
 - **⬜ 待办：多模态扩展**
   接入具备 Vision 能力的模型，解析仪器波形图/示波器截图。
 
