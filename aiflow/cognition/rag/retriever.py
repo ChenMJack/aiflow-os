@@ -58,6 +58,47 @@ def search_code(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
         duration_ms=int((time.monotonic() - t0) * 1000),
     )
 
-# 保留原有的 datasheet 占位
+
+
+
 def search_datasheet(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
-    return make_failure("rag_search", errors=[{"type": "env", "message": "Datasheet RAG not implemented yet."}])
+    """在芯片手册 RAG 索引中检索。"""
+    import lancedb
+    from aiflow.core.paths import DATA_DIR
+    from aiflow.core.profile import load_profile
+    from aiflow.cognition.rag.embedder import embed_query
+
+    t0 = time.monotonic()
+    try:
+        prof = load_profile(profile_path)
+    except Exception as e:
+        return make_failure("rag_search_datasheet", errors=[{"type": "env", "message": str(e)}])
+
+    global_db_root = DATA_DIR / "rag_db"
+    db_path = global_db_root / f"{prof.name}_datasheet"
+    
+    if not db_path.exists():
+        return make_failure("rag_search_datasheet", errors=[{"type": "env", "message": "Datasheet RAG index not found. Run 'aiflow rag index-datasheet' first."}])
+
+    print(f"🔍 正在检索手册: '{query}' ...")
+    query_vec = embed_query(query)
+    db = lancedb.connect(str(db_path))
+    table_name = "datasheet_chunks"
+    
+    table = db.open_table(table_name)
+    results = table.search(query_vec).limit(top_k).to_list()
+
+    formatted_results = []
+    for r in results:
+        formatted_results.append({
+            "file": r["file"],
+            "page": r["page"],
+            "score": r.get("_distance", 0.0),
+            "snippet": r["content"]
+        })
+
+    return make_success(
+        "rag_search_datasheet",
+        data={"query": query, "results": formatted_results},
+        duration_ms=int((time.monotonic() - t0) * 1000),
+    )

@@ -25,7 +25,7 @@ def get_model():
                 from aiflow.core.paths import MODELS_DIR
                 local_model_dir = MODELS_DIR / "bge-m3"
                 if local_model_dir.exists():
-                    print(f"📦 发现本地离线模型，正在加载: {local_model_dir}")
+                    print(f"📦 发现本地离线模型，正在加载（首次启动需从硬盘载入 2.2GB 权重，请稍候）: {local_model_dir}")
                     os.environ['HF_HUB_OFFLINE'] = '1'
                     try:
                         _model = SentenceTransformer(str(local_model_dir), device="cpu")

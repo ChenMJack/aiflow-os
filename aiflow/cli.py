@@ -95,6 +95,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rag_index = rag_sub.add_parser("index", help="build or update RAG index")
     sp_rag_index.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_index.add_argument("--force", action="store_true", help="force rebuild")
+    sp_rag_index_ds = rag_sub.add_parser("index-datasheet", help="build or update RAG index for PDF datasheets")
+    sp_rag_index_ds.add_argument("profile", nargs="?", default=None, help="path to profile.yaml")
+    sp_rag_index_ds.add_argument("--path", help="path to PDF file or directory (default: scan project root)")
+
+    sp_rag_search_ds = rag_sub.add_parser("search-datasheet", help="search datasheet RAG knowledge base")
+    sp_rag_search_ds.add_argument("profile", nargs="?", default=None, help="path to profile.yaml")
+    sp_rag_search_ds.add_argument("query", help="search query")
+    sp_rag_search_ds.add_argument("--top-k", type=int, default=5)
+
     sp_rag_search = rag_sub.add_parser("search", help="search RAG knowledge base")
     sp_rag_search.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_search.add_argument("query", help="search query")
@@ -353,6 +362,34 @@ def _cmd_rag_search(profile: str | None, query: str, top_k: int) -> int:
     print(r.to_json())
     return 0 if r.ok else 1
 
+
+def _cmd_rag_index_ds(profile: str | None, pdf_path: str | None) -> int:
+    if not profile:
+        from aiflow.core.profile import resolve_profile_path
+        p = resolve_profile_path()
+        if not p:
+            print("❌ 当前目录未找到关联的 profile.yaml，请先执行 aiflow init .")
+            return 1
+        profile = str(p)
+        print(f"🔍 自动找到当前项目配置: {profile}")
+    from aiflow.cognition.rag.indexer import build_datasheet_index
+    r = build_datasheet_index(profile, pdf_path=pdf_path)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+def _cmd_rag_search_ds(profile: str | None, query: str, top_k: int) -> int:
+    if not profile:
+        from aiflow.core.profile import resolve_profile_path
+        p = resolve_profile_path()
+        if not p:
+            print("❌ 当前目录未找到关联的 profile.yaml，请先执行 aiflow init .")
+            return 1
+        profile = str(p)
+        print(f"🔍 自动找到当前项目配置: {profile}")
+    from aiflow.cognition.rag.retriever import search_datasheet
+    r = search_datasheet(profile, query, top_k=top_k)
+    print(r.to_json())
+    return 0 if r.ok else 1
 
 def _cmd_retrieve(profile: str, query: str, top_k: int) -> int:
     from aiflow.cognition.retrieve import retrieve_context
@@ -821,6 +858,10 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_rag_index(args.profile, args.force)
         if args.rag_cmd == "search":
             return _cmd_rag_search(args.profile, args.query, args.top_k)
+        if args.rag_cmd == "index-datasheet":
+            return _cmd_rag_index_ds(args.profile, getattr(args, "path", None))
+        if args.rag_cmd == "search-datasheet":
+            return _cmd_rag_search_ds(args.profile, args.query, args.top_k)
         parser.parse_args(["rag", "--help"])
         return 2
     if args.cmd == "start":
