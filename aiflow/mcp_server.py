@@ -91,7 +91,7 @@ def rag_search_code(profile: str, query: str, top_k: int = 5) -> dict:
 
 _TOOL_NAMES.append("rag_search_code")
 
-@server.tool(description="【芯片手册检索】当需要查阅芯片寄存器定义、引脚配置、时序参数或电气特性时，调用此工具。它会检索项目中放置的 PDF 芯片手册并返回相关页码与文本。")
+@server.tool(description="【芯片手册检索必用】当需要查阅芯片寄存器、引脚、时序时，必须调用此工具。严禁使用 bash 的 pdftotext 等命令自行解析 PDF！本工具直接返回结构化的手册核心段落。")
 def rag_search_datasheet(profile: str, query: str, top_k: int = 5) -> dict:
     return search_datasheet_tool(profile, query, top_k=top_k).to_dict()
 

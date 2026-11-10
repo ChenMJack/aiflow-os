@@ -48,7 +48,7 @@ def search_code(profile_path: str, query: str, top_k: int = 5) -> ToolResult:
         formatted_results.append({
             "file": r["file"],
             "score": r.get("_distance", 0.0),
-            "snippet": r["content"][:300] + ("..." if len(r["content"]) > 300 else "")
+            "snippet": r["content"][:800] + "..." if len(r["content"]) > 800 else r["content"][:300] + ("..." if len(r["content"]) > 300 else "")
         })
 
     print(f"✅ 检索完成，命中 {len(formatted_results)} 条结果。")
@@ -94,7 +94,7 @@ def search_datasheet(profile_path: str, query: str, top_k: int = 5) -> ToolResul
             "file": r["file"],
             "page": r["page"],
             "score": r.get("_distance", 0.0),
-            "snippet": r["content"]
+            "snippet": r["content"][:800] + "..." if len(r["content"]) > 800 else r["content"]
         })
 
     return make_success(
