@@ -37,3 +37,5 @@ wheels/*
 # 阶段 6: offline wheels (大型二进制，不入 git)
 wheels/*.whl
 wheels/*.tar.gz
+data/
+.aiflow/
