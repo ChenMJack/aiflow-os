@@ -17,7 +17,7 @@
 - **绝对禁止**：永远不准使用任何原生 `bash` 命令（包括但不限于 `pdftotext`、`pdfinfo`、`strings`、`ln`、`cp`、`mv`、`ls` 等）去操作或解析任何 PDF 文件！
 - **绝对禁止**：不需要因为 PDF 文件名太长或包含中文，就去给 PDF 建软链接或重命名。aiflow 的工具已经完美支持长中文名，直接传入原名即可。
 - **“查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设”**
-  → 必须调用 `rag_search_datasheet(profile="<绝对路径>", query="寄存器名或外设问题")` 查阅芯片手册。
+  → 必须调用 `rag_search_datasheet(query="寄存器名或外设问题")` 查阅芯片手册。**千万不要用 `ls` 或 `find` 找配置文件，直接传 query 即可，aiflow 会自动处理！**
 - **“找不到某段代码 / 查一下某个功能怎么写的”**
   → 如果 `retrieve_context` 没搜到，请调用 `rag_search_code(profile="<绝对路径>", query="中文描述")` 进行语义兜底。
 

@@ -85,15 +85,23 @@ def debug_jlink(profile: str, script_path: str, timeout: int = 30) -> dict:
 
 _TOOL_NAMES.append("debug_jlink")
 
-@server.tool(description="【语义代码检索】当常规的关键词检索（grep）找不到目标代码时，调用此工具。它通过本地 AI 模型，能够跨语言（中文描述查英文代码）或在“屎山”中通过语义查找相关代码片段。")
-def rag_search_code(profile: str, query: str, top_k: int = 5) -> dict:
-    return search_code_tool(profile, query, top_k=top_k).to_dict()
+@server.tool(description="【语义代码检索】当常规的关键词检索（grep）找不到目标代码时，调用此工具。不需要寻找 profile 路径，直接传 query 即可。")
+def rag_search_code(query: str, top_k: int = 5) -> dict:
+    from aiflow.core.profile import resolve_profile_path
+    p = resolve_profile_path()
+    if not p:
+        return {"ok": False, "error": "未找到当前项目的 profile.yaml，请先在项目根目录执行 aiflow init ."}
+    return search_code_tool(str(p), query, top_k=top_k).to_dict()
 
 _TOOL_NAMES.append("rag_search_code")
 
-@server.tool(description="【芯片手册检索必用】当需要查阅芯片寄存器、引脚、时序时，必须调用此工具。严禁使用 bash 的 pdftotext 等命令自行解析 PDF！本工具直接返回结构化的手册核心段落。")
-def rag_search_datasheet(profile: str, query: str, top_k: int = 5) -> dict:
-    return search_datasheet_tool(profile, query, top_k=top_k).to_dict()
+@server.tool(description="【芯片手册检索必用】当需要查阅芯片寄存器、引脚、时序时，必须调用此工具。不需要寻找 profile 路径，直接传 query 即可。严禁使用 bash 的 pdftotext 或 ls！")
+def rag_search_datasheet(query: str, top_k: int = 5) -> dict:
+    from aiflow.core.profile import resolve_profile_path
+    p = resolve_profile_path()
+    if not p:
+        return {"ok": False, "error": "未找到当前项目的 profile.yaml，请先在项目根目录执行 aiflow init ."}
+    return search_datasheet_tool(str(p), query, top_k=top_k).to_dict()
 
 _TOOL_NAMES.append("rag_search_datasheet")
 
