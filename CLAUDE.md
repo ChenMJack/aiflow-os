@@ -14,6 +14,8 @@
   → 必须调用 `start_workflow(workflow_name="auto", intent="deploy", profile="<绝对路径>")`
 - **“分析一下项目”**
   → 必须调用 `analyze_project(profile_path="<绝对路径>")`
+- **“查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设”**
+  → 必须调用 `rag_search_datasheet(profile="<绝对路径>", query="寄存器名或外设问题")` 查阅芯片手册。
 - **“找不到某段代码 / 查一下某个功能怎么写的”**
   → 如果 `retrieve_context` 没搜到，请调用 `rag_search_code(profile="<绝对路径>", query="中文描述")` 进行语义兜底。
 

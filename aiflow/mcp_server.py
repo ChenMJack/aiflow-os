@@ -31,6 +31,7 @@ from aiflow.tools.telemetry import service_logs as service_logs_tool
 from aiflow.tools.debug_gdb import gdb_attach as gdb_attach_tool
 from aiflow.tools.debug_jlink import run_jlink_script as run_jlink_tool
 from aiflow.cognition.rag.retriever import search_code as search_code_tool
+from aiflow.cognition.rag.retriever import search_datasheet as search_datasheet_tool
 
 
 def _get_version() -> str:
@@ -89,6 +90,12 @@ def rag_search_code(profile: str, query: str, top_k: int = 5) -> dict:
     return search_code_tool(profile, query, top_k=top_k).to_dict()
 
 _TOOL_NAMES.append("rag_search_code")
+
+@server.tool(description="【芯片手册检索】当需要查阅芯片寄存器定义、引脚配置、时序参数或电气特性时，调用此工具。它会检索项目中放置的 PDF 芯片手册并返回相关页码与文本。")
+def rag_search_datasheet(profile: str, query: str, top_k: int = 5) -> dict:
+    return search_datasheet_tool(profile, query, top_k=top_k).to_dict()
+
+_TOOL_NAMES.append("rag_search_datasheet")
 
 
 

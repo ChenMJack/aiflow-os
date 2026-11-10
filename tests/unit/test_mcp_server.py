@@ -13,6 +13,7 @@ EXPECTED_TOOLS = [
     "gdb_attach",
     "debug_jlink",
     "rag_search_code",
+    "rag_search_datasheet",
     "ssh_run",
     "scp_put",
     "build",
