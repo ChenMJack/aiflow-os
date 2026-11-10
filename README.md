@@ -65,7 +65,7 @@ cd ~/aiflow
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
 aiflow ping                        # {"ok": true, "policy_decision": {...}}
-aiflow serve --check               # 29 tool(s) exposed: [...]（具体以 PROGRESS §0 为准）
+aiflow serve --check               # 33 tool(s) exposed: [...]（具体以 PROGRESS §0 为准）
 ```
 
 ### 4.3 接入 CC（零痕迹幽灵模式）

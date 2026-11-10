@@ -8,6 +8,7 @@ PY="${AIFLOW_PYTHON:-python3}"
 EXTRAS="core,dev"
 WITH_RETRIEVAL=0
 WITH_GRAPH=0
+WITH_RAG=0
 OFFLINE=0
 
 usage() {
@@ -17,6 +18,7 @@ Usage: ./install.sh [options]
 Options:
   --with-retrieval   also install retrieval extras (lancedb etc.)
   --with-graph       also install graph extras (langgraph)
+  --with-rag         also install RAG extras (lancedb, sentence-transformers, pymupdf, etc.)
   --offline          install from wheels/ only (run scripts/pack_wheels.sh first)
   -h, --help         show this help
 
@@ -29,6 +31,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-retrieval) WITH_RETRIEVAL=1; shift ;;
     --with-graph)     WITH_GRAPH=1; shift ;;
+    --with-rag)       WITH_RAG=1; shift ;;
     --offline)        OFFLINE=1; shift ;;
     -h|--help)        usage; exit 0 ;;
     *) echo "error: unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -76,6 +79,7 @@ fi
 # 3) 组装 extras
 if [[ "$WITH_RETRIEVAL" -eq 1 ]]; then EXTRAS="$EXTRAS,retrieval"; fi
 if [[ "$WITH_GRAPH" -eq 1 ]];     then EXTRAS="$EXTRAS,graph"; fi
+if [[ "$WITH_RAG" -eq 1 ]];       then EXTRAS="$EXTRAS,rag"; fi
 
 # 4) 安装（editable）
 if [[ "$OFFLINE" -eq 1 ]]; then

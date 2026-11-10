@@ -64,7 +64,7 @@
 **循环**：编译失败回 `propose_fix`（3次）；验证失败回 `propose_fix`（2次）。
 
 ### 2.2 链 2：MCU 烧写断点调试闭环（14 节点）
-`collect_evidence`(串口/RTT) → `retrieve_context` → `analyze_crash` → `collect_physical`(拍照/仪器) → `locate` → `generate_breakpoint_script` → `user_execute_script`(人工 Gate) → `propose_fix` → `review_diff`(gate) → `apply_patch` → `build_cross`(Keil) → `deploy`(JLink) → `verify` → `summarize`。
+`collect_evidence`(串口/RTT) → `retrieve_context` → `analyze_crash` → `collect_physical`(拍照/仪器) → `locate` → `generate_breakpoint_script` → `user_execute_script`(已支持 JLink 自动执行，失败才降级人工) → `propose_fix` → `review_diff`(gate) → `apply_patch` → `build_cross`(Keil) → `deploy`(JLink) → `verify` → `summarize`。
 
 ---
 
