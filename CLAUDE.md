@@ -14,7 +14,8 @@
   → 必须调用 `start_workflow(workflow_name="auto", intent="deploy", profile="<绝对路径>")`
 - **“分析一下项目”**
   → 必须调用 `analyze_project(profile_path="<绝对路径>")`
-- **绝对禁止**：永远不准使用 `pdftotext`、`pdfinfo`、`strings` 等原生 bash 命令去解析任何 PDF 文件！
+- **绝对禁止**：永远不准使用任何原生 `bash` 命令（包括但不限于 `pdftotext`、`pdfinfo`、`strings`、`ln`、`cp`、`mv`、`ls` 等）去操作或解析任何 PDF 文件！
+- **绝对禁止**：不需要因为 PDF 文件名太长或包含中文，就去给 PDF 建软链接或重命名。aiflow 的工具已经完美支持长中文名，直接传入原名即可。
 - **“查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设”**
   → 必须调用 `rag_search_datasheet(profile="<绝对路径>", query="寄存器名或外设问题")` 查阅芯片手册。
 - **“找不到某段代码 / 查一下某个功能怎么写的”**
