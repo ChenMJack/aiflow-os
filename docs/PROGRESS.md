@@ -3,7 +3,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录“现在做到哪、还缺什么”。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-11，阶段 13 已完成（Code RAG、离线模型容错、绝对无痕架构、双轨检索兜底、Datasheet RAG）；阶段 15（动态调试器与多模态接入）进行中，第一批已落地（`core/evidence.py` + 10 单测）。测试 695 passed（以 pytest 输出为准）。
+> **最后更新**：2026-11-11，阶段 13 已完成（Code RAG、离线模型容错、绝对无痕架构、双轨检索兜底、Datasheet RAG）；阶段 15（动态调试器与多模态接入）代码完成（证据矩阵 / 调试器增强 / 多模态接入）（`core/evidence.py` + 10 单测）。测试 714 passed（以 pytest 输出为准）。
 
 ---
 
@@ -19,10 +19,10 @@
 | **11.5**| **交互层驯化与零配置** | ✅ 代码已落地，Windows 侧真机验证通过 | `4bee2bc` / `d08a666` / `75418e1` |
 | **13** | **本地 RAG 与无痕架构** | ✅ 已完成 Code RAG、Datasheet RAG 与无痕重构 | `20f2d41` |
 | 14 | 全平台通用化生态 | ⬜ 未开始 | — |
-| **15** | **动态调试器融入工作流 + 多模态视觉初步接入** | 🚧 进行中（第一批 ✅） | `537a4de` |
+| **15** | **动态调试器融入工作流 + 多模态视觉初步接入** | ✅ 代码完成（文档收尾中） | `537a4de`…`23ec5e5` |
 
 ### 关键数字
-- **测试**：695 passed（以 `pytest` 输出为准）
+- **测试**：714 passed（以 `pytest` 输出为准）
 - **MCP 工具**：33 个（以 `aiflow serve --check` 为准，单一事实源）
 - **CLI 子命令**：23 个顶层
 
@@ -99,9 +99,9 @@
 | # | 任务 | 状态 | commit |
 |---|---|---|---|
 | 1 | `core/evidence.py` + 10 单测 | ✅ 已完成 | `537a4de` |
-| 2 | `analyze_crash` 接入 `select_evidence` + `runtime_gap` gate + 修 R29 | ⬜ 下一批 | — |
-| 3 | `debug_jlink` 加 `profile.debug.jlink_script` + `parsed` + 临时文件清理；`debug_gdb` 的 `process_name` 兼容 PID | ⬜ | — |
-| 4 | `vision.py` 加 `image_kind` + 准入检查；`physical_nodes` gate 补 IDE/调试器截图 | ⬜ | — |
+| 2 | `analyze_crash` 接入 `select_evidence` + 证据包 + 修 R29 | ✅ 已完成 | `7d3576e` |
+| 3 | `debug_jlink` 加 `profile.debug.jlink_script` + `parsed` + 临时文件清理；`debug_gdb` 的 `process_name` 兼容 PID | ✅ 已完成 | `e9e7ae1` / `a0c2e62` |
+| 4 | `vision.py` 加 `image_kind` + 准入检查；`physical_nodes` gate 补 IDE/调试器截图 | ✅ 已完成 | `23ec5e5` |
 
 ### 2.5.4 关键发现（读码后修正的预期）
 
@@ -111,7 +111,15 @@
 - `vision.py` 已能调用 DS 视觉并返回结构化 JSON，缺的是图片准入、`image_kind` 分类、artifact 落库图片本体。
 - `collect_physical` 的 gate 文案目前只列“示波器/万用表/实机照片/UI截图/串口截图”，缺 IDE 错误栈/调试器窗口截图。
 
-### 2.5.5 明确不做
+### 2.5.5 遗留与后续（阶段 15 代码完成后的诚实记录）
+
+- **`runtime_gap` gate 未实现**：`select_evidence` 已返回 `requires_context`，但 `analyze_crash` 当前只把缺失上下文记入 `warnings`，未挂 gate 问用户。这是**有意为之**——先让证据矩阵跑通，运行时缺口 gate 待真实使用中确认“哪些缺失真的阻塞决策”再做，避免过度设计。
+- **`_collect_one_evidence` 的 `journalctl` 分支**：服务名解析依赖 `_resolve_service`，非服务进程场景回退 `ssh` 后实际拉不到日志，记 `warnings` 不阻塞。
+- **视觉图片尺寸检查**：只做 10MB 字节准入，未做长边像素检查（需 PIL 依赖，R24 未确认，暂不引入）。
+- **IAR / OpenOCD adapter**：阶段 14 范畴，阶段 15 只在 `profile.debug` 留字段缝。
+- **多 agent**：按 2.5.1-3 判据，当前不拆。
+
+### 2.5.6 明确不做
 
 - 不拆分多 agent（判据见 2.5.1-3）。
 - 不做 OpenOCD / pyOCD / IAR C-SPY adapter（阶段 14 范畴，阶段 15 只留 `debug.adapter` profile 字段缝）。
