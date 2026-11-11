@@ -83,9 +83,10 @@ if [[ "$WITH_RAG" -eq 1 ]];       then EXTRAS="$EXTRAS,rag"; fi
 
 # 4) 安装（editable）
 export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
-if [[ -z "${PIP_INDEX_URL:-}" ]] && [[ "$OFFLINE" -eq 0 ]]; then
+
+if [[ "$OFFLINE" -eq 0 ]] && [[ -z "${PIP_INDEX_URL:-}" ]]; then
+    echo "[install] 正在尝试默认/镜像源..."
     export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
-    echo "[install] 默认使用清华 PyPI 镜像加速"
 fi
 
 if [[ "$OFFLINE" -eq 1 ]]; then
