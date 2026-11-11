@@ -86,7 +86,7 @@ export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 
 if [[ "$OFFLINE" -eq 0 ]] && [[ -z "${PIP_INDEX_URL:-}" ]]; then
     echo "[install] 正在尝试默认/镜像源..."
-    export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+    export PIP_INDEX_URL="https://repo.huaweicloud.com/repository/pypi/simple"
 fi
 
 if [[ "$OFFLINE" -eq 1 ]]; then

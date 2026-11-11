@@ -10,8 +10,8 @@ if (!(Get-Command python -ErrorAction SilentlyContinue)) {
 }
 
 # Set mirrors globally BEFORE venv creation to avoid ensurepip hanging
-$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
-$env:PIP_TRUSTED_HOST="pypi.tuna.tsinghua.edu.cn"
+$env:PIP_INDEX_URL="https://repo.huaweicloud.com/repository/pypi/simple"
+$env:PIP_TRUSTED_HOST="repo.huaweicloud.com"
 $env:HF_ENDPOINT="https://hf-mirror.com"
 
 # 2. Create/reuse venv
@@ -34,8 +34,8 @@ $installResult = & $pythonExe -m pip install -e ".[core,dev,rag]"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "WARNING: Tsinghua mirror failed, falling back to Aliyun..." -ForegroundColor Yellow
-    $env:PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"
-    $env:PIP_TRUSTED_HOST="mirrors.aliyun.com"
+    $env:PIP_INDEX_URL="https://repo.huaweicloud.com/repository/pypi/simple"
+    $env:PIP_TRUSTED_HOST="repo.huaweicloud.com"
     & $pythonExe -m pip install -e ".[core,dev,rag]"
 }
 
