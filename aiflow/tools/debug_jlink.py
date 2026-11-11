@@ -75,25 +75,29 @@ def get_default_script(profile_path: str) -> str:
     if isinstance(custom, str) and custom.strip():
         return custom
 
-    device = (prof.raw.get("project") or {}).get("chip")
-    if device:
-        device = device.strip()
-    else:
-        # 尝试从 build.keil.project 读
-        keil = (prof.raw.get("build") or {}).get("keil") or {}
-        proj = keil.get("project")
-        if proj:
-            proj_path = Path(proj)
-            if not proj_path.is_absolute():
-                proj_path = Path(prof.root) / proj_path
-            device = _read_device_from_uvprojx(proj_path)
-
+    # 智能读取芯片：profile.debug.jlink_device 优先，其次 project.chip，最后 uvprojx
+    device = raw_debug.get("jlink_device")
     if not device:
-        raise ValueError("无法获取芯片型号：请在 profile.project.chip 或 profile.build.keil.project 中提供")
+        device = (prof.raw.get("project") or {}).get("chip")
+        if device:
+            device = device.strip()
+        else:
+            keil = (prof.raw.get("build") or {}).get("keil") or {}
+            proj = keil.get("project")
+            if proj:
+                proj_path = Path(proj)
+                if not proj_path.is_absolute():
+                    proj_path = Path(prof.root) / proj_path
+                device = _read_device_from_uvprojx(proj_path)
+
+    dev_line = ""
+    if device:
+        dev_line = f"device {device}\n"
 
     si = raw_debug.get("interface", "SWD")
     speed = raw_debug.get("speed", 4000)
-    return f"device {device}\nsi {si}\nspeed {speed}\nconnect\nhalt\nregs\nexit\n"
+    # 如果没有 device，JLink 会自动通过 SWD 扫内核
+    return f"{dev_line}si {si}\nspeed {speed}\nconnect\nhalt\nregs\nexit\n"
 
 
 def _find_jlink_exe(profile) -> str | None:
@@ -162,7 +166,7 @@ def run_jlink_script(
 
     # 2) 执行 JLink Commander 脚本
     # 使用 -CommanderScript 和 -ExitOnError 保证它可以静默跑完退出
-    cmd = [jlink_exe, "-CommanderScript", str(script_p.resolve()), "-ExitOnError", "1"]
+    cmd = [jlink_exe, "-CommanderScript", str(script_p.resolve()), "-ExitOnError", "1", "-NoGui", "1"]
     
     try:
         p = subprocess.run(

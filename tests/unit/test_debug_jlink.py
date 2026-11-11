@@ -65,9 +65,10 @@ def test_default_script_from_uvprojx_fallback(tmp_path):
         assert "device HC32L110C4UA" in s
 
 
-def test_default_script_no_device_raises():
+def test_default_script_no_device_fallback():
     m = MagicMock()
     m.raw = {}
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
-        with pytest.raises(ValueError, match="无法获取芯片型号"):
-            get_default_script("x.yaml")
+        s = get_default_script("x.yaml")
+        assert "device" not in s
+        assert "connect" in s
