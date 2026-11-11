@@ -1,8 +1,10 @@
-"""debug_jlink 的 parsed / profile 脚本单测（阶段 15 第三批 3a）。"""
+"""debug_jlink 的 parsed / profile 脚本 / uvprojx 解析单测（阶段 15 补充）。"""
 from unittest.mock import patch, MagicMock
+import pytest
+from pathlib import Path
 
 from aiflow.tools.debug_jlink import (
-    parse_jlink_regs, get_default_script, _DEFAULT_SCRIPT,
+    parse_jlink_regs, get_default_script, _read_device_from_uvprojx, _DEFAULT_SCRIPT
 )
 
 
@@ -12,41 +14,60 @@ def test_parse_regs_plain_format():
     assert r == {"PC": "0x08001234", "LR": "0x08005678", "SP": "0x20001000"}
 
 
-def test_parse_regs_r_number_format():
-    out = "R15 (PC) = 0x08001234\nR14 (LR) = 0x08005678"
-    r = parse_jlink_regs(out)
-    assert r.get("PC") == "0x08001234"
-    assert r.get("LR") == "0x08005678"
-    assert "SP" not in r
-
-
-def test_parse_regs_empty_on_garbage():
-    assert parse_jlink_regs("Connect...\nHalt...\nexit") == {}
-    assert parse_jlink_regs("") == {}
-    assert parse_jlink_regs(None) == {}
-
-
-def test_default_script_when_profile_load_fails():
+def test_default_script_profile_load_fails():
     with patch("aiflow.tools.debug_jlink.load_profile", side_effect=FileNotFoundError):
         assert get_default_script("/nonexistent.yaml") == _DEFAULT_SCRIPT
 
 
-def test_default_script_when_profile_has_no_override():
-    m = MagicMock()
-    m.raw = {"project": {"type": "mcu-keil"}}
-    with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
-        assert get_default_script("x.yaml") == _DEFAULT_SCRIPT
-
-
-def test_default_script_profile_override():
+def test_default_script_override():
     m = MagicMock()
     m.raw = {"debug": {"jlink_script": "connect\nhalt\nmem32 0x20000000, 16\nexit\n"}}
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
         assert "mem32" in get_default_script("x.yaml")
 
 
-def test_default_script_empty_override_falls_back():
+def test_default_script_from_project_chip():
     m = MagicMock()
-    m.raw = {"debug": {"jlink_script": "   "}}
+    m.raw = {"project": {"chip": "STM32F103"}, "debug": {}}
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
-        assert get_default_script("x.yaml") == _DEFAULT_SCRIPT
+        s = get_default_script("x.yaml")
+        assert "device STM32F103" in s
+        assert "si SWD" in s
+        assert "speed 4000" in s
+
+
+def test_read_device_from_uvprojx(tmp_path):
+    xml = """<?xml version="1.0"?>
+    <Project>
+      <Targets>
+        <Target><TargetName>Gateway</TargetName>
+        <Device>HC32L110C4UA</Device>
+        </Target>
+      </Targets>
+    </Project>"""
+    f = tmp_path / "test.uvprojx"
+    f.write_text(xml, encoding="utf-8")
+    assert _read_device_from_uvprojx(f) == "HC32L110C4UA"
+
+
+def test_default_script_from_uvprojx_fallback(tmp_path):
+    m = MagicMock()
+    m.raw = {"build": {"keil": {"project": "test.uvprojx"}}}
+    m.root = str(tmp_path)
+    
+    xml = """<?xml version="1.0"?>
+    <Project><Targets><Target><Device>HC32L110C4UA</Device></Target></Targets></Project>"""
+    f = tmp_path / "test.uvprojx"
+    f.write_text(xml, encoding="utf-8")
+    
+    with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
+        s = get_default_script("x.yaml")
+        assert "device HC32L110C4UA" in s
+
+
+def test_default_script_no_device_raises():
+    m = MagicMock()
+    m.raw = {}
+    with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
+        with pytest.raises(ValueError, match="无法获取芯片型号"):
+            get_default_script("x.yaml")

@@ -6,8 +6,10 @@
 from __future__ import annotations
 import os
 import re
+import shutil
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from aiflow.core import policy
 from aiflow.core.profile import load_profile
@@ -35,17 +37,63 @@ def parse_jlink_regs(output: str) -> dict[str, str]:
     return result
 
 
-def get_default_script(profile_path: str) -> str:
-    """返回 JLink Commander 脚本：profile.debug.jlink_script 优先，否则默认 connect/halt/regs/exit。"""
-    if profile_path:
+def _read_device_from_uvprojx(uvprojx: Path) -> str | None:
+    """从 Keil .uvprojx 提取 <Device> 标签内容。"""
+    if not uvprojx.exists():
+        return None
+    raw = uvprojx.read_bytes()
+    text = None
+    for enc in ("utf-8-sig", "utf-8", "gbk"):
         try:
-            prof = load_profile(profile_path)
-            custom = (prof.raw.get("debug") or {}).get("jlink_script")
-            if isinstance(custom, str) and custom.strip():
-                return custom
-        except Exception:
-            pass
-    return _DEFAULT_SCRIPT
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if not text:
+        return None
+    try:
+        tree = ET.fromstring(text)
+        for el in tree.iter("Device"):
+            if el.text and el.text.strip():
+                return el.text.strip()
+    except Exception:
+        pass
+    return None
+
+
+def get_default_script(profile_path: str) -> str:
+    """返回 JLink Commander 脚本：优先读工程文件 Device 自动拼装。"""
+    if not profile_path:
+        return _DEFAULT_SCRIPT
+    try:
+        prof = load_profile(profile_path)
+    except Exception:
+        return _DEFAULT_SCRIPT
+        
+    raw_debug = prof.raw.get("debug") or {}
+    custom = raw_debug.get("jlink_script")
+    if isinstance(custom, str) and custom.strip():
+        return custom
+
+    device = (prof.raw.get("project") or {}).get("chip")
+    if device:
+        device = device.strip()
+    else:
+        # 尝试从 build.keil.project 读
+        keil = (prof.raw.get("build") or {}).get("keil") or {}
+        proj = keil.get("project")
+        if proj:
+            proj_path = Path(proj)
+            if not proj_path.is_absolute():
+                proj_path = Path(prof.root) / proj_path
+            device = _read_device_from_uvprojx(proj_path)
+
+    if not device:
+        raise ValueError("无法获取芯片型号：请在 profile.project.chip 或 profile.build.keil.project 中提供")
+
+    si = raw_debug.get("interface", "SWD")
+    speed = raw_debug.get("speed", 4000)
+    return f"device {device}\nsi {si}\nspeed {speed}\nconnect\nhalt\nregs\nexit\n"
 
 
 def _find_jlink_exe(profile) -> str | None:
@@ -54,7 +102,19 @@ def _find_jlink_exe(profile) -> str | None:
     if jlink_path and Path(jlink_path).exists():
         return jlink_path
     
-    # 2. Windows 默认路径搜索
+    # 2. 从 uv4_path 推导 (例如 .../Keil5/CORE/UV4/UV4.exe -> .../Keil5/CORE/ARM/Segger/JLink.exe)
+    uv4_path = (profile.raw.get("build", {}).get("keil", {}) or {}).get("uv4_path")
+    if uv4_path:
+        sibling = Path(uv4_path).parent.parent / "ARM" / "Segger" / "JLink.exe"
+        if sibling.exists():
+            return str(sibling)
+
+    # 3. 从 PATH 查找
+    which_jlink = shutil.which("JLink.exe") or shutil.which("JLinkExe")
+    if which_jlink:
+        return which_jlink
+
+    # 4. Windows 默认路径搜索
     common_paths = [
         r"C:\Program Files\SEGGER\JLink\JLink.exe",
         r"C:\Program Files (x86)\SEGGER\JLink\JLink.exe",
