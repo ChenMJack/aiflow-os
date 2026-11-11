@@ -95,12 +95,12 @@ def _collect_one_evidence(
     text_fragment = ""
     try:
         if req.source == "jlink":
-            from aiflow.tools.debug_jlink import run_jlink_script
+            from aiflow.tools.debug_jlink import run_jlink_script, get_default_script
             import tempfile, os
             tmp_path = None
             try:
                 with tempfile.NamedTemporaryFile(delete=False, suffix=".jlink", mode="w", encoding="utf-8") as tmp:
-                    tmp.write("connect\nhalt\nregs\nexit\n")
+                    tmp.write(get_default_script(profile_path))
                     tmp_path = tmp.name
                 r = run_jlink_script(profile_path, tmp_path, timeout=req.timeout)
                 if r.ok and r.data.get("output"):

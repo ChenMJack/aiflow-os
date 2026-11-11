@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -13,6 +14,39 @@ from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_denied, make_success, make_failure
 
 TOOL_NAME = "debug_jlink"
+
+_DEFAULT_SCRIPT = "connect\nhalt\nregs\nexit\n"
+
+_REG_PATTERNS = {
+    "PC": re.compile(r"(?:R15\s*\(PC\)|\bPC\b)\s*=\s*(0x[0-9A-Fa-f]+)"),
+    "LR": re.compile(r"(?:R14\s*\(LR\)|\bLR\b)\s*=\s*(0x[0-9A-Fa-f]+)"),
+    "SP": re.compile(r"(?:R13\s*\(SP\)|\bSP\b)\s*=\s*(0x[0-9A-Fa-f]+)"),
+}
+
+
+def parse_jlink_regs(output: str) -> dict[str, str]:
+    """从 JLink 输出中尽力提取 PC/LR/SP；失败返回空 dict。"""
+    result: dict[str, str] = {}
+    text = output or ""
+    for name, rx in _REG_PATTERNS.items():
+        m = rx.search(text)
+        if m:
+            result[name] = m.group(1)
+    return result
+
+
+def get_default_script(profile_path: str) -> str:
+    """返回 JLink Commander 脚本：profile.debug.jlink_script 优先，否则默认 connect/halt/regs/exit。"""
+    if profile_path:
+        try:
+            prof = load_profile(profile_path)
+            custom = (prof.raw.get("debug") or {}).get("jlink_script")
+            if isinstance(custom, str) and custom.strip():
+                return custom
+        except Exception:
+            pass
+    return _DEFAULT_SCRIPT
+
 
 def _find_jlink_exe(profile) -> str | None:
     # 1. 优先从 profile 读取
@@ -94,6 +128,7 @@ def run_jlink_script(
         data={
             "exit_code": p.returncode,
             "output": output.strip(),
+            "parsed": parse_jlink_regs(output),
         },
         policy_decision=decision,
         duration_ms=int((time.monotonic() - t0) * 1000),
