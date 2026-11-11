@@ -22,7 +22,7 @@ def _make_state(tmp_path, symptom, log_text, profile="p.yaml"):
 
 def _fake_profile(ptype="mcu-keil"):
     m = MagicMock()
-    m.raw = {"project": {"type": ptype}}
+    m.raw = {"project": {"type": ptype, "chip": "HC32L110"}}
     return m
 
 
