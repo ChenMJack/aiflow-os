@@ -5,7 +5,7 @@
 set -euo pipefail
 
 PY="${AIFLOW_PYTHON:-python3}"
-EXTRAS="core,dev"
+EXTRAS="core,dev,rag"
 WITH_RETRIEVAL=0
 WITH_GRAPH=0
 WITH_RAG=0
@@ -82,6 +82,12 @@ if [[ "$WITH_GRAPH" -eq 1 ]];     then EXTRAS="$EXTRAS,graph"; fi
 if [[ "$WITH_RAG" -eq 1 ]];       then EXTRAS="$EXTRAS,rag"; fi
 
 # 4) 安装（editable）
+export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
+if [[ -z "${PIP_INDEX_URL:-}" ]] && [[ "$OFFLINE" -eq 0 ]]; then
+    export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+    echo "[install] 默认使用清华 PyPI 镜像加速"
+fi
+
 if [[ "$OFFLINE" -eq 1 ]]; then
   echo "[install] pip install --no-index --find-links wheels/ -e \".[$EXTRAS]\""
   python -m pip install --no-index --find-links wheels/ -e ".[$EXTRAS]"
