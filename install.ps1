@@ -1,47 +1,47 @@
-# aiflow Windows 一键初始化脚本
-# 用法: powershell -ExecutionPolicy Bypass -File .\install.ps1
+# aiflow Windows One-Click Installer
 $ErrorActionPreference = "Stop"
-# 强制终端使用 UTF-8，防止中文乱码
-chcp 65001 | Out-Null
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-Write-Host "=== aiflow 初始化开始 ===" -ForegroundColor Cyan
+Write-Host "=== aiflow Initialization Started ===" -ForegroundColor Cyan
 
-# 1. 检查 Python
+# 1. Check Python
 if (!(Get-Command python -ErrorAction SilentlyContinue)) {
-    Write-Host "❌ 未找到 python，请先安装 Python 3.10+" -ForegroundColor Red
+    Write-Host "ERROR: Python not found. Please install Python 3.10+" -ForegroundColor Red
     exit 1
 }
 
-# 2. 创建/复用虚拟环境
+# Set mirrors globally BEFORE venv creation to avoid ensurepip hanging
+$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+$env:PIP_TRUSTED_HOST="pypi.tuna.tsinghua.edu.cn"
+$env:HF_ENDPOINT="https://hf-mirror.com"
+
+# 2. Create/reuse venv
 if (!(Test-Path ".venv")) {
-    Write-Host "[1/4] 创建虚拟环境 .venv..." -ForegroundColor Yellow
+    Write-Host "[1/4] Creating virtual environment .venv..." -ForegroundColor Yellow
     python -m venv .venv
 } else {
-    Write-Host "[1/4] 复用已有的 .venv..." -ForegroundColor Yellow
+    Write-Host "[1/4] Reusing existing .venv..." -ForegroundColor Yellow
 }
 
 $pythonExe = ".\.venv\Scripts\python.exe"
 
-# 3. 配置镜像并升级基础工具
-Write-Host "[2/4] 升级构建工具（使用清华源加速）..." -ForegroundColor Yellow
-$env:HF_ENDPOINT="https://hf-mirror.com"
-& $pythonExe -m pip install --upgrade pip setuptools wheel -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
+# 3. Upgrade build tools
+Write-Host "[2/4] Upgrading build tools..." -ForegroundColor Yellow
+& $pythonExe -m pip install --upgrade pip setuptools wheel
 
-# 4. 安装依赖（带备用源降级）
-Write-Host "[3/4] 安装核心与 RAG 依赖（几百兆，请耐心等待）..." -ForegroundColor Yellow
-$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+# 4. Install dependencies
+Write-Host "[3/4] Installing core and RAG dependencies (this may take 5-10 minutes, do NOT press Ctrl+C)..." -ForegroundColor Yellow
 $installResult = & $pythonExe -m pip install -e ".[core,dev,rag]"
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "⚠️ 清华源安装失败，尝试切换阿里云源..." -ForegroundColor Yellow
+    Write-Host "WARNING: Tsinghua mirror failed, falling back to Aliyun..." -ForegroundColor Yellow
     $env:PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"
-    & $pythonExe -m pip install -e ".[core,dev,rag]" --trusted-host mirrors.aliyun.com
+    $env:PIP_TRUSTED_HOST="mirrors.aliyun.com"
+    & $pythonExe -m pip install -e ".[core,dev,rag]"
 }
 
-# 5. 验证
-Write-Host "[4/4] 验证工具..." -ForegroundColor Yellow
+# 5. Verify
+Write-Host "[4/4] Verifying installation..." -ForegroundColor Yellow
 & $pythonExe -m aiflow.cli --version
 & $pythonExe -m aiflow.cli serve --check
 
-Write-Host "=== ✅ aiflow 初始化完成 ===" -ForegroundColor Green
+Write-Host "=== aiflow Initialization Complete ===" -ForegroundColor Green
