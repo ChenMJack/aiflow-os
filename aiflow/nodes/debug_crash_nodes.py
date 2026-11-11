@@ -397,8 +397,25 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         except Exception:
             pass
 
+    # 提取 JLink 等物理现场证据，供大模型参考
+    evidence_context = ""
+    if evidence_package and "sources" in evidence_package:
+        for src in evidence_package["sources"]:
+            if src.get("ok") and src.get("raw"):
+                evidence_context += f"\n\n=== [{src['source']}] 物理现场寄存器/堆栈 ===\n{src['raw']}"
+    
+    # 如果常规 text 是空的，或者只有 JLink 乱入的数据，我们专门处理
+    # 目前的 text 变量里被拼进去了 JLink 输出，最好分开
+    actual_log_text = text
+    if evidence_context and text.startswith("\n\n=== [jlink]"):
+        # 清除拼进去的 JLink 文本，防止干扰日志正则
+        actual_log_text = text.split("\n\n=== [jlink]")[0]
+
     combined_symptom = f"{hw_context}{symptom}"
-    llm_result = llm.analyze_crash_logs(text, symptom=combined_symptom)
+    # 把证据额外传进去（我们稍后修改 llm.py 的方法签名，这里先把 evidence 拼在症状里）
+    llm_symptom = f"{combined_symptom}\n\n【注意】由于缺少常规日志，已自动调用调试器抓取了底层现场。请结合以下寄存器数据进行分析：{evidence_context}"
+    
+    llm_result = llm.analyze_crash_logs(actual_log_text, symptom=llm_symptom)
     tokens_used = llm_result.get("tokens_used", 0)
 
     analysis = {
