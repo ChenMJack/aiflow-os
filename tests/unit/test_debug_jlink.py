@@ -1,4 +1,4 @@
-"""debug_jlink 的 parsed / profile 脚本 / uvprojx 解析单测（阶段 15 补充）。"""
+"""debug_jlink 的 parsed / profile 脚本单测（阶段 16 修正）。"""
 from unittest.mock import patch, MagicMock
 import pytest
 from pathlib import Path
@@ -26,14 +26,14 @@ def test_default_script_override():
         assert "mem32" in get_default_script("x.yaml")
 
 
-def test_default_script_from_project_chip():
+def test_default_script_ignores_project_chip():
+    # 现在逻辑：绝不自动从 project.chip 或 uvprojx 读 device
     m = MagicMock()
     m.raw = {"project": {"chip": "STM32F103"}, "debug": {}}
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
         s = get_default_script("x.yaml")
-        assert "device STM32F103" in s
-        assert "si SWD" in s
-        assert "speed 4000" in s
+        assert "device STM32F103" not in s
+        assert "connect" in s
 
 
 def test_read_device_from_uvprojx(tmp_path):
@@ -50,7 +50,7 @@ def test_read_device_from_uvprojx(tmp_path):
     assert _read_device_from_uvprojx(f) == "HC32L110C4UA"
 
 
-def test_default_script_from_uvprojx_fallback(tmp_path):
+def test_default_script_ignores_uvprojx(tmp_path):
     m = MagicMock()
     m.raw = {"build": {"keil": {"project": "test.uvprojx"}}}
     m.root = str(tmp_path)
@@ -62,13 +62,12 @@ def test_default_script_from_uvprojx_fallback(tmp_path):
     
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
         s = get_default_script("x.yaml")
-        assert "device HC32L110C4UA" in s
+        assert "device HC32L110C4UA" not in s
 
 
-def test_default_script_no_device_fallback():
+def test_default_script_manual_device():
     m = MagicMock()
-    m.raw = {}
+    m.raw = {"debug": {"jlink_device": "HC32L110"}}
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
         s = get_default_script("x.yaml")
-        assert "device" not in s
-        assert "connect" in s
+        assert "device HC32L110" in s
