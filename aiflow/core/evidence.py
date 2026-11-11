@@ -71,20 +71,28 @@ def select_evidence(
     symptom: str,
     log_text: str,
     params: dict[str, Any] | None = None,
+    semantic_tags: list[str] | None = None,
 ) -> list[EvidenceRequest]:
     """返回按 priority 排序、去重后的证据请求列表；空列表 = Fast Track 不采调试器。"""
     params = params or {}
     ptype = (project_type or "").strip()
     sym = symptom or ""
-    log_empty = len((log_text or "").strip()) < 10  # 允许极其稀疏的乱码/空行
+    log_empty = len((log_text or "").strip()) < 10
+    tags = set(semantic_tags or [])
 
-    if _hit(sym, "fast_track"):
+    # 优先使用 LLM 标签，如果没有标签才走词表兜底
+    def check(cond_tag: str, cond_kw: str) -> bool:
+        if tags:
+            return cond_tag in tags
+        return _hit(sym, cond_kw)
+
+    if check("fast_track", "fast_track"):
         return []
 
     out: list[EvidenceRequest] = []
 
     if ptype.startswith("mcu-"):
-        if log_empty or _hit(sym, "mcu_dead"):
+        if log_empty or check("mcu_dead", "mcu_dead"):
             out.append(EvidenceRequest(
                 source="jlink",
                 reason="MCU 日志为空或症状为死机/卡死，抓寄存器与栈现场",
@@ -103,7 +111,7 @@ def select_evidence(
             ))
 
     elif ptype.startswith(("linux-", "qt-")):
-        if _hit(sym, "linux_crash"):
+        if check("linux_crash", "linux_crash"):
             out.append(EvidenceRequest(
                 source="core_dump",
                 reason="Linux 进程崩溃，优先抓 core dump 与栈回溯",
@@ -127,7 +135,7 @@ def select_evidence(
                 requires_context=["process_name"],
                 optional=True,
             ))
-        elif _hit(sym, "linux_hang"):
+        elif check("linux_hang", "linux_hang"):
             out.append(EvidenceRequest(
                 source="gdb",
                 reason="进程无响应/卡死，attach 抓全线程栈查死锁",
@@ -145,7 +153,7 @@ def select_evidence(
                 optional=True,
             ))
 
-    if _hit(sym, "physical") or params.get("collect_physical"):
+    if check("physical", "physical") or params.get("collect_physical"):
         out.append(EvidenceRequest(
             source="vision",
             reason="症状涉及物理量/仪器读数，需用户提供图片",

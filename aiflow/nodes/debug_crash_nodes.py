@@ -319,8 +319,22 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
             state_dict.setdefault("warnings", []).append(f"profile load failed: {e}")
 
     symptom = state_dict["params"].get("symptom", "")
+    
+    # 阶段 16：优先使用 LLM 解析语义标签，实现零硬编码
+    semantic_tags = []
+    if symptom.strip():
+        try:
+            from aiflow.core.llm import classify_symptom
+            tag_result = classify_symptom(ptype, symptom)
+            if tag_result.get("ok"):
+                semantic_tags = tag_result.get("tags", [])
+                if semantic_tags:
+                    state_dict.setdefault("warnings", []).append(f"LLM语义解析命中: {semantic_tags}")
+        except Exception as e:
+            state_dict.setdefault("warnings", []).append(f"LLM语义解析失败，回退至关键词规则: {e}")
+
     from aiflow.core.evidence import select_evidence
-    requests = select_evidence(ptype, symptom, text, state_dict["params"] or {})
+    requests = select_evidence(ptype, symptom, text, state_dict["params"] or {}, semantic_tags)
 
     evidence_package: dict[str, Any] = {"ptype": ptype, "sources": []}
     for req in requests:

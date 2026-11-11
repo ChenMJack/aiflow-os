@@ -405,3 +405,39 @@ def generate_jlink_script(
         "tokens_used": tokens,
         "error": None,
     }
+
+
+def classify_symptom(project_type: str, symptom: str) -> dict[str, Any]:
+    """调用 LLM 将用户的自然语言症状转为标准化标签列表。"""
+    import json
+    from aiflow.core.skill import load_skill_prompt
+    
+    prompt_path = "classify_symptom"
+    sys_prompt = load_skill_prompt(prompt_path)
+    if not sys_prompt:
+        # 兜底 prompt
+        sys_prompt = '输出JSON，包含 "tags" 列表，可选: mcu_dead, linux_crash, linux_hang, comm_failure, fast_track, physical, unknown。'
+
+    sys_prompt = sys_prompt.replace("{project_type}", project_type)
+
+    try:
+        client = _get_client()
+        resp = client.chat.completions.create(
+            model=_MODEL_DEFAULT,
+            messages=[
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": f"用户症状描述：{symptom}"},
+            ],
+            response_format={"type": "json_object"},
+            temperature=0.1,
+            max_tokens=200,
+            reasoning_effort="low",
+        )
+        content = resp.choices[0].message.content or "{}"
+        data = json.loads(content)
+        tags = data.get("tags", [])
+        if not isinstance(tags, list):
+            tags = []
+        return {"ok": True, "tags": tags, "reason": data.get("reason", "")}
+    except Exception as e:
+        return {"ok": False, "tags": [], "error": str(e)}
