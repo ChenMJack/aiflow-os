@@ -1,5 +1,5 @@
 # aiflow Windows 一键初始化脚本
-# 用法: .\install.ps1
+# 用法: powershell -ExecutionPolicy Bypass -File .\install.ps1
 $ErrorActionPreference = "Stop"
 
 Write-Host "=== aiflow 初始化开始 ===" -ForegroundColor Cyan
