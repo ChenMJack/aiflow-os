@@ -28,7 +28,8 @@ def get_model() -> Any:
             from modelscope import snapshot_download
             print("⏳ 正在使用 ModelScope (国内极速) 下载 bge-m3 模型...")
             local_model.parent.mkdir(parents=True, exist_ok=True)
-            snapshot_download('AI-ModelScope/bge-m3', local_dir=str(local_model))
+            local_model.mkdir(parents=True, exist_ok=True)
+            snapshot_download('BAAI/bge-m3', local_dir=str(local_model))
         except ImportError:
             print("⚠️ 未安装 modelscope，回退到 HuggingFace 镜像下载...")
             os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
