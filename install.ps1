@@ -23,17 +23,17 @@ $pythonExe = ".\.venv\Scripts\python.exe"
 # 3. 配置镜像并升级基础工具
 Write-Host "[2/4] 升级构建工具（使用清华源加速）..." -ForegroundColor Yellow
 $env:HF_ENDPOINT="https://hf-mirror.com"
-$pythonExe -m pip install --upgrade pip setuptools wheel -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
+& $pythonExe -m pip install --upgrade pip setuptools wheel -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
 
 # 4. 安装依赖（带备用源降级）
 Write-Host "[3/4] 安装核心与 RAG 依赖（几百兆，请耐心等待）..." -ForegroundColor Yellow
 $env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
-$installResult = $pythonExe -m pip install -e ".[core,dev,rag]"
+$installResult = & $pythonExe -m pip install -e ".[core,dev,rag]"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "⚠️ 清华源安装失败，尝试切换阿里云源..." -ForegroundColor Yellow
     $env:PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"
-    $pythonExe -m pip install -e ".[core,dev,rag]" --trusted-host mirrors.aliyun.com
+    & $pythonExe -m pip install -e ".[core,dev,rag]" --trusted-host mirrors.aliyun.com
 }
 
 # 5. 验证
