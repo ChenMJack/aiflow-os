@@ -70,7 +70,7 @@ check "docs/adding-an-adapter.md"    test -f docs/adding-an-adapter.md
 check "docs/adding-a-workflow.md"    test -f docs/adding-a-workflow.md
 check "docs/multi-system.md"         test -f docs/multi-system.md
 check "docs/DEEPSEEK_API_NOTES.md"   test -f docs/DEEPSEEK_API_NOTES.md
-check "README v3.0 marker"           grep -q "v3.0" README.md
+check "README v4.0 marker"           grep -q "v4.0" README.md
 check "元信息头规范 (核心6份)"       test -z "$(grep -L '📋 层级：' BOOTSTRAP.md docs/VISION.md ARCHITECTURE.md README.md docs/PROGRESS.md CONVERSATION_RULES.md)"
 
 

@@ -74,7 +74,7 @@ aiflow serve --check               # 33 tool(s) exposed: [...]（具体以 PROGR
 
     aiflow setup
 
-该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的 32 个工具，无需在项目中添加任何多余文件。彻底卸载请运行 `aiflow clean --purge --global-cache --yes`。
+该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的 33 个工具，无需在项目中添加任何多余文件。彻底卸载请运行 `aiflow clean --purge --global-cache --yes`。
 
 ### 4.4 RAG 语义检索配置（可选）
 
