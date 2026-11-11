@@ -1,12 +1,14 @@
 """证据采集选择器：按项目类型/症状/日志状态返回证据请求列表。
-位置：aiflow/core/evidence.py —— 阶段 15 证据矩阵的规则核心。
-依赖：仅标准库。被依赖：nodes/debug_crash_nodes.py（第二批接入）。
-设计原则：纯规则、0 token、不读 profile、不调工具，只决定“该采什么”。
+位置：aiflow/core/evidence.py —— 阶段 16 语义调度的过渡方案。
+依赖：pyyaml。被依赖：nodes/debug_crash_nodes.py。
+设计原则：不再硬编码任何行业词汇，全部从 skills/symptom_keywords/ 动态加载。
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+import yaml
 
 
 @dataclass
@@ -20,30 +22,48 @@ class EvidenceRequest:
     optional: bool = True
 
 
-_FAST_TRACK_KW = (
-    "编译报错", "语法错误", "syntax error", "compile error",
-    "error c", "error:", "undefined reference", "cannot find",
-)
-_MCU_DEAD_KW = (
-    "死机", "卡死", "hardfault", "hard fault", "不动", "挂住",
-    "无响应", "死循环", "跑飞",
-)
-_LINUX_CRASH_KW = (
-    "闪退", "段错误", "segfault", "segmentation fault", "core dumped",
-    "崩溃", "crash", "sigsegv", "sigabrt",
-)
-_LINUX_HANG_KW = (
-    "卡死", "无响应", "挂起", "hang", "deadlock", "死锁", "不响应",
-)
-_PHYSICAL_KW = (
-    "波形", "示波器", "万用表", "逻辑分析仪", "电压", "电流",
-    "不通", "读数", "时序", "毛刺",
-)
+# 全局词典缓存
+_KW_CACHE: dict[str, tuple[str, ...]] = {}
 
 
-def _hit(text: str, keywords: tuple[str, ...]) -> bool:
+def _load_keywords() -> dict[str, tuple[str, ...]]:
+    """从配置文件中加载词表。"""
+    if _KW_CACHE:
+        return _KW_CACHE
+        
+    # 向上找 skills 目录
+    current = Path(__file__).resolve().parent
+    root = None
+    for _ in range(4):
+        if (current / "skills").exists():
+            root = current
+            break
+        current = current.parent
+        
+    if root is None:
+        root = current
+
+    yaml_path = root / "skills" / "symptom_keywords" / "default.yaml"
+    if not yaml_path.exists():
+        # 如果没有配置文件，返回空，依靠 LLM 兜底
+        return {}
+
+    try:
+        data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+        for k, v in data.items():
+            if isinstance(v, list):
+                _KW_CACHE[k] = tuple(str(item) for item in v)
+    except Exception:
+        pass # 加载失败静默降级
+        
+    return _KW_CACHE
+
+
+def _hit(text: str, category: str) -> bool:
+    """检查 text 是否命中指定类别的词表。"""
+    kws = _load_keywords().get(category, ())
     low = (text or "").lower()
-    return any(k.lower() in low for k in keywords)
+    return any(k.lower() in low for k in kws)
 
 
 def select_evidence(
@@ -56,15 +76,15 @@ def select_evidence(
     params = params or {}
     ptype = (project_type or "").strip()
     sym = symptom or ""
-    log_empty = not (log_text or "").strip()
+    log_empty = len((log_text or "").strip()) < 10  # 允许极其稀疏的乱码/空行
 
-    if _hit(sym, _FAST_TRACK_KW):
+    if _hit(sym, "fast_track"):
         return []
 
     out: list[EvidenceRequest] = []
 
     if ptype.startswith("mcu-"):
-        if log_empty or _hit(sym, _MCU_DEAD_KW):
+        if log_empty or _hit(sym, "mcu_dead"):
             out.append(EvidenceRequest(
                 source="jlink",
                 reason="MCU 日志为空或症状为死机/卡死，抓寄存器与栈现场",
@@ -83,7 +103,7 @@ def select_evidence(
             ))
 
     elif ptype.startswith(("linux-", "qt-")):
-        if _hit(sym, _LINUX_CRASH_KW):
+        if _hit(sym, "linux_crash"):
             out.append(EvidenceRequest(
                 source="core_dump",
                 reason="Linux 进程崩溃，优先抓 core dump 与栈回溯",
@@ -107,7 +127,7 @@ def select_evidence(
                 requires_context=["process_name"],
                 optional=True,
             ))
-        elif _hit(sym, _LINUX_HANG_KW):
+        elif _hit(sym, "linux_hang"):
             out.append(EvidenceRequest(
                 source="gdb",
                 reason="进程无响应/卡死，attach 抓全线程栈查死锁",
@@ -125,7 +145,7 @@ def select_evidence(
                 optional=True,
             ))
 
-    if _hit(sym, _PHYSICAL_KW) or params.get("collect_physical"):
+    if _hit(sym, "physical") or params.get("collect_physical"):
         out.append(EvidenceRequest(
             source="vision",
             reason="症状涉及物理量/仪器读数，需用户提供图片",
