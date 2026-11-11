@@ -55,11 +55,12 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
             "",
             f"当前假设：{hypothesis or '(无)'}",
             "",
-            "请提供一张图片（示波器波形 / 万用表读数 / 实机照片 / UI 截图 / 串口截图），",
-            "并附一个具体问题。",
+            "请提供一张图片（示波器波形 / 万用表读数 / 逻辑分析仪 / IDE 错误栈截图 /",
+            "调试器窗口截图 / 实机照片 / UI 截图 / 串口截图），并附一个具体问题。",
             "",
             "回填格式：",
-            '{"value": "accept", "image_path": "/abs/path.png", "question": "你的问题"}',
+            '{"value": "accept", "image_path": "/abs/path.png", "question": "你的问题", "image_kind": "oscilloscope"}',
+            "image_kind 可选：oscilloscope / multimeter / logic_analyzer / ide_error_stack / debugger_view / hardware_photo / generic",
             '或 {"value": "skip"} 跳过物理证据，继续用软件分析。',
         ]
         return {
@@ -84,6 +85,7 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     image_path = (answer.get("image_path") or "").strip()
     question = (answer.get("question") or "请分析这张图片在调试场景下的意义").strip()
+    image_kind = (answer.get("image_kind") or "generic").strip() or "generic"
     if not image_path:
         return {"collect_physical": {
             "ok": False, "skipped": True,
@@ -95,7 +97,7 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
     analyze = state_dict.get("analyze", {}) or {}
     context = analyze.get("hypothesis", "")
 
-    r = analyze_image(image_path, question, context=context)
+    r = analyze_image(image_path, question, context=context, image_kind=image_kind)
 
     if not r["ok"]:
         return {"collect_physical": {
@@ -128,6 +130,7 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
         "ok": True,
         "image_path": image_path,
         "question": question,
+        "image_kind": image_kind,
         "observation": r["observation"],
         "interpretation": r["interpretation"],
         "evidence_quality": r["evidence_quality"],
