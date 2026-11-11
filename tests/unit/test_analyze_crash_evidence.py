@@ -30,7 +30,10 @@ def test_empty_log_mcu_triggers_jlink_and_evidence_package(tmp_path):
     state = _make_state(tmp_path, "设备死机", "")
     fake_jlink_result = make_success("debug_jlink", data={"output": "PC=0x08001234 LR=0x08005678"})
     with patch("aiflow.core.profile.load_profile", return_value=_fake_profile("mcu-keil")), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
          patch("aiflow.tools.debug_jlink.run_jlink_script", return_value=fake_jlink_result), \
+         patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0}), \
          patch.object(debug_crash_nodes.state, "write_artifact"), \
          patch.object(debug_crash_nodes.state, "update_task"):
         out = debug_crash_nodes.node_analyze_crash(state)
@@ -47,8 +50,10 @@ def test_empty_log_mcu_triggers_jlink_and_evidence_package(tmp_path):
 def test_compile_error_fast_track_skips_debugger(tmp_path):
     state = _make_state(tmp_path, "编译报错 error C1234", "error C1234: undefined symbol")
     with patch("aiflow.core.profile.load_profile", return_value=_fake_profile("mcu-keil")), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
          patch("aiflow.tools.debug_jlink.run_jlink_script") as mock_jlink, \
          patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0, "error": "mock"}), \
+         patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0}), \
          patch.object(debug_crash_nodes.state, "write_artifact"), \
          patch.object(debug_crash_nodes.state, "update_task"):
         out = debug_crash_nodes.node_analyze_crash(state)
@@ -60,7 +65,9 @@ def test_all_evidence_failed_returns_intercept(tmp_path):
     state = _make_state(tmp_path, "死机", "")
     fake_fail = make_failure("debug_jlink", errors=[{"type": "env", "message": "JLink not found"}])
     with patch("aiflow.core.profile.load_profile", return_value=_fake_profile("mcu-keil")), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
          patch("aiflow.tools.debug_jlink.run_jlink_script", return_value=fake_fail), \
+         patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0}), \
          patch.object(debug_crash_nodes.state, "write_artifact"), \
          patch.object(debug_crash_nodes.state, "update_task"):
         out = debug_crash_nodes.node_analyze_crash(state)
@@ -74,7 +81,9 @@ def test_jlink_failure_recorded_in_warnings_not_raised(tmp_path):
     state = _make_state(tmp_path, "死机", "")
     fake_fail = make_failure("debug_jlink", errors=[{"type": "env", "message": "script timed out"}])
     with patch("aiflow.core.profile.load_profile", return_value=_fake_profile("mcu-keil")), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
          patch("aiflow.tools.debug_jlink.run_jlink_script", return_value=fake_fail), \
+         patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0}), \
          patch.object(debug_crash_nodes.state, "write_artifact"), \
          patch.object(debug_crash_nodes.state, "update_task"):
         out = debug_crash_nodes.node_analyze_crash(state)
@@ -91,8 +100,10 @@ def test_llm_semantic_tags_override_rules(tmp_path):
     mock_llm_result = {"ok": True, "tags": ["mcu_dead"], "reason": "流水灯不亮等于死机"}
     
     with patch("aiflow.core.profile.load_profile", return_value=_fake_profile("mcu-keil")), \
+         patch("aiflow.core.llm.classify_symptom", return_value={"ok": False, "tags": []}), \
          patch("aiflow.tools.debug_jlink.run_jlink_script", return_value=fake_jlink), \
          patch("aiflow.core.llm.classify_symptom", return_value=mock_llm_result), \
+         patch("aiflow.core.llm.analyze_crash_logs", return_value={"ok": False, "tokens_used": 0}), \
          patch.object(debug_crash_nodes.state, "write_artifact"), \
          patch.object(debug_crash_nodes.state, "update_task"):
         out = debug_crash_nodes.node_analyze_crash(state)
