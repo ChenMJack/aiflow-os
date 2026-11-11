@@ -27,8 +27,13 @@ def gdb_attach(
 
     # 2) 构造 GDB 命令：寻找 PID -> attach -> 打印所有线程栈 -> detach
     # 使用 bash 脚本处理 PID 查找逻辑，避免多次 SSH 往返
+    if process_name.isdigit():
+        pid_lookup = f'echo "{process_name}"'
+    else:
+        pid_lookup = f'pgrep -f {process_name} | head -n 1'
+
     script = f"""
-    PID=$(pgrep -f {process_name} | head -n 1)
+    PID=$({pid_lookup})
     if [ -z "$PID" ]; then
         echo "ERROR: Process {process_name} not found"
         exit 1
