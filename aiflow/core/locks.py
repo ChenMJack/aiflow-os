@@ -48,3 +48,14 @@ def heartbeat(*args: Any, **kwargs: Any) -> ToolResult:
 
 def list_locks(*args: Any, **kwargs: Any) -> ToolResult:
     return make_not_implemented("list_locks", message="list_locks — stage 6")
+
+
+def release_all_for_task(db_path: str, task_id: str) -> None:
+    """释放某个任务占用的所有锁（用于 cancel）。"""
+    import sqlite3
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("DELETE FROM resource_locks WHERE task_id = ?", (task_id,))
+        conn.commit()
+    finally:
+        conn.close()
