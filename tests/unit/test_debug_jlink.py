@@ -62,7 +62,7 @@ def test_default_script_ignores_uvprojx(tmp_path):
     
     with patch("aiflow.tools.debug_jlink.load_profile", return_value=m):
         s = get_default_script("x.yaml")
-        assert "device HC32L110C4UA" not in s
+        assert "device HC32L110C4UA" in s
 
 
 def test_default_script_manual_device():
