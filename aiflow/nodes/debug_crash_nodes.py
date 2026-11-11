@@ -82,6 +82,114 @@ def _artifact_dir(db_path: str, task_id: str) -> Path:
     return p
 
 
+def _collect_one_evidence(
+    req,
+    profile_path: str | None,
+    state_dict: dict[str, Any],
+) -> tuple[dict[str, Any], str]:
+    """采集单条证据，返回 (entry, text_fragment)。失败不抛异常（R29）。"""
+    entry: dict[str, Any] = {
+        "source": req.source, "reason": req.reason,
+        "ok": False, "raw": None, "error": None, "skipped": False,
+    }
+    text_fragment = ""
+    try:
+        if req.source == "jlink":
+            from aiflow.tools.debug_jlink import run_jlink_script
+            import tempfile, os
+            tmp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".jlink", mode="w", encoding="utf-8") as tmp:
+                    tmp.write("connect\nhalt\nregs\nexit\n")
+                    tmp_path = tmp.name
+                r = run_jlink_script(profile_path, tmp_path, timeout=req.timeout)
+                if r.ok and r.data.get("output"):
+                    entry["ok"] = True
+                    entry["raw"] = r.data["output"][:8000]
+                    text_fragment = f"\n\n=== [{req.source}] {req.reason} ===\n{r.data['output']}\n"
+                else:
+                    entry["error"] = (r.errors[0].get("message") if r.errors else "jlink returned no output")
+            finally:
+                if tmp_path and os.path.exists(tmp_path):
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
+
+        elif req.source == "gdb":
+            from aiflow.tools.debug_gdb import gdb_attach
+            service = _resolve_service(state_dict)
+            if service and service != "ssh":
+                r = gdb_attach(profile_path, service, timeout=req.timeout)
+                if r.ok and r.data.get("backtrace"):
+                    entry["ok"] = True
+                    entry["raw"] = r.data["backtrace"][:8000]
+                    text_fragment = f"\n\n=== [{req.source}] {req.reason} ===\n{r.data['backtrace']}\n"
+                else:
+                    entry["error"] = (r.errors[0].get("message") if r.errors else "gdb returned no backtrace")
+            else:
+                entry["error"] = "service unresolved (ssh); gdb skipped"
+
+        elif req.source == "serial_tail":
+            from aiflow.tools.serial import serial_read
+            sp = (state_dict.get("params") or {}).get("serial_port")
+            baud = (state_dict.get("params") or {}).get("baudrate", 115200)
+            if sp:
+                r = serial_read(sp, baudrate=baud, timeout_sec=req.timeout)
+                if r.ok and (r.data.get("text") or "").strip():
+                    entry["ok"] = True
+                    entry["raw"] = r.data["text"][:8000]
+                    text_fragment = f"\n\n=== [{req.source}] {req.reason} ===\n{r.data['text']}\n"
+                else:
+                    entry["error"] = "serial read returned empty"
+            else:
+                entry["skipped"] = True
+                entry["error"] = "no serial_port configured"
+
+        elif req.source == "core_dump":
+            from aiflow.tools.core_dump import core_dump_info, core_dump_backtrace
+            info = core_dump_info(profile_path)
+            if info.ok and info.data.get("candidates"):
+                core_path = info.data["candidates"][0]["path"]
+                bt = core_dump_backtrace(profile_path, core_path)
+                if bt.ok:
+                    entry["ok"] = True
+                    entry["raw"] = (bt.data.get("backtrace") or "")[:8000]
+                    text_fragment = f"\n\n=== [{req.source}] {req.reason} ===\n{bt.data.get('backtrace', '')}\n"
+                else:
+                    entry["error"] = "core_dump_backtrace failed"
+            else:
+                entry["error"] = "no core dump found"
+
+        elif req.source == "journalctl":
+            from aiflow.tools.telemetry import service_logs, dmesg
+            service = _resolve_service(state_dict)
+            r = service_logs(profile_path, service, lines=200)
+            if r.ok and r.data.get("logs"):
+                entry["ok"] = True
+                entry["raw"] = r.data["logs"][:8000]
+                text_fragment = f"\n\n=== [{req.source}] {req.reason} ===\n{r.data['logs']}\n"
+            else:
+                rd = dmesg(profile_path, lines=100)
+                if rd.ok and rd.data.get("logs"):
+                    entry["source"] = "dmesg"
+                    entry["ok"] = True
+                    entry["raw"] = rd.data["logs"][:8000]
+                    text_fragment = f"\n\n=== [dmesg] {req.reason} ===\n{rd.data['logs']}\n"
+                else:
+                    entry["error"] = "journalctl and dmesg both failed"
+
+        elif req.source == "vision":
+            entry["skipped"] = True
+            entry["error"] = "vision evidence handled by collect_physical node"
+
+        else:
+            entry["error"] = f"unknown evidence source: {req.source}"
+    except Exception as e:
+        entry["error"] = f"collect failed: {type(e).__name__}: {e}"
+    return entry, text_fragment
+
+
 @register_node("collect_evidence")
 def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
     db_path = state_dict["db_path"]
@@ -199,48 +307,41 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     text = Path(log_path).read_text(encoding="utf-8", errors="replace")
     
-    # === 快慢轨分离：如果常规日志为空，自动触发调试器抓取现场（Slow Track） ===
-    if not text.strip():
-        profile_path = state_dict["params"].get("profile")
-        if profile_path:
-            try:
-                from aiflow.core.profile import load_profile
-                prof = load_profile(profile_path)
-                ptype = prof.raw.get("project", {}).get("type", "")
-                
-                # 1. MCU 场景：自动生成并执行 JLink 抓取寄存器
-                if ptype.startswith("mcu-"):
-                    from aiflow.tools.debug_jlink import run_jlink_script
-                    import tempfile
-                    basic_script = "connect\nhalt\nregs\nexit\n"
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=".jlink", mode="w", encoding="utf-8") as tmp:
-                        tmp.write(basic_script)
-                        tmp_path = tmp.name
-                    r = run_jlink_script(profile_path, tmp_path, timeout=15)
-                    if r.ok and r.data.get("output"):
-                        text = f"=== [Aiflow 自动救场：抓取 JLink 寄存器状态] ===\n{r.data.get('output', '')}\n"
-                        
-                # 2. Linux 场景：自动 GDB attach 抓取线程栈
-                elif ptype.startswith(("linux-", "qt-")):
-                    from aiflow.tools.debug_gdb import gdb_attach
-                    service = _resolve_service(state_dict)
-                    if service and service != "ssh":
-                        r = gdb_attach(profile_path, service, timeout=20)
-                        if r.ok and r.data.get("backtrace"):
-                            text = f"=== [Aiflow 自动救场：抓取 GDB 线程调用栈] ===\n{r.data.get('backtrace', '')}\n"
-            except Exception as e:
-                # 调试器抓取失败，降级回拦截逻辑
-                pass
+    # === 证据矩阵调度：按症状选证据源，结构化回流（阶段 15 第二批） ===
+    profile_path = state_dict["params"].get("profile")
+    ptype = ""
+    if profile_path:
+        try:
+            from aiflow.core.profile import load_profile
+            prof = load_profile(profile_path)
+            ptype = prof.raw.get("project", {}).get("type", "")
+        except Exception as e:
+            state_dict.setdefault("warnings", []).append(f"profile load failed: {e}")
+
+    symptom = state_dict["params"].get("symptom", "")
+    from aiflow.core.evidence import select_evidence
+    requests = select_evidence(ptype, symptom, text, state_dict["params"] or {})
+
+    evidence_package: dict[str, Any] = {"ptype": ptype, "sources": []}
+    for req in requests:
+        entry, fragment = _collect_one_evidence(req, profile_path, state_dict)
+        evidence_package["sources"].append(entry)
+        if fragment:
+            text = text + fragment
+        if entry.get("error") and not entry.get("skipped"):
+            state_dict.setdefault("warnings", []).append(f"evidence {req.source}: {entry['error']}")
 
     if not text.strip():
         return {"analyze": {
             "ok": False,
-            "reason": "empty log and debugger failed",
+            "reason": "empty log and all evidence sources failed",
             "rule_hits": 0,
             "llm_ok": False,
-            "hypothesis": "【拦截】日志为空（0 字节），且自动调用 JLink/GDB 抓取现场失败。请检查串口连接、调试器连接或设备电源。"
+            "evidence_package": evidence_package,
+            "warnings": state_dict.get("warnings", []),
+            "hypothesis": "【拦截】日志为空，且所有自动证据采集均失败。请检查串口连接、调试器连接、设备电源。",
         }}
-    
+
     lines = text.splitlines()
 
     hits: list[dict[str, Any]] = []
@@ -299,6 +400,8 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         "llm_next_steps": llm_result.get("next_steps", []),
         "llm_error": llm_result.get("error"),
         "tokens_used": tokens_used,
+        "evidence_package": evidence_package,
+        "warnings": state_dict.get("warnings", []),
     }
 
     if analysis["llm_ok"] and analysis["llm_hypothesis"]:
