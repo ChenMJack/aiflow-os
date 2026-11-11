@@ -55,14 +55,15 @@ cd ~/aiflow && source .venv/bin/activate && ./scripts/health_check.sh
 
 ## 3. 第 2 步：复述并确认待办
 
-> ⚠️ **当前最高优先级任务**：`docs/PROGRESS.md` §2 记录的「阶段 11.5：交互层驯化与零配置」。
-> 目前的 aiflow 底层工具（编译、烧写、串口、跨平台兼容）已经夯实，但在接入 CC 时，CC 会暴走瞎搜代码、乱烧 token，完全不听工作流指挥。我们需要重写 MCP Tool 描述、统一 API Key 读取（去环境变量），并提供 `CLAUDE.md` 强制约束。
+> ⚠️ **当前状态**：阶段 15（动态调试器与多模态接入）**代码部分已完成**（2026-11-11，`ff21669`，714 passed）。证据矩阵 `core/evidence.py`、`analyze_crash` 接入、`debug_jlink`/`debug_gdb` 增强、`vision` 多模态均已落地。**尚未真机验证**——714 个测试全部是 mock 的。
 
 向用户复述（精简版）：
-- **aiflow 是什么**（垂直 Agent）、当前阶段（11.5）、最近 commit。
+- **aiflow 是什么**（垂直 Agent）、当前阶段（15 代码完成，待真机验证）、最近 commit（`ff21669`）。
 - **`VISION.md` 终局判据**（四类故障、以最少 token 解决最硬的排错）。
-- **当前战役任务**（驯化 CC、统一 Key、Doctor 自愈）。
-- 问：从哪项开始？还是按顺序？
+- **阶段 15 已完成什么**：按症状自动选证据源（jlink/gdb/core_dump/journalctl/serial_tail/vision）、结构化 `evidence_package`、JLink 支持 profile 自定义脚本与 PC/LR/SP 解析、gdb 兼容 PID、视觉支持 `image_kind` 分类与置信约束。
+- **下一步建议**：真机验证（Windows 侧 `git pull` → 用 CC 发起一次真实排错 → 检查 `analysis.json` 里的 `evidence_package`）。验证后大概率需修 1-2 处，再宣布阶段完成。
+
+问用户：从真机验证开始，还是先补 `runtime_gap` gate（PROGRESS §2.5.5 遗留），还是进阶段 14（IAR/OpenOCD adapter）？
 
 **不要自作主张选任务**（C_RULES R10）。
 
