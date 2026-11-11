@@ -22,10 +22,24 @@ def get_model() -> Any:
     root = Path(__file__).resolve().parent.parent.parent.parent
     local_model = root / "data" / "models" / "bge-m3"
     
+    # 如果本地没有，使用阿里云 ModelScope (魔搭) 高速下载
+    if not local_model.exists():
+        try:
+            from modelscope import snapshot_download
+            print("⏳ 正在使用 ModelScope (国内极速) 下载 bge-m3 模型...")
+            local_model.parent.mkdir(parents=True, exist_ok=True)
+            snapshot_download('AI-ModelScope/bge-m3', local_dir=str(local_model))
+        except ImportError:
+            print("⚠️ 未安装 modelscope，回退到 HuggingFace 镜像下载...")
+            os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+        except Exception as e:
+            print(f"⚠️ ModelScope 下载失败: {e}，回退到 HuggingFace 镜像...")
+            os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+
     if local_model.exists():
         return SentenceTransformer(str(local_model), device="cpu")
     
-    # 兜底：从网上下载（会自动读取 HF_ENDPOINT 镜像）
+    # 兜底
     return SentenceTransformer("BAAI/bge-m3", device="cpu")
 
 
