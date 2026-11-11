@@ -46,6 +46,7 @@
 - **Graph RAG**：引入 Tree-sitter 提取跨文件/多线程调用关系。解决“多层关系”排查。
 - **短期记忆**：长任务上下文滑动窗口压缩，防大模型断片。
 - **长期记忆**：将成功的修 bug 策略抽象为 `bug_patterns.json`，遇同类报错直接复用。
+- **证据矩阵（阶段 15）**：`core/evidence.py` 按症状选证据源（jlink / gdb / core_dump / journalctl / serial_tail / vision），纯规则、0 token。运行时缺口由节点内 `_gate` 承担，不新建 `detect_gaps` 节点（见 `docs/PROGRESS.md` §2.5）。
 
 ### 1.4 多模态与文档 RAG
 - **手册解析**：PDF RAG，检索寄存器定义辅助判断。
@@ -83,7 +84,7 @@
 
 ---
 
-## 4. 开发路线（阶段 11.5 - 14）
+## 4. 开发路线（阶段 11.5 - 15）
 
 ### 阶段 11.5：交互层驯化与零配置化（🚧 当前核心战役）
 - **目标**：让 CC 听指挥，让环境配置消失。
@@ -107,6 +108,11 @@
 - **目标**：换公司、换项目只改 profile。
 - **任务**：完善 IAR/OpenOCD adapter；建立各行业脱敏 profile 模板库。
 
+### 阶段 15：动态调试器与多模态接入（🚧 进行中）
+- **目标**：把 `gdb_attach` / `debug_jlink` 从“工具存在”推进到“工作流按症状自动触发并结构化回流分析”；`collect_physical` 支持仪器截图 / IDE 错误栈截图 / 调试器窗口截图经 DS 视觉分析。
+- **任务**：`core/evidence.py` 证据矩阵规则（✅ 第一批）；`analyze_crash` 接入 + 运行时缺口 gate；`debug_jlink` 加 profile 脚本字段与 `parsed`；`vision` 加 `image_kind` 与图片准入；`physical_nodes` gate 文案补 IDE/调试器截图。
+- **明确不做**：不拆多 agent（集中式编排已是当前最优，判据见 `docs/PROGRESS.md` §2.5.1-3）；不做 OpenOCD / IAR adapter（阶段 14）；不做多图视觉；视觉“数时钟/测毛刺”只给 `suggestive`，不作自动决策依据。
+
 ---
 
 ## 5. 关键数据流（防偏差）
@@ -128,6 +134,8 @@ propose_fix (调 DS, 消耗 10k token) → 挂 review_diff gate
   ↓
 summarize (生成总结) → release_lock (释放板子)
 ```
+
+**注记（2026-11-11）**：上方数据流中的 `detect_gaps` 在当前代码中**未实现**（`grep` 仅命中 `workflow_engine.py:110` 的 docstring，`workflow_requires()` 无调用点）。阶段 15 的运行时缺口由节点内 `_gate`（`g-runtime-context`）承担，见 `docs/PROGRESS.md` §2.5.1-2。
 
 ---
 
