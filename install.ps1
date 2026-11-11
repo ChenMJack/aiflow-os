@@ -1,6 +1,9 @@
 # aiflow Windows 一键初始化脚本
 # 用法: powershell -ExecutionPolicy Bypass -File .\install.ps1
 $ErrorActionPreference = "Stop"
+# 强制终端使用 UTF-8，防止中文乱码
+chcp 65001 | Out-Null
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 Write-Host "=== aiflow 初始化开始 ===" -ForegroundColor Cyan
 
