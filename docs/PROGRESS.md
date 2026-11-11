@@ -3,7 +3,7 @@
 # aiflow 开发进度（跨对话交接）
 
 > **本文件用途**：记录“现在做到哪、还缺什么”。架构、目标、路线见 `ARCHITECTURE.md`。使用和契约见 `README.md`。
-> **最后更新**：2026-11-11，阶段 13 已完成（Code RAG、离线模型容错、绝对无痕架构、双轨检索兜底、Datasheet RAG）；阶段 15（动态调试器与多模态接入）已立项，方案对齐中。测试 685 passed（以 pytest 输出为准）。
+> **最后更新**：2026-11-11，阶段 13 已完成（Code RAG、离线模型容错、绝对无痕架构、双轨检索兜底、Datasheet RAG）；阶段 15（动态调试器与多模态接入）进行中，第一批已落地（`core/evidence.py` + 10 单测）。测试 695 passed（以 pytest 输出为准）。
 
 ---
 
@@ -19,10 +19,10 @@
 | **11.5**| **交互层驯化与零配置** | ✅ 代码已落地，Windows 侧真机验证通过 | `4bee2bc` / `d08a666` / `75418e1` |
 | **13** | **本地 RAG 与无痕架构** | ✅ 已完成 Code RAG、Datasheet RAG 与无痕重构 | `20f2d41` |
 | 14 | 全平台通用化生态 | ⬜ 未开始 | — |
-| **15** | **动态调试器融入工作流 + 多模态视觉初步接入** | 🚧 当前战役（方案对齐中） | — |
+| **15** | **动态调试器融入工作流 + 多模态视觉初步接入** | 🚧 进行中（第一批 ✅） | `537a4de` |
 
 ### 关键数字
-- **测试**：685 passed（以 `pytest` 输出为准）
+- **测试**：695 passed（以 `pytest` 输出为准）
 - **MCP 工具**：33 个（以 `aiflow serve --check` 为准，单一事实源）
 - **CLI 子命令**：23 个顶层
 
@@ -76,23 +76,47 @@
 
 ## 2.5 当前战役：阶段 15（动态调试器与多模态接入）
 
-**目标**：把已有的 `gdb_attach` / `debug_jlink` 从“工具存在”推进到“工作流在无日志/死机/卡死时自动触发并回流分析”；同时让 `collect_physical` 具备把示波器/万用表/逻辑分析仪截图交给视觉模型分析的初步能力。
+**目标**：把已有的 `gdb_attach` / `debug_jlink` 从“工具存在”推进到“工作流按症状自动触发并结构化回流分析”；同时让 `collect_physical` 具备把示波器/万用表/逻辑分析仪/IDE 错误栈截图交给视觉模型分析的初步能力。
 
-**现状（已核实）**：
-- `aiflow/tools/debug_gdb.py`（`TOOL_NAME = "gdb_attach"`）、`aiflow/tools/debug_jlink.py`（`TOOL_NAME = "debug_jlink"`）均存在，且已注册为 MCP 工具（33 工具清单含两者）。
-- `aiflow/nodes/debug_crash_nodes.py` 已有调用点：第 213 行 `run_jlink_script`、第 225-228 行 `gdb_attach(profile_path, service, timeout=20)`。**待确认**：触发条件是否覆盖“无日志/死机/卡死”，抓取结果是否结构化回流 `analyze_crash`。
-- `aiflow/tools/vision.py` 已存在（113 行），`physical_nodes.py` 注释声明“被依赖：nodes/collect_physical.py”。**待确认**：当前接的是哪个模型、是否走 DeepSeek 视觉、图片如何传参与落库。
-- 工作流：`aiflow/workflows/mcu_debug_crash.yaml`（含 `collect_physical`）、`aiflow/workflows/qt_debug_crash.yaml`（含 `collect_physical`）。
+### 2.5.1 已定决策（2026-11-11）
 
-**阶段 15 任务（方案对齐中，未开始编码）**：
-| # | 任务 | 状态 |
-|---|---|---|
-| 1 | 读 `debug_crash_nodes.py` 180-260 行，定位 jlink/gdb 现有触发条件与回流路径 | ⬜ 待读码 |
-| 2 | 设计无日志/死机/卡死的快慢轨判定 + 自动触发 + 失败降级 gate | ⬜ 方案中 |
-| 3 | 读 `vision.py` + `physical_nodes.py`，评估 DS 视觉接入与图片约束 | ⬜ 待读码 |
-| 4 | 设计 `collect_physical` 图片采集 → 视觉分析 → artifact 落库 | ⬜ 方案中 |
+1. **证据矩阵抽象层**：新建 `core/evidence.py`，`select_evidence(project_type, symptom, log_text, params)` 纯规则返回 `EvidenceRequest` 列表，按症状选证据源（jlink/gdb/core_dump/journalctl/serial_tail/vision），0 token、可单测。`analyze_crash` 按列表采集，不把逻辑硬编码在节点里。
+2. **运行时缺口 gate**：`EvidenceRequest.requires_context` 字段缺失时（如 chip_model、service_name），节点内直接返回 `_gate`（`g-runtime-context`），复用现有 gate/retry 机制，**不新建 `detect_gaps` 节点**（该节点在代码中从未实现，仅 ARCHITECTURE §5 规划）。答案写回 `state_dict["runtime_context"]` 与 profile `runtime_hints`。
+3. **多 agent 显式排除**：aiflow 定位为集中式编排的垂直 agent（CC = orchestrator，工作流 = 确定性编排层，工具 = bounded tools）。DeepMind 2025 研究：集中式编排误差放大 4.4x、独立多 agent 17.2x；45% 饱和规则——单 agent 基线 >45% 时加 agent 净负收益。判据：工具空间 >100 且单 agent 在困难任务准确率显著下降才评估，当前 33 工具远未到。
+4. **视觉置信度分层**：datasheet 时序图、IDE 错误栈截图、代码配置对照 → 高置信；波形“有无信号”描述 → 中置信；数时钟个数、测毛刺 → 低置信，**只给 `suggestive`/`inconclusive`，不作自动决策依据**。
 
----
+### 2.5.2 人性约束（工程师调试心理）
+
+1. **gate 给默认推断值**，让用户“确认/纠正”而非从零回答。
+2. **每次最多问 1 个问题**，永远带“跳过用默认假设”选项，跳过后 LLM 分析显式标注假设。
+3. **证据包标 `confidence`**（`deterministic | suggestive | inconclusive`）；`verify` 失败 gate 给方向建议，不只用继续/终止。
+4. **连续无进展计数**：`verify` 连续失败 N 次或 `analyze_crash` 连续两次同假设 → 强制挂 gate 问“工具可能走偏了，你直觉在哪个方向”。
+5. **调试器失败可见**：`warnings.append(...)`，gate 里展示“尝试了什么、为什么失败”，不静默降级（R29）。
+6. **证据来源优先级**：确定性证据（栈/日志/寄存器/exit code）> 物理证据（vision）> 用户口述。口述仅用于补充工具拿不到的现象，不替代工具能拿到的证据。
+
+### 2.5.3 任务表
+
+| # | 任务 | 状态 | commit |
+|---|---|---|---|
+| 1 | `core/evidence.py` + 10 单测 | ✅ 已完成 | `537a4de` |
+| 2 | `analyze_crash` 接入 `select_evidence` + `runtime_gap` gate + 修 R29 | ⬜ 下一批 | — |
+| 3 | `debug_jlink` 加 `profile.debug.jlink_script` + `parsed` + 临时文件清理；`debug_gdb` 的 `process_name` 兼容 PID | ⬜ | — |
+| 4 | `vision.py` 加 `image_kind` + 准入检查；`physical_nodes` gate 补 IDE/调试器截图 | ⬜ | — |
+
+### 2.5.4 关键发现（读码后修正的预期）
+
+- `detect_gaps` **未实现**（`grep` 只命中 docstring），`workflow_requires()` 函数存在但无调用点。
+- gate/retry 机制是节点内生的：节点返回 `{"_gate": ...}` 或 `{"_retry_from": ...}`，runner 自动处理。`runtime_gap` 复用现有机制，**零改 runner/YAML**。
+- `debug_jlink` 已能执行脚本但只抓 `regs`，无栈回溯；`gdb_attach` 依赖 `pgrep -f`，只支持服务进程名，不支持 PID 或本地模式。
+- `vision.py` 已能调用 DS 视觉并返回结构化 JSON，缺的是图片准入、`image_kind` 分类、artifact 落库图片本体。
+- `collect_physical` 的 gate 文案目前只列“示波器/万用表/实机照片/UI截图/串口截图”，缺 IDE 错误栈/调试器窗口截图。
+
+### 2.5.5 明确不做
+
+- 不拆分多 agent（判据见 2.5.1-3）。
+- 不做 OpenOCD / pyOCD / IAR C-SPY adapter（阶段 14 范畴，阶段 15 只留 `debug.adapter` profile 字段缝）。
+- 不做多图/多通道视觉分析（初步只单图）。
+- 不把视觉“数时钟/测毛刺”结果作为自动决策依据。
 
 ## 3. 已知缺口与小瑕疵
 
