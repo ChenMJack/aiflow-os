@@ -340,21 +340,26 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
     for req in requests:
         entry, fragment = _collect_one_evidence(req, profile_path, state_dict)
         evidence_package["sources"].append(entry)
-        if fragment:
-            text = text + fragment
+        # 注意：这里不再把 fragment 拼进 text，防止干扰日志正则
         if entry.get("error") and not entry.get("skipped"):
             state_dict.setdefault("warnings", []).append(f"evidence {req.source}: {entry['error']}")
 
+    has_valid_evidence = any(s.get("ok") for s in evidence_package["sources"])
+
     if not text.strip():
-        return {"analyze": {
-            "ok": False,
-            "reason": "empty log and all evidence sources failed",
-            "rule_hits": 0,
-            "llm_ok": False,
-            "evidence_package": evidence_package,
-            "warnings": state_dict.get("warnings", []),
-            "hypothesis": "【拦截】日志为空，且所有自动证据采集均失败。请检查串口连接、调试器连接、设备电源。",
-        }}
+        if not has_valid_evidence:
+            return {"analyze": {
+                "ok": False,
+                "reason": "empty log and all evidence sources failed",
+                "rule_hits": 0,
+                "llm_ok": False,
+                "evidence_package": evidence_package,
+                "warnings": state_dict.get("warnings", []),
+                "hypothesis": "【拦截】日志为空，且所有自动证据采集均失败。请检查串口连接、调试器连接、设备电源。",
+            }}
+        else:
+            # 日志为空，但抓到了调试器现场！
+            text = "【注意：常规日志为空，但调试器已成功抓取现场寄存器/堆栈。请依据补全的上下文进行分析。】"
 
     lines = text.splitlines()
 
