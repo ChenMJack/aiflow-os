@@ -1,0 +1,391 @@
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-12
+> **用途**：加新工具 / 新工作流 / 新 adapter 的统一指南。合并自原 `adding-a-tool.md` / `adding-a-workflow.md` / `adding-an-adapter.md`。
+> **上位文件**：`CONVERSATION_RULES.md`（R-Meta-2 知识外置）、`ARCHITECTURE.md` §2 红线 4。
+
+# aiflow 扩展指南：加工具 / 加工作流 / 加 adapter
+
+---
+
+## 0. 通用原则（三种扩展共享，必须优先理解）
+
+无论加工具、加工作流、还是加 adapter，以下四条是共同的底线：
+
+### 0.1 知识外置，代码只做加载/调度/执行
+**绝不在核心代码里写死领域知识**：行业词汇、芯片型号、项目类型、目录约定、症状标签、路径、工作流选择规则——全部外置到 `profile.yaml` / `skills/` / `workflows/` / adapter 配置。
+
+**判断标准**：这次改动改的是"加载/调度/执行"，还是"知识"？如果是知识，它就不该进 Python。见 `ARCHITECTURE.md` §2 红线 4。
+
+### 0.2 扩展只加文件，不改核心
+- 加工具：`aiflow/tools/<name>.py` + 在 `mcp_server.py` / `cli.py` 登记
+- 加工作流：`aiflow/nodes/<name>.py` + `aiflow/workflows/<name>.yaml` + `nodes/__init__.py` import
+- 加 adapter：`aiflow/tools/<category>_<name>.py`，**不改派发器**
+
+**反例**：绝不能在 `build.py` 里写 `if adapter == "keil"` 这种分支。一切派发必须依赖 registry 的自动发现机制。
+
+### 0.3 所有工具必须在入口处做 policy 检查
+`policy.ActionContext` + `policy.check` + `make_denied`，见 `CONVERSATION_RULES.md` R-Meta-1 和 `ARCHITECTURE.md` 红线 1。
+
+### 0.4 绝不用 `print()` 打日志
+污染 stdout 会让 MCP server 崩溃。日志走 `ToolResult` 的 `raw_tail` / `warnings`，或写 artifact 文件。
+
+---
+
+## 1. 加一个新工具（Tool）
+
+一个 aiflow 工具 = 一个函数 + policy 检查 + `ToolResult` 返回。工具被 CLI 和 MCP 双入口共用。
+
+### 1.1 最小工具模板
+
+新建 `aiflow/tools/my_tool.py`：
+
+```python
+from __future__ import annotations
+import time
+from aiflow.core import policy
+from aiflow.core.result import ToolResult, make_denied, make_success
+
+TOOL_NAME = "my_tool"
+
+def my_tool(arg1: str, arg2: int = 0) -> ToolResult:
+    t0 = time.monotonic()
+
+    # 1) 入口处 policy 检查（必做）
+    ctx = policy.ActionContext(action=TOOL_NAME, command=arg1)
+    decision = policy.check(ctx)
+    if decision.action == "deny":
+        return make_denied(TOOL_NAME, message=decision.reason, policy_decision=decision)
+
+    # 2) 业务逻辑
+    result_data = {"arg1": arg1, "arg2": arg2}
+
+    # 3) 返回 ToolResult（make_success / make_failure / make_denied）
+    return make_success(
+        TOOL_NAME,
+        data=result_data,
+        policy_decision=decision,
+        duration_ms=int((time.monotonic() - t0) * 1000),
+    )
+```
+
+### 1.2 登记到 MCP（`aiflow/mcp_server.py`）
+
+```python
+from aiflow.tools.my_tool import my_tool as my_tool_fn
+
+@server.tool(description="【精确触发条件】什么时候调这个工具，需要什么参数，千万别让 CC 自己猜。")
+def my_tool(arg1: str, arg2: int = 0) -> dict:
+    return my_tool_fn(arg1, arg2).to_dict()
+
+_TOOL_NAMES.append("my_tool")
+```
+
+- `_TOOL_NAMES.append` **必须**加，否则 `aiflow serve --check` 看不到。
+- `description` **必须**精准描述工具能力，因为这是 CC 决定是否调用的唯一依据。描述里写"【精确触发条件】"是为了强制作者想清楚"何时该调、何时不该调"。
+
+### 1.3 登记到 CLI（`aiflow/cli.py`）
+
+在 `_build_parser` 里加子命令：
+
+```python
+sp_my = sub.add_parser("my-tool", help="...")
+sp_my.add_argument("arg1")
+sp_my.add_argument("--arg2", type=int, default=0)
+```
+
+在 `main()` 里加分支：
+
+```python
+if args.cmd == "my-tool":
+    from aiflow.tools.my_tool import my_tool
+    r = my_tool(args.arg1, args.arg2)
+    print(r.to_json())
+    return 0 if r.ok else 1
+```
+
+### 1.4 加测试
+
+新建 `tests/unit/test_my_tool.py`：
+
+```python
+from aiflow.tools.my_tool import my_tool
+
+def test_success():
+    r = my_tool("x", 1)
+    assert r.ok
+    assert r.data == {"arg1": "x", "arg2": 1}
+
+def test_denied(monkeypatch):
+    from aiflow.core.result import PolicyDecision
+    from aiflow.tools import my_tool as mod
+    fake = PolicyDecision(action="deny", mode="deny", reason="test")
+    monkeypatch.setattr(mod.policy, "check", lambda ctx: fake)
+    r = my_tool("x")
+    assert r.status.value == "denied"
+```
+
+同时在 `tests/unit/test_mcp_server.py` 的 `EXPECTED_TOOLS` 里加 `"my_tool"`，并更新对应的工具数断言（当前工具数以 `docs/PROGRESS.md` §2 的"关键指标"为准）。
+
+---
+
+## 2. 加一个新工作流（Workflow）
+
+### 2.1 整体机制
+
+- **节点（Node）**：单个函数，定义在 `aiflow/nodes/` 下，用 `@register_node("name")` 注册。**必须是纯函数式的状态流转**。
+- **工作流（Workflow）**：YAML 文件，定义在 `aiflow/workflows/<name>.yaml`，按顺序引用节点名。
+- **执行引擎**：`core/runner.py` 读取 YAML，按序执行节点，负责 gate 挂起、自动回退循环（`_retry_from`）、token 预算刹车。
+
+### 2.2 定义节点
+
+在 `aiflow/nodes/my_nodes.py` 中：
+
+```python
+from aiflow.core.workflow_engine import register_node
+
+@register_node("my_step1")
+def step1(state: dict) -> dict:
+    # state 包含 db_path, task_id, params, completed_nodes, gates 等
+    # 业务逻辑写在这里
+    return {"my_key": "value"}  # 返回的 dict 会合并进 state
+
+@register_node("my_gate")
+def gate_step(state: dict) -> dict:
+    if state.get("gates", {}).get("g-1"):
+        return {}  # 已提交 gate 答案，跳过
+    return {
+        "_gate": {
+            "gate_id": "g-1",
+            "gate_type": "review_diff",
+            "question": {"text": "可以继续吗？"},
+            "options": [{"value": "accept", "label": "继续"}, {"value": "reject", "label": "终止"}]
+        }
+    }
+```
+
+**注意**：新增的 node 文件必须在 `aiflow/nodes/__init__.py` 中 `import` 一次，确保装饰器被执行。
+
+**gate_type 选择**：必须用语义相符的类型（`review_diff` / `conflict_strategy` / `push_approval` / `gap_answer` / `hardware_anomaly` / `workspace_override`）。不要把所有 gate 都塞进 `review_diff`（见 `docs/PROGRESS.md` 的 P1-9）。
+
+### 2.3 定义工作流 YAML
+
+在 `aiflow/workflows/my_workflow.yaml` 中：
+
+```yaml
+version: 1
+name: my_workflow
+display_name: "我的测试流程"
+requires:
+  project_type: [linux-arm]
+  profile_fields: [deploy.host]
+nodes:
+  - my_step1
+  - my_gate
+```
+
+- `nodes`：节点名列表，严格按序执行。
+- `requires`：启动前的预检条件。**注意**：`requires` 的消费逻辑（`workflow_requires` 的调用）当前尚未接线到 `start_workflow`，见 P1-10。在接线完成前，**缺失信息应通过节点内的 `_gate` 动态向用户提问**，而不是依赖 `requires` 的静态预检阻塞。
+
+### 2.4 加测试
+
+新建 `tests/unit/test_my_workflow.py`：
+
+```python
+import pytest
+from aiflow.core import state, runner
+from aiflow.core.workflow_engine import get_workflow
+
+def test_my_workflow_loaded():
+    wf = get_workflow("my_workflow")
+    assert wf is not None
+    assert len(wf) == 2
+    assert wf[0][0] == "my_step1"
+
+def test_run_my_workflow(tmp_path):
+    db = str(tmp_path / "test.db")
+    state.init_db(db)
+    r = runner.start_workflow(db, "my_workflow", "test-proj")
+    assert r.ok
+    # ... 根据是否挂起 gate 去调 submit_gate 继续
+```
+
+---
+
+## 3. 加一个新适配器（Adapter）
+
+adapter 是"某类动作的具体实现"。
+
+**当前已注册的 adapter 类别以 `aiflow/core/registry.py` 的 `ADAPTER_CATEGORIES` 为准**，以代码为准（`CONVERSATION_RULES.md` R19）。本文档的"五类（build / deploy / debug / telemetry / vcs）"是设计意图，其中 `debug` / `telemetry` / `vcs` 的 adapter 化状态需在代码中确认。
+
+**核心底线**：加一个新 adapter **只新增一个文件**，不改核心代码。绝不能在 `build.py` 里写 `if adapter == "keil"` 这种分支。
+
+### 3.1 示例：加一个 `meson` build adapter
+
+新建 `aiflow/tools/build_meson.py`：
+
+```python
+from __future__ import annotations
+import subprocess
+from aiflow.core import registry
+from aiflow.core.result import ToolResult, make_failure, make_success
+from aiflow.tools.build import BuildAdapter
+
+
+@registry.register_adapter(
+    "build", "meson",
+    version="0.1.0",
+    description="Meson build adapter",
+)
+class MesonAdapter(BuildAdapter):
+    name = "meson"
+
+    def build(self, profile, timeout: int = 600) -> ToolResult:
+        try:
+            p = subprocess.run(
+                ["meson", "compile", "-C", "builddir"],
+                cwd=str(profile.root),
+                capture_output=True, text=True, timeout=timeout,
+                start_new_session=True,
+            )
+        except subprocess.TimeoutExpired:
+            return make_failure("build_meson", errors=[{"type": "timeout", "message": "meson timed out"}])
+        if p.returncode != 0:
+            return make_failure(
+                "build_meson",
+                errors=[{"type": "build", "message": "meson failed"}],
+                exit_code=p.returncode,
+                raw_tail=p.stdout + p.stderr,
+            )
+        return make_success("build_meson", data={"adapter": "meson"})
+```
+
+**不需要改 `aiflow/tools/build.py`。** 派发器会自动 import `aiflow.tools.build_meson` 触发注册。
+
+### 3.2 用户侧怎么用
+
+在 `profile.yaml` 里改一行：
+
+```yaml
+build:
+  adapter: meson
+```
+
+然后 `aiflow build --profile path/to/profile.yaml`。CC 通过 MCP 调 `build` 工具也一样生效，无感。
+
+### 3.3 注册表自动发现机制
+
+`tools/build.py` 里的派发逻辑：
+
+```python
+def _ensure_adapter_loaded(adapter_name):
+    importlib.import_module(f"aiflow.tools.build_{adapter_name}")
+    # ModuleNotFoundError 会静默忽略
+```
+
+所以你只需要：
+
+- 文件名是 `aiflow/tools/build_<adapter_name>.py`
+- 文件里用 `@registry.register_adapter("build", "<adapter_name>")` 装饰类
+
+**注意**：`_ensure_adapter_loaded` 当前的 `except ModuleNotFoundError: pass` 会同时吞掉"adapter 文件不存在"和"adapter 内部 import 失败"两种情况（见 `docs/PROGRESS.md` 的 P2 待修项之一）。如果你的 adapter 加载后没生效，先检查文件内是否有 import 错误。
+
+### 3.4 加测试
+
+新建 `tests/unit/test_build_meson.py`：
+
+```python
+from unittest.mock import patch, MagicMock
+import pytest
+from aiflow.core import registry
+
+@pytest.fixture(autouse=True)
+def import_adapter():
+    import aiflow.tools.build_meson  # noqa
+
+def test_meson_registered():
+    assert "meson" in registry.list_adapters("build")
+
+def test_meson_runs(tmp_path):
+    from aiflow.tools.build import build
+    # 造一个 profile.build.adapter=meson 的临时 profile
+    # 用 mock subprocess 验证命令是 ["meson", "compile", "-C", "builddir"]
+    ...
+```
+
+### 3.5 其他类别的 adapter
+
+- `deploy` adapter：放在 `aiflow/tools/deploy_<name>.py`，装饰器用 `"deploy"` 类别，并继承 `aiflow.tools.deploy` 中定义的 `DeployAdapter` 基类。
+- 其他类别：同样模式，文件名 `<category>_<name>.py`，装饰器用对应类别，继承对应基类。
+
+**加新类别时的步骤**：
+
+1. 在 `aiflow/core/registry.py` 的 `ADAPTER_CATEGORIES` 里加类别名
+2. 在 `aiflow/tools/<类别>.py` 里定义 `XXXAdapter` 基类
+3. 写对应的派发函数（参考 `build()`）
+4. 加 CLI / MCP 入口
+
+### 3.6 验收清单
+
+加完 adapter，确认：
+
+- [ ] `python -m pytest -q` 全绿
+- [ ] `aiflow serve --check` 工具数不变（adapter 不是 tool，不影响 tool 计数）
+- [ ] 改 `profile.build.adapter: <新名字>` 后 `aiflow build` 走新 adapter
+- [ ] 删掉 adapter 文件后 `aiflow build` 返回 `AdapterNotFoundError`（不是崩溃）
+
+---
+
+## 4. 统一测试要求
+
+三种扩展的测试要求统一如下：
+
+| 扩展类型 | 必测 | 备注 |
+|---|---|---|
+| 加工具 | 成功路径 + policy denied 路径 | 同时在 `EXPECTED_TOOLS` 中登记 |
+| 加工作流 | YAML 能加载 + 节点链正确 + 端到端跑通一次 | gate 挂起时用 `submit_gate` 继续 |
+| 加 adapter | 注册成功 + 实际命令正确 + 文件删除后优雅失败 | `aiflow serve --check` 工具数不变 |
+
+**验收断言映射**：`TESTING.md` 中的对应类别（如 T-5.x 契约类），如无对应条目，应向 `TESTING.md` 追加。
+
+---
+
+## 5. 常见错误汇总
+
+### 加工具
+- ❌ 忘记入口 policy 检查
+- ❌ 忘记 `_TOOL_NAMES.append`
+- ❌ 返回裸 dict 而不是 `ToolResult`
+- ❌ 直接抛异常而不是 `make_failure`
+- ❌ 用 `print()` 打日志（污染 stdout，MCP 会崩）
+- ❌ 试图在工具里写死特定业务关键词（必须依赖上游语义或配置驱动）
+
+### 加工作流
+- ❌ 节点未在 `nodes/__init__.py` 中导入，导致 `get_workflow` 报 `unregistered node(s)`
+- ❌ 返回非 dict（必须返回 dict）
+- ❌ 修改了 `state_dict["completed_nodes"]`（runner 负责维护，不要去动）
+- ❌ 在节点内部写死业务硬逻辑，且不留配置或 LLM 语义接口
+- ❌ gate_type 全部用 `review_diff`（应按语义选择，见 §2.2）
+
+### 加 adapter
+- ❌ 在派发器里写 `if adapter == "<name>"` 分支（应依赖 registry）
+- ❌ 忘记 `@registry.register_adapter(<category>, <name>)` 装饰器
+- ❌ 忘记 `_ensure_adapter_loaded` 的 import 约定（文件名必须 `<category>_<name>.py`）
+- ❌ adapter 内部 import 错误被 `_ensure_adapter_loaded` 静默吞掉，误报"adapter not found"
+- ❌ 用 `shell=True` + 用户可控输入（见 `ARCHITECTURE.md` 红线 1）
+- ❌ 不检查 `subprocess.returncode`，失败时仍返回 `make_success`（见 `docs/PROGRESS.md` P1-13）
+
+---
+
+## 6. 提交前的自检清单
+
+任何扩展提交前，逐条确认：
+
+- [ ] **知识外置**：改动的是"加载/调度/执行"，还是"知识"？如果是知识，它应该进配置，不进 Python。
+- [ ] **不改核心**：加工具 / 工作流 / adapter 是否真的只新增了文件？如改了派发器或引擎，为什么不能通过注册机制？
+- [ ] **policy 检查**：新工具有没有在入口处检查 policy？
+- [ ] **无痕**：新扩展会不会在用户项目目录写文件？会不会改全局配置？
+- [ ] **测试**：新增的测试断言，违约时是否会失败？（见 `TESTING.md` 的原则）
+- [ ] **文档同步**：`docs/PROGRESS.md` §2 的关键指标（工具数等）是否已更新？
+
+---
+
+_最后更新：2026-11-12｜合并自 `adding-a-tool.md` / `adding-a-workflow.md` / `adding-an-adapter.md`。改动摘要：三份共同骨架提取到 §0 和 §4/§5；`adding-a-tool.md` 的"工具数见 PROGRESS §0"改为"§2"；`adding-an-adapter.md` 的"五类"加"以代码为准"兜底；`adding-a-workflow.md` 的"detect_gaps 未落地"改为"requires 消费未接线，见 P1-10"；新增 §6 提交前自检清单。_

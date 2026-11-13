@@ -1,10 +1,10 @@
-> 📋 层级：参考｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-06
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-12
 
 # DeepSeek API 知识备忘
 
 > **用途**：记录 DeepSeek API 的当前状态，避免每次换对话重新搜索、或用错模型名。
 > **信息时效**：2026-11-05 联网搜索 + 本地真调验证。API 可能变化，**标 ✅ 的是实测通过，标 📄 的是官方文档所述但本项目未验证**。
-> **搜索只开放了这一次**，所以这份文档是唯一快照。代码里的实际行为以 `aiflow/core/llm.py` 为准。
+> **代码里的实际行为以 `aiflow/core/llm.py` 为准。**
 
 ---
 
@@ -26,11 +26,10 @@
 
 | 能力 | 用法 | aiflow 用在哪 |
 |---|---|---|
+| **JSON 模式** | `response_format={"type": "json_object"}` | `analyze_crash_logs`、`classify_symptom` 语义路由（已用） |
 | **前缀续写** | Beta 端点 + `messages` 里 assistant 加 `{"content": "```diff\n", "prefix": true}` + `stop=["```"]`，输出即裸 diff | `propose_fix`（已用） |
 | **reasoning_effort** | `reasoning_effort="low"` 参数，轻任务省思考 token | `analyze_crash_logs`（已用 low） |
-| **JSON 模式** | `response_format={"type": "json_object"}` | `analyze_crash_logs`（已用） |
 | 前缀续写输出质量 | 实测返回合法 unified diff（`--- a/`、`+++ b/` 齐） | — |
-| 中文输出 | 默认返回中文假设（符合用户偏好） | — |
 
 ---
 
@@ -38,40 +37,37 @@
 
 | 能力 | 说明 | 潜在用途 |
 |---|---|---|
-| **1M 上下文 / 384K 输出** | 超大项目可一次进 | 阶段 11+ 大日志/多文件 |
-| **视觉进主模型** | `deepseek-flash` 支持图片输入，每图 ≤384 token | **VISION 物理证据闭环**（阶段 11 拍照/截图→DS） |
-| **上下文硬盘缓存** | 默认开启，命中价 ~0.02 元/百万 token（未命中 ~1 元），便宜约 50 倍 | 固定 system prompt + 检索代码块做前缀，多轮省 token |
-| **Tool Calls strict 模式** | Beta，JSON schema 强约束函数调用 | 阶段 11+ 节点 function calling |
-| **搜索 API** | Search/Fetch，约 5 元/1000 次 | 查芯片手册、报错信息 |
+| **1M 上下文 / 384K 输出** | 超大项目可一次进 | 超长运行日志的根因提取 |
+| **视觉进主模型** | `deepseek-flash` 支持图片输入，每图 ≤384 token | 物理证据闭环（截图→DS 分析波形/报错） |
+| **上下文硬盘缓存** | 默认开启，命中价极低。 | 在长任务中，固定 system prompt 做前缀，极大节省多轮交互成本。 |
+| **Tool Calls strict 模式** | JSON schema 强约束函数调用 | 确保 CC 和 aiflow 之间传递结构化的 `SymptomProfile` 不出现幻觉。 |
 | **思考强度 low/high/max** | 分级调思考深度 | 简单分析 low、复杂修复 max |
-
-**注意**：缓存"便宜 50 倍"是官方价格页数字，实际命中率取决于 prompt 前缀稳定性，**用前要实测账单**。
 
 ---
 
 ## 4. 对 aiflow 的映射（现状）
 
-| 节点/工具 | 模型 | 特殊参数 |
-|---|---|---|
-| `analyze_crash_logs` | deepseek-flash | JSON 模式 + reasoning_effort=low |
-| `propose_fix` | deepseek-flash | Beta 前缀续写 + stop=["```"]，失败退回普通调用 |
-| 未来视觉分析 | deepseek-flash | 图片输入（阶段 11） |
-| 未来工具调用 | deepseek-flash | strict 模式（阶段 11+） |
+| 节点/工具 | 模型 | 特殊参数/策略 | 实现状态 |
+|---|---|---|---|
+| `analyze_crash` | deepseek-flash | JSON 模式 + reasoning_effort=low | ✅ 已实现 |
+| `propose_fix` | deepseek-flash | Beta 前缀续写 + stop=["```"]，失败退回普通调用 | ✅ 已实现 |
+| `classify_symptom` | deepseek-flash | **JSON 模式**，将用户原话转化为标准化标签 | ✅ 已实现；schema 校验和 validate-repair-retry 待补（见 `docs/PROGRESS.md` P1-4） |
+| 视觉分析 | deepseek-flash | 图片输入，附加置信度约束（防幻觉） | ✅ 已实现；`evidence_quality` 的 enforcement 待补（见 P1-14 相关） |
 
 ---
 
-## 5. 成本参考（实测）
+## 5. 成本与预算控制
 
-- `analyze_crash_logs`（短日志 + 症状）：约 557 tokens
-- `propose_fix`（1 个代码片段）：约 313 tokens
-- 单次任务 5 次 DS 调用量级：几千到几万 tokens，费用几毛到几块
-
-**token 预算**：`runner` 已有刹车（超 `params.token_budget` 默认 50000 挂 gate），`llm` 层不做预算判断，由 runner 统一管。
+- 单次任务 5 次 DS 调用量级：几千到几万 tokens，费用几毛到几块。
+- **token 预算**：`runner` 的**目标行为**是超 `params.token_budget`（默认 50000）挂 `g-token-budget` gate；`llm` 层不做预算判断，由 runner 统一管。
+- **当前实现偏差**：`tasks.token_used` 的数据累加未完全接线——只在 `analyze_crash` 和 `propose_fix` 两处累加，`generate_breakpoint_script` 和 `collect_physical` 未累加。因此 `g-token-budget` gate 在多数链路下不触发。见 `docs/PROGRESS.md` P1-1。
 
 ---
 
 ## 6. 变更记录
 
-- **2026-11-05**：初次创建。联网搜索 + 实测 4 项（模型名/前缀续写/reasoning_effort/JSON），其余标 📄 待验证。
+- **2026-11-05**：初次创建。联网搜索 + 实测 4 项，其余标 📄 待验证。
+- **2026-11-11**：全面对齐阶段 16 的语义解析架构，明确 JSON 模式在意图路由中的核心地位。
+- **2026-11-12**：对齐九轮审计结果。§2 表格"未来 classify_symptom"改为"已用"；§4 表格"阶段16"改为"已实现（schema 校验和重试待补）"；§5 补"当前实现偏差"说明 token 预算未完全接线（P1-1）；新增本文的"实现状态"列。
 
-**文档结束。模型行为以 `aiflow/core/llm.py` 和真调为准；本文只是快照与备忘。**
+**文档结束。模型行为以 `aiflow/core/llm.py` 和真调为准。**

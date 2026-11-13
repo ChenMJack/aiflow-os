@@ -1,39 +1,40 @@
-> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-07
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-13
 
-# README：aiflow 使用与契约参考（v4.0）
+# README：aiflow 使用与契约参考（v5.0）
 
-> **本文档是“怎么用”和“接口是什么”。** 哲学、架构、路线见 `ARCHITECTURE.md`（v4.0）。进度、缺口见 `docs/PROGRESS.md`。新对话接手清单见 `BOOTSTRAP.md`。
-> **注意**：本文件不写开发路线，只写接口契约与安装步骤。
+> **本文档是"怎么用"和"接口是什么"。** 哲学、架构、路线见 `ARCHITECTURE.md`（v5.0）。进度、缺口见 `docs/PROGRESS.md`。当前断点见 `RESUME.md`。宪法性定义见 `docs/WHAT_IT_IS.md`。
+>
+> **阅读约定**：本文件描述**目标契约**。当前实现与目标的差距见 `docs/PROGRESS.md` 的批次表（P0/P1/P2）。
+> **核心承诺**（无痕、签名、安全底线）的偏差处标有 **【待修复】**，附 P0/P1 编号，便于快速定位。其余实现偏差不在此逐条标注，一律以 `docs/PROGRESS.md` 为准。
 
 ---
 
-## 1. 一句话定位
+## 1. 一句话定位与核心原则
 
-**aiflow 是嵌入式开发的“神经系统”**：把编译、部署、SSH、串口、GDB、Git、项目分析、环境探测等能力封装成确定性函数，通过 CLI 供人直接调用，通过 MCP 供 Claude Code 在对话中调用；**所有经过 aiflow 工具的动作，在执行前都经过统一的安全闸门检查**；复杂多步链路用工作流引擎编排，状态落库，支持中断与恢复。
+**aiflow 是给 AI 在嵌入式世界装上"眼睛"和"手"的感知-执行层**：把编译、部署、SSH、串口、GDB、J-Link、语义检索等能力封装成确定性函数。通过 MCP 供 Claude Code 在对话中调用。**它可随时插拔——有它，排错体验质变；删它，用户原项目零污染、零残留。**
 
-**核心判据**：如果一个功能点，**CC 直接 bash + 一句话也能做到**，那 aiflow 不该做这个功能（除非它带来安全闸门 / 审计 / 复用价值）。
+**三大不可妥协的原则**：
 
-**详细的目标、哲学、五层架构、Agent 进化路线 → 见 `ARCHITECTURE.md`。**
+1. **无痕插拔**：绝不在用户项目目录里生成 `.mcp.json`、`.aiflow/` 等文件，**绝不修改用户已有的 `.gitignore`**，**绝不修改任何全局配置**（`pip.conf` 等）。配置与记忆全部存放在工具侧的 `data/` 目录。
+2. **知识外置**：绝不在核心代码中写死领域知识（行业词汇、芯片型号、项目类型、目录约定、症状标签）。一切外置到 `profile.yaml` / `skills/` / `workflows/`。
+3. **确定性证据优先**：aiflow 只做 CC+DS 做不到的事——直接操控硬件抓取真实现场（JLink、串口、core dump），而不是凭空猜测。
 
 ---
 
 ## 2. 三层角色（全项目地基）
 
-```
+```text
 ┌──────────────────────────────────────────────┐
 │  大脑（思考）      DeepSeek API               │
 │  负责：理解自然语言、推理、决定下一步做什么    │
 ├──────────────────────────────────────────────┤
 │  嘴 + 调度器       Claude Code（CC）          │
-│  负责：对话入口、把上下文发给大脑、             │
+│  负责：对话入口、把原话发给大脑、               │
 │        把大脑的决定转成"调哪个工具、传什么参数" │
-│  注：CC 自身有 shell 能力，aiflow 不控制这部分 │
 ├──────────────────────────────────────────────┤
-│  工具箱（能力）    aiflow                     │
-│  负责：编译、部署、SSH、串口、GDB、Git、       │
-│        项目分析、环境探测、缺口检测……          │
-│  不会思考，不会对话，只在被调用时执行确定性逻辑 │
-│  所有工具执行前先过 policy 检查                │
+│  无痕外挂工具箱    aiflow                     │
+│  负责：编译、部署、SSH、串口、GDB、语义检索…   │
+│  不会思考，只在被调用时执行确定性逻辑，并落盘   │
 └──────────────────────────────────────────────┘
 ```
 
@@ -45,76 +46,97 @@
 
 - **CLI**：终端敲 `aiflow xxx`，不经过 CC 和 DS，装完就能用。适合验证、调试、脚本化、CI、降级。
 - **MCP**：CC 在对话中通过 MCP 调用同一批函数。适合需要理解意图、多步推理的任务。
-- **两个入口共用 `tools/` 和 `graphs/`，改逻辑只改一处；policy 检查在工具函数入口处，两个入口都会经过。**
+- **两个入口共用 `tools/` 和 `nodes/`，改逻辑只改一处；policy 检查在工具函数入口处，两个入口都会经过。**
 
 ---
 
-## 4. 快速上手
+## 4. 快速上手与无痕部署
 
 ### 4.1 安装
 
 ```bash
 git clone <aiflow 仓库> ~/aiflow
 cd ~/aiflow
-./install.sh                       # 默认 core
+./install.sh                       # 默认安装 core,dev
+# 如需 RAG：./install.sh --with-rag
 ```
+
+**说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` 显式启用，不默认装。
 
 ### 4.2 自检
 
 ```bash
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
-aiflow ping                        # {"ok": true, "policy_decision": {...}}
-aiflow serve --check               # 33 tool(s) exposed: [...]（具体以 PROGRESS §0 为准）
+aiflow serve --check               # 33 tool(s) exposed
 ```
 
-### 4.3 接入 CC（零痕迹幽灵模式）
+### 4.3 接入 CC（绝对无痕幽灵模式）
 
-**废弃 `.mcp.json`**。只需在终端运行一次全局注册命令：
+**废弃并在任何情况下都不使用 `.mcp.json`**。只需在终端运行一次全局注册命令：
 
-    aiflow setup
+```bash
+aiflow setup
+```
 
-该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的 33 个工具，无需在项目中添加任何多余文件。彻底卸载请运行 `aiflow clean --purge --global-cache --yes`。
+该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的工具，**无需在项目目录中添加任何多余文件**。
 
-### 4.4 RAG 语义检索配置（可选）
+### 4.4 彻底无痕卸载
 
-aiflow 内置了基于 `LanceDB` 和 `bge-m3` 的本地语义检索，作为 `grep` 的强力兜底：
+```bash
+aiflow clean --purge --global-cache --yes
+```
 
-    # 首次使用前（如未安装组件）
-    pip install -e ".[rag]"
-    # 国内网络建议设置镜像加速
-    export HF_ENDPOINT=https://hf-mirror.com
+该命令会自动从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，开发者依然可以使用 VSCode+CC+DS 正常裸跑。
 
-    # 构建项目代码索引
-    aiflow rag index <profile_path>
+**【待修复】** 当前 `clean --purge` 还会删除项目根目录下的 `CLAUDE.md` 和 `.mcp.json`（v5.0 声明"绝不生成"这两个文件，删除逻辑是旧版有痕架构的遗留）。见 P0-6。
 
-    # 测试语义检索（支持中文描述搜英文代码）
-    aiflow rag search <profile_path> "空指针导致界面崩溃"
-
-### 4.5 彻底无痕卸载
-
-aiflow 是外挂式幽灵工具，绝不污染原有项目目录：
-
-    aiflow clean --purge --global-cache --yes
-
-该命令会自动移除项目中的 `.aiflow/`（如有），从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，CC 依然可正常裸跑。
-
-### 4.6 第一次进新项目
+### 4.5 第一次进新项目（按需使用）
 
 ```bash
 cd <your-project>
-aiflow init .                      # 扫描识别 → 生成 .aiflow/profile.yaml
-cat .aiflow/profile.md             # 看识别结果 + 待填信息
-# 手填 .aiflow/profile.yaml 里的 gaps（uv4_path / toolchain.path / board IP）
-aiflow doctor --profile .aiflow/profile.yaml
+aiflow init .                      # 扫描识别，profile 与 RAG 索引存到工具侧 data/
+aiflow doctor --profile <aiflow_data_path>/profile.yaml
 # 输出 === Ready === 里 Missing 为空 = 可以直接干活
 ```
+
+**【待修复】** 当前 `init` 还会往项目 `.gitignore` 追加三行忽略规则（`.aiflow/`、`.mcp.json`、`CLAUDE.md`），这是旧版有痕架构的遗留。见 P0-6。
 
 ---
 
 ## 5. 接口契约参考
 
-### 5.1 统一返回结构（所有工具必须遵守）
+> **章节编号变更说明**：本版在 §5 开头新增了 `start_workflow` 签名（原版完全没写这个核心入口），因此原 §5.1~§5.5 顺延为 §5.2~§5.6。
+
+### 5.1 核心入口：`start_workflow`（务必逐字对齐）
+
+```python
+start_workflow(
+    name: str,                                    # 必填，工作流名或 "auto"
+    project: str = "default",                     # 可选
+    params: dict[str, Any] | None = None,         # 可选，symptom 和 profile 放这里
+    db: str = ".aiflow/aiflow.db",                # 可选，【待修复】P0-6 后改为 data/workspaces/<hash>/aiflow.db
+    intent: str = "debug_crash",                  # 可选：debug_crash|deploy|git_merge
+) -> dict
+```
+
+**`params` 常用键**：
+
+| 键 | 类型 | 说明 |
+|---|---|---|
+| `symptom` | `str` | 用户原话（不提炼、不截断） |
+| `profile` | `str` | `profile.yaml` 绝对路径 |
+| `serial_port` / `baudrate` | `str` / `int` | 串口场景 |
+| `local_log_path` | `str` | 本地日志文件路径 |
+| `collect_core_dump` | `bool` | 是否采集 core dump |
+| `collect_physical` | `bool` | 是否触发物理证据采集 |
+| `build_max_retries` / `verify_max_retries` | `int` | 重试上限 |
+
+**注意**：`symptom` 和 `profile` **不在顶层参数**。`CLAUDE.md` 的调用示例与此一致。
+
+**注意**：`db` 默认值 `.aiflow/aiflow.db` 是**当前实现**，会在 CWD 创建 `.aiflow/`，违背无痕承诺。**P0-6 修复后**改为 `data/workspaces/<hash>/aiflow.db`。在此之前，如果你在项目目录下调用 `start_workflow` 不传 `db`，项目目录会出现 `.aiflow/` 目录。见 `ARCHITECTURE.md` §6 "当前违背点"。
+
+### 5.2 统一返回结构（所有工具必须遵守）
 
 ```python
 {
@@ -134,11 +156,12 @@ aiflow doctor --profile .aiflow/profile.yaml
     "duration_ms": int,
 }
 ```
-**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | `llm_schema` | `policy_denied` | `workspace_denied` | `unknown`
 
-### 5.2 Task 状态枚举与状态机
+**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | `llm_schema` | `policy_denied` | `workspace_denied` | `unknown`。**【待补齐】** `workflow` 类型（区分工作流定义错误 vs 节点执行错误），见 P1-14。
 
-```
+### 5.3 Task 状态枚举与状态机
+
+```text
 created → running → succeeded
                   → failed
                   → awaiting_input → running（submit_gate 后）
@@ -146,7 +169,7 @@ created → running → succeeded
                   → timeout
 ```
 
-### 5.3 SQLite 四表 Schema
+### 5.4 SQLite 四表 Schema
 
 ```sql
 CREATE TABLE tasks (
@@ -169,7 +192,7 @@ CREATE TABLE artifacts (
     artifact_id     TEXT PRIMARY KEY,
     task_id         TEXT NOT NULL,
     node            TEXT,
-    type            TEXT NOT NULL,      -- diff|build_log|deploy_log|runtime_log|summary|patch|analysis|measurement
+    type            TEXT NOT NULL,      -- diff|build_log|deploy_log|runtime_log|summary|patch|analysis|measurement|script|physical_evidence
     path            TEXT NOT NULL,
     size_bytes      INTEGER,
     sha256          TEXT,
@@ -197,7 +220,7 @@ CREATE TABLE resource_locks (
 );
 ```
 
-### 5.4 Human Gate 协议
+### 5.5 Human Gate 协议
 
 ```json
 {
@@ -219,9 +242,14 @@ CREATE TABLE resource_locks (
     "default_on_expire": "reject"
 }
 ```
-**提交接口**：`submit_gate(task_id: str, gate_id: str, answer: dict, scope: str = "once") -> dict`
 
-### 5.5 profile workspace 模型
+**提交接口**：`submit_gate(task_id, gate_id, answer: dict, scope: str = "once") -> dict`
+
+**6 种 gate_type**：`review_diff` | `conflict_strategy` | `push_approval` | `gap_answer` | `hardware_anomaly` | `workspace_override`。每种有独立的 answer schema（见 `gate.py` 的 `validate_answer`）。
+
+**【待修复】** 当前 `submit_gate` 未调用 `validate_answer`，非法 answer 不被拦截（P1-8）。`user_execute_script` 和 `collect_physical` 误用 `review_diff` 类型（P1-9）。
+
+### 5.6 profile workspace 模型
 
 ```yaml
 version: 1
@@ -253,47 +281,62 @@ deploy:
 ## 6. 安全模型
 
 ### 6.1 硬编码底线（代码里不可协商）
+
 | 动作 | 规则 |
 |---|---|
 | `git push --force` / `-f` | **永远 deny** |
 | `rm -rf` / `rm -r` 作用于项目根、`/`、`~` | **永远 deny** |
 | 直接 `git push` 到 `main` / `master` / `release/*` | **永远 deny** |
 | `scp_put` 目标路径越出 `profile.deploy.target_dir` | **永远 deny** |
+| `scp_put` 本地源文件越出 `profile.root` | **永远 deny** **【待修复】** 当前 `policy.check` 不检查 `source_path`，`scp_put` 的本地源文件可指向项目外的敏感文件（P0-9） |
 | 写文件 / patch / commit 目标路径越出 `write_paths` | **永远 deny** |
 | `ssh_run` / `build.command` 匹配危险模式 | **永远 deny** |
+| `gdb_attach` 的 `process_name` 含 shell 元字符 | **永远 deny** **【待修复】** 当前未转义，存在命令注入（P0-1） |
 
 ### 6.2 policy 三档
+
 - `allow`（自动执行）
 - `ask_once_then_allow`（本项目首次询问，之后自动）
 - `always_ask`（每次询问）
 - `deny`（永远拒绝）
 
-**作用域**：`~/.aiflow/policy.global.yaml`（全局）< `.aiflow/policy.yaml`（项目）。项目级覆盖全局级，硬编码底线覆盖两者。
+**作用域**：`~/.aiflow/policy.global.yaml`（全局）< `data/workspaces/<proj>/policy.yaml`（项目）。项目级覆盖全局级，硬编码底线覆盖两者。
+
+**【待修复】** 当前 `ssh_run` 对 `policy.action == "ask"` 只加 warning，不阻止执行。`always_ask` 在 SSH 路径上是名义存在的（P0-10）。
+
+### 6.3 无痕契约（硬约束，可验证）
+
+以下三条是 aiflow 的无痕承诺，每条必须有对应测试（见 `TESTING.md` T-1.1 ~ T-1.5）：
+
+1. `aiflow init .` 后，`git status --porcelain` 必须为空。
+2. `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 必须未变。
+3. `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 无 aiflow 注册，`data/` 已删除，项目目录毫发无损。
+
+**【待修复】** 当前三条均不满足（P0-6）。
 
 ---
 
 ## 7. 参考文件索引
 
-| 文件 | 用途 |
-|---|---|
-| `ARCHITECTURE.md` | **架构主纲**：哲学、五层架构、Agent 进化路线、token 经济学 |
-| `docs/VISION.md` | **终局场景与验收哲学**：真实故障四分类、证据节点族 |
-| `docs/PROGRESS.md` | 进度、缺口、已知问题、当前阶段状态 |
-| `BOOTSTRAP.md` | 新对话接手必做清单 |
-| `CONVERSATION_RULES.md` | 开发对话硬规则（R1-R34）+ 教训 + 每轮自查 |
-| `CLAUDE.md` | 约束 CC 行为的系统提示词模板 |
-| `docs/adding-a-tool.md` | 加新工具 |
-| `docs/adding-a-workflow.md` | 加新工作流 |
-| `docs/adding-an-adapter.md` | 加新 adapter |
-| `docs/multi-system.md` | 双系统/多项目决策指南 |
-| `docs/env-and-testing.md` | Win/Linux 环境差异与避坑 |
-| `docs/DEEPSEEK_API_NOTES.md` | DeepSeek API 快照 |
+> **接手必读按此顺序**：`docs/WHAT_IT_IS.md` → `RESUME.md` → `ARCHITECTURE.md` §2/§3 → `CONVERSATION_RULES.md` R1。
+
+| 文件 | 层级 | 用途 |
+|---|---|---|
+| `docs/WHAT_IT_IS.md` | L0 锚点 | **宪法性定义**：它是什么、四个必须、四个不做、三组牺牲 |
+| `docs/VISION.md` | L0 终局 | 终局场景、G1-G8 可测判据、愿景 vs 现状对齐表 |
+| `ARCHITECTURE.md` | L1 架构 | **架构红线**（四大病根）、**设计原则**（10 条不重构）、五层架构、批次路线图 P0/P1/P2。**P2 之后的发展路线见 `docs/ROADMAP.md`** |
+| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度**，R-Meta-1 ~ R-Meta-6 是元规则 |
+| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、本轮建议对话分组。每轮必更 |
+| `docs/PROGRESS.md` | L2 状态 | **整体批次状态**：D/P0/P1/P2 的完成度、真实数字、叙事完成 vs 工程完成对照 |
+| `AUDIT.md` | L3 记录 | 九轮审计的完整记录（只追加，不修改） |
+| `DECISIONS.md` | L3 记录 | ADR 集合：为什么集中式编排、为什么 SQLite、为什么 Explicit Deny、为什么知识外置、为什么无痕（只追加） |
+| `TESTING.md` | L3 记录 | 6 类验收标准、30 条测试断言（只追加） |
+| **`docs/ROADMAP.md`** | **L3 发展** | **P2 之后的发展路线**：阶段 B/C/D/E（泛化 / 增强 / 组合 / 进化）+ 扩展性四层模型（L1 配置 / L2 数据 / L3 hook / L4 原语）。完善路线（P0/P1/P2）修完才读，不是当前任务 |
+| `CLAUDE.md` | CC 约束 | 给 CC 的行为约束，含 `start_workflow` 签名和接手第一步 |
+| `docs/extending.md` | 扩展指南 | 加新工具 / 新工作流 / 新 adapter 的统一指南（合并自 `adding-*.md` 三份） |
+| `docs/environment.md` | 参考 | 多系统布局（Windows / Ubuntu 双系统、多项目）、跨平台开发与测试避坑（合并自 `multi-system.md` + `env-and-testing.md`） |
+| `docs/DEEPSEEK_API_NOTES.md` | 参考 | DeepSeek API 快照（模型名、端点、实测能力、实现状态） |
 
 ---
 
-## 附录 A：环境安装流程
-
-*（注：完整且最新的 Windows/Linux CC 环境配置，请务必参考 `docs/env-and-testing.md`）*
-
-核心组件：Node.js + Claude Code + cc-switch + DeepSeek API。
-aiflow 侧：确认 Python 3.10+ → `./install.sh` → `aiflow init .` → 手填 profile。
+_最后更新：2026-11-13｜改动摘要：§7 参考索引补 `docs/ROADMAP.md` 一行（文档树 14 → 15 份，第 15 份服务发展路线）；`ARCHITECTURE.md` 行补"P2 之后的发展路线见 `docs/ROADMAP.md`"；`CONVERSATION_RULES.md` 行补"R1.4 文档同步协议（含扫描驱动）"措辞。其余内容（含所有【待修复】标注）逐字保留——这些标注是 P 编号修复时才动的，不是现在动。_
