@@ -122,6 +122,12 @@ aiflow/
 
 ## 本轮修改的文件
 
+### 本批（2026-11-13 第五轮：工作区清理 + P0-6 开工前置）
+- `RESUME.md`：记录工作区清理（批次 0 文档提交、llm.py 小 fix 提交、debug_jlink.py 部分改动提交）
+- 代码改动说明（不在 P0/P1 批次状态内，仅记录事实）：
+  - `aiflow/core/llm.py`：classify_symptom 剥离 markdown fence（P1-4 前置，非完整实现）
+  - `aiflow/tools/debug_jlink.py`：get_default_script 删 project.chip 兜底，保留 uvprojx 兜底（P1-13 未完整实现，returncode 检查仍待补）
+
 ### 本批（2026-11-13 第四轮：RESUME 正式开工版）
 - `RESUME.md`：4 处改动——当前任务改为"正式开工 P0 阶段"；任务状态改为"P0 组 B（P0-6）待开工"；阻塞点改为"无"（删除第二轮测试相关 2 条）；下一轮操作整段重写为"正式开工模板"（接手 → sanity check → R1.6 确认分组 → TDD 三轮 + 文档同步 + 提交 + 约束段）。历史记录里的"第一轮验证发现"保留（史实，解释为什么补了防衰减机制）。
 
