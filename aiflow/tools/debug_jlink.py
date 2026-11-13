@@ -75,24 +75,22 @@ def get_default_script(profile_path: str) -> str:
     if isinstance(custom, str) and custom.strip():
         return custom
 
-    # 智能读取芯片：profile.debug.jlink_device 优先，其次 project.chip，最后 uvprojx
+    # 优先使用用户在 profile 中显式指定的 jlink_device。
+    # 如果没有指定，尝试从工程文件读取，但如果 JLink 不认，用户需在 init 时补填。
     device = raw_debug.get("jlink_device")
     if not device:
-        device = (prof.raw.get("project") or {}).get("chip")
-        if device:
-            device = device.strip()
-        else:
-            keil = (prof.raw.get("build") or {}).get("keil") or {}
-            proj = keil.get("project")
-            if proj:
-                proj_path = Path(proj)
-                if not proj_path.is_absolute():
-                    proj_path = Path(prof.root) / proj_path
-                device = _read_device_from_uvprojx(proj_path)
-
+        # 兜底去读工程文件（但 JLink 有可能会报错，所以 init 时建议用户填 Cortex-M0）
+        keil = (prof.raw.get("build") or {}).get("keil") or {}
+        proj = keil.get("project")
+        if proj:
+            proj_path = Path(proj)
+            if not proj_path.is_absolute():
+                proj_path = Path(prof.root) / proj_path
+            device = _read_device_from_uvprojx(proj_path)
+    
     dev_line = ""
     if device:
-        dev_line = f"device {device}\n"
+        dev_line = f"device {device.strip()}\n"
 
     si = raw_debug.get("interface", "SWD")
     speed = raw_debug.get("speed", 4000)
