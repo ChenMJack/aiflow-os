@@ -412,10 +412,10 @@ Refs: P0-6
 EOF
 
 # 5. push（不 force）
-git push origin main
+git push origin master
 ```
 
-**push 目标**：`origin/main`，**不 force push**。push 前必须先跑全量测试。
+**push 目标**：`origin/master`，**不 force push**。push 前必须先跑全量测试。
 
 **禁止**：
 - `git add .`（可能误加 `.aiflow/`、`data/`、`__pycache__`）

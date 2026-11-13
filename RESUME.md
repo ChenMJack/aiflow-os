@@ -122,6 +122,9 @@ aiflow/
 
 ## 本轮修改的文件
 
+### 本批（2026-11-13 第六轮：修正 R8.1 分支名）
+- `CONVERSATION_RULES.md` R8.1：`git push origin main` → `origin/master`，`origin/main` → `origin/master`（实际默认分支是 master，文档与代码不一致，顺手修正）
+
 ### 本批（2026-11-13 第五轮：工作区清理 + P0-6 开工前置）
 - `RESUME.md`：记录工作区清理（批次 0 文档提交、llm.py 小 fix 提交、debug_jlink.py 部分改动提交）
 - 代码改动说明（不在 P0/P1 批次状态内，仅记录事实）：
