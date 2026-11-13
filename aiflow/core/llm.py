@@ -434,6 +434,11 @@ def classify_symptom(project_type: str, symptom: str) -> dict[str, Any]:
             reasoning_effort="low",
         )
         content = resp.choices[0].message.content or "{}"
+        # 剥离可能存在的 Markdown 代码块标记
+        if "```json" in content:
+            content = content.split("```json")[1].split("```")[0].strip()
+        elif "```" in content:
+            content = content.split("```")[1].split("```")[0].strip()
         data = json.loads(content)
         tags = data.get("tags", [])
         if not isinstance(tags, list):
