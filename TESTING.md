@@ -68,6 +68,7 @@
 | T-5.5 | `start_workflow` 的 MCP 签名与 `CLAUDE.md` 的示例逐字一致 | — | 待新增 `tests/contract/test_start_workflow_signature.py` | ⬜ |
 | T-5.6 | `KeilAdapter` 在"源码无变更、`axf` mtime 未更新、日志残留上次的 `0 Error(s)`"时，不误判为成功（构建前删/改名旧日志，或校验日志本次 mtime） | P1-16 | 待新增 `tests/unit/test_keil_success_detection.py` | ⬜ |
 | T-5.7 | `user_execute_script` 自动执行失败并降级到人工 gate 时，`state_dict["warnings"]` 包含失败原因（不静默降级） | P1-19 | 待新增 `tests/unit/test_user_execute_script_warnings.py` | ⬜ |
+| T-5.8 | `mcu_debug_crash.yaml` 的 `collect_physical` 索引 > `verify` 索引（`physical_nodes.py` 依赖 `state_dict["verify"]` 判断是否触发 gate，必须在 verify 之后） | P0-8 | `tests/unit/test_mcu_workflow_order.py` | ✅ |
 
 ---
 
