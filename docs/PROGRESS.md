@@ -6,7 +6,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 进行中（11/12，组 A + 组 B + 组 C 已修复，剩 P0-8）。**
+**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12，组 A + 组 B + 组 C + 组 D 全部修复）。**
 
 ---
 
@@ -48,7 +48,7 @@
 | P0-5 ✅ | `deploy_ssh` 改为 scp 临时文件 + `ssh remote mv -f`（临时名每次唯一，防并发冲突；mv 失败返回 failure） | ✅ | X |
 | P0-6 | `init` 删除 `.gitignore` 追加；`doctor` 删除 `pip config set` | ✅ | AS / AT |
 | P0-7 ✅ | `retry_counts` key 改为 `(target, retry_kind)`（key 用 `f"{target}:{kind}"` 字符串；apply/build/verify 独立计数；`_retry_kind` 缺省 `"default"`） | ✅ | AK |
-| P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | ⬜ | AU |
+| P0-8 ✅ | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | ✅ | AU |
 | P0-9 ✅ | `policy.check` 增加 `source_path` 校验 | ✅ | O |
 | P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied` | ✅ | AG |
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote` 或改 SFTP | ✅ | AA |
@@ -99,7 +99,7 @@
 | 测试通过数 | 769 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
-| **P0 未修条数** | **1** | **0** | 重启前清零 |
+| **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **19** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **0 条** | **≥3 条** | `init` / `doctor` / `clean` 各一条 |

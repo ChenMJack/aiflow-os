@@ -183,7 +183,7 @@
 ### 4.2 链 2：MCU 烧写断点调试闭环
 `collect_evidence`(串口/RTT) → `retrieve_context` → `analyze_crash` → `locate` → `generate_breakpoint_script` → `user_execute_script`(JLink 自动执行，失败降级人工) → `propose_fix` → `review_diff`(gate) → `apply_patch` → `build_cross`(Keil/IAR) → `deploy` → `verify` → `collect_physical` → `summarize`。
 
-**注意**：`collect_physical` 在 `verify` **之后**（审计发现当前 `mcu_debug_crash.yaml` 把它放在 `analyze_crash` 之后，是错误配置，必须在重启前修正，对应 P0-8）。
+**注意**：`collect_physical` 在 `verify` **之后**（P0-8 已修复，2026-11-14；此前 `mcu_debug_crash.yaml` 误放在 `analyze_crash` 之后）。
 
 ### 4.3 重试与 gate 的语义（必须在实现层对齐）
 
@@ -275,7 +275,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P0-5 ✅ | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
 | P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
 | P0-7 ✅ | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
-| P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
+| P0-8 ✅ | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
 | P0-9 ✅ | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
 | P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote`，或改用 SFTP 的 `mkdir` / `put`（不经过远程 shell） | AA |
