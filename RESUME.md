@@ -132,6 +132,7 @@ aiflow/
 - 代码：`aiflow/workflows/mcu_debug_crash.yaml`（`collect_physical` 从 `analyze_crash` 之后移到 `verify` 之后、`summarize` 之前，与 qt 链一致；`gates` 段不动）
 - 测试：新增 `tests/unit/test_mcu_workflow_order.py`（2 条：MCU 链 collect_physical 索引 > verify 索引；Qt 链对照组断言正确顺序）
 - 文档同步：`docs/ROADMAP.md`（§0 P0 条数 11→12，文末追加修正记录）+ `RESUME.md` / `docs/PROGRESS.md` / `ARCHITECTURE.md` 共 10 处处理；`TESTING.md` 新增 T-5.8（R1.4.1 矩阵的「TESTING.md 对应断言」项，见 commit a0bfbaf）；`AUDIT.md` / `CONVERSATION_RULES.md` 共 4 处保留（结构性豁免：审计历史 1 + 规则文档组 D 定义 3）
+- 文档统计口径修正（be06978 + f985537）：`TESTING.md` §1 删「待新增」前缀 5 处 + §7 无痕行缺口 5→0 + §7 契约行补 T-5.8 + §7 总计「30→34 条：18 已实现、16 待新增」+ 最后更新行；`docs/PROGRESS.md` §2 无痕契约覆盖 0→5 条；`README.md` §7 参考索引 30→34 条；`RESUME.md` 未决问题第 4 条标已解决。共 4 个 commit（e99876f / a0bfbaf / cf3c535 / be06978 / f985537 中后两个属本轮统计修正收尾）
 - 全量回归：771 passed（新增 2 条；769 → 771）
 - 组 D 完成，批次 P0 全部完成（12/12）
 
