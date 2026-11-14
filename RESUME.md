@@ -126,7 +126,12 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第八轮：组 A P0-1/2/9/10/11/12 完成）
+### 本批（2026-11-14 第九轮：CONVERSATION_RULES.md 8 条流程补丁）
+- 起因：组 A 对话踩了 9 个坑（heredoc 吞行、锚点凭记忆、多改动一起回滚、文档数字没对照 git status、改公共行为没扫调用方、P0-12 扩组顺序反了、改路径后测试红到全量才发现、红阶段 ValueError 非断言失败、grep 前缀重叠计数含糊）
+- 补丁：R36 重写为写文件三步法；R11 补锚点从输出复制；新增 R11.1 多改动拆独立脚本；R10 补发现新缺口先报告再扩组；R30 补改公共行为前 grep 扫影响面；新增 R12.2.2 红阶段测试有效性；新增 R12.2.3 绿阶段扫旧假设；R1.4.4 补连续编号 grep 前缀重叠计数；§六 历史碑文补“写文件工具选错 + 回显不可信”
+- 文档同步：`CONVERSATION_RULES.md`（8 条补丁）+ `RESUME.md`（本记录）。无代码改动，无测试改动。
+
+### 上批（2026-11-14 第八轮：组 A P0-1/2/9/10/11/12 完成）
 - 代码：`debug_gdb.py`（P0-1：`shlex.quote` + `$1` + 透传 `r.errors`）；`ssh.py`（P0-2：`is_relative_to` + `_posix_within`；P0-9：`scp_put` 构造 `ActionContext`；P0-10：`ask→denied` + `project_root`）；`deploy_ssh.py`（P0-10：restart_cmd `ask→failure`；P0-11：`target_dir` `shlex.quote`）；`policy.py`（P0-9：`ActionContext.source_root` + `check_workspace_read` + `check()` 的 `source_path` 校验；P0-12：`default_project_policy_path` 无痕化）；`paths.py`（P0-12：`default_workspace_dir` 单点定义 hash 规则）
 - 测试：新增 6 个测试文件（`test_gdb_attach_injection.py` / `test_scp_put_prefix_bypass.py` / `test_ssh_run_ask_blocked.py` / `test_scp_put_source_path.py` / `test_deploy_ssh_target_dir_injection.py` / `test_policy_project_path_no_trace.py`）；修正 4 个既有测试文件（`test_ssh.py` / `test_deploy_ssh.py` / `test_debug_gdb.py` / `test_policy_store.py`）；`test_scp_put_prefix_bypass.py` 为新建文件，fixture 在建时即按 P0-9 要求配置
 - 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §1+§2 / `README.md` §6.1+§6.2 / `TESTING.md` T-4.1~4.9+§7 / `CONVERSATION_RULES.md` R1.3+R1.6 / `RESUME.md` 共 30 处处理；`DECISIONS.md` / `AUDIT.md` / `CONVERSATION_RULES.md` 历史碑文 / `TESTING.md` 最后更新行 / `RESUME.md` 历史记录共 8 处保留（结构性豁免）
