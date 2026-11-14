@@ -59,7 +59,7 @@ aiflow init .     # 自动扫描项目特征
 4. aiflow 依靠 CWD 自动找到该项目的历史记录，并执行编译、烧写或查询。
 ```
 
-> **当前实现偏差**：`init` 目前还会往项目 `.gitignore` 追加三行（见 `docs/PROGRESS.md` P0-6）。目标是"零写入"，修复前请留意。
+> **P0-6 已修复**：`init` 不在项目目录写入任何文件，profile 只写到工具侧 `data/workspaces/`。
 
 ### 4. 跨系统场景 Q&A
 
@@ -70,7 +70,7 @@ A：拆两个项目目录，各自 `aiflow init` 一次。在各自的目录下�
 A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 aiflow 来处理 Linux 相关的构建。
 
 **Q：卸载工具会污染原有项目吗？**
-A：**不会**。运行 `aiflow clean --purge --global-cache --yes`，工具会注销 MCP 服务并删除自身的 `data/`。你的代码库依然如初，继续用原生 CC 即可。（注：当前 `clean --purge` 还会删除项目根目录的 `CLAUDE.md`/`.mcp.json`，见 P0-6。）
+（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。）
 
 ---
 

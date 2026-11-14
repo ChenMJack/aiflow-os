@@ -89,7 +89,7 @@ aiflow clean --purge --global-cache --yes
 
 该命令会自动从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，开发者依然可以使用 VSCode+CC+DS 正常裸跑。
 
-**【待修复】** 当前 `clean --purge` 还会删除项目根目录下的 `CLAUDE.md` 和 `.mcp.json`（v5.0 声明"绝不生成"这两个文件，删除逻辑是旧版有痕架构的遗留）。见 P0-6。
+（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。）
 
 ### 4.5 第一次进新项目（按需使用）
 
@@ -100,7 +100,7 @@ aiflow doctor --profile <aiflow_data_path>/profile.yaml
 # 输出 === Ready === 里 Missing 为空 = 可以直接干活
 ```
 
-**【待修复】** 当前 `init` 还会往项目 `.gitignore` 追加三行忽略规则（`.aiflow/`、`.mcp.json`、`CLAUDE.md`），这是旧版有痕架构的遗留。见 P0-6。
+（P0-6 已修复：`init` 不在项目目录写入任何文件，profile 只写到工具侧 `data/workspaces/`。）
 
 ---
 
@@ -115,7 +115,7 @@ start_workflow(
     name: str,                                    # 必填，工作流名或 "auto"
     project: str = "default",                     # 可选
     params: dict[str, Any] | None = None,         # 可选，symptom 和 profile 放这里
-    db: str = ".aiflow/aiflow.db",                # 可选，【待修复】P0-6 后改为 data/workspaces/<hash>/aiflow.db
+    db: str | None = None,                        # 可选，默认 data/workspaces/<name>_<hash>/aiflow.db
     intent: str = "debug_crash",                  # 可选：debug_crash|deploy|git_merge
 ) -> dict
 ```
@@ -134,7 +134,7 @@ start_workflow(
 
 **注意**：`symptom` 和 `profile` **不在顶层参数**。`CLAUDE.md` 的调用示例与此一致。
 
-**注意**：`db` 默认值 `.aiflow/aiflow.db` 是**当前实现**，会在 CWD 创建 `.aiflow/`，违背无痕承诺。**P0-6 修复后**改为 `data/workspaces/<hash>/aiflow.db`。在此之前，如果你在项目目录下调用 `start_workflow` 不传 `db`，项目目录会出现 `.aiflow/` 目录。见 `ARCHITECTURE.md` §6 "当前违背点"。
+**注意**：`db` 默认值为 `None`，实际路径由 `paths.default_db_path()` 解析为 `data/workspaces/<name>_<hash>/aiflow.db`，不在 CWD。`<hash>` = md5(项目绝对路径)[:8]，与 `init` 的 workspace 目录规则一致（P0-6 已修复）。
 
 ### 5.2 统一返回结构（所有工具必须遵守）
 
@@ -312,7 +312,7 @@ deploy:
 2. `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 必须未变。
 3. `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 无 aiflow 注册，`data/` 已删除，项目目录毫发无损。
 
-**【待修复】** 当前三条均不满足（P0-6）。
+三条均已由 `TESTING.md` T-1.1~T-1.5 覆盖（P0-6 已修复）。
 
 ---
 

@@ -10,12 +10,12 @@
 2026-11-13
 
 ## 当前任务
-**批次 0（文档体系重构）已完成。`docs/ROADMAP.md`（发展路线）已落地。`CONVERSATION_RULES.md` 的防衰减补丁已补齐。批次 P0（安全与正确性代码修复）尚未开始（0/11）。**
+**批次 0（文档体系重构）已完成。`docs/ROADMAP.md`（发展路线）已落地。`CONVERSATION_RULES.md` 的防衰减补丁已补齐。批次 P0（安全与正确性代码修复）进行中（1/11，组 B 已修复）。**
 
-**当前处于正式开工 P0 阶段。** 按推荐顺序从组 B（P0-6，无痕修复）开始，组 B → 组 A → 组 C → 组 D。
+**组 B（P0-6，无痕修复）已完成。下一组：组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11，安全类）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ 🚧 **P0 组 B（P0-6）待开工** ｜ ⬜ **批次 P0 未开始（0/11）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ 🚧 **组 A 待开工** ｜ 🚧 **批次 P0（1/11）**
 
 ## 已完成
 
@@ -87,7 +87,7 @@ aiflow/
 - [ ] P0-3 `apply_patch` 失败补偿（失败路径不返回 backup，`_restore_applied_backup` 以 `ok` 为门槛）
 - [ ] P0-4 `text_patch` 原子性（逐文件写入，部分失败不回滚）
 - [ ] P0-5 `deploy_ssh` 原子部署（scp 直接写最终路径）
-- [ ] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）
+- [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
 - [ ] P0-7 `retry_counts` 隔离（`verify` 与 `build_cross` 共享 `propose_fix` 计数）
 - [ ] P0-8 `mcu_debug_crash.yaml` 的 `collect_physical` 位置（应在 `verify` 之后）
 - [ ] P0-9 `policy.check` 缺 `source_path` 校验（`scp_put` 本地源可越界）
@@ -101,7 +101,7 @@ aiflow/
 | 组 | P 编号 | 条数 | 特点 | 建议顺序 |
 |---|---|---|---|---|
 | **组 A（安全类）** | P0-1 / P0-2 / P0-9 / P0-10 / P0-11 | 5 | 命令注入或路径越界，危害最直接 | 建议第 2 |
-| **组 B（无痕类）** | P0-6 | 1（涉及 5 个文件：`init.py` / `doctor/checks.py` / `cli.py` / `mcp_server.py` / `paths.py`） | 涉及多文件，需单独一轮专注 | 建议先做 |
+| **组 B（无痕类）** | P0-6 | 1（涉及 5 个文件：`init.py` / `doctor/checks.py` / `cli.py` / `mcp_server.py` / `paths.py`） | 涉及多文件，需单独一轮专注 | ✅ 已完成 |
 | **组 C（副作用原子性）** | P0-3 / P0-4 / P0-5 / P0-7 | 4 | 失败路径的处理，共享设计思路 | 建议第 3 |
 | **组 D（配置类）** | P0-8 | 1 | 单条，工作流配置修正 | 建议最后 |
 
@@ -114,13 +114,18 @@ aiflow/
 无。
 
 ## 未决问题
-1. **默认 DB 路径的具体规则**：`data/workspaces/<project>_<hash>/aiflow.db` 的 `<hash>` 生成逻辑需要与 `profile.py` 的 `resolve_profile_path` 对齐。做 P0-6 第一步应先读 `paths.py` / `profile.py` 现有实现，再定规则，不凭空设计。
-2. **`doctor` 删除 `pip config set` 后，RAG 安装引导怎么给**：是输出 `pip install -e ".[rag]"` 建议命令，还是提供独立的 `aiflow setup-rag` 命令？建议前者（最小改动，符合"doctor 只诊断不治疗"），但需要指挥官确认。
-3. **R1.4.4 的 K ≤ 3 阈值是否合理**：如果某 P 编号的散落标注确实有 4+ 处"描述已准确不需改"，是**先报告指挥官**还是**放宽到 K ≤ 5**？建议先报告，不自己放宽。等真正遇到 K > 3 时再决定。
+1. ~~**默认 DB 路径的具体规则**~~：**已解决（P0-6，2026-11-14）**。`init.py` 的 `<hash>` 规则 = md5(项目绝对路径)[:8]，`paths.default_db_path()` 采用同一规则；`resolve_profile_path` 不依赖 hash，靠遍历匹配 `project.root`，不受影响。
+2. ~~**`doctor` 删除 `pip config set` 后，RAG 安装引导怎么给**~~：**已解决（P0-6，2026-11-14）**。采用方案：只输出建议命令 `pip install -e ".[rag]"`，不提供独立命令（最小改动，符合"doctor 只诊断不治疗"）。
+3. ~~**R1.4.4 的 K ≤ 3 阈值是否合理**~~：**已解决（P0-6，2026-11-14）**。P0-6 的 grep 输出 N=46，处理 M=20，保留 K=26（全是规则文档示例 + 历史记录 + ADR，无一【待修复】标注）。确认为**结构性豁免**，接受 K>3，但要求保留的每一处必须是结构性豁免，不能是漏改的【待修复】标注。此原则写入提交说明的"文档同步核对"段。
 
 > **已解决**：上一版的未决问题"`ARCHITECTURE.md` §8 末尾可加一行指向 `ROADMAP.md`"已在 2026-11-13 修复——`ARCHITECTURE.md` §8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。**不要重新提出这个问题。**
 
 ## 本轮修改的文件
+
+### 本批（2026-11-14 第七轮：P0-6 组 B 完成）
+- 代码：`paths.py` 新增 `default_db_path()`；`init.py` 删 `.gitignore` 追加；`doctor/checks.py` 删 `pip config set`；`mcp_server.py` 9 处 db 默认值；`cli.py` 13 处 `--db` 默认值 + `_cmd_clean` 加 `proj_root` 参数 + `--purge` help
+- 测试：新增 4 个测试文件（`test_no_trace_init.py` / `test_no_trace_doctor.py` / `test_clean_purge.py` / `test_default_db_path.py`），8 个测试全绿
+- 文档同步：README / ARCHITECTURE / PROGRESS / TESTING / environment / RESUME 共 20 处处理，DECISIONS / AUDIT / CONVERSATION_RULES 共 24 处保留（结构性豁免），另 2 处 RESUME 历史记录保留
 
 ### 本批（2026-11-13 第六轮：修正 R8.1 分支名）
 - `CONVERSATION_RULES.md` R8.1：`git push origin main` → `origin/master`，`origin/main` → `origin/master`（实际默认分支是 master，文档与代码不一致，顺手修正）

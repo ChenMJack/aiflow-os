@@ -11,11 +11,11 @@
 
 | # | 断言 | 对应 P 编号 | 对应测试文件 | 状态 |
 |---|---|---|---|---|
-| T-1.1 | `aiflow init .` 后，`git status --porcelain` 为空 | P0-6 | 待新增 `tests/contract/test_no_trace_init.py` | ⬜ |
-| T-1.2 | `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 未变 | P0-6 | 待新增 `tests/contract/test_no_trace_doctor.py` | ⬜ |
-| T-1.3 | `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 中无 aiflow 注册，`data/` 已删除 | P0-6 | 待新增 `tests/contract/test_clean_purge.py` | ⬜ |
-| T-1.4 | 默认 `--db` 路径在 `data/workspaces/<hash>/` 下，不在 CWD | P0-6 | 待新增 `tests/unit/test_default_db_path.py` | ⬜ |
-| T-1.5 | `init` 不修改 `.gitignore`（即使项目是 git 仓库） | P0-6 | 待新增（合并入 T-1.1） | ⬜ |
+| T-1.1 | `aiflow init .` 后，`git status --porcelain` 为空 | P0-6 | 待新增 `tests/contract/test_no_trace_init.py` | ✅ |
+| T-1.2 | `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 未变 | P0-6 | 待新增 `tests/contract/test_no_trace_doctor.py` | ✅ |
+| T-1.3 | `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 中无 aiflow 注册，`data/` 已删除 | P0-6 | 待新增 `tests/contract/test_clean_purge.py` | ✅ |
+| T-1.4 | 默认 `--db` 路径在 `data/workspaces/<hash>/` 下，不在 CWD | P0-6 | 待新增 `tests/unit/test_default_db_path.py` | ✅ |
+| T-1.5 | `init` 不修改 `.gitignore`（即使项目是 git 仓库） | P0-6 | 待新增（合并入 T-1.1） | ✅ |
 
 ---
 

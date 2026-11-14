@@ -505,24 +505,6 @@ def init_project(
     yaml_path.write_text(yaml_text, encoding="utf-8")
     md_path.write_text(md_text, encoding="utf-8")
 
-    # 无痕设计：仅当检测到 Git 仓库时，才安全地追加忽略规则
-    if (proj / ".git").exists():
-        gitignore_path = proj / ".gitignore"
-        ignores = [".aiflow/", ".mcp.json", "CLAUDE.md"]
-        existing = ""
-        if gitignore_path.exists():
-            existing = gitignore_path.read_text(encoding="utf-8")
-        
-        to_add = [i for i in ignores if i not in existing]
-        if to_add:
-            with gitignore_path.open("a", encoding="utf-8") as f:
-                if existing and not existing.endswith("\n"):
-                    f.write("\n")
-                for i in to_add:
-                    f.write(i + "\n")
-    else:
-        # 非 Git 项目（SVN/P4/无 VCS），不生成任何多余文件，仅给出提示
-        pass
 
     duration_ms = int((time.monotonic() - t0) * 1000)
     return make_success(

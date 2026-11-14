@@ -9,7 +9,9 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
-from aiflow.core import runner, state
+from aiflow.core import runner
+from aiflow.core import state
+from aiflow.core.paths import default_db_path
 from aiflow.core.policy import make_policy_store
 from aiflow.core.profile import load_profile
 from aiflow.doctor.checks import run_doctor
@@ -197,9 +199,10 @@ def start_workflow(
     name: str,
     project: str = "default",
     params: dict[str, Any] | None = None,
-    db: str = ".aiflow/aiflow.db",
+    db: str | None = None,
     intent: str = "debug_crash",
 ) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return runner.start_workflow(db, name, project, params, intent=intent).to_dict()
 
@@ -208,7 +211,8 @@ _TOOL_NAMES.append("start_workflow")
 
 
 @server.tool(description="【状态查询】查询工作流任务的当前状态（running/awaiting_input/failed）。")
-def get_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
+def get_task(task_id: str, db: str | None = None) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return state.get_task(db, task_id).to_dict()
 
@@ -222,8 +226,9 @@ def submit_gate(
     gate_id: str,
     answer: dict[str, Any],
     scope: str = "once",
-    db: str = ".aiflow/aiflow.db",
+    db: str | None = None,
 ) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return runner.submit_gate(db, task_id, gate_id, answer, scope).to_dict()
 
@@ -232,7 +237,8 @@ _TOOL_NAMES.append("submit_gate")
 
 
 @server.tool(description="【终止任务】取消正在运行的工作流。如果发现任务有误，请立刻调用。")
-def cancel_task(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
+def cancel_task(task_id: str, db: str | None = None) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return runner.cancel_task(db, task_id).to_dict()
 
@@ -245,8 +251,9 @@ def list_tasks(
     status: str | None = None,
     project: str | None = None,
     limit: int = 50,
-    db: str = ".aiflow/aiflow.db",
+    db: str | None = None,
 ) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return state.list_tasks(db, status=status, project=project, limit=limit).to_dict()
 
@@ -255,7 +262,8 @@ _TOOL_NAMES.append("list_tasks")
 
 
 @server.tool(description="【产物查询】获取任务产生的所有工件（日志、diff、报告等）。")
-def list_artifacts(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
+def list_artifacts(task_id: str, db: str | None = None) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     return state.list_artifacts(db, task_id).to_dict()
 
@@ -392,7 +400,8 @@ _TOOL_NAMES.append("policy_approve")
 # ---------------------------------------------------------------------------
 
 @server.tool(description="Global task statistics: totals, by status, by workflow, tokens, success rate.")
-def task_stats(db: str = ".aiflow/aiflow.db") -> dict:
+def task_stats(db: str | None = None) -> dict:
+    db = db or default_db_path()
     _ensure_db(db)
     all_tasks = state.list_tasks(db, limit=10000)
     if not all_tasks.ok:
@@ -424,8 +433,9 @@ _TOOL_NAMES.append("task_stats")
 
 
 @server.tool(description="【总结报告】获取任务最终的结构化总结，可直接作为用户的交付报告。")
-def task_summary(task_id: str, db: str = ".aiflow/aiflow.db") -> dict:
+def task_summary(task_id: str, db: str | None = None) -> dict:
     from aiflow.core import summary as summary_mod
+    db = db or default_db_path()
     _ensure_db(db)
     md = summary_mod.generate_summary(db, task_id)
     if md is None:
@@ -454,8 +464,9 @@ def record_physical_measurement(
     label: str = "",
     attachment_path: str = "",
     task_id: str | None = None,
-    db: str = ".aiflow/aiflow.db",
+    db: str | None = None,
 ) -> dict:
+    db = db or default_db_path()
     from aiflow.tools.measurement import record_physical_measurement as _m
     return _m(
         instrument, target, observed,

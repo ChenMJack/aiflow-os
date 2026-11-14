@@ -1,8 +1,9 @@
 """全局路径与目录管理。
 位置：aiflow/core/paths.py —— 统一管理工具数据资产（模型、工作区记忆）。
-依赖：pathlib。
-被依赖：init.py、profile.py、embedder.py、indexer.py、retriever.py。
+依赖：pathlib、hashlib。
+被依赖：init.py、profile.py、embedder.py、indexer.py、retriever.py、cli.py、mcp_server.py。
 """
+import hashlib
 import os
 from pathlib import Path
 
@@ -19,7 +20,18 @@ else:
 MODELS_DIR = DATA_DIR / "models"
 WORKSPACES_DIR = DATA_DIR / "workspaces"
 
+
 def ensure_dirs():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def default_db_path(cwd: str | Path | None = None) -> str:
+    """无痕架构：默认 DB 路径在 data/workspaces/<name>_<hash>/aiflow.db，不在 CWD。
+
+    <hash> 规则与 init.py 的 workspace 目录规则一致：md5(项目绝对路径)[:8]。
+    """
+    cwd_path = Path(cwd or os.getcwd()).resolve()
+    h = hashlib.md5(cwd_path.as_posix().encode("utf-8")).hexdigest()[:8]
+    return str(WORKSPACES_DIR / f"{cwd_path.name or 'unnamed'}_{h}" / "aiflow.db")

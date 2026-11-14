@@ -225,11 +225,11 @@
   - **移除**：运行 `aiflow clean --purge --global-cache --yes`，一键注销配置并删除 `data/`。工具消失后，开发者依然可以用原生的 VSCode + CC + DS 正常裸跑代码。
 - **不修改全局配置**：`pip.conf`、终端环境、`~/.claude.json` 以外的一切设置，一律只读。
 
-**当前违背点（必须修复，对应 P0-6）**：
-- `--db` 默认值 `.aiflow/aiflow.db` → 改为 `data/workspaces/<hash>/aiflow.db`
-- `init` 修改 `.gitignore` → 删除该逻辑
-- `doctor` 执行 `pip config set` → 删除该调用，只输出建议命令
-- `clean --purge` 删除 `CLAUDE.md` / `.mcp.json` → 删除该逻辑（v5.0 不生成这些文件）
+**历史违背点（P0-6 已修复）**：以下四条曾在 v5.0 声明后仍存在，已于 P0-6 修复，由 `TESTING.md` T-1.1~T-1.5 覆盖：
+- `--db` 默认值 `.aiflow/aiflow.db` → 已改为 `data/workspaces/<name>_<hash>/aiflow.db`（`paths.default_db_path()`）
+- `init` 修改 `.gitignore` → 已删除该逻辑
+- `doctor` 执行 `pip config set` → 已删除该调用，只输出建议命令
+- `clean --purge` 删除 `CLAUDE.md` / `.mcp.json` → 已删除该逻辑（v5.0 不生成这些文件）
 
 ---
 
@@ -273,7 +273,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P0-3 | `apply_patch` 失败路径也返回 `backup_dir` / `backup_manifest` / `side_effects_started`；`_restore_applied_backup` 改为检查 `side_effects_started` | AJ |
 | P0-4 | `text_patch.apply_unified_diff` 改为"全部 hunk 成功后原子替换" | L |
 | P0-5 | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
-| P0-6 | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
+| P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
 | P0-7 | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
 | P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
 | P0-9 | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |

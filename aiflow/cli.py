@@ -68,7 +68,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_measure.add_argument("--label", default="")
     sp_measure.add_argument("--attachment", default="", help="local path to image/csv/log")
     sp_measure.add_argument("--task-id", default=None)
-    sp_measure.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_measure.add_argument("--db", default=None)
 
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
@@ -116,7 +116,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_start.add_argument("workflow_name", help="workflow name or 'auto'")
     sp_start.add_argument("--intent", default="debug_crash", help="intent when workflow is auto")
     sp_start.add_argument("--project", default="default")
-    sp_start.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_start.add_argument("--db", default=None)
     sp_start.add_argument("--profile", default=None)
     sp_start.add_argument("--log-file", default=None)
     sp_start.add_argument("--symptom", default="")
@@ -124,17 +124,17 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sp_status = sub.add_parser("status", help="get task status")
     sp_status.add_argument("task_id")
-    sp_status.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_status.add_argument("--db", default=None)
 
     sp_cancel = sub.add_parser("cancel", help="cancel a running task")
     sp_cancel.add_argument("task_id")
-    sp_cancel.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_cancel.add_argument("--db", default=None)
 
     sp_submit = sub.add_parser("submit", help="submit a gate answer")
     sp_submit.add_argument("task_id")
     sp_submit.add_argument("gate_id")
     sp_submit.add_argument("--answer", required=True)
-    sp_submit.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_submit.add_argument("--db", default=None)
 
     sp_policy = sub.add_parser("policy", help="manage policy rules")
     policy_sub = sp_policy.add_subparsers(dest="policy_cmd", metavar="<subcommand>")
@@ -161,42 +161,42 @@ def _build_parser() -> argparse.ArgumentParser:
 
     # ---- 阶段 5：观测 ----
     sp_list = sub.add_parser("list", help="list tasks")
-    sp_list.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_list.add_argument("--db", default=None)
     sp_list.add_argument("--status", default=None)
     sp_list.add_argument("--project", default=None)
     sp_list.add_argument("--limit", type=int, default=20)
 
     sp_show2 = sub.add_parser("show", help="show task detail + summary.md")
     sp_show2.add_argument("task_id")
-    sp_show2.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_show2.add_argument("--db", default=None)
 
     sp_logs2 = sub.add_parser("task-logs", help="list artifacts of a task with content preview")
     sp_logs2.add_argument("task_id")
-    sp_logs2.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_logs2.add_argument("--db", default=None)
     sp_logs2.add_argument("--preview-lines", type=int, default=30)
 
     sp_stats = sub.add_parser("stats", help="global statistics")
-    sp_stats.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_stats.add_argument("--db", default=None)
     sp_stats.add_argument("--json", action="store_true")
 
     sp_setup = sub.add_parser("setup", help="register aiflow into global Claude Code config")
     
     sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
-    sp_clean.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_clean.add_argument("--db", default=None)
     sp_clean.add_argument("--artifacts-days", type=int, default=90)
     sp_clean.add_argument("--yes", action="store_true", help="actually delete (default: dry-run)")
-    sp_clean.add_argument("--purge", action="store_true", help="completely remove .aiflow, CLAUDE.md, .mcp.json from project")
+    sp_clean.add_argument("--purge", action="store_true", help="completely remove legacy .aiflow directory from project (if exists)")
     sp_clean.add_argument("--global-cache", action="store_true", help="also purge ~/.aiflow global cache/models")
 
     sp_daemon = sub.add_parser("daemon", help="run/stop the background task daemon")
     daemon_sub = sp_daemon.add_subparsers(dest="daemon_cmd", metavar="<subcommand>")
     sp_d_start = daemon_sub.add_parser("start", help="run the daemon loop in foreground")
-    sp_d_start.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_d_start.add_argument("--db", default=None)
     sp_d_start.add_argument("--interval", type=float, default=2.0)
     sp_d_stop = daemon_sub.add_parser("stop", help="stop a running daemon (SIGTERM)")
-    sp_d_stop.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_d_stop.add_argument("--db", default=None)
     sp_d_status = daemon_sub.add_parser("status", help="show daemon status")
-    sp_d_status.add_argument("--db", default=".aiflow/aiflow.db")
+    sp_d_status.add_argument("--db", default=None)
 
     return p
 
@@ -690,21 +690,23 @@ def _cmd_stats(db: str, as_json: bool) -> int:
     return 0
 
 
-def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, global_cache: bool = False) -> int:
+def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, global_cache: bool = False, proj_root: Path | None = None) -> int:
     """默认按 artifacts-days 清理过期日志；如果 purge=True，则彻底无痕卸载。"""
     if purge:
         import shutil
-        proj_root = Path(db).resolve().parent.parent
-        targets = [proj_root / ".aiflow", proj_root / "CLAUDE.md", proj_root / ".mcp.json"]
-        print("=== 准备清理项目痕迹 ===")
-        for t in targets:
-            if t.exists():
-                print(f"  - 删除 {t}")
-                if yes:
-                    if t.is_dir():
-                        shutil.rmtree(t)
-                    else:
-                        t.unlink()
+        if proj_root is not None:
+            targets = [proj_root / ".aiflow"]
+            print("=== 准备清理项目痕迹 ===")
+            for t in targets:
+                if t.exists():
+                    print(f"  - 删除 {t}")
+                    if yes:
+                        if t.is_dir():
+                            shutil.rmtree(t)
+                        else:
+                            t.unlink()
+        else:
+            print("=== 跳过项目目录清理（未指定 proj_root）===")
         
         # 清理全局 CC 配置
         claude_json = Path.home() / ".claude.json"
@@ -822,8 +824,12 @@ def _cmd_daemon_status(db: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from aiflow.core.paths import default_db_path
+
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if hasattr(args, "db") and args.db is None:
+        args.db = default_db_path()
 
     if args.cmd == "ping":
         return _cmd_ping(args.message)
@@ -894,7 +900,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "setup":
         return _cmd_setup()
     if args.cmd == "clean":
-        return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False))
+        return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False), proj_root=Path.cwd())
     if args.cmd == "daemon":
         if args.daemon_cmd == "start":
             return _cmd_daemon_start(args.db, args.interval)
