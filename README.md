@@ -328,7 +328,7 @@ deploy:
 | `docs/PROGRESS.md` | L2 状态 | **整体批次状态**：D/P0/P1/P2 的完成度、真实数字、叙事完成 vs 工程完成对照 |
 | `AUDIT.md` | L3 记录 | 九轮审计的完整记录（只追加，不修改） |
 | `DECISIONS.md` | L3 记录 | ADR 集合：为什么集中式编排、为什么 SQLite、为什么 Explicit Deny、为什么知识外置、为什么无痕（只追加） |
-| `TESTING.md` | L3 记录 | 6 类验收标准、30 条测试断言（只追加） |
+| `TESTING.md` | L3 记录 | 6 类验收标准、34 条测试断言（18 已实现、16 待新增；只追加） |
 | **`docs/ROADMAP.md`** | **L3 发展** | **P2 之后的发展路线**：阶段 B/C/D/E（泛化 / 增强 / 组合 / 进化）+ 扩展性四层模型（L1 配置 / L2 数据 / L3 hook / L4 原语）。完善路线（P0/P1/P2）修完才读，不是当前任务 |
 | `CLAUDE.md` | CC 约束 | 给 CC 的行为约束，含 `start_workflow` 签名和接手第一步 |
 | `docs/extending.md` | 扩展指南 | 加新工具 / 新工作流 / 新 adapter 的统一指南（合并自 `adding-*.md` 三份） |
