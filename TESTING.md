@@ -11,11 +11,11 @@
 
 | # | 断言 | 对应 P 编号 | 对应测试文件 | 状态 |
 |---|---|---|---|---|
-| T-1.1 | `aiflow init .` 后，`git status --porcelain` 为空 | P0-6 | 待新增 `tests/contract/test_no_trace_init.py` | ✅ |
-| T-1.2 | `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 未变 | P0-6 | 待新增 `tests/contract/test_no_trace_doctor.py` | ✅ |
-| T-1.3 | `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 中无 aiflow 注册，`data/` 已删除 | P0-6 | 待新增 `tests/contract/test_clean_purge.py` | ✅ |
-| T-1.4 | 默认 `--db` 路径在 `data/workspaces/<hash>/` 下，不在 CWD | P0-6 | 待新增 `tests/unit/test_default_db_path.py` | ✅ |
-| T-1.5 | `init` 不修改 `.gitignore`（即使项目是 git 仓库） | P0-6 | 待新增（合并入 T-1.1） | ✅ |
+| T-1.1 | `aiflow init .` 后，`git status --porcelain` 为空 | P0-6 | `tests/contract/test_no_trace_init.py` | ✅ |
+| T-1.2 | `aiflow doctor` 后，`~/.config/pip/pip.conf` 的 mtime 未变 | P0-6 | `tests/contract/test_no_trace_doctor.py` | ✅ |
+| T-1.3 | `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 中无 aiflow 注册，`data/` 已删除 | P0-6 | `tests/contract/test_clean_purge.py` | ✅ |
+| T-1.4 | 默认 `--db` 路径在 `data/workspaces/<hash>/` 下，不在 CWD | P0-6 | `tests/unit/test_default_db_path.py` | ✅ |
+| T-1.5 | `init` 不修改 `.gitignore`（即使项目是 git 仓库） | P0-6 | （合并入 T-1.1） | ✅ |
 
 ---
 
@@ -87,14 +87,14 @@
 
 | 类别 | 已有测试 | 待新增测试 | 缺口 |
 |---|---|---|---|
-| 无痕 | 无 | T-1.1 ~ T-1.5 | 5 条 |
+| 无痕 | `test_no_trace_init.py`、`test_no_trace_doctor.py`、`test_clean_purge.py`、`test_default_db_path.py`（T-1.5 合并入 T-1.1） | 无 | 0 条 |
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4） | T-2.5 | 1 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析） | T-3.1 ~ T-3.3 | 3 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
-| 契约 | `test_gate.py`（仅 schema 定义） | T-5.1 ~ T-5.7 | 7 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8） | T-5.1 ~ T-5.7 | 7 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py` | T-6.1 ~ T-6.4 | 4 条 |
 
-**总计待新增：30 条测试断言。**
+**总计 34 条测试断言：18 条已实现，16 条待新增。**
 
 ---
 
@@ -108,4 +108,4 @@
 
 ---
 
-_最后更新：2026-11-14｜改动摘要：T-2.1（P0-3）、T-2.2（P0-4）、T-2.3（P0-5）、T-2.4（P0-7）状态 ⬜ → ✅，测试文件改为实际路径；§7 副作用幂等缺口从 5 条减为 1 条（T-2.1~T-2.4 已实现，T-2.5 待 P1-2）。_
+_最后更新：2026-11-14｜改动摘要：§1 表格 T-1.1~T-1.5 删「待新增」前缀（状态已 ✅，不应保留）；§7 无痕行缺口 5 条 → 0 条（T-1.1~1.5 已实现，补实际测试文件）；§7 契约行补 `test_mcu_workflow_order.py`（T-5.8）；§7 总计行修正为「34 条断言：18 已实现、16 待新增」（原写「30 条」与六行缺口合计 21 不自洽，根因是无痕行旧值和早期历史值）。_

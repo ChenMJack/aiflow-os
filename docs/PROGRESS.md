@@ -102,7 +102,7 @@
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **19** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
-| **无痕契约测试覆盖** | **0 条** | **≥3 条** | `init` / `doctor` / `clean` 各一条 |
+| **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **约 40%** | **100%** | `validate_answer` / `workflow_requires` / `token_used_delta` / `evidence_quality` enforcement / `always_ask` 阻断 |
 
 ---
