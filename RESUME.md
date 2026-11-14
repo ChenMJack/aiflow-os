@@ -81,7 +81,7 @@ aiflow/
 
 ## 未完成（当前批次 P0，共 1 条）
 
-### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
+### 批次 P0：安全与正确性（12 条，见 `ARCHITECTURE.md` §8）
 - [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
 - [x] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）✅ 2026-11-14
 - [x] P0-3 `apply_patch` 失败补偿（失败路径也返回 backup，`_restore_applied_backup` 改以 `side_effects_started` 为门槛）✅ 2026-11-14
