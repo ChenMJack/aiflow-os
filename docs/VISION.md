@@ -29,9 +29,9 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 |---|---|---|---|
 | **G1** | **跨项目通用** | 新增一个从未见过的公司项目，只改 `profile.yaml`（不改 Python），`aiflow doctor` 返回 Ready，且能完成一次完整闭环 | 🟡 部分（`init` 有启发式，但硬编码了 `mcu-`/`linux-`/`qt-` 前缀） |
 | **G2** | **精准理解真实意图** | 给定 100 条口语化症状输入（含跨领域、模糊、负面样本），`classify_symptom` 的标签准确率 ≥ 目标阈值，且**允许返回 `unknown`** | 🔴 未验证（无评估集、无阈值、无负面样本） |
-| **G3** | **完整闭环** | 改码→编译→部署→调试→修复→再编译→验证，全链无人工介入（除 gate 确认） | 🟡 部分（闭环链路存在；P0-3/P0-4/P0-5/P0-7 已修复 apply_patch 失败补偿、text_patch 原子性、deploy_ssh 原子部署、retry 计数隔离；剩余 `validate_answer` 未调用（P1-8）、token 预算半接线（P1-1）） |
+| **G3** | **完整闭环** | 改码→编译→部署→调试→修复→再编译→验证，全链无人工介入（除 gate 确认） | 🟡 部分（闭环链路存在；P0-3/P0-4/P0-5/P0-7 已修复 apply_patch 失败补偿、text_patch 原子性、deploy_ssh 原子部署、retry 计数隔离；P1-1 已接线 token 预算；剩余 `validate_answer` 未调用（P1-8）） |
 | **G4** | **多调试场景** | x86 本地 / SSH 日志 / 实机 crash / MCU 断点 / 物理测量，五种场景各有一条端到端验证记录 | 🟡 部分（Qt 链和 MCU 链已跑通，但物理测量和视觉分析的置信度未 enforcement） |
-| **G5** | **token 可控** | ① 只送相关代码（`retrieve_context` 返回片段而非全项目）；② 分块送；③ **超预算自动挂起 + gate**（`tasks.token_used` 有真实累加） | 🔴 数据层未接线（`token_used` 仅在 2 个节点累加，`g-token-budget` gate 在多数链路下不触发） |
+| **G5** | **token 可控** | ① 只送相关代码（`retrieve_context` 返回片段而非全项目）；② 分块送；③ **超预算自动挂起 + gate**（`tasks.token_used` 有真实累加） | 🟡 数据接线已完成（P1-1，2026-11-14：4 个 LLM 节点全部累加）；`g-token-budget` gate 的集成触发测试待补（T-3.2） |
 | **G6** | **动态信息闭环** | AI 缺什么现场信息就主动问（gate），答完持久化到 `data/`，**用户项目目录零写入** | 🟡 部分（gate 存在，且 `init` 已不再改 `.gitignore`（P0-6）；剩余 `collect_physical` 和 `user_execute_script` 的 gate 语义滥用，对应 P1-9） |
 | **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | 🟡 部分（`debug_jlink` 不检查 returncode（P1-13）；`validate_answer` 未被 `submit_gate` 调用（P1-8）；`vision.evidence_quality` 完全信任 LLM（P1-17）） |
 | **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🟡 部分（P0 全部已修复：`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 执行 `pip config set` / `scp_put` 前缀绕过 / `gdb_attach` 命令注入——均已在 2026-11-14 清零；剩余 `ssh_run` 的 `always_ask` 批准语义待 P1 阶段统一设计） |
@@ -121,7 +121,7 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 | 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，但 JLink 不检查 returncode，串口时序语义偏差 | P1（P1-13 / R7-1 / R7-2） |
 | 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑，但 Keil 成功判定依赖 mtime + 旧日志 | P1（P1-16） |
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
-| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；`validate_answer` 未调用（P1-8）；token 预算半接线（P1-1） | P1 |
+| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 未调用（P1-8） | P1（P1-8 / P1-9 / P1-10） |
 | 语义分类（classify_symptom） | G2 | 🟡 已接 LLM，但无评估基准、无重试、无 schema 校验 | P1 |
 | 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 固定 50 行分块 | P1 |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |
@@ -148,4 +148,4 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ---
 
-_最后更新：2026-11-14｜改动摘要：§1.2 和 §5 标题下加"⚠️ 本节是状态快照"提示，指向 `CONVERSATION_RULES.md` R1.4.2 步骤 2.5（语义扫描）——本表字面不含 P 编号，grep 扫不到，只能靠主动检查。P0 批次（12/12）完成后同步 §1.2 G3/G6/G8 状态（G3 补 P0-3/4/5/7 已修复项；G6 删"init 改 .gitignore"；G8 由 🔴 改 🟡，P0 全部已清零）；§3.1/§3.2 "⚠️ 当前实现状态" 补 P1 编号；§3.2 由"历史违背点"改为"P0-6 已修复"；§5 对齐表"部署"/"无痕"/"安全"三行状态由 🔴/🟡 改 ✅，"工作流编排"行删除 P0 retry 串扰（已修）改为只剩 P1 项。_
+_最后更新：2026-11-14｜P1-1 完成：§1.2 G5 状态 🔴→🟡（数据接线完成，gate 集成测试待补）、G3 状态删"token 预算半接线（P1-1）"、§5 对齐表"工作流编排"行删 token 预算半接线并补 P1 剩余编号。历史改动：§1.2 和 §5 标题下加"⚠️ 本节是状态快照"提示，指向 `CONVERSATION_RULES.md` R1.4.2 步骤 2.5（语义扫描）——本表字面不含 P 编号，grep 扫不到，只能靠主动检查。P0 批次（12/12）完成后同步 §1.2 G3/G6/G8 状态（G3 补 P0-3/4/5/7 已修复项；G6 删"init 改 .gitignore"；G8 由 🔴 改 🟡，P0 全部已清零）；§3.1/§3.2 "⚠️ 当前实现状态" 补 P1 编号；§3.2 由"历史违背点"改为"P0-6 已修复"；§5 对齐表"部署"/"无痕"/"安全"三行状态由 🔴/🟡 改 ✅，"工作流编排"行删除 P0 retry 串扰（已修）改为只剩 P1 项。_

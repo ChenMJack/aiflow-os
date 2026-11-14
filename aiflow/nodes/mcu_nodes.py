@@ -61,6 +61,11 @@ def node_generate_breakpoint_script(state_dict: dict[str, Any]) -> dict[str, Any
         analysis_hypothesis=hypothesis,
     )
 
+    # P1-1：LLM 已消耗 token，无论成功失败都累加进 tasks.token_used
+    _tokens = int(r.get("tokens_used", 0) or 0)
+    if _tokens > 0:
+        state.update_task(db_path, task_id, token_used_delta=_tokens)
+
     if not r["ok"]:
         return {"breakpoint_script": {
             "ok": False,

@@ -63,7 +63,7 @@
 **已犯过的错**：
 - `gate.validate_answer` 定义了 6 种 gate 的 answer schema，但 `submit_gate` 从未调用
 - `workflow_requires` 读取了 YAML 的 `requires` 段，但没有任何消费方
-- `state.update_task` 支持 `token_used_delta`，但只有 2 个节点调用它，`g-token-budget` gate 在多数链路下永不触发
+- `state.update_task` 支持 `token_used_delta`，但只有 2 个节点调用它，`g-token-budget` gate 在多数链路下永不触发（**P1-1 已修复，2026-11-14**）
 - `vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，`VISION.md` §2 的"低置信不作决策依据"没有 enforcement
 - `debug_jlink` 不检查 `returncode`，JLink 未连上时仍返回 `ok=True`
 - `ssh_run` 对 `policy.action == "ask"` 只加 warning，不阻止执行
@@ -209,9 +209,9 @@
 **当前状态（必须诚实标注）**：
 - 入口控制 ✅ 已实现（`_MAX_FILE_BYTES` 限制）。
 - 检索控制 🟡 部分（固定 50 行分块，符号索引不跨行）。
-- 预算刹车 🔴 数据层未接线（`token_used` 只在 `analyze_crash` / `propose_fix` 两处累加，`generate_breakpoint_script` / `collect_physical` 未接，`g-token-budget` gate 在多数链路下永不触发）。
+- 预算刹车 🟡 数据接线已完成（P1-1，2026-11-14：`generate_breakpoint_script` / `collect_physical` 已累加，连同 `analyze_crash` / `propose_fix` 共 4 个 LLM 节点全部接线）；`g-token-budget` gate 的集成触发测试待补（T-3.2）。
 
-**P0 批次完成后，P1 阶段必须完成**：所有 LLM 调用节点返回 `token_used_delta`，`runner` 统一累加进 `tasks.token_used`（对应 P1-1）。
+**P0 批次完成后，P1 阶段必须完成（P1-1 已于 2026-11-14 完成）**：所有 LLM 调用节点返回 `token_used_delta`，`runner` 统一累加进 `tasks.token_used`（对应 P1-1）。
 
 ---
 
@@ -287,7 +287,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 | # | 动作 | 对应审计结论 |
 |---|---|---|
-| P1-1 | token 预算完全接线（所有 LLM 节点返回 `token_used_delta`） | G |
+| P1-1 ✅ | token 预算完全接线（所有 LLM 节点返回 `token_used_delta`） | G |
 | P1-2 | `run_workflow_sync` 启动心跳线程（注意 SQLite 连接不能跨线程） | H |
 | P1-3 | `fn(merged)` 用线程 + `join(timeout)` 包装 | I |
 | P1-4 | `classify_symptom` 增加 schema 校验 + validate-repair-retry | W |

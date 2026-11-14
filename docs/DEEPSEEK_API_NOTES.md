@@ -1,4 +1,4 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-12
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-14
 
 # DeepSeek API 知识备忘
 
@@ -60,7 +60,7 @@
 
 - 单次任务 5 次 DS 调用量级：几千到几万 tokens，费用几毛到几块。
 - **token 预算**：`runner` 的**目标行为**是超 `params.token_budget`（默认 50000）挂 `g-token-budget` gate；`llm` 层不做预算判断，由 runner 统一管。
-- **当前实现偏差**：`tasks.token_used` 的数据累加未完全接线——只在 `analyze_crash` 和 `propose_fix` 两处累加，`generate_breakpoint_script` 和 `collect_physical` 未累加。因此 `g-token-budget` gate 在多数链路下不触发。见 `docs/PROGRESS.md` P1-1。
+- **当前实现状态（P1-1 已修复，2026-11-14）**：`tasks.token_used` 的数据累加已完全接线——`analyze_crash` / `propose_fix` / `generate_breakpoint_script` / `collect_physical` 四个 LLM 节点全部通过 `state.update_task(..., token_used_delta=...)` 累加。`g-token-budget` gate 的数据前提已满足；gate 的集成触发测试待补（`TESTING.md` T-3.2）。
 
 ---
 
@@ -69,5 +69,7 @@
 - **2026-11-05**：初次创建。联网搜索 + 实测 4 项，其余标 📄 待验证。
 - **2026-11-11**：全面对齐阶段 16 的语义解析架构，明确 JSON 模式在意图路由中的核心地位。
 - **2026-11-12**：对齐九轮审计结果。§2 表格"未来 classify_symptom"改为"已用"；§4 表格"阶段16"改为"已实现（schema 校验和重试待补）"；§5 补"当前实现偏差"说明 token 预算未完全接线（P1-1）；新增本文的"实现状态"列。
+
+- **2026-11-14**：P1-1 完成，§5 "当前实现偏差"改为"当前实现状态（已修复）"——4 个 LLM 节点（`analyze_crash` / `propose_fix` / `generate_breakpoint_script` / `collect_physical`）全部接线 `token_used_delta`。
 
 **文档结束。模型行为以 `aiflow/core/llm.py` 和真调为准。**

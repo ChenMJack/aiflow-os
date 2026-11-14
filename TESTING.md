@@ -35,9 +35,9 @@
 
 | # | 断言 | 对应 P 编号 | 对应测试文件 | 状态 |
 |---|---|---|---|---|
-| T-3.1 | 完整链路（含 `classify_symptom` + `analyze_crash` + `propose_fix` + `generate_jlink_script` + `collect_physical`）跑完后，`tasks.token_used` 等于各节点 LLM 调用 `tokens_used` 之和 | P1-1 | 待新增 `tests/unit/test_token_budget_wiring.py` | ⬜ |
-| T-3.2 | `profile.token_budget=1000` 时，链路超预算触发 `g-token-budget` gate | P1-1 | 待新增（合并入 T-3.1） | ⬜ |
-| T-3.3 | 纯规则节点（不调 LLM）返回 `token_used_delta=0`，不污染累加 | P1-1 | 待新增 `tests/unit/test_token_budget_zero.py` | ⬜ |
+| T-3.1 | 完整链路（含 `classify_symptom` + `analyze_crash` + `propose_fix` + `generate_jlink_script` + `collect_physical`）跑完后，`tasks.token_used` 等于各节点 LLM 调用 `tokens_used` 之和 | P1-1 | `tests/unit/test_token_budget_wiring.py`（节点级累加已覆盖；完整链路集成可加强） | ✅ |
+| T-3.2 | `profile.token_budget=1000` 时，链路超预算触发 `g-token-budget` gate | P1-1 | 待新增 `tests/unit/test_token_budget_gate.py`（P1-1 数据已接线，gate 集成触发测试待补） | ⬜ |
+| T-3.3 | 纯规则节点（不调 LLM）返回 `token_used_delta=0`，不污染累加 | P1-1 | `tests/unit/test_token_budget_zero.py` | ✅ |
 
 ---
 
@@ -89,12 +89,12 @@
 |---|---|---|---|
 | 无痕 | `test_no_trace_init.py`、`test_no_trace_doctor.py`、`test_clean_purge.py`、`test_default_db_path.py`（T-1.5 合并入 T-1.1） | 无 | 0 条 |
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4） | T-2.5 | 1 条 |
-| token 预算 | `test_token_budget_resolve.py`（仅预算解析） | T-3.1 ~ T-3.3 | 3 条 |
+| token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8） | T-5.1 ~ T-5.7 | 7 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py` | T-6.1 ~ T-6.4 | 4 条 |
 
-**总计 34 条测试断言：18 条已实现，16 条待新增。**
+**总计 34 条测试断言：20 条已实现，14 条待新增。**
 
 ---
 
@@ -108,4 +108,4 @@
 
 ---
 
-_最后更新：2026-11-14｜改动摘要：§1 表格 T-1.1~T-1.5 删「待新增」前缀（状态已 ✅，不应保留）；§7 无痕行缺口 5 条 → 0 条（T-1.1~1.5 已实现，补实际测试文件）；§7 契约行补 `test_mcu_workflow_order.py`（T-5.8）；§7 总计行修正为「34 条断言：18 已实现、16 待新增」（原写「30 条」与六行缺口合计 21 不自洽，根因是无痕行旧值和早期历史值）。_
+_最后更新：2026-11-14｜P1-1 完成：§3 T-3.1/T-3.3 状态 ⬜→✅（测试文件已落地），T-3.2 保留 ⬜（gate 集成触发测试待补），§7 token 预算行缺口 3→1、总计 18→20 已实现、16→14 待新增。历史改动：§1 表格 T-1.1~T-1.5 删「待新增」前缀（状态已 ✅，不应保留）；§7 无痕行缺口 5 条 → 0 条（T-1.1~1.5 已实现，补实际测试文件）；§7 契约行补 `test_mcu_workflow_order.py`（T-5.8）；§7 总计行修正为「34 条断言：18 已实现、16 待新增」（原写「30 条」与六行缺口合计 21 不自洽，根因是无痕行旧值和早期历史值）。_
