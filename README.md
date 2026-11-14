@@ -288,10 +288,10 @@ deploy:
 | `rm -rf` / `rm -r` 作用于项目根、`/`、`~` | **永远 deny** |
 | 直接 `git push` 到 `main` / `master` / `release/*` | **永远 deny** |
 | `scp_put` 目标路径越出 `profile.deploy.target_dir` | **永远 deny** |
-| `scp_put` 本地源文件越出 `profile.root` | **永远 deny** **【待修复】** 当前 `policy.check` 不检查 `source_path`，`scp_put` 的本地源文件可指向项目外的敏感文件（P0-9） |
+| `scp_put` 本地源文件越出 `profile.root` | **永远 deny** |
 | 写文件 / patch / commit 目标路径越出 `write_paths` | **永远 deny** |
 | `ssh_run` / `build.command` 匹配危险模式 | **永远 deny** |
-| `gdb_attach` 的 `process_name` 含 shell 元字符 | **永远 deny** **【待修复】** 当前未转义，存在命令注入（P0-1） |
+| `gdb_attach` 的 `process_name` 含 shell 元字符 | **永远 deny** |
 
 ### 6.2 policy 三档
 
@@ -301,8 +301,6 @@ deploy:
 - `deny`（永远拒绝）
 
 **作用域**：`~/.aiflow/policy.global.yaml`（全局）< `data/workspaces/<proj>/policy.yaml`（项目）。项目级覆盖全局级，硬编码底线覆盖两者。
-
-**【待修复】** 当前 `ssh_run` 对 `policy.action == "ask"` 只加 warning，不阻止执行。`always_ask` 在 SSH 路径上是名义存在的（P0-10）。
 
 ### 6.3 无痕契约（硬约束，可验证）
 

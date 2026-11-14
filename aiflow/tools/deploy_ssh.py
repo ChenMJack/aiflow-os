@@ -13,6 +13,7 @@ rollback_cmd 本版不调：失败回滚策略（scp 失败还是 restart 失败
 from __future__ import annotations
 
 import importlib
+import shlex
 import subprocess
 import time
 from pathlib import Path
@@ -126,8 +127,8 @@ class SshDeployAdapter(DeployAdapter):
                                 errors=[{"type": "env", "message": f"artifact not found: {local_artifact}"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
 
-        # 2) ssh mkdir -p target_dir（固定安全命令）
-        mkdir_argv = ["ssh", "-p", str(port), remote, f"mkdir -p {target_dir}"]
+        # 2) ssh mkdir -p target_dir（P0-11：shlex.quote 防远程命令注入）
+        mkdir_argv = ["ssh", "-p", str(port), remote, f"mkdir -p {shlex.quote(target_dir)}"]
         try:
             p = subprocess.run(mkdir_argv, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -141,8 +142,8 @@ class SshDeployAdapter(DeployAdapter):
                                 errors=[{"type": "network", "message": f"ssh mkdir failed: {p.stderr.strip()[:300]}"}],
                                 exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000))
 
-        # 3) scp
-        remote_dst = f"{remote}:{target_dir.rstrip('/')}/"
+        # 3) scp（P0-11：remote 路径里的 target_dir 也 shlex.quote）
+        remote_dst = f"{remote}:{shlex.quote(target_dir.rstrip('/'))}/"
         scp_argv = ["scp", "-P", str(port), str(local_artifact), remote_dst]
         try:
             p = subprocess.run(scp_argv, capture_output=True, text=True, timeout=timeout)
@@ -159,12 +160,24 @@ class SshDeployAdapter(DeployAdapter):
         # 4) restart_cmd（过 policy）
         restart_ran = False
         if restart_cmd:
-            ctx = policy.ActionContext(action="ssh_run", command=restart_cmd)
+            ctx = policy.ActionContext(
+                action="ssh_run",
+                command=restart_cmd,
+                project_root=Path(profile.root),
+            )
             decision = policy.check(ctx)
-            if decision.action == "deny":
+            if decision.action in ("deny", "ask"):
+                # P0-10：ask 也必须阻断。文件已上传，但重启不执行，避免未确认的命令落地。
                 return make_failure(
                     tool_name,
-                    errors=[{"type": "policy_denied", "message": f"restart_cmd denied: {decision.reason}"}],
+                    errors=[{
+                        "type": "policy_denied",
+                        "message": (
+                            f"restart_cmd requires confirmation: {decision.reason}. "
+                            "File uploaded, restart NOT executed. "
+                            "Approve with: aiflow policy approve ssh_run --scope global"
+                        ),
+                    }],
                     duration_ms=int((time.monotonic() - t0) * 1000),
                 )
             try:

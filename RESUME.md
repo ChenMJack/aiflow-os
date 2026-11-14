@@ -7,15 +7,15 @@
 ---
 
 ## 最后更新
-2026-11-13
+2026-11-14
 
 ## 当前任务
-**批次 0（文档体系重构）已完成。`docs/ROADMAP.md`（发展路线）已落地。`CONVERSATION_RULES.md` 的防衰减补丁已补齐。批次 P0（安全与正确性代码修复）进行中（1/11，组 B 已修复）。**
+**批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 进行中（7/12，组 A + 组 B 已修复）。**
 
-**组 B（P0-6，无痕修复）已完成。下一组：组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11，安全类）。**
+**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。下一组：组 C（P0-3 / P0-4 / P0-5 / P0-7，副作用原子性）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ 🚧 **组 A 待开工** ｜ 🚧 **批次 P0（1/11）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 待开工** ｜ 🚧 **批次 P0（7/12）**
 
 ## 已完成
 
@@ -79,20 +79,21 @@ aiflow/
     └── DEEPSEEK_API_NOTES.md  ← API 备忘
 ```
 
-## 未完成（当前批次 P0，共 11 条）
+## 未完成（当前批次 P0，共 5 条）
 
 ### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
-- [ ] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）
-- [ ] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）
+- [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
+- [x] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）✅ 2026-11-14
 - [ ] P0-3 `apply_patch` 失败补偿（失败路径不返回 backup，`_restore_applied_backup` 以 `ok` 为门槛）
 - [ ] P0-4 `text_patch` 原子性（逐文件写入，部分失败不回滚）
 - [ ] P0-5 `deploy_ssh` 原子部署（scp 直接写最终路径）
 - [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
 - [ ] P0-7 `retry_counts` 隔离（`verify` 与 `build_cross` 共享 `propose_fix` 计数）
 - [ ] P0-8 `mcu_debug_crash.yaml` 的 `collect_physical` 位置（应在 `verify` 之后）
-- [ ] P0-9 `policy.check` 缺 `source_path` 校验（`scp_put` 本地源可越界）
-- [ ] P0-10 `ssh_run` 对 `policy.action == "ask"` 只加 warning 不阻断
-- [ ] P0-11 `deploy_ssh` 的 `target_dir` 未 `shlex.quote`，远程命令注入
+- [x] P0-9 `policy.check` 缺 `source_path` 校验（`scp_put` 本地源可越界）✅ 2026-11-14
+- [x] P0-10 `ssh_run` 对 `policy.action == "ask"` 只加 warning 不阻断 ✅ 2026-11-14
+- [x] P0-11 `deploy_ssh` 的 `target_dir` 未 `shlex.quote`，远程命令注入 ✅ 2026-11-14
+- [x] P0-12 `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`）✅ 2026-11-14（P0-10 修复的配套：避免 `policy set --scope project` 在项目目录建 `.aiflow/`）
 
 ## 本轮建议对话分组（对应 `CONVERSATION_RULES.md` R1.3）
 
@@ -100,20 +101,23 @@ aiflow/
 
 | 组 | P 编号 | 条数 | 特点 | 建议顺序 |
 |---|---|---|---|---|
-| **组 A（安全类）** | P0-1 / P0-2 / P0-9 / P0-10 / P0-11 | 5 | 命令注入或路径越界，危害最直接 | 建议第 2 |
+| **组 A（安全类）** | P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12 | 6 | 命令注入 / 路径越界 / policy 路径无痕 | ✅ 已完成 |
 | **组 B（无痕类）** | P0-6 | 1（涉及 5 个文件：`init.py` / `doctor/checks.py` / `cli.py` / `mcp_server.py` / `paths.py`） | 涉及多文件，需单独一轮专注 | ✅ 已完成 |
 | **组 C（副作用原子性）** | P0-3 / P0-4 / P0-5 / P0-7 | 4 | 失败路径的处理，共享设计思路 | 建议第 3 |
 | **组 D（配置类）** | P0-8 | 1 | 单条，工作流配置修正 | 建议最后 |
 
-**分组完整性自检**：5 + 1 + 4 + 1 = **11 条**，与 `ARCHITECTURE.md` §8 的 P0 总数一致。（这条自检是 `CONVERSATION_RULES.md` R1.3 的硬约束，新对话读到时请自行核对。）
+**分组完整性自检**：6 + 1 + 4 + 1 = **12 条**，与 `ARCHITECTURE.md` §8 的 P0 总数一致。（P0-12 是组 A 修复 P0-10 时发现的配套无痕缺口，已纳入组 A。这条自检是 `CONVERSATION_RULES.md` R1.3 的硬约束，新对话读到时请自行核对。）
 
-**推荐执行顺序**：组 B（无痕，先立契约测试）→ 组 A（安全）→ 组 C（副作用）→ 组 D（配置）。
+**推荐执行顺序**：组 B（无痕）✅ → 组 A（安全）✅ → **组 C（副作用原子性）** → 组 D（配置）。
 理由：无痕契约测试（T-1.1~T-1.5）不先立起来，其他修复在测试时可能又悄悄破坏无痕。
 
 ## 阻塞点
 无。
 
 ## 未决问题
+0. **`gdb_attach` 的 `always_ask` 批准语义**（P0-10 只修了 `ask_once_then_allow` 的阻断，`always_ask` 的“批准后放行”未设计）。`attach_gdb` 默认 `always_ask`，改后永远无法批准——因为 `policy approve` 对 `always_ask` 无效。需要先设计“`always_ask` 是否可批准 / 批准一次还是永久”的语义，建议 P1 阶段统一处理。
+0.1 **`default_project_policy_path` 无痕化后的旧路径迁移**：P0-12 把路径从 `project_root/.aiflow/policy.yaml` 改到 `data/workspaces/<name>_<hash>/policy.yaml`。如果用户已有旧路径的 policy，需要迁移或提示。**当前未做迁移**，旧路径 policy 会被忽略（退回默认档）。记录，不在组 A 范围。
+0.2 **`default_workspace_dir` 的 hash 规则复用**：P0-12 在 `paths.py` 新增 `default_workspace_dir(cwd)`，`default_db_path` 和 `policy.default_project_policy_path` 都调它。规则单点定义，避免再次分叉。但 `init.py` 的 workspace 目录规则是否也调它，本轮未统一（`init.py` 仍自己算 hash）。P2 级一致性问题。
 1. ~~**默认 DB 路径的具体规则**~~：**已解决（P0-6，2026-11-14）**。`init.py` 的 `<hash>` 规则 = md5(项目绝对路径)[:8]，`paths.default_db_path()` 采用同一规则；`resolve_profile_path` 不依赖 hash，靠遍历匹配 `project.root`，不受影响。
 2. ~~**`doctor` 删除 `pip config set` 后，RAG 安装引导怎么给**~~：**已解决（P0-6，2026-11-14）**。采用方案：只输出建议命令 `pip install -e ".[rag]"`，不提供独立命令（最小改动，符合"doctor 只诊断不治疗"）。
 3. ~~**R1.4.4 的 K ≤ 3 阈值是否合理**~~：**已解决（P0-6，2026-11-14）**。P0-6 的 grep 输出 N=46，处理 M=20，保留 K=26（全是规则文档示例 + 历史记录 + ADR，无一【待修复】标注）。确认为**结构性豁免**，接受 K>3，但要求保留的每一处必须是结构性豁免，不能是漏改的【待修复】标注。此原则写入提交说明的"文档同步核对"段。
@@ -122,7 +126,14 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第七轮：P0-6 组 B 完成）
+### 本批（2026-11-14 第八轮：组 A P0-1/2/9/10/11/12 完成）
+- 代码：`debug_gdb.py`（P0-1：`shlex.quote` + `$1` + 透传 `r.errors`）；`ssh.py`（P0-2：`is_relative_to` + `_posix_within`；P0-9：`scp_put` 构造 `ActionContext`；P0-10：`ask→denied` + `project_root`）；`deploy_ssh.py`（P0-10：restart_cmd `ask→failure`；P0-11：`target_dir` `shlex.quote`）；`policy.py`（P0-9：`ActionContext.source_root` + `check_workspace_read` + `check()` 的 `source_path` 校验；P0-12：`default_project_policy_path` 无痕化）；`paths.py`（P0-12：`default_workspace_dir` 单点定义 hash 规则）
+- 测试：新增 6 个测试文件（`test_gdb_attach_injection.py` / `test_scp_put_prefix_bypass.py` / `test_ssh_run_ask_blocked.py` / `test_scp_put_source_path.py` / `test_deploy_ssh_target_dir_injection.py` / `test_policy_project_path_no_trace.py`）；修正 4 个既有测试文件（`test_ssh.py` / `test_deploy_ssh.py` / `test_debug_gdb.py` / `test_policy_store.py`）；`test_scp_put_prefix_bypass.py` 为新建文件，fixture 在建时即按 P0-9 要求配置
+- 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §1+§2 / `README.md` §6.1+§6.2 / `TESTING.md` T-4.1~4.9+§7 / `CONVERSATION_RULES.md` R1.3+R1.6 / `RESUME.md` 共 30 处处理；`DECISIONS.md` / `AUDIT.md` / `CONVERSATION_RULES.md` 历史碑文 / `TESTING.md` 最后更新行 / `RESUME.md` 历史记录共 8 处保留（结构性豁免）
+- 全量回归：734 passed
+- 新增 P0-12（P0-10 修复的配套：`policy set --scope project` 无痕化）
+
+### 上批（2026-11-14 第七轮：P0-6 组 B 完成）
 - 代码：`paths.py` 新增 `default_db_path()`；`init.py` 删 `.gitignore` 追加；`doctor/checks.py` 删 `pip config set`；`mcp_server.py` 9 处 db 默认值；`cli.py` 13 处 `--db` 默认值 + `_cmd_clean` 加 `proj_root` 参数 + `--purge` help
 - 测试：新增 4 个测试文件（`test_no_trace_init.py` / `test_no_trace_doctor.py` / `test_clean_purge.py` / `test_default_db_path.py`），8 个测试全绿
 - 文档同步：README / ARCHITECTURE / PROGRESS / TESTING / environment / RESUME 共 20 处处理，DECISIONS / AUDIT / CONVERSATION_RULES 共 24 处保留（结构性豁免），另 2 处 RESUME 历史记录保留
@@ -171,7 +182,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-主动问指挥官本轮做哪组（组 A / B / C / D，或"一次一条"）。指挥官确认后按 R1.3 的组边界走——本组所有 P 编号达到 ✅ 就停，不"做完一条接着做下一条"。
+主动问指挥官本轮做哪组（**组 C** / 组 D，或“一次一条”）。`RESUME.md` 推荐组 C（P0-3 / P0-4 / P0-5 / P0-7，副作用原子性）。指挥官确认后按 R1.3 的组边界走——本组所有 P 编号达到 ✅ 就停，不“做完一条接着做下一条”。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 

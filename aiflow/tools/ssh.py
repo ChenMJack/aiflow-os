@@ -6,9 +6,10 @@
 """
 from __future__ import annotations
 
+import posixpath
 import subprocess
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from aiflow.core import policy
 from aiflow.core.profile import load_profile
@@ -32,6 +33,21 @@ def _run_cmd(cmd_list: list[str], timeout: int = 60) -> tuple[int, str, str]:
         return -1, "", str(e)
 
 
+def _posix_within(child: str, parent: str) -> bool:
+    """远程 POSIX 路径层级匹配（P0-2）。
+
+    child 必须在 parent 目录下（含 parent 本身）。用 posixpath.normpath 规范化
+    处理 ../，再用 PurePosixPath.relative_to 按路径组件比较，避免字符串前缀绕过。
+    """
+    try:
+        norm_child = posixpath.normpath(child)
+        norm_parent = posixpath.normpath(parent)
+        PurePosixPath(norm_child).relative_to(PurePosixPath(norm_parent))
+        return True
+    except ValueError:
+        return False
+
+
 def ssh_run(profile_path: str, command: str, timeout: int = 60) -> ToolResult:
     """在目标板执行命令。"""
     t0 = time.monotonic()
@@ -46,15 +62,26 @@ def ssh_run(profile_path: str, command: str, timeout: int = 60) -> ToolResult:
     if not host_str:
         return make_failure(tool_name, errors=[{"type": "env", "message": "profile deploy.host not set"}])
 
-    # 1. 安全检查
-    ctx = policy.ActionContext(action="ssh_run", command=command)
+    # 1. 安全检查（P0-10：ask 必须阻断，不能只加 warning 就执行）
+    ctx = policy.ActionContext(
+        action="ssh_run",
+        command=command,
+        project_root=Path(prof.root),
+    )
     decision = policy.check(ctx)
     if decision.action == "deny":
         return make_denied(tool_name, message=decision.reason, policy_decision=decision)
+    if decision.action == "ask":
+        return make_denied(
+            tool_name,
+            message=(
+                f"ssh_run requires confirmation: {decision.reason}. "
+                "Approve with: aiflow policy approve ssh_run --scope global"
+            ),
+            policy_decision=decision,
+        )
 
     warnings = []
-    if decision.action == "ask":
-        warnings.append(f"Policy asked for confirmation but stage 1 allows it. mode={decision.mode}")
 
     # 2. 执行 ssh
     # -o BatchMode=yes 确保如果免密没配好直接报错，不会卡住
@@ -101,20 +128,33 @@ def scp_put(profile_path: str, local_src: str, remote_dst: str) -> ToolResult:
 
     # 1. 越界检查（文档 §4.2）
     src_path = Path(local_src).resolve()
-    # 检查源文件必须在项目根目录下
-    if not str(src_path).startswith(str(prof.root)):
-        decision = policy.PolicyDecision(action="deny", mode="deny", reason="source outside project root")
+    # 检查源文件必须在项目根目录下（P0-2：路径层级匹配，非字符串前缀）
+    if not src_path.is_relative_to(Path(prof.root).resolve()):
+        decision = policy.PolicyDecision(action="deny", mode="deny", reason=f"source outside project root: {src_path}")
         return make_denied(tool_name, message=decision.reason, policy_decision=decision, error_type="workspace_denied")
 
-    # 检查目标路径必须在 target_dir 下
+    # 检查目标路径必须在 target_dir 下（P0-2：posix 路径层级匹配）
     tgt_dir = prof.deploy.target_dir
-    if not remote_dst.startswith(tgt_dir):
-        decision = policy.PolicyDecision(action="deny", mode="deny", reason=f"remote target outside {tgt_dir}")
+    if not _posix_within(remote_dst, tgt_dir):
+        decision = policy.PolicyDecision(action="deny", mode="deny", reason=f"remote target outside {tgt_dir}: {remote_dst}")
         return make_denied(tool_name, message=decision.reason, policy_decision=decision, error_type="workspace_denied")
 
-    # 2. 安全策略检查（如无特殊命令，只是传文件，默认放行）
-    # 也可以在这里把整个 scp 命令传给 policy 扫一下，但文档规定按路径检查为主
-    decision = policy.PolicyDecision(action="allow", mode="allow", reason="scp path check passed")
+    # 2. P0-9：policy 层 source_path 校验（workspace.write_paths ∪ readonly_paths）
+    ws_cfg = prof.workspace
+    ws = policy.WorkspacePolicy(
+        write_paths=list(ws_cfg.write_paths),
+        readonly_paths=list(ws_cfg.readonly_paths),
+        allow_modify_outside_write_paths=ws_cfg.allow_modify_outside_write_paths,
+    )
+    ctx = policy.ActionContext(
+        action="scp_put",
+        source_path=str(src_path),
+        workspace=ws,
+        source_root=Path(prof.root),
+    )
+    decision = policy.check(ctx)
+    if decision.action == "deny":
+        return make_denied(tool_name, message=decision.reason, policy_decision=decision, error_type="workspace_denied")
 
     # 3. 执行 scp
     cmd = ["scp", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", str(src_path), f"{host_str}:{remote_dst}"]

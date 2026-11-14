@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from aiflow.core.policy import PolicyDecision
 from aiflow.core.profile import load_profile
 from aiflow.tools import ssh
 
@@ -34,8 +35,13 @@ def mock_subprocess():
         yield mock
 
 
+def _allow():
+    return PolicyDecision(action="allow", mode="allow", reason="test allow")
+
+
 def test_ssh_run_success(profile_file, mock_subprocess):
-    r = ssh.ssh_run(profile_file, "ls -l")
+    with patch("aiflow.tools.ssh.policy.check", return_value=_allow()):
+        r = ssh.ssh_run(profile_file, "ls -l")
     assert r.ok
     assert r.tool_name == "ssh_run"
     assert r.data["stdout"] == "mocked stdout"
@@ -60,7 +66,8 @@ def test_ssh_run_denied_by_policy(profile_file, mock_subprocess):
 
 def test_ssh_run_subprocess_fail(profile_file, mock_subprocess):
     mock_subprocess.return_value = MagicMock(returncode=255, stdout="", stderr="Connection refused")
-    r = ssh.ssh_run(profile_file, "ls")
+    with patch("aiflow.tools.ssh.policy.check", return_value=_allow()):
+        r = ssh.ssh_run(profile_file, "ls")
     assert not r.ok
     assert r.exit_code == 255
     assert r.errors[0].type == "network"

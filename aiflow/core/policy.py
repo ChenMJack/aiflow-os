@@ -29,6 +29,7 @@ from typing import Any
 
 import yaml
 
+from aiflow.core import paths
 from aiflow.core.result import PolicyDecision
 
 
@@ -51,6 +52,8 @@ class ActionContext:
     source_path: str | None = None
     target_branch: str | None = None
     workspace: WorkspacePolicy | None = None
+    # P0-9：source_path 的兜底根（空 workspace 时用它判断可读范围）
+    source_root: Path | None = None
     # 阶段 4 新增：为 None 时不加载 policy 文件（向后兼容）
     project_root: Path | None = None
 
@@ -78,6 +81,7 @@ _DEFAULT_MODES: dict[str, str] = {
     "git_diff":            "allow",
     "git_list_conflicts":  "allow",
     "build":               "allow",
+    "scp_put":             "allow",
     "service_logs":        "allow",
     "deploy":              "ask_once_then_allow",
     "restart_service":     "ask_once_then_allow",
@@ -150,6 +154,34 @@ def check_workspace(target_path: str, workspace: WorkspacePolicy) -> PolicyDecis
     return _deny(f"outside write_paths: {target}")
 
 
+def check_workspace_read(
+    source_path: str,
+    workspace: WorkspacePolicy,
+    fallback_root: Path | None = None,
+) -> PolicyDecision | None:
+    """P0-9：source_path 读操作校验。
+
+    在 write_paths ∪ readonly_paths 内 → 放行（读只读目录是允许的）。
+    空 workspace（两个 paths 都空）且 fallback_root 非空 → 用 fallback_root 兜底，
+    避免"用户没配 workspace 时 scp_put 全拦"的回归。
+    都不在 → 按 allow_modify_outside_write_paths 决定 ask/deny。
+    """
+    src = Path(source_path).resolve()
+
+    if not workspace.write_paths and not workspace.readonly_paths and fallback_root is not None:
+        try:
+            src.relative_to(fallback_root.resolve())
+            return None
+        except ValueError:
+            return _deny(f"source outside profile.root: {src}")
+
+    if _in_any_path(src, workspace.write_paths) or _in_any_path(src, workspace.readonly_paths):
+        return None
+    if workspace.allow_modify_outside_write_paths:
+        return _ask("always_ask", f"source outside workspace (override allowed): {src}")
+    return _deny(f"source outside workspace: {src}")
+
+
 # ---------------------------------------------------------------------------
 # PolicyStore（三档 + 作用域 + 持久化）
 # ---------------------------------------------------------------------------
@@ -167,7 +199,11 @@ def default_global_policy_path() -> Path:
 
 
 def default_project_policy_path(project_root: Path) -> Path:
-    return project_root / ".aiflow" / "policy.yaml"
+    """项目级 policy 路径在工具侧 data/workspaces/<name>_<hash>/policy.yaml。
+
+    P0-12：不在 project_root 下建 .aiflow/，与无痕原则（README §6.2）一致。
+    """
+    return paths.default_workspace_dir(project_root) / "policy.yaml"
 
 
 @dataclass
@@ -316,11 +352,16 @@ def check(ctx: ActionContext) -> PolicyDecision:
         if _is_protected_branch(branch):
             return _deny(f"push to protected branch: {branch}")
 
-    # 2) workspace 越界
-    if ctx.target_path and ctx.workspace is not None:
-        w = check_workspace(ctx.target_path, ctx.workspace)
-        if w is not None:
-            return w
+    # 2) workspace 越界（P0-9：target_path 和 source_path 分别校验）
+    if ctx.workspace is not None:
+        if ctx.target_path:
+            w = check_workspace(ctx.target_path, ctx.workspace)
+            if w is not None:
+                return w
+        if ctx.source_path:
+            w = check_workspace_read(ctx.source_path, ctx.workspace, ctx.source_root)
+            if w is not None:
+                return w
 
     # 3) 三档：有 project_root 就走 store，否则走默认档
     if ctx.project_root is not None:

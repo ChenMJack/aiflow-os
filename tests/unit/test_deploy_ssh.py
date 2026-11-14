@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import yaml
 
+from aiflow.core.policy import PolicyDecision
 from aiflow.core.profile import load_profile
 from aiflow.core.result import make_failure, make_success
 from aiflow.tools.deploy_ssh import SshDeployAdapter
@@ -49,6 +50,10 @@ def _stub_board_now(monkeypatch):
         "aiflow.tools.deploy_ssh._board_now",
         lambda remote, port: "2026-11-06 13:00:00",
     )
+
+
+def _allow():
+    return PolicyDecision(action="allow", mode="allow", reason="test allow")
 
 
 def _ok(rc=0, out="", err=""):
@@ -169,8 +174,9 @@ def test_success_with_restart(tmp_path):
         calls.append(list(argv))
         return _ok()
 
-    with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=fake_run):
-        r = SshDeployAdapter().deploy(prof, rebuild=False)
+    with patch("aiflow.tools.deploy_ssh.policy.check", return_value=_allow()):
+        with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=fake_run):
+            r = SshDeployAdapter().deploy(prof, rebuild=False)
 
     assert r.ok
     assert r.data["restart_ran"] is True
@@ -226,8 +232,9 @@ def test_restart_cmd_failure(tmp_path):
     art = _make_artifact(tmp_path / "proj")
     root, prof = _profile(tmp_path, artifact=str(art), restart_cmd="systemctl restart app")
     seq = iter([_ok(), _ok(), _ok(rc=1, err="unit not found")])
-    with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=lambda a, **k: next(seq)):
-        r = SshDeployAdapter().deploy(prof, rebuild=False)
+    with patch("aiflow.tools.deploy_ssh.policy.check", return_value=_allow()):
+        with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=lambda a, **k: next(seq)):
+            r = SshDeployAdapter().deploy(prof, rebuild=False)
     assert not r.ok
     assert "restart_cmd failed" in r.to_dict()["errors"][0]["message"]
 

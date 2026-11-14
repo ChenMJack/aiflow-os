@@ -13,10 +13,17 @@ from aiflow.core.policy import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _isolate_workspaces(tmp_path, monkeypatch):
+    """P0-12 后 default_project_policy_path 走工具侧 WORKSPACES_DIR，测试需隔离。"""
+    from aiflow.core import paths
+    monkeypatch.setattr(paths, "WORKSPACES_DIR", tmp_path / "workspaces")
+
+
 @pytest.fixture
 def store(tmp_path):
     gp = tmp_path / "global" / "policy.global.yaml"
-    pp = tmp_path / "proj" / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path / "proj")
     return PolicyStore(gp, pp)
 
 
@@ -166,8 +173,7 @@ def test_check_ask_once_not_approved(store, tmp_path):
 
 def test_check_ask_once_after_approval(tmp_path):
     proj = tmp_path
-    (proj / ".aiflow").mkdir()
-    pp = proj / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(proj)
     gp = tmp_path / "global.yaml"
     s = PolicyStore(gp, pp)
     s.set_rule("deploy", "ask_once_then_allow", "project")
@@ -179,8 +185,7 @@ def test_check_ask_once_after_approval(tmp_path):
 
 
 def test_check_always_ask(tmp_path):
-    (tmp_path / ".aiflow").mkdir()
-    pp = tmp_path / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path)
     gp = tmp_path / "global.yaml"
     s = PolicyStore(gp, pp)
     s.set_rule("git_push", "always_ask", "project")
@@ -195,8 +200,7 @@ def test_check_always_ask(tmp_path):
 
 
 def test_check_allow(tmp_path):
-    (tmp_path / ".aiflow").mkdir()
-    pp = tmp_path / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path)
     s = PolicyStore(tmp_path / "g.yaml", pp)
     s.set_rule("build", "allow", "project")
 
@@ -205,8 +209,7 @@ def test_check_allow(tmp_path):
 
 
 def test_check_deny(tmp_path):
-    (tmp_path / ".aiflow").mkdir()
-    pp = tmp_path / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path)
     s = PolicyStore(tmp_path / "g.yaml", pp)
     s.set_rule("git_push", "deny", "project")
 
@@ -220,8 +223,7 @@ def test_check_deny(tmp_path):
 
 def test_hardcoded_force_push_wins_over_allow(tmp_path):
     """policy.yaml 写了 allow，force push 依然被硬编码底线 deny。"""
-    (tmp_path / ".aiflow").mkdir()
-    pp = tmp_path / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path)
     s = PolicyStore(tmp_path / "g.yaml", pp)
     s.set_rule("git_push", "allow", "project")
 
@@ -236,8 +238,7 @@ def test_hardcoded_force_push_wins_over_allow(tmp_path):
 
 
 def test_hardcoded_protected_branch_wins(tmp_path):
-    (tmp_path / ".aiflow").mkdir()
-    pp = tmp_path / ".aiflow" / "policy.yaml"
+    pp = policy.default_project_policy_path(tmp_path)
     s = PolicyStore(tmp_path / "g.yaml", pp)
     s.set_rule("git_push", "allow", "project")
 

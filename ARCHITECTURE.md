@@ -136,7 +136,7 @@
 > **本章是"必须保留的正确设计"。** 新对话看到这些设计时，不要以为"还有改进空间"就直接改——它们经过了九轮审计的验证，是扎实的。要改，先读 `DECISIONS.md` 里的 ADR。
 
 ### 原则 1：Explicit Deny 的安全模型
-`policy.check` 的优先级是：硬编码底线（dangerous pattern、force push、protected branch）→ workspace 越界 → project policy → global policy → 默认档。**硬编码底线在 store 加载之前返回 deny，项目/全局规则无法覆盖。** 这与 AWS IAM 的 Explicit Deny 模型一致。**模型本身不动**，只需补 `source_path` 校验（结论 O → P0-9）和 `ssh_run` 的 `ask` 不阻断（结论 AG → P0-10）。
+`policy.check` 的优先级是：硬编码底线（dangerous pattern、force push、protected branch）→ workspace 越界 → project policy → global policy → 默认档。**硬编码底线在 store 加载之前返回 deny，项目/全局规则无法覆盖。** 这与 AWS IAM 的 Explicit Deny 模型一致。**模型本身不动**。`source_path` 校验（结论 O → P0-9）和 `ssh_run` 的 `ask` 阻断（结论 AG → P0-10）已在组 A 修复。
 
 ### 原则 2：SQLite + WAL + busy_timeout 的状态层
 `state._connect` 设置了 `PRAGMA journal_mode=WAL`、`PRAGMA busy_timeout=5000`，`acquire_lock` / `claim_task` 用 `BEGIN IMMEDIATE` 做原子 SELECT-then-write。**这一层是扎实的**，不要为了"更高级的锁"而推翻它。要改的是"心跳线程"（红线 3）和"两套锁系统并存"（`locks.py` 是死存根，删掉或合并）。
@@ -268,17 +268,18 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 | # | 动作 | 对应审计结论 |
 |---|---|---|
-| P0-1 | `gdb_attach` 的 `process_name` 用 `shlex.quote`，或改为 `bash -c '...' -- process_name` 传参 | AD |
-| P0-2 | `scp_put` 的两处 `startswith` 改为 `Path.is_relative_to()` | AE |
+| P0-1 ✅ | `gdb_attach` 的 `process_name` 用 `shlex.quote`，或改为 `bash -c '...' -- process_name` 传参 | AD |
+| P0-2 ✅ | `scp_put` 的两处 `startswith` 改为 `Path.is_relative_to()` | AE |
 | P0-3 | `apply_patch` 失败路径也返回 `backup_dir` / `backup_manifest` / `side_effects_started`；`_restore_applied_backup` 改为检查 `side_effects_started` | AJ |
 | P0-4 | `text_patch.apply_unified_diff` 改为"全部 hunk 成功后原子替换" | L |
 | P0-5 | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
 | P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
 | P0-7 | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
 | P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
-| P0-9 | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
-| P0-10 | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |
-| P0-11 | `deploy_ssh` 的 `target_dir` 用 `shlex.quote`，或改用 SFTP 的 `mkdir` / `put`（不经过远程 shell） | AA |
+| P0-9 ✅ | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
+| P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |
+| P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote`，或改用 SFTP 的 `mkdir` / `put`（不经过远程 shell） | AA |
+| P0-12 | `default_project_policy_path` 无痕化（返回工具侧 `data/workspaces/<name>_<hash>/policy.yaml`，不在项目目录建 `.aiflow/`） | R4-2 补充 |
 
 ### 批次 P1：核心承诺接线（第一轮迭代）
 

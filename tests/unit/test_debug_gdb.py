@@ -29,7 +29,9 @@ def test_process_name_uses_pgrep(monkeypatch):
     monkeypatch.setattr(debug_gdb.policy, "check", lambda ctx: _allow())
     r = debug_gdb.gdb_attach("p.yaml", "myapp", timeout=10)
     assert r.ok
-    assert "pgrep -f myapp" in captured["cmd"]
+    # P0-1 后：process_name 通过 -- 位置参数传入，脚本内用 $1
+    assert 'pgrep -f "$1"' in captured["cmd"]
+    assert "-- myapp" in captured["cmd"]
 
 
 def test_policy_deny_blocks_both_modes(monkeypatch):
