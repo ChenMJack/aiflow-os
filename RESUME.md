@@ -12,10 +12,10 @@
 ## 当前任务
 **批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 进行中（7/12，组 A + 组 B 已修复）。**
 
-**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。下一组：组 C（P0-3 / P0-4 / P0-5 / P0-7，副作用原子性）。**
+**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 ✅，剩 P0-4 / P0-5 / P0-7）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 待开工** ｜ 🚧 **批次 P0（7/12）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3 ✅，剩 P0-4/5/7）** ｜ 🚧 **批次 P0（8/12）**
 
 ## 已完成
 
@@ -79,12 +79,12 @@ aiflow/
     └── DEEPSEEK_API_NOTES.md  ← API 备忘
 ```
 
-## 未完成（当前批次 P0，共 5 条）
+## 未完成（当前批次 P0，共 4 条）
 
 ### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
 - [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
 - [x] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）✅ 2026-11-14
-- [ ] P0-3 `apply_patch` 失败补偿（失败路径不返回 backup，`_restore_applied_backup` 以 `ok` 为门槛）
+- [x] P0-3 `apply_patch` 失败补偿（失败路径也返回 backup，`_restore_applied_backup` 改以 `side_effects_started` 为门槛）✅ 2026-11-14
 - [ ] P0-4 `text_patch` 原子性（逐文件写入，部分失败不回滚）
 - [ ] P0-5 `deploy_ssh` 原子部署（scp 直接写最终路径）
 - [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
@@ -126,7 +126,13 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第九轮：CONVERSATION_RULES.md 8 条流程补丁）
+### 本批（2026-11-14 第十轮：组 C P0-3 完成）
+- 代码：`aiflow/nodes/qt_debug_nodes.py`（`node_apply_patch` 所有 `applied_patch` 返回点加 `side_effects_started`；备份完成后统一 `_fail()` 携带 `backup_dir`/`backup_manifest`；git apply 真失败 / python fallback 失败 / no-op 标 `started=True`，git apply --check 失败标 `started=False`）；`aiflow/core/runner.py`（`_restore_applied_backup` 门槛改 `side_effects_started`，旧 state 无字段时退化到 `ok`；`_apply_retry` 恢复条件改为 `started and "apply_patch" not in completed`，覆盖失败场景）
+- 测试：新增 `tests/unit/test_apply_patch_rollback.py`（7 条：T-P0-3-1~7，含 1 条保护性）
+- 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.1+§7+最后更新行 / `RESUME.md` 共 11 处处理；`DECISIONS.md` ADR-006 待追加 / `CONVERSATION_RULES.md` 组 C 定义 ×2 / `PROGRESS.md` 案例 2 回归用途 / `RESUME.md` 分组表+下一轮操作 共 6 处保留（结构性豁免，指挥官已确认 K=6）
+- 全量回归：755 passed（新增 7 条；723+ → 755，差额含组 A / 组 B 修复时新增但未同步的测试）
+
+### 上批（2026-11-14 第九轮：CONVERSATION_RULES.md 8 条流程补丁）
 - 起因：组 A 对话踩了 9 个坑（heredoc 吞行、锚点凭记忆、多改动一起回滚、文档数字没对照 git status、改公共行为没扫调用方、P0-12 扩组顺序反了、改路径后测试红到全量才发现、红阶段 ValueError 非断言失败、grep 前缀重叠计数含糊）
 - 补丁：R36 重写为写文件三步法；R11 补锚点从输出复制；新增 R11.1 多改动拆独立脚本；R10 补发现新缺口先报告再扩组；R30 补改公共行为前 grep 扫影响面；新增 R12.2.2 红阶段测试有效性；新增 R12.2.3 绿阶段扫旧假设；R1.4.4 补连续编号 grep 前缀重叠计数；§六 历史碑文补“写文件工具选错 + 回显不可信”
 - 文档同步：`CONVERSATION_RULES.md`（8 条补丁）+ `RESUME.md`（本记录）。无代码改动，无测试改动。

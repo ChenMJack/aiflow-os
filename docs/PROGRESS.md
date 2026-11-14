@@ -6,7 +6,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 进行中（7/12，组 A + 组 B 已修复）。**
+**批次 0（文档体系重构）完成 ｜ P0 进行中（8/12，组 A + 组 B 已修复，组 C 的 P0-3 已修复）。**
 
 ---
 
@@ -43,7 +43,7 @@
 |---|---|---|---|
 | P0-1 ✅ | `gdb_attach` 的 `process_name` 用 `shlex.quote` | ✅ | AD |
 | P0-2 ✅ | `scp_put` 的 `startswith` 改为 `Path.is_relative_to()` | ✅ | AE |
-| P0-3 | `apply_patch` 失败路径返回补偿信息；`_restore_applied_backup` 检查 `side_effects_started` | ⬜ | AJ |
+| P0-3 ✅ | `apply_patch` 失败路径返回补偿信息；`_restore_applied_backup` 检查 `side_effects_started` | ✅ | AJ |
 | P0-4 | `text_patch.apply_unified_diff` 改为原子替换 | ⬜ | L |
 | P0-5 | `deploy_ssh` 改为 scp 临时文件 + `ssh remote mv -f` | ⬜ | X |
 | P0-6 | `init` 删除 `.gitignore` 追加；`doctor` 删除 `pip config set` | ✅ | AS / AT |
@@ -96,10 +96,10 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 723+ | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 755 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
-| **P0 未修条数** | **5** | **0** | 重启前清零 |
+| **P0 未修条数** | **4** | **0** | 重启前清零 |
 | **P1 未修条数** | **19** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **0 条** | **≥3 条** | `init` / `doctor` / `clean` 各一条 |

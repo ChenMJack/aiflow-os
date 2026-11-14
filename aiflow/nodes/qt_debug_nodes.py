@@ -112,29 +112,34 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     """真节点：把 state['patch']（unified diff）应用到项目。
 
     流程：解析路径 → 逐路径 workspace 检查（越界 deny 不动文件）→
-          写 artifact → git apply --recount --check 预验 → git apply --recount 真应用。
+          写 artifact → 备份原文件 → git apply --recount --check 预验 → git apply --recount 真应用。
     --recount：LLM 生成的 patch 行号常不准，按上下文重新计算（端到端真机发现）。
-    不自动 commit、不自动回滚：verify 失败会回 propose_fix，git 本身可恢复。
+    不自动 commit：verify 失败会回 propose_fix，_apply_retry 根据 applied_patch.side_effects_started
+    判断是否需要恢复备份（P0-3：失败路径也携带补偿信息，成功/失败都标 side_effects_started）。
     """
     t0 = time.monotonic()
     patch = state_dict.get("patch", "")
     if not patch:
-        return {"applied_patch": {"ok": False, "reason": "no patch in state"}}
+        return {"applied_patch": {"ok": False, "reason": "no patch in state",
+                                   "side_effects_started": False}}
 
     params = state_dict.get("params", {})
     profile_path = params.get("profile")
     if not profile_path:
-        return {"applied_patch": {"ok": False, "reason": "no profile in params"}}
+        return {"applied_patch": {"ok": False, "reason": "no profile in params",
+                                   "side_effects_started": False}}
 
     try:
         prof = load_profile(profile_path)
     except ValueError as e:
-        return {"applied_patch": {"ok": False, "reason": f"profile load failed: {e}"}}
+        return {"applied_patch": {"ok": False, "reason": f"profile load failed: {e}",
+                                   "side_effects_started": False}}
 
     root = prof.root
     paths = _parse_patch_paths(patch)
     if not paths:
-        return {"applied_patch": {"ok": False, "reason": "no file paths in patch (+++ b/ missing)"}}
+        return {"applied_patch": {"ok": False, "reason": "no file paths in patch (+++ b/ missing)",
+                                   "side_effects_started": False}}
 
     # workspace 越界检查：readonly 直接拒，write_paths 外按 allow_modify_outside 走 ask/deny
     ws = policy.WorkspacePolicy(
@@ -150,6 +155,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
                 "ok": False,
                 "reason": f"workspace denied: {p}: {decision.reason}",
                 "denied_path": p,
+                "side_effects_started": False,
             }}
 
     # no-op 检测基线：记录 patch 涉及文件当前内容摘要
@@ -161,6 +167,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     art_dir.mkdir(parents=True, exist_ok=True)
 
     # 应用前备份原文件内容（回退时恢复；git/none 通用，端到端真机发现回退需还原脏文件）
+    # 备份必须早于任何可能改文件的操作（git apply 真应用、python fallback 逐文件写）
     backup_dir = art_dir / "backup"
     backup_manifest = _backup_files(root, paths, backup_dir)
     patch_path = art_dir / "applied.patch"
@@ -169,6 +176,25 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
         db_path, task_id, node="apply_patch", type="patch",
         path=str(patch_path), size_bytes=len(patch.encode("utf-8")),
     )
+
+    # 备份完成后，失败路径统一携带补偿信息（P0-3）。
+    # started: 该失败点是否可能已改文件（决定 _restore_applied_backup 是否执行）。
+    # retry: 是否触发 _retry_from=propose_fix。
+    def _fail(reason: str, *, started: bool, retry: bool = False, **extra: Any) -> dict[str, Any]:
+        ap = {
+            "ok": False,
+            "reason": reason,
+            "side_effects_started": started,
+            "backup_dir": str(backup_dir),
+            "backup_manifest": backup_manifest,
+            "artifact": str(patch_path),
+        }
+        ap.update(extra)
+        out: dict[str, Any] = {"applied_patch": ap}
+        if retry:
+            out["_retry_from"] = "propose_fix"
+            out["max_retries"] = int(params.get("build_max_retries", 3))
+        return out
 
     # 判断是否走 Git
     use_git = (root / ".git").exists()
@@ -181,17 +207,10 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
                 cwd=str(root), capture_output=True, text=True, timeout=60,
             )
         except subprocess.TimeoutExpired:
-            return {"applied_patch": {"ok": False, "reason": "git apply --check timed out"}}
+            return _fail("git apply --check timed out", started=False)
         if chk.returncode != 0:
-            return {
-                "_retry_from": "propose_fix",
-                "max_retries": int(params.get("build_max_retries", 3)),
-                "applied_patch": {
-                    "ok": False,
-                    "reason": f"git apply --check failed: {chk.stderr.strip()[:500]}",
-                    "artifact": str(patch_path),
-                },
-            }
+            return _fail(f"git apply --check failed: {chk.stderr.strip()[:500]}",
+                         started=False, retry=True)
 
         # 真应用
         try:
@@ -200,47 +219,26 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
                 cwd=str(root), capture_output=True, text=True, timeout=60,
             )
         except subprocess.TimeoutExpired:
-            return {"applied_patch": {"ok": False, "reason": "git apply timed out"}}
+            return _fail("git apply timed out", started=True)
         if ap.returncode != 0:
-            return {
-                "_retry_from": "propose_fix",
-                "max_retries": int(params.get("build_max_retries", 3)),
-                "applied_patch": {
-                    "ok": False,
-                    "reason": f"git apply failed: {ap.stderr.strip()[:500]}",
-                    "artifact": str(patch_path),
-                },
-            }
+            return _fail(f"git apply failed: {ap.stderr.strip()[:500]}",
+                         started=True, retry=True)
     else:
         # 非 Git 环境，使用纯 Python 降级应用
         ok, msg = apply_unified_diff(patch, root)
         if not ok:
-            return {
-                "_retry_from": "propose_fix",
-                "max_retries": int(params.get("build_max_retries", 3)),
-                "applied_patch": {
-                    "ok": False,
-                    "reason": f"python patch apply failed: {msg}",
-                    "artifact": str(patch_path),
-                },
-            }
+            return _fail(f"python patch apply failed: {msg}",
+                         started=True, retry=True)
 
     # no-op 检测：patch 应用后文件内容无变化 = 假修复，拒收（端到端真机发现）
     changed = [p for p in paths if _file_digest(root / p) != pre_digests.get(p)]
     if not changed:
-        return {
-            "_retry_from": "propose_fix",
-            "max_retries": int(params.get("build_max_retries", 3)),
-            "applied_patch": {
-                "ok": False,
-                "reason": "patch is a no-op: applied but no file content changed",
-                "files": paths,
-                "artifact": str(patch_path),
-            },
-        }
+        return _fail("patch is a no-op: applied but no file content changed",
+                     started=True, retry=True, files=paths)
 
     return {"applied_patch": {
         "ok": True,
+        "side_effects_started": True,
         "files": paths,
         "changed_files": changed,
         "backup_dir": str(backup_dir),
@@ -248,7 +246,6 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
         "artifact": str(patch_path),
         "duration_ms": int((time.monotonic() - t0) * 1000),
     }}
-
 
 def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
     """跑 profile.build.native（可选）：steps 或 command；未配置返回 skipped。"""

@@ -270,7 +270,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 |---|---|---|
 | P0-1 ✅ | `gdb_attach` 的 `process_name` 用 `shlex.quote`，或改为 `bash -c '...' -- process_name` 传参 | AD |
 | P0-2 ✅ | `scp_put` 的两处 `startswith` 改为 `Path.is_relative_to()` | AE |
-| P0-3 | `apply_patch` 失败路径也返回 `backup_dir` / `backup_manifest` / `side_effects_started`；`_restore_applied_backup` 改为检查 `side_effects_started` | AJ |
+| P0-3 ✅ | `apply_patch` 失败路径也返回 `backup_dir` / `backup_manifest` / `side_effects_started`；`_restore_applied_backup` 改为检查 `side_effects_started` | AJ |
 | P0-4 | `text_patch.apply_unified_diff` 改为"全部 hunk 成功后原子替换" | L |
 | P0-5 | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
 | P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |

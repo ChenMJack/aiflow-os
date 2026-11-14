@@ -90,11 +90,16 @@ def _restore_applied_backup(merged: dict[str, Any]) -> None:
     """按 applied_patch.backup_manifest 恢复工作区到 patch 应用前。
 
     与版本控制无关（git/none 通用）：原本存在 -> 从备份拷回；原本不存在 -> 删除。
-    仅在 applied_patch 成功且备份信息存在时执行；备份缺失（旧状态/未应用）则跳过。
+    P0-3：以 side_effects_started 判断是否发生过副作用，而非 ok——成功和失败路径
+    都可能已改文件（git apply 中途失败、python fallback 逐文件写入失败）。
+    旧 state 无该字段时退化为 ok（兼容）。备份缺失则跳过。
     IO 失败抛 RuntimeError——不能带着脏文件继续（那等于在错误前提上重试）。
     """
     ap = merged.get("applied_patch") or {}
-    if not ap.get("ok"):
+    started = ap.get("side_effects_started")
+    if started is None:
+        started = bool(ap.get("ok"))  # 兼容旧 state（P0-3 之前没有该字段）
+    if not started:
         return
     manifest = ap.get("backup_manifest")
     backup_dir = ap.get("backup_dir")
@@ -130,7 +135,11 @@ def _restore_applied_backup(merged: dict[str, Any]) -> None:
             except OSError as e:
                 raise RuntimeError(f"failed to remove patch-created file {rel}: {e}")
     # 恢复后清掉 applied_patch，避免下次误判已完成/误恢复
-    merged["applied_patch"] = {"ok": False, "reason": "rolled back before retry"}
+    merged["applied_patch"] = {
+        "ok": False,
+        "side_effects_started": False,
+        "reason": "rolled back before retry",
+    }
 
 
 def _apply_retry(
@@ -162,9 +171,14 @@ def _apply_retry(
     if target in completed:
         completed = completed[: completed.index(target)]
 
-    # 回退点若在 apply_patch 之前或等于它（apply_patch 被清 -> 要重跑），
-    # 则当前工作区带着上一轮 patch 的修改，必须先恢复，否则新 patch 基于脏文件应用不上。
-    if "apply_patch" in merged.get("completed_nodes", []) and "apply_patch" not in completed:
+    # P0-3：只要发生过副作用（side_effects_started=True）且 apply_patch 会被重跑
+    # （不在 completed 中——含成功后被清、以及失败从未完成两种场景），就恢复工作区。
+    # 旧逻辑只覆盖"成功后被清"，漏了"失败"场景（apply_patch 从未进 completed）。
+    ap = merged.get("applied_patch") or {}
+    started = ap.get("side_effects_started")
+    if started is None:
+        started = bool(ap.get("ok"))  # 兼容旧 state
+    if started and "apply_patch" not in completed:
         _restore_applied_backup(merged)
 
     merged["completed_nodes"] = completed
