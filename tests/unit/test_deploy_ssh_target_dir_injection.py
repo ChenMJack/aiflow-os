@@ -84,9 +84,11 @@ def test_scp_remote_path_quotes_target_dir(tmp_path):
 
     scp_cmd = calls[1]
     remote_arg = scp_cmd[-1]
-    assert remote_arg == "root@192.168.1.10:'/opt/app; touch /tmp/pwned'/", (
+    # P0-5：scp 目标从"最终路径"改为"同目录临时文件"
+    assert remote_arg.startswith("root@192.168.1.10:'/opt/app; touch /tmp/pwned'/"), (
         f"scp remote 路径未 quote，实际: {remote_arg!r}"
     )
+    assert remote_arg.endswith(".tmp"), f"scp 应写临时文件，实际: {remote_arg!r}"
 
 
 def test_normal_target_dir_not_broken(tmp_path):
@@ -103,4 +105,10 @@ def test_normal_target_dir_not_broken(tmp_path):
 
     assert r.ok
     assert calls[0][-1] == "mkdir -p /opt/app"
-    assert calls[1][-1] == "root@192.168.1.10:/opt/app/"
+    # P0-5：scp 目标是同目录临时文件；正常路径不应因 quote 多出引号
+    scp_dst = calls[1][-1]
+    assert scp_dst.startswith("root@192.168.1.10:/opt/app/"), (
+        f"scp remote 路径前缀不对，实际: {scp_dst!r}"
+    )
+    assert scp_dst.endswith(".tmp"), f"scp 应写临时文件，实际: {scp_dst!r}"
+    assert "'" not in scp_dst, f"正常 target_dir 不应多出引号，实际: {scp_dst!r}"

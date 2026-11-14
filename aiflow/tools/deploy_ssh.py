@@ -16,6 +16,7 @@ import importlib
 import shlex
 import subprocess
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -142,8 +143,12 @@ class SshDeployAdapter(DeployAdapter):
                                 errors=[{"type": "network", "message": f"ssh mkdir failed: {p.stderr.strip()[:300]}"}],
                                 exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000))
 
-        # 3) scp（P0-11：remote 路径里的 target_dir 也 shlex.quote）
-        remote_dst = f"{remote}:{shlex.quote(target_dir.rstrip('/'))}/"
+        # 3) scp 到同目录临时文件（P0-5：原子部署，避免 "Text file busy" 和部分写入）
+        #    scp 不支持 rename，必须"临时名 + ssh mv"两步。临时名每次唯一，防并发上传冲突。
+        target_dir_norm = target_dir.rstrip('/')
+        tmp_name = f".{local_artifact.name}.aiflow-{uuid.uuid4().hex[:8]}.tmp"
+        tmp_remote_path = f"{target_dir_norm}/{tmp_name}"
+        remote_dst = f"{remote}:{shlex.quote(target_dir_norm)}/{shlex.quote(tmp_name)}"
         scp_argv = ["scp", "-P", str(port), str(local_artifact), remote_dst]
         try:
             p = subprocess.run(scp_argv, capture_output=True, text=True, timeout=timeout)
@@ -155,9 +160,29 @@ class SshDeployAdapter(DeployAdapter):
                                 errors=[{"type": "network", "message": f"scp failed: {p.stderr.strip()[:300]}"}],
                                 exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000))
 
-        remote_path = f"{target_dir.rstrip('/')}/{local_artifact.name}"
+        # 4) ssh mv -f 临时文件 → 最终路径（同目录 rename，原子替换）
+        final_remote_path = f"{target_dir_norm}/{local_artifact.name}"
+        mv_cmd = f"mv -f -- {shlex.quote(tmp_remote_path)} {shlex.quote(final_remote_path)}"
+        try:
+            p = subprocess.run(["ssh", "-p", str(port), remote, mv_cmd],
+                               capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return make_failure(tool_name, errors=[{"type": "timeout", "message": "ssh mv timed out"}],
+                                duration_ms=int((time.monotonic() - t0) * 1000))
+        if p.returncode != 0:
+            return make_failure(
+                tool_name,
+                errors=[{
+                    "type": "deploy",
+                    "message": (f"mv failed (exit {p.returncode}): {p.stderr.strip()[:300]}. "
+                                f"Temp file may remain: {tmp_remote_path}"),
+                }],
+                exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000),
+            )
 
-        # 4) restart_cmd（过 policy）
+        remote_path = final_remote_path
+
+        # 5) restart_cmd（过 policy）
         restart_ran = False
         if restart_cmd:
             ctx = policy.ActionContext(

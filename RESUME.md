@@ -12,10 +12,10 @@
 ## 当前任务
 **批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 进行中（7/12，组 A + 组 B 已修复）。**
 
-**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 / P0-4 ✅，剩 P0-5 / P0-7）。**
+**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 / P0-4 / P0-5 ✅，剩 P0-7）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3/4 ✅，剩 P0-5/7）** ｜ 🚧 **批次 P0（9/12）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3/4/5 ✅，剩 P0-7）** ｜ 🚧 **批次 P0（10/12）**
 
 ## 已完成
 
@@ -79,14 +79,14 @@ aiflow/
     └── DEEPSEEK_API_NOTES.md  ← API 备忘
 ```
 
-## 未完成（当前批次 P0，共 3 条）
+## 未完成（当前批次 P0，共 2 条）
 
 ### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
 - [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
 - [x] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）✅ 2026-11-14
 - [x] P0-3 `apply_patch` 失败补偿（失败路径也返回 backup，`_restore_applied_backup` 改以 `side_effects_started` 为门槛）✅ 2026-11-14
 - [x] P0-4 `text_patch` 原子性（改为两阶段：先全算后全写；顺带修删除目标 `/dev/null`→`old_path` 的 path bug）✅ 2026-11-14
-- [ ] P0-5 `deploy_ssh` 原子部署（scp 直接写最终路径）
+- [x] P0-5 `deploy_ssh` 原子部署（改为 scp 同目录临时文件 + ssh mv -f，临时名每次唯一，mv 失败返回 failure）✅ 2026-11-14
 - [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
 - [ ] P0-7 `retry_counts` 隔离（`verify` 与 `build_cross` 共享 `propose_fix` 计数）
 - [ ] P0-8 `mcu_debug_crash.yaml` 的 `collect_physical` 位置（应在 `verify` 之后）
@@ -126,7 +126,14 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第十一轮：组 C P0-4 完成）
+### 本批（2026-11-14 第十二轮：组 C P0-5 完成）
+- 代码：`aiflow/tools/deploy_ssh.py`（scp 目标从"最终路径"改为"同目录临时文件"`.<name>.aiflow-<uuid8>.tmp`；scp 成功后 `ssh mv -f -- <tmp> <final>` 原子替换；mv 失败返回 `failure`，错误信息提示临时文件残留位置；临时名每次唯一防并发冲突；restart_cmd 从第 4 步变为第 5 步）
+- 测试：新增 `tests/unit/test_deploy_ssh_atomic.py`（5 条：scp 到临时文件 + mv / scp 失败不 mv（保护性）/ mv 失败返回 failure / mv 在 restart 前 / 临时名每次唯一）；修正 3 个旧测试文件 6 处旧假设（`test_deploy_ssh.py` 3 处：`calls == ["ssh", "scp"]` → `["ssh", "scp", "ssh"]`、`seq` 2→3、`seq` 3→4；`test_deploy_ssh_target_dir_injection.py` 2 处：scp 目标从"精确等值"改为"前缀 + .tmp 后缀"、正常 target_dir 加 `.tmp` 且无引号；`test_ssh_run_ask_blocked.py` 1 处：`len(calls) == 2` → `== 3`，加 `mv` 断言和"restart 未执行"断言）
+- 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.3+§7+最后更新行 / `RESUME.md` 共 12 处处理；`CONVERSATION_RULES.md` 组 C 定义 ×2 / `RESUME.md` 分组表+下一轮操作 / `PROGRESS.md` 案例 2 回归用途 共 5 处保留（结构性豁免，指挥官已确认 K=5）
+- 全量回归：765 passed（新增 5 条；760 → 765）
+- 教训：改公共行为（`deploy_ssh.py`）前漏扫全仓测试，导致全量回归才发现 2 个隐藏的旧假设文件（`test_deploy_ssh_target_dir_injection.py` / `test_ssh_run_ask_blocked.py`）。**下次改公共行为前必须 `grep -rln "<函数名/类名>" tests/` 扫全仓。**
+
+### 上批（2026-11-14 第十一轮：组 C P0-4 完成）
 - 代码：`aiflow/core/text_patch.py`（`apply_unified_diff` 重写为两阶段：阶段 1 全部计算不碰磁盘、阶段 2 全部落盘，任一文件失败时所有文件保持原状；顺带修 path bug——删除文件的 target 从 `new_path`（`/dev/null`）改为 `old_path`，不再对系统 `/dev/null` 做 unlink）
 - 测试：新增 `tests/unit/test_text_patch_atomic.py`（5 条：多文件部分失败/新建文件后失败/多文件成功/单新建成功/删除场景）
 - 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.2+§7+最后更新行 / `RESUME.md` 共 12 处处理；`CONVERSATION_RULES.md` 组 C 定义 ×2 / `RESUME.md` 分组表+下一轮操作 / `PROGRESS.md` 案例 2 回归用途 共 5 处保留（结构性豁免，指挥官已确认 K=5）

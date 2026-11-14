@@ -140,7 +140,8 @@ def test_rebuild_artifact_from_build_result(tmp_path):
         with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=fake_run):
             r = SshDeployAdapter().deploy(prof, rebuild=True)
     assert r.ok
-    assert calls == ["ssh", "scp"]  # 无 restart_cmd
+    # P0-5：mkdir + scp(临时文件) + ssh mv，3 次调用
+    assert calls == ["ssh", "scp", "ssh"]
 
 
 # ---------- 成功流程 ----------
@@ -221,7 +222,7 @@ def test_scp_failure(tmp_path):
 def test_restart_cmd_policy_denied(tmp_path):
     art = _make_artifact(tmp_path / "proj")
     root, prof = _profile(tmp_path, artifact=str(art), restart_cmd="rm -rf /")
-    seq = iter([_ok(), _ok()])
+    seq = iter([_ok(), _ok(), _ok()])  # mkdir + scp + mv（P0-5）
     with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=lambda a, **k: next(seq)):
         r = SshDeployAdapter().deploy(prof, rebuild=False)
     assert not r.ok
@@ -231,7 +232,7 @@ def test_restart_cmd_policy_denied(tmp_path):
 def test_restart_cmd_failure(tmp_path):
     art = _make_artifact(tmp_path / "proj")
     root, prof = _profile(tmp_path, artifact=str(art), restart_cmd="systemctl restart app")
-    seq = iter([_ok(), _ok(), _ok(rc=1, err="unit not found")])
+    seq = iter([_ok(), _ok(), _ok(), _ok(rc=1, err="unit not found")])  # mkdir + scp + mv + restart
     with patch("aiflow.tools.deploy_ssh.policy.check", return_value=_allow()):
         with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=lambda a, **k: next(seq)):
             r = SshDeployAdapter().deploy(prof, rebuild=False)

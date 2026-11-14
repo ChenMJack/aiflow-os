@@ -107,6 +107,12 @@ def test_deploy_ssh_restart_ask_blocked(deploy_profile, monkeypatch):
 
     assert not r.ok
     assert r.to_dict()["errors"][0]["type"] == "policy_denied", f"期望 policy_denied，实际 {r.to_dict().get('errors')}"
-    assert len(calls) == 2, f"restart 不应执行，实际 calls={calls}"
+    # P0-5：调用序列为 mkdir + scp(临时文件) + ssh mv，共 3 次
+    assert len(calls) == 3, f"应为 mkdir + scp + mv，实际 calls={calls}"
     assert calls[0][0] == "ssh"
     assert calls[1][0] == "scp"
+    assert any("mv" in str(x) for x in calls[2]), f"第 3 次应是 mv，实际: {calls[2]}"
+    # 核心意图：restart 命令绝不能被执行
+    assert not any("systemctl" in " ".join(c) for c in calls), (
+        f"restart_cmd 被 policy ask 阻断后不应执行，实际 calls={calls}"
+    )

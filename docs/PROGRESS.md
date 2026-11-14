@@ -6,7 +6,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 进行中（9/12，组 A + 组 B 已修复，组 C 的 P0-3 / P0-4 已修复）。**
+**批次 0（文档体系重构）完成 ｜ P0 进行中（10/12，组 A + 组 B 已修复，组 C 的 P0-3 / P0-4 / P0-5 已修复）。**
 
 ---
 
@@ -45,7 +45,7 @@
 | P0-2 ✅ | `scp_put` 的 `startswith` 改为 `Path.is_relative_to()` | ✅ | AE |
 | P0-3 ✅ | `apply_patch` 失败路径返回补偿信息；`_restore_applied_backup` 检查 `side_effects_started` | ✅ | AJ |
 | P0-4 ✅ | `text_patch.apply_unified_diff` 改为两阶段（先全算后全写）；顺带修删除目标 `/dev/null`→`old_path` 的 path bug | ✅ | L |
-| P0-5 | `deploy_ssh` 改为 scp 临时文件 + `ssh remote mv -f` | ⬜ | X |
+| P0-5 ✅ | `deploy_ssh` 改为 scp 临时文件 + `ssh remote mv -f`（临时名每次唯一，防并发冲突；mv 失败返回 failure） | ✅ | X |
 | P0-6 | `init` 删除 `.gitignore` 追加；`doctor` 删除 `pip config set` | ✅ | AS / AT |
 | P0-7 | `retry_counts` key 改为 `(target, retry_kind)` | ⬜ | AK |
 | P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | ⬜ | AU |
@@ -96,10 +96,10 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 760 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 765 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
-| **P0 未修条数** | **3** | **0** | 重启前清零 |
+| **P0 未修条数** | **2** | **0** | 重启前清零 |
 | **P1 未修条数** | **19** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **0 条** | **≥3 条** | `init` / `doctor` / `clean` 各一条 |
