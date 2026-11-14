@@ -12,10 +12,10 @@
 ## 当前任务
 **批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 进行中（7/12，组 A + 组 B 已修复）。**
 
-**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 ✅，剩 P0-4 / P0-5 / P0-7）。**
+**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 / P0-4 ✅，剩 P0-5 / P0-7）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3 ✅，剩 P0-4/5/7）** ｜ 🚧 **批次 P0（8/12）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3/4 ✅，剩 P0-5/7）** ｜ 🚧 **批次 P0（9/12）**
 
 ## 已完成
 
@@ -79,13 +79,13 @@ aiflow/
     └── DEEPSEEK_API_NOTES.md  ← API 备忘
 ```
 
-## 未完成（当前批次 P0，共 4 条）
+## 未完成（当前批次 P0，共 3 条）
 
 ### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
 - [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
 - [x] P0-2 `scp_put` 前缀绕过（`startswith` 非路径层级匹配）✅ 2026-11-14
 - [x] P0-3 `apply_patch` 失败补偿（失败路径也返回 backup，`_restore_applied_backup` 改以 `side_effects_started` 为门槛）✅ 2026-11-14
-- [ ] P0-4 `text_patch` 原子性（逐文件写入，部分失败不回滚）
+- [x] P0-4 `text_patch` 原子性（改为两阶段：先全算后全写；顺带修删除目标 `/dev/null`→`old_path` 的 path bug）✅ 2026-11-14
 - [ ] P0-5 `deploy_ssh` 原子部署（scp 直接写最终路径）
 - [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
 - [ ] P0-7 `retry_counts` 隔离（`verify` 与 `build_cross` 共享 `propose_fix` 计数）
@@ -126,7 +126,13 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第十轮：组 C P0-3 完成）
+### 本批（2026-11-14 第十一轮：组 C P0-4 完成）
+- 代码：`aiflow/core/text_patch.py`（`apply_unified_diff` 重写为两阶段：阶段 1 全部计算不碰磁盘、阶段 2 全部落盘，任一文件失败时所有文件保持原状；顺带修 path bug——删除文件的 target 从 `new_path`（`/dev/null`）改为 `old_path`，不再对系统 `/dev/null` 做 unlink）
+- 测试：新增 `tests/unit/test_text_patch_atomic.py`（5 条：多文件部分失败/新建文件后失败/多文件成功/单新建成功/删除场景）
+- 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.2+§7+最后更新行 / `RESUME.md` 共 12 处处理；`CONVERSATION_RULES.md` 组 C 定义 ×2 / `RESUME.md` 分组表+下一轮操作 / `PROGRESS.md` 案例 2 回归用途 共 5 处保留（结构性豁免，指挥官已确认 K=5）
+- 全量回归：760 passed（新增 5 条；755 → 760）
+
+### 上批（2026-11-14 第十轮：组 C P0-3 完成）
 - 代码：`aiflow/nodes/qt_debug_nodes.py`（`node_apply_patch` 所有 `applied_patch` 返回点加 `side_effects_started`；备份完成后统一 `_fail()` 携带 `backup_dir`/`backup_manifest`；git apply 真失败 / python fallback 失败 / no-op 标 `started=True`，git apply --check 失败标 `started=False`）；`aiflow/core/runner.py`（`_restore_applied_backup` 门槛改 `side_effects_started`，旧 state 无字段时退化到 `ok`；`_apply_retry` 恢复条件改为 `started and "apply_patch" not in completed`，覆盖失败场景）
 - 测试：新增 `tests/unit/test_apply_patch_rollback.py`（7 条：T-P0-3-1~7，含 1 条保护性）
 - 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.1+§7+最后更新行 / `RESUME.md` 共 11 处处理；`DECISIONS.md` ADR-006 待追加 / `CONVERSATION_RULES.md` 组 C 定义 ×2 / `PROGRESS.md` 案例 2 回归用途 / `RESUME.md` 分组表+下一轮操作 共 6 处保留（结构性豁免，指挥官已确认 K=6）
