@@ -1,4 +1,4 @@
-> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-12
+> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-14
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 
 # VISION：终局场景与验收哲学
@@ -23,16 +23,18 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 
 ### 1.2 核心目标（G1-G8）：每条判据必须可测
 
+> ⚠️ **本节是状态快照**（不是静态定义）。修任何 P 编号时，必须按 `CONVERSATION_RULES.md` R1.4.2 步骤 2.5 过一遍本节：该 P 编号是否改变了某能力的状态（🟡→✅ / 🔴→🟡）？本表字面不含 P 编号，`grep "<P 编号>"` 扫不到它，只能靠主动检查。
+
 | # | 目标 | 可测判据 | 当前状态 |
 |---|---|---|---|
 | **G1** | **跨项目通用** | 新增一个从未见过的公司项目，只改 `profile.yaml`（不改 Python），`aiflow doctor` 返回 Ready，且能完成一次完整闭环 | 🟡 部分（`init` 有启发式，但硬编码了 `mcu-`/`linux-`/`qt-` 前缀） |
 | **G2** | **精准理解真实意图** | 给定 100 条口语化症状输入（含跨领域、模糊、负面样本），`classify_symptom` 的标签准确率 ≥ 目标阈值，且**允许返回 `unknown`** | 🔴 未验证（无评估集、无阈值、无负面样本） |
-| **G3** | **完整闭环** | 改码→编译→部署→调试→修复→再编译→验证，全链无人工介入（除 gate 确认） | 🟡 部分（闭环链路存在，但 `apply_patch` 失败不回滚、`deploy` 无原子性、`verify` 回退共享计数） |
+| **G3** | **完整闭环** | 改码→编译→部署→调试→修复→再编译→验证，全链无人工介入（除 gate 确认） | 🟡 部分（闭环链路存在；P0-3/P0-4/P0-5/P0-7 已修复 apply_patch 失败补偿、text_patch 原子性、deploy_ssh 原子部署、retry 计数隔离；剩余 `validate_answer` 未调用（P1-8）、token 预算半接线（P1-1）） |
 | **G4** | **多调试场景** | x86 本地 / SSH 日志 / 实机 crash / MCU 断点 / 物理测量，五种场景各有一条端到端验证记录 | 🟡 部分（Qt 链和 MCU 链已跑通，但物理测量和视觉分析的置信度未 enforcement） |
 | **G5** | **token 可控** | ① 只送相关代码（`retrieve_context` 返回片段而非全项目）；② 分块送；③ **超预算自动挂起 + gate**（`tasks.token_used` 有真实累加） | 🔴 数据层未接线（`token_used` 仅在 2 个节点累加，`g-token-budget` gate 在多数链路下不触发） |
-| **G6** | **动态信息闭环** | AI 缺什么现场信息就主动问（gate），答完持久化到 `data/`，**用户项目目录零写入** | 🟡 部分（gate 存在，但 `collect_physical` 和 `user_execute_script` 的 gate 语义滥用；`init` 改 `.gitignore`） |
-| **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | 🟡 部分（`debug_jlink` 不检查 returncode；`validate_answer` 未被 `submit_gate` 调用；`vision.evidence_quality` 完全信任 LLM） |
-| **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🔴 多处违背（`--db` 默认 `.aiflow/`、`init` 改 `.gitignore`、`doctor` 执行 `pip config set`、`scp_put` 前缀绕过、`gdb_attach` 命令注入） |
+| **G6** | **动态信息闭环** | AI 缺什么现场信息就主动问（gate），答完持久化到 `data/`，**用户项目目录零写入** | 🟡 部分（gate 存在，且 `init` 已不再改 `.gitignore`（P0-6）；剩余 `collect_physical` 和 `user_execute_script` 的 gate 语义滥用，对应 P1-9） |
+| **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | 🟡 部分（`debug_jlink` 不检查 returncode（P1-13）；`validate_answer` 未被 `submit_gate` 调用（P1-8）；`vision.evidence_quality` 完全信任 LLM（P1-17）） |
+| **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🟡 部分（P0 全部已修复：`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 执行 `pip config set` / `scp_put` 前缀绕过 / `gdb_attach` 命令注入——均已在 2026-11-14 清零；剩余 `ssh_run` 的 `always_ask` 批准语义待 P1 阶段统一设计） |
 
 **状态图例**：✅ 已实现且有测试 · 🟡 部分实现或未验证 · 🔴 未实现或已知违背。
 
@@ -54,7 +56,7 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 - **中置信**（参考）：波形"有无信号 / 大致形状"的描述。
 - **低置信**（只给 `suggestive` / `inconclusive`，**不作自动决策依据**）：数时钟个数、判断毛刺、精确测量。
 
-> ⚠️ **当前实现状态**：`vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，**没有代码层 enforcement**。这与上表冲突，是 G7 的待修复项。
+> ⚠️ **当前实现状态**：`vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，**没有代码层 enforcement**。这与上表冲突，是 G7 的待修复项（P1-17）。
 
 ---
 
@@ -65,7 +67,7 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 - **历史复用**：把过去成功的"症状 → 证据 → 根因"沉淀。遇到新问题，先查历史，有相似的就复用证据采集链路。
 - **配置驱动兜底**：所有词表、行业规则，都必须放在 `skills/` 或 `profile` 配置中，核心代码只负责加载。
 
-> ⚠️ **当前实现状态**：`classify_symptom` 已接 LLM，但**无评估基准、无 schema 校验、无重试修复**；`evidence.py` 的标签名与 prompt 枚举**无契约绑定**（改动一边可能静默失效另一边）。
+> ⚠️ **当前实现状态**：`classify_symptom` 已接 LLM，但**无评估基准、无 schema 校验、无重试修复**（P1-4/P1-5/P1-18）；`evidence.py` 的标签名与 prompt 枚举**无契约绑定**（改动一边可能静默失效另一边）。
 
 ### 3.2 绝对无痕与零侵入（G8 的具体化）
 aiflow 必须是一个"外挂式幽灵工具"：
@@ -75,7 +77,7 @@ aiflow 必须是一个"外挂式幽灵工具"：
 - **一键拔插**：彻底卸载只需删除工具文件夹 + 注销全局注册，产品项目毫发无损。
 - **不修改任何全局配置**：`pip.conf`、终端环境、CC 全局配置以外的一切设置，一律只读。
 
-> ⚠️ **当前实现状态**：profile 无痕正确，但 `--db` 默认值仍在 CWD 建 `.aiflow/`；`init` 修改 `.gitignore`；`doctor` 执行 `pip config set`；`clean --purge` 删除 v5.0 声明"绝不生成"的文件。以上均为 G8 的待修复项。
+> ✅ **当前实现状态（P0-6 已修复，2026-11-14）**：profile 与 DB 全部存工具侧；`init` 不再修改 `.gitignore`；`doctor` 不再执行 `pip config set`；`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册。上述四条历史违背点已由 `TESTING.md` T-1.1~T-1.5 覆盖。
 
 ### 3.3 编排形态：集中式编排，这是已选择的牺牲
 aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工作流是确定性编排层，工具是 bounded tools。这对应 DeepMind 2025 年研究中的集中式编排，性价比最优。
@@ -109,21 +111,23 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ## 5. 愿景 vs 现状：对齐表
 
+> ⚠️ **本节是状态快照**（不是静态定义）。修任何 P 编号时，必须按 `CONVERSATION_RULES.md` R1.4.2 步骤 2.5 过一遍本节：该 P 编号是否让某行从 P0/P1/P2 变成空？本表字面不含 P 编号，`grep "<P 编号>"` 扫不到它，只能靠主动检查。
+>
 > 这张表的唯一目的：**防止新对话把"已规划未实现"当成"已实现"，或把"已实现"当成"未做"。**
 > 每次重大进展后更新此表。`ARCHITECTURE.md` 的路线图应与此表一致。
 
 | 能力 | VISION 承诺 | 当前状态 | 差距 |
 |---|---|---|---|
-| 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，但 JLink 不检查 returncode，串口时序语义偏差 | P0/P1 |
-| 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑，但 Keil 成功判定依赖 mtime + 旧日志 | P1 |
-| 部署（scp/Keil flash） | G3 | 🟡 能跑，但 scp 非原子，可能 "Text file busy" | P0 |
-| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 gate 存在但 `validate_answer` 未调用；retry 计数串扰；token 预算半接线 | P0/P1 |
+| 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，但 JLink 不检查 returncode，串口时序语义偏差 | P1（P1-13 / R7-1 / R7-2） |
+| 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑，但 Keil 成功判定依赖 mtime + 旧日志 | P1（P1-16） |
+| 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
+| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；`validate_answer` 未调用（P1-8）；token 预算半接线（P1-1） | P1 |
 | 语义分类（classify_symptom） | G2 | 🟡 已接 LLM，但无评估基准、无重试、无 schema 校验 | P1 |
 | 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 固定 50 行分块 | P1 |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |
-| 多模态视觉分析 | D 类故障 | 🟡 能分析，但 `evidence_quality` 无 enforcement | P1 |
-| 无痕（项目零污染） | G8 | 🔴 `--db` 默认值、`init` 改 `.gitignore`、`doctor` 改 pip 配置 | P0 |
-| 安全（命令注入防护） | G8 | 🔴 `gdb_attach` 命令注入、`scp_put` 前缀绕过 | P0 |
+| 多模态视觉分析 | D 类故障 | 🟡 能分析，但 `evidence_quality` 无 enforcement | P1（P1-17） |
+| 无痕（项目零污染） | G8 | ✅ P0-6 已修复（`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 改 pip 配置 / `clean --purge` 清理逻辑） | 无（P0 已清零） |
+| 安全（命令注入防护） | G8 | ✅ P0 全部已修复（P0-1 `gdb_attach` / P0-2 `scp_put` 前缀 / P0-9 `source_path` / P0-10 `ssh_run ask` / P0-11 `target_dir`） | 无（P0 已清零） |
 | 跨项目通用（只改 profile） | G1 | 🟡 `init` 硬编码启发式（`mcu-`/`linux-`/`qt-`） | P2 |
 
 **"状态"图例**：✅ 已实现且有测试 · 🟡 部分实现或未验证 · 🔴 未实现或已知违背。
@@ -144,4 +148,4 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ---
 
-_最后更新：2026-11-12｜改动摘要：对齐 WHAT_IT_IS；G1-G8 判据改为可测或标注状态；§2 去掉实现承诺；§3 引用三组牺牲；§4 改为可执行清单；新增 §5 愿景 vs 现状对齐表；§6 扩展明确不做。_
+_最后更新：2026-11-14｜改动摘要：§1.2 和 §5 标题下加"⚠️ 本节是状态快照"提示，指向 `CONVERSATION_RULES.md` R1.4.2 步骤 2.5（语义扫描）——本表字面不含 P 编号，grep 扫不到，只能靠主动检查。P0 批次（12/12）完成后同步 §1.2 G3/G6/G8 状态（G3 补 P0-3/4/5/7 已修复项；G6 删"init 改 .gitignore"；G8 由 🔴 改 🟡，P0 全部已清零）；§3.1/§3.2 "⚠️ 当前实现状态" 补 P1 编号；§3.2 由"历史违背点"改为"P0-6 已修复"；§5 对齐表"部署"/"无痕"/"安全"三行状态由 🔴/🟡 改 ✅，"工作流编排"行删除 P0 retry 串扰（已修）改为只剩 P1 项。_

@@ -134,14 +134,38 @@
 
 ---
 
+## ADR-008：副作用节点声明类型 + 失败路径携带补偿信息
+
+- **日期**：2026-11-14（P0-3 完成时确立）
+- **背景**：P0-3 修复前，`apply_patch` 失败时不返回 `backup_dir` / `backup_manifest`，`_restore_applied_backup` 以 `ok` 为门槛（`if not ap.get("ok"): return`），导致部分失败时备份永远不会被恢复，脏工作区被带进下一轮 `propose_fix`（结论 AJ，严重度高）。对 `git apply` 中途失败和非 Git 的 `apply_unified_diff` 部分失败尤其危险。
+- **选项**：
+  - A. 继续以 `ok` 为门槛（简单，但"部分失败不恢复"的缺口已被证实）
+  - B. 引入 `side_effects_started` 标志 + 失败路径也返回备份
+  - C. 完整实现 durable execution 引擎（节点声明副作用 + runner 统一补偿调度 + idempotency key）
+- **选择**：B
+- **理由**：
+  - A 已证明有"部分失败不恢复"的缺口，不能继续。
+  - C 超出 P0 范围（P0 只求"不污染"，不求"完整重放"）；完整的 durable execution 属于 P1+ 议题（P1-2 心跳 / P1-3 超时隔离 / R3-1 deploy 补偿）。
+  - B 成本最低：节点在调用副作用操作前置 `side_effects_started=True`，runner 检查这个标志而非 `ok`。改动面小，语义清晰。
+- **后果**：
+  - `apply_patch` 所有返回点（成功 / 失败 / no-op）都携带 `side_effects_started` / `backup_dir` / `backup_manifest`：
+    - git apply 真失败 / python fallback 失败 / no-op → `side_effects_started=True`
+    - git apply --check 失败（文件尚未被修改）→ `side_effects_started=False`
+  - `_restore_applied_backup` 门槛从 `ok` 改为 `side_effects_started`；旧 state 无 `side_effects_started` 字段时退化到 `ok`（向后兼容）
+  - `_apply_retry` 恢复条件改为 `started and "apply_patch" not in completed`，覆盖失败场景
+  - `deploy` / `scp_put` / `git_commit` 等其他有副作用节点**本轮不动**，P1+ 阶段按同一模式扩展 `_side_effects: ["workspace", "target_device", "remote"]` 分类（见结论 R3-1）
+- **复评条件**：如果未来 `deploy` / `scp_put` / `git_commit` 也需要补偿（P1 阶段），沿用 `side_effects_started` 原则扩展，但引入 `_side_effects` 分类来区分"哪些副作用需要补偿、哪些是幂等覆盖操作"。如果 P1 阶段实现完整的 durable execution 引擎（节点声明副作用 + runner 统一调度），则 ADR-008 作为过渡方案被取代，但 `side_effects_started` 的语义（"副作用是否已发生"）保留。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
 - ~~重试计数按 `(node, reason)` 隔离（对应 P0-7）~~ ✅ 已追加为 ADR-007
-- 副作用节点声明类型 + 补偿调度（对应 P0-3）
+- ~~副作用节点声明类型 + 补偿调度（对应 P0-3）~~ ✅ 已追加为 ADR-008
 - 心跳线程与 SQLite 连接隔离（对应 P1-2）
 - 工具 namespace 分组（对应 P2-5）
 
 ---
 
-_最后更新：2026-11-14｜P0-7 完成，追加 ADR-007（重试计数按 (target, retry_kind) 隔离）。ADR-006 待追加清单同步标记。_
+_最后更新：2026-11-14｜P0-3 完成，追加 ADR-008（副作用节点声明类型 + 失败路径携带补偿信息）。ADR-006 待追加清单同步标记 P0-3 ✅。历史：P0-7 完成时追加 ADR-007（重试计数按 (target, retry_kind) 隔离）。_

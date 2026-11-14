@@ -1,4 +1,4 @@
-> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-13
+> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-14
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 > **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROADMAP.md`（P2 之后的发展路线）。
 
@@ -211,7 +211,7 @@
 - 检索控制 🟡 部分（固定 50 行分块，符号索引不跨行）。
 - 预算刹车 🔴 数据层未接线（`token_used` 只在 `analyze_crash` / `propose_fix` 两处累加，`generate_breakpoint_script` / `collect_physical` 未接，`g-token-budget` gate 在多数链路下永不触发）。
 
-**重启前必须完成**：所有 LLM 调用节点返回 `token_used_delta`，`runner` 统一累加进 `tasks.token_used`（对应 P1-1）。
+**P0 批次完成后，P1 阶段必须完成**：所有 LLM 调用节点返回 `token_used_delta`，`runner` 统一累加进 `tasks.token_used`（对应 P1-1）。
 
 ---
 
@@ -262,7 +262,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 > **旧版用"阶段 11.5-16"叙事，导致新对话把"已规划"当"已完成"。新版按批次推进，每批次完成才进入下一批。**
 
-### 批次 P0：安全与正确性（重启前必须完成）
+### 批次 P0：安全与正确性（✅ 已完成 12/12）
 
 **共同特征：不修会导致设备损坏、代码污染、或安全漏洞。批次内部无依赖，可并行。**
 
@@ -279,7 +279,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P0-9 ✅ | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
 | P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote`，或改用 SFTP 的 `mkdir` / `put`（不经过远程 shell） | AA |
-| P0-12 | `default_project_policy_path` 无痕化（返回工具侧 `data/workspaces/<name>_<hash>/policy.yaml`，不在项目目录建 `.aiflow/`） | R4-2 补充 |
+| P0-12 ✅ | `default_project_policy_path` 无痕化（返回工具侧 `data/workspaces/<name>_<hash>/policy.yaml`，不在项目目录建 `.aiflow/`） | R4-2 补充 |
 
 ### 批次 P1：核心承诺接线（第一轮迭代）
 
@@ -359,4 +359,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-13｜改动摘要：对齐 WHAT_IT_IS；新增 §2 架构红线（四大病根）和 §3 设计原则（10 条必须保留的正确设计）；删除不存在的 detect_gaps；路线图从"阶段"改为"批次 P0/P1/P2"；修正 mcu_debug_crash.yaml 的 collect_physical 位置；修正数据流中的 start_workflow 签名；§6 明确无痕当前违背点；§8 批次表补 12 条 AUDIT 结论。**本版**：头部 `最后更新` 改 2026-11-13；头部新增"路线分工"说明（§8 = 完善路线，ROADMAP = 发展路线）；§8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节（说明两类路线的边界、P2 修完前不读 ROADMAP、发现"其实属于发展路线"的问题先报告）；下游文件列表补 `docs/ROADMAP.md`。_
+_最后更新：2026-11-14｜改动摘要：§8 批次 P0 标题由"重启前必须完成"改为"✅ 已完成 12/12"；P0-12 行编号补 ✅ 前缀（与 P0-1~P0-11 格式对齐）；§5 token 经济学"重启前必须完成"改为"P0 批次完成后，P1 阶段必须完成"（避免与 P0 完成状态冲突）。头部日期 2026-11-13→2026-11-14。**历史改动**：对齐 WHAT_IT_IS；新增 §2 架构红线（四大病根）和 §3 设计原则（10 条必须保留的正确设计）；删除不存在的 detect_gaps；路线图从"阶段"改为"批次 P0/P1/P2"；修正 mcu_debug_crash.yaml 的 collect_physical 位置（P0-8）；修正数据流中的 start_workflow 签名；§6 明确无痕当前违背点（P0-6）；§8 批次表补 12 条 AUDIT 结论；头部新增"路线分工"说明；§8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。_
