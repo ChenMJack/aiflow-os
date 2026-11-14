@@ -26,7 +26,7 @@
 | T-2.1 | 模拟 `apply_patch` 在 `git apply` 中途失败，工作区文件内容与 patch 前一致 | P0-3 | `tests/unit/test_apply_patch_rollback.py` | ✅ |
 | T-2.2 | 多文件 patch 第 2 个文件失败，第 1 个文件不被写入 | P0-4 | `tests/unit/test_text_patch_atomic.py` | ✅ |
 | T-2.3 | 模拟 `deploy_ssh` 在 scp 中途失败，目标板上的旧二进制仍可执行 | P0-5 | `tests/unit/test_deploy_ssh_atomic.py` | ✅ |
-| T-2.4 | build 失败 2 次后 verify 失败，verify 仍能触发 2 次重试（计数隔离） | P0-7 | 待新增 `tests/unit/test_retry_isolation.py` | ⬜ |
+| T-2.4 | build 失败 2 次后 verify 失败，verify 仍能触发 2 次重试（计数隔离） | P0-7 | `tests/unit/test_retry_isolation.py` | ✅ |
 | T-2.5 | 工作流运行超过锁租约时长，锁被心跳续租，其他任务无法抢占 | P1-2 | 待新增 `tests/unit/test_lock_heartbeat.py` | ⬜ |
 
 ---
@@ -87,7 +87,7 @@
 | 类别 | 已有测试 | 待新增测试 | 缺口 |
 |---|---|---|---|
 | 无痕 | 无 | T-1.1 ~ T-1.5 | 5 条 |
-| 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3） | T-2.4 ~ T-2.5 | 2 条 |
+| 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4） | T-2.5 | 1 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析） | T-3.1 ~ T-3.3 | 3 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
 | 契约 | `test_gate.py`（仅 schema 定义） | T-5.1 ~ T-5.7 | 7 条 |
@@ -107,4 +107,4 @@
 
 ---
 
-_最后更新：2026-11-14｜改动摘要：T-2.1（P0-3）、T-2.2（P0-4）、T-2.3（P0-5）状态 ⬜ → ✅，测试文件改为实际路径；§7 副作用幂等缺口从 5 条减为 2 条（T-2.1/T-2.2/T-2.3 已实现，T-2.4/T-2.5 待 P0-7 及后续）。_
+_最后更新：2026-11-14｜改动摘要：T-2.1（P0-3）、T-2.2（P0-4）、T-2.3（P0-5）、T-2.4（P0-7）状态 ⬜ → ✅，测试文件改为实际路径；§7 副作用幂等缺口从 5 条减为 1 条（T-2.1~T-2.4 已实现，T-2.5 待 P1-2）。_

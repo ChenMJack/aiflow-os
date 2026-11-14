@@ -177,7 +177,7 @@ def test_verify_crash_hit_gates(tmp_path):
     # 预填 retry_counts 已达上限，强制走 gate 兜底分支
     st = {"db_path": db, "task_id": tid,
           "params": {"profile": pp, "service": "app", "symptom": "闪退"},
-          "retry_counts": {"propose_fix": 2}}
+          "retry_counts": {"propose_fix:verify": 2}}
     logs = "line a\nsegfault at 0x0\nline c\n"
     with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
         out = dn.node_verify(st)
@@ -194,7 +194,7 @@ def test_verify_chinese_symptom_still_present_gates(tmp_path):
     # 预填 retry_counts 已达上限，强制走 gate 兜底分支
     st = {"db_path": db, "task_id": tid,
           "params": {"profile": pp, "service": "app", "symptom": "切换页面闪退"},
-          "retry_counts": {"propose_fix": 2}}
+          "retry_counts": {"propose_fix:verify": 2}}
     logs = "切换页面时闪退 again\nnormal line\n"
     with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
         out = dn.node_verify(st)
@@ -277,7 +277,7 @@ def test_verify_crash_hit_retries_second_time(tmp_path):
     db, tid = _db(tmp_path)
     st = {"db_path": db, "task_id": tid,
           "params": {"profile": pp, "service": "app", "symptom": "闪退"},
-          "retry_counts": {"propose_fix": 1}}
+          "retry_counts": {"propose_fix:verify": 1}}
     logs = "segfault at 0x0\n"
     with patch.object(dn, "service_logs", return_value=make_success("logs", data={"logs": logs})):
         out = dn.node_verify(st)

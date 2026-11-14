@@ -154,18 +154,23 @@ def _apply_retry(
     - 重试计数落 state，超上限抛 RuntimeError（任务 failed，不假装成功）
     """
     target = delta["_retry_from"]
+    # P0-7：按 (target, kind) 隔离计数。三类失败都回 propose_fix，
+    # 若不区分 kind，build 用掉的次数会蚕食 verify 的重试预算。
+    # key 用字符串（retry_counts 存 JSON，tuple 无法序列化）。
+    kind = delta.get("_retry_kind", "default")
+    key = f"{target}:{kind}"
     names = [n for n, _ in wf]
     if target not in names:
         raise RuntimeError(f"retry target {target!r} not in workflow {names}")
     max_retries = int(delta.get("max_retries", 3))
 
     counts = dict(merged.get("retry_counts", {}))
-    cnt = counts.get(target, 0) + 1
+    cnt = counts.get(key, 0) + 1
     if cnt > max_retries:
         raise RuntimeError(
-            f"retry limit exceeded for {target!r}: {cnt - 1} retries (max {max_retries})"
+            f"retry limit exceeded for {key!r}: {cnt - 1} retries (max {max_retries})"
         )
-    counts[target] = cnt
+    counts[key] = cnt
 
     completed = list(merged.get("completed_nodes", []))
     if target in completed:

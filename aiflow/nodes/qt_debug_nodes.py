@@ -193,6 +193,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
         out: dict[str, Any] = {"applied_patch": ap}
         if retry:
             out["_retry_from"] = "propose_fix"
+            out["_retry_kind"] = "apply"  # P0-7：apply_patch 失败独立计数
             out["max_retries"] = int(params.get("build_max_retries", 3))
         return out
 
@@ -316,6 +317,7 @@ def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
         # 超限由 runner 抛 RuntimeError -> 任务 failed。不静默继续部署坏构建。
         return {
             "_retry_from": "propose_fix",
+            "_retry_kind": "build",  # P0-7：build 失败独立计数
             "max_retries": int(params.get("build_max_retries", 3)),
             "build_cross": {"ok": False, "reason": f"build failed: {detail}"},
         }

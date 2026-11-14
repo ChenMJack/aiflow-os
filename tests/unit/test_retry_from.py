@@ -45,7 +45,8 @@ def test_retry_from_clears_downstream_and_reruns(monkeypatch, tmp_path):
     assert calls["fix"] == 2   # 重跑了一次
     assert calls["build"] == 2
     st = state.get_task(db, tid).data["state"]
-    assert st.get("retry_counts", {}).get("fix") == 1
+    # P0-7：key 从 "fix" 改为 "fix:default"（节点未声明 _retry_kind 时默认 "default"）
+    assert st.get("retry_counts", {}).get("fix:default") == 1
 
 
 def test_retry_from_clears_gate_answers(monkeypatch, tmp_path):
@@ -112,7 +113,8 @@ def test_retry_exceeds_limit_fails(monkeypatch, tmp_path):
     assert out["status"] == "failed"
     assert "retry limit exceeded" in (out["error"] or "")
     st = state.get_task(db, tid).data["state"]
-    assert st.get("retry_counts", {}).get("fix") == 2
+    # P0-7：key 从 "fix" 改为 "fix:default"
+    assert st.get("retry_counts", {}).get("fix:default") == 2
 
 
 # ---------- 错误 target ----------

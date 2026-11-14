@@ -677,8 +677,9 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
         detail.append(f"症状词仍在：{ascii_hit}")
 
     # 自动重试：回 propose_fix 重新生成 patch（最多 verify_max_retries 次）
+    # P0-7：verify 用独立计数键 "propose_fix:verify"，不共享 build/apply 的预算
     retry_counts = state_dict.get("retry_counts", {}) or {}
-    already = int(retry_counts.get("propose_fix", 0))
+    already = int(retry_counts.get("propose_fix:verify", 0))
     max_retries = int(params.get("verify_max_retries", 2))
 
     if already < max_retries:
@@ -686,6 +687,7 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
         result["retry_reason"] = "；".join(detail)
         return {
             "_retry_from": "propose_fix",
+            "_retry_kind": "verify",  # P0-7：与上面读取的 "propose_fix:verify" 一致
             "max_retries": max_retries,
             "verify": result,
         }

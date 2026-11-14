@@ -274,7 +274,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P0-4 ✅ | `text_patch.apply_unified_diff` 改为"全部 hunk 成功后原子替换" | L |
 | P0-5 ✅ | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
 | P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
-| P0-7 | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
+| P0-7 ✅ | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
 | P0-8 | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
 | P0-9 ✅ | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
 | P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |

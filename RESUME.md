@@ -12,10 +12,10 @@
 ## 当前任务
 **批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 进行中（7/12，组 A + 组 B 已修复）。**
 
-**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C 进行中（P0-3 / P0-4 / P0-5 ✅，剩 P0-7）。**
+**组 A（P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12，安全类）已完成。组 C（P0-3 / P0-4 / P0-5 / P0-7，副作用原子性）已完成。下一组：组 D（P0-8）。**
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ 🚧 **组 C 进行中（P0-3/4/5 ✅，剩 P0-7）** ｜ 🚧 **批次 P0（10/12）**
+✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ ✅ **组 C（P0-3/4/5/7）完成** ｜ 🚧 **批次 P0（11/12）**
 
 ## 已完成
 
@@ -79,7 +79,7 @@ aiflow/
     └── DEEPSEEK_API_NOTES.md  ← API 备忘
 ```
 
-## 未完成（当前批次 P0，共 2 条）
+## 未完成（当前批次 P0，共 1 条）
 
 ### 批次 P0：安全与正确性（11 条，见 `ARCHITECTURE.md` §8）
 - [x] P0-1 `gdb_attach` 命令注入（`process_name` 未转义）✅ 2026-11-14
@@ -88,7 +88,7 @@ aiflow/
 - [x] P0-4 `text_patch` 原子性（改为两阶段：先全算后全写；顺带修删除目标 `/dev/null`→`old_path` 的 path bug）✅ 2026-11-14
 - [x] P0-5 `deploy_ssh` 原子部署（改为 scp 同目录临时文件 + ssh mv -f，临时名每次唯一，mv 失败返回 failure）✅ 2026-11-14
 - [x] P0-6 无痕修复（`init` 改 `.gitignore` / `doctor` 改 pip 配置 / `--db` 默认在 CWD / `clean --purge` 删"绝不生成"的文件）✅ 2026-11-14
-- [ ] P0-7 `retry_counts` 隔离（`verify` 与 `build_cross` 共享 `propose_fix` 计数）
+- [x] P0-7 `retry_counts` 隔离（key 改为 `f"{target}:{retry_kind}"`，apply/build/verify 独立计数）✅ 2026-11-14
 - [ ] P0-8 `mcu_debug_crash.yaml` 的 `collect_physical` 位置（应在 `verify` 之后）
 - [x] P0-9 `policy.check` 缺 `source_path` 校验（`scp_put` 本地源可越界）✅ 2026-11-14
 - [x] P0-10 `ssh_run` 对 `policy.action == "ask"` 只加 warning 不阻断 ✅ 2026-11-14
@@ -103,7 +103,7 @@ aiflow/
 |---|---|---|---|---|
 | **组 A（安全类）** | P0-1 / P0-2 / P0-9 / P0-10 / P0-11 / P0-12 | 6 | 命令注入 / 路径越界 / policy 路径无痕 | ✅ 已完成 |
 | **组 B（无痕类）** | P0-6 | 1（涉及 5 个文件：`init.py` / `doctor/checks.py` / `cli.py` / `mcp_server.py` / `paths.py`） | 涉及多文件，需单独一轮专注 | ✅ 已完成 |
-| **组 C（副作用原子性）** | P0-3 / P0-4 / P0-5 / P0-7 | 4 | 失败路径的处理，共享设计思路 | 建议第 3 |
+| **组 C（副作用原子性）** | P0-3 / P0-4 / P0-5 / P0-7 | 4 | 失败路径的处理，共享设计思路 | ✅ 已完成 |
 | **组 D（配置类）** | P0-8 | 1 | 单条，工作流配置修正 | 建议最后 |
 
 **分组完整性自检**：6 + 1 + 4 + 1 = **12 条**，与 `ARCHITECTURE.md` §8 的 P0 总数一致。（P0-12 是组 A 修复 P0-10 时发现的配套无痕缺口，已纳入组 A。这条自检是 `CONVERSATION_RULES.md` R1.3 的硬约束，新对话读到时请自行核对。）
@@ -126,7 +126,14 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-14 第十二轮：组 C P0-5 完成）
+### 本批（2026-11-14 第十三轮：组 C P0-7 完成，组 C 整体完成）
+- 代码：`aiflow/core/runner.py`（`_apply_retry` 的 key 从 `target` 改为 `f"{target}:{kind}"`，`kind = delta.get("_retry_kind", "default")`）；`aiflow/nodes/qt_debug_nodes.py`（`_fail` 加 `_retry_kind="apply"`；`build_cross` 失败加 `_retry_kind="build"`）；`aiflow/nodes/debug_crash_nodes.py`（`node_verify` 读取 `"propose_fix:verify"`；返回加 `_retry_kind="verify"`）
+- 测试：新增 `tests/unit/test_retry_isolation.py`（4 条：不同 kind 不同 key / build 用尽 verify 仍可重试 / apply kind / 同 kind 超限仍抛 RuntimeError（保护性））；修正 2 个旧测试文件 5 处旧 key（`test_retry_from.py` 2 处 `"fix"` → `"fix:default"`；`test_verify_node.py` 3 处预填 `"propose_fix"` → `"propose_fix:verify"`）
+- 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.4+§7+最后更新行 / `RESUME.md` 共 12 处处理（含追加 ADR-007）；`CONVERSATION_RULES.md` 组 C 定义 ×2 共 2 处保留（结构性豁免，指挥官已确认 K=2）
+- 全量回归：769 passed（新增 4 条；765 → 769）
+- **组 C（副作用原子性）整体完成**：P0-3 ✅ / P0-4 ✅ / P0-5 ✅ / P0-7 ✅
+
+### 上批（2026-11-14 第十二轮：组 C P0-5 完成）
 - 代码：`aiflow/tools/deploy_ssh.py`（scp 目标从"最终路径"改为"同目录临时文件"`.<name>.aiflow-<uuid8>.tmp`；scp 成功后 `ssh mv -f -- <tmp> <final>` 原子替换；mv 失败返回 `failure`，错误信息提示临时文件残留位置；临时名每次唯一防并发冲突；restart_cmd 从第 4 步变为第 5 步）
 - 测试：新增 `tests/unit/test_deploy_ssh_atomic.py`（5 条：scp 到临时文件 + mv / scp 失败不 mv（保护性）/ mv 失败返回 failure / mv 在 restart 前 / 临时名每次唯一）；修正 3 个旧测试文件 6 处旧假设（`test_deploy_ssh.py` 3 处：`calls == ["ssh", "scp"]` → `["ssh", "scp", "ssh"]`、`seq` 2→3、`seq` 3→4；`test_deploy_ssh_target_dir_injection.py` 2 处：scp 目标从"精确等值"改为"前缀 + .tmp 后缀"、正常 target_dir 加 `.tmp` 且无引号；`test_ssh_run_ask_blocked.py` 1 处：`len(calls) == 2` → `== 3`，加 `mv` 断言和"restart 未执行"断言）
 - 文档同步：`ARCHITECTURE.md` §8 / `PROGRESS.md` §0+§1+§2 / `TESTING.md` T-2.3+§7+最后更新行 / `RESUME.md` 共 12 处处理；`CONVERSATION_RULES.md` 组 C 定义 ×2 / `RESUME.md` 分组表+下一轮操作 / `PROGRESS.md` 案例 2 回归用途 共 5 处保留（结构性豁免，指挥官已确认 K=5）
@@ -206,7 +213,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-主动问指挥官本轮做哪组（**组 C** / 组 D，或“一次一条”）。`RESUME.md` 推荐组 C（P0-3 / P0-4 / P0-5 / P0-7，副作用原子性）。指挥官确认后按 R1.3 的组边界走——本组所有 P 编号达到 ✅ 就停，不“做完一条接着做下一条”。
+主动问指挥官本轮做哪组（**组 D**，或“一次一条”）。`RESUME.md` 推荐组 D（P0-8，工作流配置修正）。指挥官确认后按 R1.3 的组边界走——本组所有 P 编号达到 ✅ 就停，不“做完一条接着做下一条”。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 

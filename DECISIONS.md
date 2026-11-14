@@ -111,14 +111,37 @@
 
 ---
 
+## ADR-007：重试计数按 (target, retry_kind) 隔离
+
+- **日期**：2026-11-14（P0-7 完成时确立）
+- **背景**：P0-7 修复前，`apply_patch` / `build_cross` / `verify` 三类失败都回 `propose_fix`，共享 `retry_counts["propose_fix"]`，导致 build 用掉的次数蚕食 verify 的重试预算。
+- **选项**：
+  - A. 继续共享 `retry_counts["propose_fix"]`（简单，但 build 失败会吃掉 verify 的预算）
+  - B. key 改为 `(target, retry_kind)`（target=回退目标，retry_kind=失败类型）
+  - C. 每个节点独立 `retry_counts["<node>"]`（节点名本身就是 kind，但回退目标不等于失败节点）
+- **选择**：B
+- **理由**：
+  - 回退目标是 `propose_fix`，但失败类型不同（apply / build / verify），语义上应该隔离
+  - key 用 `f"{target}:{kind}"` 字符串（`retry_counts` 存 JSON，tuple 无法序列化）
+  - `_retry_kind` 由节点在 `_retry_from` 中声明，缺省 `"default"`（兼容旧 state）
+- **后果**：
+  - `apply_patch` 失败声明 `_retry_kind="apply"`
+  - `build_cross` 失败声明 `_retry_kind="build"`
+  - `verify` 失败声明 `_retry_kind="verify"`
+  - `node_verify` 读取 `retry_counts["propose_fix:verify"]`
+  - 旧 state 的 `retry_counts["propose_fix"]` 失效（读为 0），但 `retry_counts` 用于限流，旧 task 已是历史，无影响
+- **复评条件**：如果未来出现"多个失败类型共享预算"的合理场景（例如 deploy 和 verify 共享一个"部署后验证"预算），可以增加组合 kind，但不改变隔离原则。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
-- 重试计数按 `(node, reason)` 隔离（对应 P0-7）
+- ~~重试计数按 `(node, reason)` 隔离（对应 P0-7）~~ ✅ 已追加为 ADR-007
 - 副作用节点声明类型 + 补偿调度（对应 P0-3）
 - 心跳线程与 SQLite 连接隔离（对应 P1-2）
 - 工具 namespace 分组（对应 P2-5）
 
 ---
 
-_最后更新：2026-11-12｜初稿，5 条核心 ADR。后续按批次完成追加。_
+_最后更新：2026-11-14｜P0-7 完成，追加 ADR-007（重试计数按 (target, retry_kind) 隔离）。ADR-006 待追加清单同步标记。_
