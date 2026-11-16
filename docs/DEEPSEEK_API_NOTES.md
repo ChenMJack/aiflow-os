@@ -51,7 +51,7 @@
 |---|---|---|---|
 | `analyze_crash` | deepseek-flash | JSON 模式 + reasoning_effort=low | ✅ 已实现 |
 | `propose_fix` | deepseek-flash | Beta 前缀续写 + stop=["```"]，失败退回普通调用 | ✅ 已实现 |
-| `classify_symptom` | deepseek-flash | **JSON 模式**，将用户原话转化为标准化标签 | ✅ 已实现；schema 校验和 validate-repair-retry 待补（见 `docs/PROGRESS.md` P1-4） |
+| `classify_symptom` | deepseek-flash | **JSON 模式**，将用户原话转化为标准化标签 | ✅ 已实现；schema 校验 + validate-repair-retry 已接线（P1-4 ✅，2026-11-16） |
 | 视觉分析 | deepseek-flash | 图片输入，附加置信度约束（防幻觉） | ✅ 已实现；`evidence_quality` 的 enforcement 待补（见 P1-14 相关） |
 
 ---

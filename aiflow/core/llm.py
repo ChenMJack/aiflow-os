@@ -407,42 +407,122 @@ def generate_jlink_script(
     }
 
 
+# P1-4：兜底标签集，仅在 skills/classify_symptom/prompt.md 不存在时使用。
+# 与下方 classify_symptom 的兜底 prompt 保持一致（现有行为，非新增硬编码）。
+_FALLBACK_VALID_TAGS = frozenset({
+    "mcu_dead", "linux_crash", "linux_hang", "comm_failure",
+    "fast_track", "physical", "unknown",
+})
+
+
+def _extract_valid_tags() -> frozenset[str]:
+    """从 skills/classify_symptom/prompt.md 解析合法标签集。
+
+    红线 4：症状标签是领域知识，外置在 prompt.md；代码只做解析，不硬编码。
+    prompt.md 不存在时回退到 _FALLBACK_VALID_TAGS（与兜底 prompt 一致）。
+    """
+    import re
+    from aiflow.core.skill import load_skill_prompt
+
+    text = load_skill_prompt("classify_symptom")
+    if not text:
+        return _FALLBACK_VALID_TAGS
+    found = set(re.findall(r"`([a-z_]+)`\s*:", text))
+    return frozenset(found) if found else _FALLBACK_VALID_TAGS
+
+
+def _strip_markdown_fence(content: str) -> str:
+    """剥离 LLM 输出里可能存在的 Markdown 代码块标记。"""
+    if "```json" in content:
+        return content.split("```json")[1].split("```")[0].strip()
+    if "```" in content:
+        return content.split("```")[1].split("```")[0].strip()
+    return content
+
+
+def _call_llm_once(
+    client,
+    sys_prompt: str,
+    symptom: str,
+    repair_msg: str | None = None,
+) -> str:
+    """单次调用 classify_symptom 的 LLM，返回原始 content 字符串。"""
+    messages = [
+        {"role": "system", "content": sys_prompt},
+        {"role": "user", "content": f"用户症状描述：{symptom}"},
+    ]
+    if repair_msg:
+        messages.append({"role": "user", "content": repair_msg})
+    resp = client.chat.completions.create(
+        model=_MODEL_DEFAULT,
+        messages=messages,
+        response_format={"type": "json_object"},
+        temperature=0.1,
+        max_tokens=200,
+        reasoning_effort="low",
+    )
+    return resp.choices[0].message.content or "{}"
+
+
 def classify_symptom(project_type: str, symptom: str) -> dict[str, Any]:
-    """调用 LLM 将用户的自然语言症状转为标准化标签列表。"""
+    """调用 LLM 将用户的自然语言症状转为标准化标签列表。
+
+    P1-4：schema 校验（非法标签过滤到 prompt.md 定义的合法子集，写入 warnings）
+    + validate-repair-retry（JSON 解析失败附错误重试一次）。
+    """
     import json
     from aiflow.core.skill import load_skill_prompt
-    
-    prompt_path = "classify_symptom"
-    sys_prompt = load_skill_prompt(prompt_path)
-    if not sys_prompt:
-        # 兜底 prompt
-        sys_prompt = '输出JSON，包含 "tags" 列表，可选: mcu_dead, linux_crash, linux_hang, comm_failure, fast_track, physical, unknown。'
 
+    sys_prompt = load_skill_prompt("classify_symptom")
+    if not sys_prompt:
+        # 兜底 prompt（与 _FALLBACK_VALID_TAGS 保持一致）
+        sys_prompt = '输出JSON，包含 "tags" 列表，可选: mcu_dead, linux_crash, linux_hang, comm_failure, fast_track, physical, unknown。'
     sys_prompt = sys_prompt.replace("{project_type}", project_type)
+
+    valid_tags = _extract_valid_tags()
 
     try:
         client = _get_client()
-        resp = client.chat.completions.create(
-            model=_MODEL_DEFAULT,
-            messages=[
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": f"用户症状描述：{symptom}"},
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.1,
-            max_tokens=200,
-            reasoning_effort="low",
-        )
-        content = resp.choices[0].message.content or "{}"
-        # 剥离可能存在的 Markdown 代码块标记
-        if "```json" in content:
-            content = content.split("```json")[1].split("```")[0].strip()
-        elif "```" in content:
-            content = content.split("```")[1].split("```")[0].strip()
-        data = json.loads(content)
-        tags = data.get("tags", [])
-        if not isinstance(tags, list):
-            tags = []
-        return {"ok": True, "tags": tags, "reason": data.get("reason", "")}
     except Exception as e:
-        return {"ok": False, "tags": [], "error": str(e)}
+        return {"ok": False, "tags": [], "warnings": [], "error": str(e)}
+
+    # 第一次调用
+    try:
+        content = _call_llm_once(client, sys_prompt, symptom)
+        data = json.loads(_strip_markdown_fence(content))
+    except json.JSONDecodeError as parse_err:
+        # validate-repair-retry：附解析错误重试一次
+        repair_msg = (
+            f"你上次的输出无法解析为 JSON。原始输出：\n{content}\n"
+            f"JSON 解析错误：{parse_err}\n"
+            f"请只输出一个合法的 JSON 对象，不要任何 markdown 包裹。"
+        )
+        try:
+            content2 = _call_llm_once(client, sys_prompt, symptom, repair_msg)
+            data = json.loads(_strip_markdown_fence(content2))
+        except Exception as e2:
+            return {
+                "ok": False, "tags": [], "warnings": [],
+                "error": f"JSON 解析失败（重试后仍失败）：{e2}",
+            }
+    except Exception as e:
+        return {"ok": False, "tags": [], "warnings": [], "error": str(e)}
+
+    # schema 校验：非法标签过滤到合法子集，写入 warnings
+    raw_tags = data.get("tags", [])
+    if not isinstance(raw_tags, list):
+        raw_tags = []
+    valid: list[str] = []
+    invalid: list[str] = []
+    for t in raw_tags:
+        if isinstance(t, str) and t in valid_tags:
+            valid.append(t)
+        else:
+            invalid.append(str(t))
+    warnings = [f"过滤非法标签：{t!r}" for t in invalid]
+    return {
+        "ok": True,
+        "tags": valid,
+        "reason": data.get("reason", ""),
+        "warnings": warnings,
+    }
