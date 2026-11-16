@@ -64,7 +64,7 @@
 |---|---|---|---|---|
 | T-5.1 | `submit_gate` 收到 `{"value": "foobar"}` 时返回 `make_failure`，状态不变 | P1-8 | `tests/unit/test_submit_gate_validation.py`（5 条） | ✅ |
 | T-5.2 | `start_workflow` 在 `profile.type` 不匹配 `workflow.requires.project_type` 时返回 `env` 错误，不创建任务 | P1-10 | `tests/unit/test_workflow_requires.py`（3 条） | ✅ |
-| T-5.3 | `vision.analyze_image` 在 `image_kind="oscilloscope"` 且 `question` 含"频率"时，`evidence_quality` 不为 `conclusive` | P1-17 | 待新增 `tests/unit/test_vision_quality_enforcement.py` | ⬜ |
+| T-5.3 | `vision.analyze_image` 在 `image_kind="oscilloscope"` 且 `question` 含"频率"时，`evidence_quality` 不为 `conclusive` | P1-17 | `tests/unit/test_vision_quality_enforcement.py`（4 条） | ✅ |
 | T-5.4 | `debug_jlink` 在 `returncode != 0` 时返回 `make_failure`，不返回 `ok=True` | P1-13 | `tests/unit/test_jlink_returncode.py`（4 条） | ✅ |
 | T-5.5 | `start_workflow` 的 MCP 签名与 `CLAUDE.md` 的示例逐字一致 | — | 待新增 `tests/contract/test_start_workflow_signature.py` | ⬜ |
 | T-5.6 | `KeilAdapter` 在"源码无变更、`axf` mtime 未更新、日志残留上次的 `0 Error(s)`"时，不误判为成功（构建前删/改名旧日志，或校验日志本次 mtime） | P1-16 | 待新增 `tests/unit/test_keil_success_detection.py` | ⬜ |
@@ -94,10 +94,10 @@
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
-| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4） | T-5.3 / T-5.5 ~ T-5.7 | 4 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3） | T-5.5 ~ T-5.7 | 3 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3） | T-6.4 | 1 条 |
 
-**总计 37 条测试断言：30 条已实现，7 条待新增。**
+**总计 37 条测试断言：31 条已实现，6 条待新增。**
 
 ---
 
@@ -111,4 +111,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-13 完成（组 C2 第 1 条）：§5 T-5.4 状态 ⬜→✅、断言描述对齐实际（`test_jlink_returncode.py` 4 条已落地）；§7 契约已有测试补 T-5.4、待新增缺口 5→4 条（剩 T-5.3 / T-5.5~T-5.7）、总计 37 条不变、30 已实现、7 待新增。上一版（P1-12 完成，组 C1 收尾）：§6 T-6.3 状态 ⬜→✅、断言描述对齐实际（三种 warning：rag_unavailable / rag_failed / rag_empty，`test_retrieve_rag_fallback_warning.py` 6 条已落地）；§7 认知层已有测试补 T-6.3、待新增缺口 2→1 条（剩 T-6.4）、总计 37 条不变、29 已实现、8 待新增。历史：P1-4 §6 T-6.1/T-6.2；P1-5 §6 T-6.5；P1-10 §5 T-5.2；P1-9 §5 T-5.9；P1-8 T-5.1；P1-3 §2 T-2.6。_
+_最后更新：2026-11-16｜P1-17 完成（组 C2 第 2 条，组 C2 收尾）：§5 T-5.3 状态 ⬜→✅、断言描述对齐实际（`test_vision_quality_enforcement.py` 4 条已落地，方案 A：oscilloscope → 任何 conclusive 强制降级为 suggestive）；§7 契约已有测试补 T-5.3、待新增缺口 4→3 条（剩 T-5.5~T-5.7）、总计 37 条不变、31 已实现、6 待新增。上一版（P1-13 完成，组 C2 第 1 条）：§5 T-5.4 状态 ⬜→✅（`test_jlink_returncode.py` 4 条）、§7 契约补 T-5.4、缺口 5→4、30 已实现、7 待新增。历史：P1-12 完成；P1-4 完成；P1-5 完成；P1-10 §5 T-5.2；P1-9 §5 T-5.9；P1-8 T-5.1；P1-3 §2 T-2.6。_

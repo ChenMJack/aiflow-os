@@ -76,7 +76,7 @@
 | P1-14 | 所有工具失败信息携带"可恢复建议" | ⬜ | K / R3-5 |
 | P1-15 | `CMakeAdapter.command` 去掉 `shell=True` 或 policy 检测 `;`/`&&`/`$()` | ⬜ | Y |
 | P1-16 | `KeilAdapter` 成功判定：构建前删/改名旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | ⬜ | Z |
-| P1-17 | `vision.analyze_image` 对 `evidence_quality` 做后置校验 | ⬜ | R7-7 |
+| P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验 | ✅ | R7-7 |
 | P1-18 | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本） | ⬜ | R1-6 |
 | P1-19 | `user_execute_script` 降级到人工前记录自动执行失败的 warnings | ⬜ | AM |
 
@@ -98,14 +98,14 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 818 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 822 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **9** | **0** | P0 完成后清零 |
+| **P1 未修条数** | **8** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
-| **契约执行覆盖率** | **约 80%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）已接线；剩 `evidence_quality` enforcement（P1-17） |
+| **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
 
 ---
 

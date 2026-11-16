@@ -128,11 +128,19 @@ def analyze_image(
     except json.JSONDecodeError as e:
         return {"ok": False, "error": f"invalid JSON: {e}", "raw": raw, "tokens_used": tokens}
 
+    quality = data.get("evidence_quality", "inconclusive")
+
+    # P1-17：oscilloscope 截图 = 单次采样，物理上不能证明"总是这样"。
+    # 把 prompt 里的"请求"升级为"代码 enforcement"（G7 确定性优先）。
+    # 按 image_kind 判，不识别 question 关键词（避免 R-Meta-2 知识外置违约）。
+    if image_kind == "oscilloscope" and quality == "conclusive":
+        quality = "suggestive"
+
     return {
         "ok": True,
         "observation": data.get("observation", ""),
         "interpretation": data.get("interpretation", ""),
-        "evidence_quality": data.get("evidence_quality", "inconclusive"),
+        "evidence_quality": quality,
         "next_steps": data.get("next_steps", []),
         "tokens_used": tokens,
         "raw": raw,

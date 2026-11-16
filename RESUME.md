@@ -10,16 +10,19 @@
 2026-11-16
 
 ## 当前任务
-**P1 组 C2 开工中（P1-13 / P1-17，2 条）：P1-13 ✅ 已完成（2026-11-16），P1-17 待做。组 C1（P1-5 / P1-4 / P1-12）已于 2026-11-16 全部完成。**
+**P1 组 C2（认知层后续，P1-13 / P1-17，2 条）已完成，2026-11-16。组 C2 全部完成（P1-13 ✅ / P1-17 ✅）。**
+
+- P1-13 ✅：`debug_jlink` 检查 `returncode`（非零 → failure）+ `get_default_script` 不静默回退 `.uvprojx` 的 `<Device>`（已完成，4 条测试 `test_jlink_returncode.py`，全量 818 passed）
+- P1-17 ✅：`vision.analyze_image` 对 `evidence_quality` 做后置校验（`image_kind == "oscilloscope"` 时任何 `conclusive` 强制降级为 `suggestive`，方案 A：按 image_kind 判，不识别 question 关键词，避免 R-Meta-2 违约）（已完成，4 条测试 `test_vision_quality_enforcement.py`，全量 822 passed）
 
 - P1-5 ✅：`skills/classify_symptom/prompt.md` 增加"多症状全部列出"+"不确定时返回 unknown"+"physical 与 unknown 边界"三段显式规则（已完成，4 条测试 `test_classify_prompt_rules.py`）
 - P1-4 ✅：`classify_symptom` 增加 schema 校验 + validate-repair-retry（`_extract_valid_tags` 从 prompt.md 正则解析合法集，非法标签过滤 + warnings，JSON 解析失败附错误重试一次）（已完成，7 条测试 `test_classify_symptom_schema.py`，全量 808 passed）
 - P1-12 ✅：`retrieve_context` 的 RAG fallback 附加 warnings（`rag_unavailable` / `rag_failed` / `rag_empty`），不再静默空成功（已完成，6 条测试 `test_retrieve_rag_fallback_warning.py`，全量 814 passed）
 
-组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；**组 C2 进行中（P1-13 ✅ / P1-17 待做）**；组 D / P1-18 未开始。
+组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；组 C1（P1-5/4/12）已完成；**组 C2（P1-13 / P1-17）已完成**；组 D / P1-18 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ 🚧 **P1 组 C2 进行中（P1-13 ✅ / P1-17 ⬜）** ｜ ⬜ 组 D / P1-18 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ✅ **P1 组 C2（P1-13 ✅ / P1-17 ✅）完成** ｜ ⬜ 组 D / P1-18 未开始
 
 ## 已完成
 
@@ -167,6 +170,9 @@ aiflow/
 > **已解决**：上一版的未决问题"`ARCHITECTURE.md` §8 末尾可加一行指向 `ROADMAP.md`"已在 2026-11-13 修复——`ARCHITECTURE.md` §8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。**不要重新提出这个问题。**
 
 ## 本轮修改的文件
+
+### 本批（2026-11-16 第二十三轮：组 C2 第 2 条，P1-17 完成，组 C2 收尾）
+- **P1-17 完成（2026-11-16）**：`aiflow/tools/vision.py` 的 `analyze_image` 增加 `evidence_quality` 后置校验（`image_kind == "oscilloscope"` 且 `quality == "conclusive"` → 降级为 `"suggestive"`）；按 image_kind 判，不识别 question 关键词（避免 R-Meta-2 知识外置违约）；新增 `tests/unit/test_vision_quality_enforcement.py`（4 条：2 红 + 2 保护性）；全量 822 passed（818 + 4）
 
 ### 本批（2026-11-16 第二十二轮：组 C2 第 1 条，P1-13 完成）
 - **P1-13 完成（2026-11-16）**：`aiflow/tools/debug_jlink.py` 的 `run_jlink_script` 增加 `p.returncode != 0` 分支 → `make_failure(status=Status.FAILED, exit_code=p.returncode, errors=[{"type":"exec_failed",...}])`；`get_default_script` 删除 `.uvprojx` 的 `<Device>` 静默回退段（`_read_device_from_uvprojx` 函数保留不删，纯函数独立可测）；`from aiflow.core.result import ... Status` 补 import；新增 `tests/unit/test_jlink_returncode.py`（4 条：2 红 + 2 保护性）；修 `tests/unit/test_debug_jlink.py` 的 `test_default_script_ignores_uvprojx` 名实不符（改名 `test_default_script_does_not_read_uvprojx` + 翻断言 `in`→`not in`）；全量 818 passed（814 + 4）
@@ -327,7 +333,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-**组 C2 进行中（P1-13 ✅ / P1-17 待做，2026-11-16）。** P1-13（JLink returncode 检查 + 不读 .uvprojx 静默回退）已完成，测试 `test_jlink_returncode.py` 4 条 + 旧测试改名 1 条；P1-17（vision evidence_quality enforcement）待做。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。
+**组 C2（P1-13 / P1-17，2 条）已于 2026-11-16 全部完成。** 下一步开新对话做**组 D（P1-6 / P1-7 / P1-11 / P1-14 / P1-15 / P1-16 / P1-19，7 条）**：RAG 分块 / embedder 缓存 / daemon 吞异常 / 失败建议 / CMake shell / Keil 成功判定 / user_execute warnings。数量多，建议再拆成 2-3 轮对话做。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。组 D 边界由指挥官在下一个对话按 R1.6 最终确认。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 
@@ -352,4 +358,4 @@ aiflow/
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-16｜P1-13 完成（组 C2 第 1 条）：当前任务/任务状态改组 C2 进行中（P1-13 ✅ / P1-17 ⬜）；C2 节第 1 条标完成；本轮修改的文件加第二十二轮节；下一轮操作第 3 步改"组 C2 进行中，P1-13 完成，P1-17 待做"。同批 `CONVERSATION_RULES.md` 补 pytest 输出完整性规则（R12.2 禁 2>&1 截断 / R8.1 提交前检查加一条 / §六 历史碑文加教训；头部+尾部日期）。上一版（P1-12 完成，组 C1 收尾）：当前任务/任务状态改组 C1 全部完成；C1 节 P1-12 标完成；下一轮操作第 3 步改"组 C1 完成，下轮做组 C2（P1-13/P1-17，边界待指挥官按 R1.6 确认）"。历史：P1-4 完成；P1-5 完成；组 B 收尾（P1-10/9/8）；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
+_最后更新：2026-11-16｜P1-17 完成（组 C2 第 2 条，组 C2 收尾）：当前任务/任务状态改组 C2 全部完成；C2 节第 2 条标完成；本轮修改的文件加第二十三轮节；下一轮操作第 3 步改"组 C2 完成，下轮做组 D（P1-6/7/11/14/15/16/19，边界待指挥官按 R1.6 确认，建议拆 2-3 轮）"。上一版（P1-13 完成，组 C2 第 1 条）：当前任务/任务状态改组 C2 进行中；C2 节第 1 条标完成；下一轮操作第 3 步改"组 C2 进行中，P1-13 完成，P1-17 待做"；同批 `CONVERSATION_RULES.md` 补 pytest 输出完整性规则。历史：P1-12 完成（组 C1 收尾）；P1-4 完成；P1-5 完成；组 B 收尾（P1-10/9/8）；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
