@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from aiflow.core import state, summary
 from aiflow.core.profile import load_profile
+from aiflow.core.gate import validate_answer
 from aiflow.core.result import ToolResult, make_failure, make_success
 
 _LOCK = threading.Lock()
@@ -535,6 +536,16 @@ def submit_gate(
             "submit_gate",
             errors=[{"type": "unknown",
                      "message": f"gate_id mismatch: expected {pending.get('gate_id')!r}, got {gate_id!r}"}],
+            task_id=task_id,
+        )
+
+    gate_type = pending.get("gate_type", "unknown")
+    ok, verrs = validate_answer(gate_type, answer)
+    if not ok:
+        return make_failure(
+            "submit_gate",
+            errors=[{"type": "invalid_arguments",
+                     "message": f"answer schema violation for gate_type={gate_type!r}: {'; '.join(verrs)}"}],
             task_id=task_id,
         )
 

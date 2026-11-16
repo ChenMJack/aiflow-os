@@ -114,7 +114,7 @@ workspace:
         cwd=root, capture_output=True, text=True,
     )
     assert r_after.stdout.strip() == ""
-    s2 = runner.submit_gate(db, tid, "g-push", {"value": "approve"})
+    s2 = runner.submit_gate(db, tid, "g-push", {"value": "approve", "target_branch": "master"})
     assert s2.ok
     t = _wait(db, tid, "succeeded")
     push = t.data["state"].get("push", {})

@@ -62,7 +62,7 @@
 
 | # | 断言 | 对应 P 编号 | 对应测试文件 | 状态 |
 |---|---|---|---|---|
-| T-5.1 | `submit_gate` 收到 `{"value": "foobar"}` 时返回 `make_failure`，状态不变 | P1-8 | 待新增 `tests/unit/test_submit_gate_validation.py` | ⬜ |
+| T-5.1 | `submit_gate` 收到 `{"value": "foobar"}` 时返回 `make_failure`，状态不变 | P1-8 | `tests/unit/test_submit_gate_validation.py`（5 条） | ✅ |
 | T-5.2 | `start_workflow` 在 `profile.type` 不匹配 `workflow.requires.project_type` 时返回 `env` 错误，不创建任务 | P1-10 | 待新增 `tests/unit/test_workflow_requires.py` | ⬜ |
 | T-5.3 | `vision.analyze_image` 在 `image_kind="oscilloscope"` 且 `question` 含"频率"时，`evidence_quality` 不为 `conclusive` | P1-17 | 待新增 `tests/unit/test_vision_quality_enforcement.py` | ⬜ |
 | T-5.4 | `debug_jlink` 在 `returncode != 0` 时返回 `make_failure`，不返回 `ok=True` | P1-13 | 待新增 `tests/unit/test_jlink_returncode.py` | ⬜ |
@@ -92,10 +92,10 @@
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
-| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8） | T-5.1 ~ T-5.7 | 7 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1） | T-5.2 ~ T-5.7 | 6 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py` | T-6.1 ~ T-6.4 | 4 条 |
 
-**总计 35 条测试断言：22 条已实现，13 条待新增。**
+**总计 35 条测试断言：23 条已实现，12 条待新增。**
 
 ---
 
@@ -109,4 +109,4 @@
 
 ---
 
-_最后更新：2026-11-14｜P1-3 完成：§2 T-2.6 状态 ⬜→✅（`test_node_timeout.py` 已落地），§7 副作用幂等行缺口 1→0、总计 21→22 已实现、14→13 待新增。上一版（P1-3 红阶段）：§2 标题加"与调度可靠性"、新增 T-2.6；§7 缺口 0→1、总计 34→35。上一版（P1-2）：T-2.5 ⬜→✅。历史：§1 表格 T-1.1~T-1.5 删「待新增」前缀；§7 无痕行缺口 5→0；§7 契约行补 `test_mcu_workflow_order.py`；§7 总计行修正为「34 条断言：18 已实现、16 待新增」。_
+_最后更新：2026-11-16｜P1-8 完成：§5 T-5.1 状态 ⬜→✅（`test_submit_gate_validation.py` 5 条已落地），§7 契约行缺口 7→6、已有测试补 T-5.1，总计 22→23 已实现、13→12 待新增。上一版（P1-3）：§2 T-2.6 状态 ⬜→✅、§7 副作用幂等行缺口 1→0。历史：§2 标题加"与调度可靠性"、新增 T-2.6；T-2.5 ⬜→✅；§1 删「待新增」前缀；§7 无痕行缺口 5→0；§7 契约行补 `test_mcu_workflow_order.py`；§7 总计行修正。_

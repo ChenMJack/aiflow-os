@@ -294,7 +294,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-5 | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
 | P1-6 | `indexer._chunk_code_file` 升级为函数边界启发式，或接入 tree-sitter | T |
 | P1-7 | `embedder.get_model()` 改为模块级单例缓存 | R |
-| P1-8 | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
+| P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
 | P1-9 | `gate_type` 语义化（`collect_physical` 用 `hardware_anomaly`） | AP |
 | P1-10 | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |
 | P1-11 | `daemon_loop` 的吞异常改为记录 + `retry_count` 限制恢复次数 | A / R3-4 |
@@ -359,4 +359,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-14｜P1-3 完成：§8 P1-3 表项 ✅。上一版（P1-2）：§8 P1-2 ✅、§2 红线 3 历史段落"heartbeat() 零调用"加注已修复；P1-1：§8 P1-1 ✅、§5 预算刹车 🔴→🟡。原始改动摘要：§8 批次 P0 标题由"重启前必须完成"改为"✅ 已完成 12/12"；P0-12 行编号补 ✅ 前缀；§5 token 经济学"重启前必须完成"改为"P0 批次完成后，P1 阶段必须完成"。头部日期 2026-11-13→2026-11-14。**历史改动**：对齐 WHAT_IT_IS；新增 §2 架构红线（四大病根）和 §3 设计原则（10 条必须保留的正确设计）；删除不存在的 detect_gaps；路线图从"阶段"改为"批次 P0/P1/P2"；修正 mcu_debug_crash.yaml 的 collect_physical 位置（P0-8）；修正数据流中的 start_workflow 签名；§6 明确无痕当前违背点（P0-6）；§8 批次表补 12 条 AUDIT 结论；头部新增"路线分工"说明；§8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。_
+_最后更新：2026-11-16｜P1-8 完成：§8 P1-8 表项 ✅。上一版（P1-3）：§8 P1-3 表项 ✅。历史：§8 P1-2 ✅、§2 红线 3 历史段落加注；P1-1：§8 P1-1 ✅、§5 预算刹车 🔴→🟡；§8 批次 P0 标题改"✅ 已完成 12/12"、P0-12 行补 ✅、§5 token 经济学"重启前必须完成"改"P0 批次完成后，P1 阶段必须完成"、头部日期；对齐 WHAT_IT_IS；新增 §2 架构红线 + §3 设计原则；删除 detect_gaps；路线图改批次；修正 mcu_debug_crash.yaml；修正 start_workflow 签名；§6 无痕当前违背点；§8 批次表补 12 条 AUDIT 结论；§8 末尾新增 ROADMAP 指针。_

@@ -10,12 +10,16 @@
 2026-11-14
 
 ## 当前任务
-**批次 0 已完成。`docs/ROADMAP.md` 已落地。防衰减补丁已补齐。批次 P0 已完成（12/12，组 A + 组 B + 组 C + 组 D 全部修复）。**
+**P1 组 B（契约执行，P1-8 / P1-9 / P1-10，3 条）进行中，2026-11-16。P1-8 已完成（红→绿→文档+提交）。**
 
-**P1 批次进行中：组 A（token + 心跳 + 超时，3 条）已全部完成（P1-1 ✅ / P1-2 ✅ / P1-3 ✅）。组 B（P1-8/9/10）/ 组 C / 组 D 未开始。**
+- P1-8 ✅：`runner.submit_gate` 调用 `gate.validate_answer`，非法 answer 返回 `make_failure`，不修改状态（已完成）
+- P1-9：`gate_type` 语义化——`collect_physical` 和 `user_execute_script` 的 gate 从 `review_diff` 改为 `hardware_anomaly`（节点创建 gate 时带 `note` 字段）。`gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS` **不动**
+- P1-10：`runner.start_workflow` 创建任务前调 `workflow_engine.workflow_requires` 校验 `profile.type` 和 `profile_fields`
+
+组 A（P1-1/2/3）已完成；组 C / 组 D 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **发展路线初稿落地** ｜ ✅ **防衰减机制补丁完成** ｜ ✅ **组 B（P0-6）完成** ｜ ✅ **组 A（P0-1/2/9/10/11/12）完成** ｜ ✅ **组 C（P0-3/4/5/7）完成** ｜ ✅ **批次 P0（12/12）完成** ｜ ✅ **P1-1 完成**
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ 🚧 **P1 组 B（P1-8 ✅ / P1-9 / P1-10）进行中** ｜ ⬜ P1 组 C / 组 D 未开始
 
 ## 已完成
 
@@ -95,14 +99,27 @@ aiflow/
 - [x] P0-11 `deploy_ssh` 的 `target_dir` 未 `shlex.quote`，远程命令注入 ✅ 2026-11-14
 - [x] P0-12 `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`）✅ 2026-11-14（P0-10 修复的配套：避免 `policy set --scope project` 在项目目录建 `.aiflow/`）
 
-## P1 批次记录（组 A 进行中）
+## P1 批次记录（组 A 完成，组 B 进行中）
 
 ### 组 A：token + 心跳 + 超时（3 条）
 - [x] P1-1 token 预算完全接线（`generate_breakpoint_script` / `collect_physical` 补 `state.update_task(token_used_delta=...)`，连同 `analyze_crash` / `propose_fix` 共 4 个 LLM 节点全部接线）✅ 2026-11-14
 - [x] P1-2 `run_workflow_sync` 启动心跳线程（新增 `heartbeat_interval_seconds` 参数，默认 600s；心跳线程 daemon，调 `state.heartbeat` 新开连接；finally 先停心跳再释放锁）✅ 2026-11-14
 - [x] P1-3 `fn(merged)` 用线程 + `join(timeout)` 包装（新增 `node_timeout_seconds` 参数，默认 600s；`_run_node_with_timeout` 用 `threading.Thread` + `join(timeout)` + `queue.Queue` 透传；超时抛 `TimeoutError` 由现有 except 捕获标 failed；daemon 线程不阻塞退出）✅ 2026-11-14
 
-### 组 B / C / D：未开始（见 `ARCHITECTURE.md` §8 P1 表）
+### 组 B：契约执行（3 条，2026-11-16 进行中）
+
+- [x] P1-8 `submit_gate` 调 `gate.validate_answer`（红 4 failed+1 passed / 绿 5 passed / 全量 788 passed）✅ 2026-11-16
+- [ ] P1-9 `gate_type` 语义化：`collect_physical` / `user_execute_script` 改用 `hardware_anomaly`（带 `note`）
+- [ ] P1-10 `start_workflow` 调 `workflow_requires` 校验 `profile.type` / `profile_fields`
+
+**组 B 执行决策（2026-11-16 指挥官确认）**：
+- P1-9 = 方案 B：覆盖 `ARCHITECTURE.md` §3 原则 7 的两个滥用节点，但**不动** `gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS`（`hardware_anomaly` 保持 `("note",)`）
+- 不追加 ADR-011（方案 B 不改 schema，不属于"重大决策"）
+- P1-8 测试设计：`validate_answer("hardware_anomaly", ...)` 期望 `value ∈ {"continue","abort"}` 且含 `note`，与现状一致
+- 组 B 三条在**同一对话内连着走**（R12.2.1），每条内部红→绿→文档+提交
+- 组 B 收尾时一并修文档滞后 2 处：`PROGRESS.md` §1 P1 标题、`RESUME.md` 缺 P1-2/P1-3 记录
+
+### 组 C / 组 D：未开始（见 `ARCHITECTURE.md` §8 P1 表）
 
 ## 本轮建议对话分组（对应 `CONVERSATION_RULES.md` R1.3）
 
@@ -144,6 +161,12 @@ aiflow/
 > **已解决**：上一版的未决问题"`ARCHITECTURE.md` §8 末尾可加一行指向 `ROADMAP.md`"已在 2026-11-13 修复——`ARCHITECTURE.md` §8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。**不要重新提出这个问题。**
 
 ## 本轮修改的文件
+
+### 本批（2026-11-16 第十八轮：组 B 开工，P1-8/9/10 进行中）
+- 接手 6 步完成（L0 / RESUME / ARCHITECTURE §2+§3 / sanity / 报告不一致 / RESUME 草稿）
+- 第 4 步 sanity check 发现（组 B 收尾时一并修）：`PROGRESS.md` §1 P1 标题滞后；`RESUME.md` "本轮修改的文件"缺 P1-2/P1-3 记录（这也是测试数 775 vs 783 的原因）
+- **P1-8 完成（2026-11-16）**：`aiflow/core/runner.py` 加 `validate_answer` import + 6 行校验段（在 `merged["gates"][gate_id] = answer` 之前，失败返回 `make_failure(errors=[{"type":"invalid_arguments",...}])`，不修改 merged）；新增 `tests/unit/test_submit_gate_validation.py`（5 条：4 非法拒 + 1 合法放行）；修 `tests/unit/test_runner.py` push_approval fixture 补 `target_branch: "master"`（R27 改 fixture 不删测试）；全量 788 passed（783 + 5）
+- P1-9 / P1-10：见本批后续追加
 
 ### 本批（2026-11-14 第十七轮：P1-1 完成）
 - 代码：`aiflow/nodes/mcu_nodes.py`（`node_generate_breakpoint_script` 在 `llm.generate_jlink_script` 后加 `state.update_task(token_used_delta=...)`）；`aiflow/nodes/physical_nodes.py`（`node_collect_physical` 在 `analyze_image` 后加同样累加）
@@ -277,7 +300,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-**P1 组 A 已全部完成（P1-1 / P1-2 / P1-3）。** 本轮对话收尾，开新对话做组 B（P1-8 / P1-9 / P1-10，契约执行：`submit_gate` 调 `validate_answer` / `gate_type` 语义化 / `workflow_requires` 前置校验），组边界由指挥官最终确认。
+**本轮做组 B（P1-8 / P1-9 / P1-10，契约执行）**，2026-11-16 指挥官已确认。组 B 三条在同一对话内连着走（R12.2.1），每条内部红→绿→文档+提交。组 B 收尾后开新对话做组 C。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 
@@ -302,4 +325,4 @@ aiflow/
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-14｜改动摘要：P1-3 完成——当前任务改为"组 A 已全部完成（P1-1 ✅ / P1-2 ✅ / P1-3 ✅），组 B 未开始"；P1 批次记录 P1-3 标 ✅；组 A 进度标注完成；下一轮操作第 3 步改为"组 A 完成，开新对话做组 B（P1-8/9/10）"。上一版（P1-2）：当前任务改为"P1-1 ✅ / P1-2 ✅ 已完成，P1-3 待做"；P1 批次记录 P1-2 标 ✅；组 A 进度 P1-2 ✅；下一轮操作第 3 步改为"P1-1/P1-2 已完成，下一步 P1-3"。上一版（P1-1）保持不变；第十六轮（P 编号总数变化检查 + 状态快照标注）保持不变。_
+_最后更新：2026-11-16｜P1-8 完成：当前任务/任务状态/P1 批次记录标 ✅、本批追加 P1-8 完成记录（代码/测试/fixture 修复/788 passed）。上一版（2026-11-16 开工）：当前任务改为组 B 进行中、P1 批次记录加组 B 节 + 执行决策。历史：P1-3 完成（组 A 全部完成）；P1-2；P1-1；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
