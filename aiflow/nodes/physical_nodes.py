@@ -59,14 +59,14 @@ def node_collect_physical(state_dict: dict[str, Any]) -> dict[str, Any]:
             "调试器窗口截图 / 实机照片 / UI 截图 / 串口截图），并附一个具体问题。",
             "",
             "回填格式：",
-            '{"value": "accept", "image_path": "/abs/path.png", "question": "你的问题", "image_kind": "oscilloscope"}',
+            '{"value": "accept", "image_path": "/abs/path.png", "question": "你的问题", "image_kind": "oscilloscope", "gap_id": "g-physical"}',
             "image_kind 可选：oscilloscope / multimeter / logic_analyzer / ide_error_stack / debugger_view / hardware_photo / generic",
-            '或 {"value": "skip"} 跳过物理证据，继续用软件分析。',
+            '或 {"value": "skip", "gap_id": "g-physical"} 跳过物理证据，继续用软件分析。',
         ]
         return {
             "_gate": {
                 "gate_id": "g-physical",
-                "gate_type": "review_diff",
+                "gate_type": "gap_answer",
                 "question": {
                     "text": "\n".join(lines),
                     "artifact_ref": None,

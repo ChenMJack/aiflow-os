@@ -247,7 +247,7 @@ CREATE TABLE resource_locks (
 
 **6 种 gate_type**：`review_diff` | `conflict_strategy` | `push_approval` | `gap_answer` | `hardware_anomaly` | `workspace_override`。每种有独立的 answer schema（见 `gate.py` 的 `validate_answer`）。
 
-**【待修复】** `user_execute_script` 和 `collect_physical` 误用 `review_diff` 类型（P1-9）。
+**【已修复】** P1-9 已语义化：`user_execute_script` 和 `collect_physical` 的 gate_type 从 `review_diff` 改为 `gap_answer`（2026-11-16）。
 
 ### 5.6 profile workspace 模型
 
@@ -337,4 +337,4 @@ deploy:
 
 ---
 
-_最后更新：2026-11-16｜改动摘要：删 P1-8 待修复标注（`submit_gate` 已调用 `validate_answer`），保留 P1-9 待修复标注。上一版：§7 参考索引 `CONVERSATION_RULES.md` 行补 `R1.4.5`；上一版已补"语义扫描"、`R-Meta-1 ~ R-Meta-8`。历史：§7 参考索引补 `docs/ROADMAP.md` 一行（文档树 14 → 15 份）；`ARCHITECTURE.md` 行补"P2 之后的发展路线见 `docs/ROADMAP.md`"。_
+_最后更新：2026-11-16｜改动摘要：§5.5 P1-9 待修复标注改为已修复（两节点 gate_type 从 review_diff 改为 gap_answer，方案 G）。上一版：删 P1-8 待修复标注（`submit_gate` 已调用 `validate_answer`）。历史：§7 参考索引 `CONVERSATION_RULES.md` 行补 `R1.4.5`；已补"语义扫描"、`R-Meta-1 ~ R-Meta-8`；§7 参考索引补 `docs/ROADMAP.md` 一行（文档树 14 → 15 份）；`ARCHITECTURE.md` 行补"P2 之后的发展路线见 `docs/ROADMAP.md`"。_

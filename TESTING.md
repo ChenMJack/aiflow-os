@@ -70,6 +70,7 @@
 | T-5.6 | `KeilAdapter` 在"源码无变更、`axf` mtime 未更新、日志残留上次的 `0 Error(s)`"时，不误判为成功（构建前删/改名旧日志，或校验日志本次 mtime） | P1-16 | 待新增 `tests/unit/test_keil_success_detection.py` | ⬜ |
 | T-5.7 | `user_execute_script` 自动执行失败并降级到人工 gate 时，`state_dict["warnings"]` 包含失败原因（不静默降级） | P1-19 | 待新增 `tests/unit/test_user_execute_script_warnings.py` | ⬜ |
 | T-5.8 | `mcu_debug_crash.yaml` 的 `collect_physical` 索引 > `verify` 索引（`physical_nodes.py` 依赖 `state_dict["verify"]` 判断是否触发 gate，必须在 verify 之后） | P0-8 | `tests/unit/test_mcu_workflow_order.py` | ✅ |
+| T-5.9 | `collect_physical` 和 `user_execute_script` 的 `gate_type` 为 `gap_answer`；`gap_answer` 下 `{"value": "skip", "gap_id": "..."}` 合法（P1-8 引入的 skip 回归 bug 由本方案修复） | P1-9 | `tests/unit/test_gate_type_semantic.py`（6 条） | ✅ |
 
 ---
 
@@ -92,10 +93,10 @@
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
-| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1） | T-5.2 ~ T-5.7 | 6 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9） | T-5.2 ~ T-5.7 | 6 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py` | T-6.1 ~ T-6.4 | 4 条 |
 
-**总计 35 条测试断言：23 条已实现，12 条待新增。**
+**总计 36 条测试断言：24 条已实现，12 条待新增。**
 
 ---
 
@@ -109,4 +110,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-8 完成：§5 T-5.1 状态 ⬜→✅（`test_submit_gate_validation.py` 5 条已落地），§7 契约行缺口 7→6、已有测试补 T-5.1，总计 22→23 已实现、13→12 待新增。上一版（P1-3）：§2 T-2.6 状态 ⬜→✅、§7 副作用幂等行缺口 1→0。历史：§2 标题加"与调度可靠性"、新增 T-2.6；T-2.5 ⬜→✅；§1 删「待新增」前缀；§7 无痕行缺口 5→0；§7 契约行补 `test_mcu_workflow_order.py`；§7 总计行修正。_
+_最后更新：2026-11-16｜P1-9 完成：§5 新增 T-5.9（gate_type 语义化 + gap_answer schema 保护，`test_gate_type_semantic.py` 6 条已落地）；§7 契约行已有测试补 T-5.9、缺口 6 条不变；§7 总计 35→36 条、23→24 已实现、12 待新增不变。上一版（P1-8）：§5 T-5.1 ⬜→✅、§7 契约行缺口 7→6、总计 22→23 已实现。历史：P1-3 §2 T-2.6 ✅、§7 副作用行缺口 1→0。_

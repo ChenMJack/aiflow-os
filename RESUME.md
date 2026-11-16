@@ -10,16 +10,16 @@
 2026-11-14
 
 ## 当前任务
-**P1 组 B（契约执行，P1-8 / P1-9 / P1-10，3 条）进行中，2026-11-16。P1-8 已完成（红→绿→文档+提交）。**
+**P1 组 B（契约执行，P1-8 / P1-9 / P1-10，3 条）进行中，2026-11-16。P1-8 / P1-9 已完成（红→绿→文档+提交）。**
 
 - P1-8 ✅：`runner.submit_gate` 调用 `gate.validate_answer`，非法 answer 返回 `make_failure`，不修改状态（已完成）
-- P1-9：`gate_type` 语义化——`collect_physical` 和 `user_execute_script` 的 gate 从 `review_diff` 改为 `hardware_anomaly`（节点创建 gate 时带 `note` 字段）。`gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS` **不动**
+- P1-9 ✅：`gate_type` 语义化——`collect_physical` 和 `user_execute_script` 的 gate 从 `review_diff` 改为 `gap_answer`（方案 G，见下方"组 B 执行决策"）。`gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS` **不动**
 - P1-10：`runner.start_workflow` 创建任务前调 `workflow_engine.workflow_requires` 校验 `profile.type` 和 `profile_fields`
 
 组 A（P1-1/2/3）已完成；组 C / 组 D 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ 🚧 **P1 组 B（P1-8 ✅ / P1-9 / P1-10）进行中** ｜ ⬜ P1 组 C / 组 D 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ 🚧 **P1 组 B（P1-8 ✅ / P1-9 ✅ / P1-10）进行中** ｜ ⬜ P1 组 C / 组 D 未开始
 
 ## 已完成
 
@@ -109,11 +109,11 @@ aiflow/
 ### 组 B：契约执行（3 条，2026-11-16 进行中）
 
 - [x] P1-8 `submit_gate` 调 `gate.validate_answer`（红 4 failed+1 passed / 绿 5 passed / 全量 788 passed）✅ 2026-11-16
-- [ ] P1-9 `gate_type` 语义化：`collect_physical` / `user_execute_script` 改用 `hardware_anomaly`（带 `note`）
+- [x] P1-9 `gate_type` 语义化：`collect_physical` / `user_execute_script` 改用 `gap_answer`（方案 G）。红 2 failed+4 passed / 绿 6 passed / 全量 794 passed ✅ 2026-11-16
 - [ ] P1-10 `start_workflow` 调 `workflow_requires` 校验 `profile.type` / `profile_fields`
 
 **组 B 执行决策（2026-11-16 指挥官确认）**：
-- P1-9 = 方案 B：覆盖 `ARCHITECTURE.md` §3 原则 7 的两个滥用节点，但**不动** `gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS`（`hardware_anomaly` 保持 `("note",)`）
+- P1-9 = **方案 G（2026-11-16 红阶段前从方案 B 修正）**：两个节点改用 `gap_answer`（不是 `hardware_anomaly`）。理由：① `hardware_anomaly` 语义是"硬件异常 continue/abort"，与"请提供图片/执行脚本"不匹配，且 `skip`→`abort` 会改变行为；② `gap_answer` 语义是"填补信息 gap"，与两个节点匹配；③ `gap_answer` 的 value 是自由非空字符串，`skip` 在它下面合法——**P1-8 引入的 collect_physical `skip` 回归 bug 由本方案自动修复**；④ 不动 `gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS`，不触发 ADR（符合 §3 原则 7"保留类型定义，修节点层使用"）。P1-8 与 P1-9 的耦合：P1-8 校验接线后 `review_diff` 的 allowed values 不含 `skip`，P1-9 改 `gap_answer` 是修复路径。
 - 不追加 ADR-011（方案 B 不改 schema，不属于"重大决策"）
 - P1-8 测试设计：`validate_answer("hardware_anomaly", ...)` 期望 `value ∈ {"continue","abort"}` 且含 `note`，与现状一致
 - 组 B 三条在**同一对话内连着走**（R12.2.1），每条内部红→绿→文档+提交
@@ -166,7 +166,8 @@ aiflow/
 - 接手 6 步完成（L0 / RESUME / ARCHITECTURE §2+§3 / sanity / 报告不一致 / RESUME 草稿）
 - 第 4 步 sanity check 发现（组 B 收尾时一并修）：`PROGRESS.md` §1 P1 标题滞后；`RESUME.md` "本轮修改的文件"缺 P1-2/P1-3 记录（这也是测试数 775 vs 783 的原因）
 - **P1-8 完成（2026-11-16）**：`aiflow/core/runner.py` 加 `validate_answer` import + 6 行校验段（在 `merged["gates"][gate_id] = answer` 之前，失败返回 `make_failure(errors=[{"type":"invalid_arguments",...}])`，不修改 merged）；新增 `tests/unit/test_submit_gate_validation.py`（5 条：4 非法拒 + 1 合法放行）；修 `tests/unit/test_runner.py` push_approval fixture 补 `target_branch: "master"`（R27 改 fixture 不删测试）；全量 788 passed（783 + 5）
-- P1-9 / P1-10：见本批后续追加
+- **P1-9 完成（2026-11-16）**：`aiflow/nodes/physical_nodes.py` + `aiflow/nodes/mcu_nodes.py` 两个节点的 `gate_type` 从 `review_diff` 改为 `gap_answer`（方案 G）；gate question 的"回填格式"补 `gap_id` 字段说明（collect_physical 的 accept/skip 两处、user_execute_script 的 accept 一处）；节点 answer 处理逻辑不改（读 `value`/`image_path`/`output`，多余 `gap_id` 字段忽略）；新增 `tests/unit/test_gate_type_semantic.py`（6 条：2 断言 gate_type + 4 个 gap_answer schema 保护性）；全量 794 passed（788 + 6）。**P1-8 引入的 collect_physical `skip` 回归 bug 由本方案修复**（`review_diff` allowed 不含 `skip`，`gap_answer` 下 `skip` 合法）
+- P1-10：见本批后续追加
 
 ### 本批（2026-11-14 第十七轮：P1-1 完成）
 - 代码：`aiflow/nodes/mcu_nodes.py`（`node_generate_breakpoint_script` 在 `llm.generate_jlink_script` 后加 `state.update_task(token_used_delta=...)`）；`aiflow/nodes/physical_nodes.py`（`node_collect_physical` 在 `analyze_image` 后加同样累加）
@@ -325,4 +326,4 @@ aiflow/
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-16｜P1-8 完成：当前任务/任务状态/P1 批次记录标 ✅、本批追加 P1-8 完成记录（代码/测试/fixture 修复/788 passed）。上一版（2026-11-16 开工）：当前任务改为组 B 进行中、P1 批次记录加组 B 节 + 执行决策。历史：P1-3 完成（组 A 全部完成）；P1-2；P1-1；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
+_最后更新：2026-11-16｜P1-9 完成：当前任务/任务状态/P1 批次记录标 ✅；本批追加 P1-9 完成记录（2 节点改 gap_answer + 6 条测试 + 794 passed）；组 B 执行决策 P1-9 从方案 B 修正为方案 G（记录变更理由）。上一版（P1-8）：当前任务/任务状态/P1 批次记录标 ✅、本批追加 P1-8 完成记录（代码/测试/fixture/788 passed）。历史：P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_

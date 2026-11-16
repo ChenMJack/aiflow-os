@@ -137,13 +137,13 @@ def node_user_execute_script(state_dict: dict[str, Any]) -> dict[str, Any]:
         obs_text,
         "",
         "执行完后，请在 answer 里提供：",
-        '{"value": "accept", "output": "<JLink 输出或关键寄存器/内存值>"}',
+        '{"value": "accept", "output": "<JLink 输出或关键寄存器/内存值>", "gap_id": "g-jlink-exec"}',
     ]
 
     return {
         "_gate": {
             "gate_id": "g-jlink-exec",
-            "gate_type": "review_diff",
+            "gate_type": "gap_answer",
             "question": {
                 "text": "\n".join(lines),
                 "artifact_ref": bp.get("path"),
