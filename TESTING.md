@@ -80,7 +80,7 @@
 |---|---|---|---|---|
 | T-6.1 | `classify_symptom` 在 LLM 返回非法标签时，`tags` 被过滤为合法子集，且 `warnings` 记录被过滤的标签 | P1-4 | `tests/unit/test_classify_symptom_schema.py` | ✅ |
 | T-6.2 | `classify_symptom` 在首次 JSON 解析失败时，附解析错误重试一次（validate-repair-retry） | P1-4 | `tests/unit/test_classify_symptom_schema.py`（合并入 T-6.1） | ✅ |
-| T-6.3 | `retrieve_context` 在 RAG 不可用时，返回 `warnings: ["rag_fallback_error: ..."]`，而不是空成功 | P1-12 | 待新增 `tests/unit/test_retrieve_rag_fallback_warning.py` | ⬜ |
+| T-6.3 | `retrieve_context` 在 RAG 不可用（import 失败 / search_code 异常或 ok=False / 空结果）时，`warnings` 分别含 `rag_unavailable` / `rag_failed` / `rag_empty`，而不是空成功 | P1-12 | `tests/unit/test_retrieve_rag_fallback_warning.py` | ✅ |
 | T-6.4 | `classify_symptom` 的评估集（≥100 条口语变体 + 负面样本）标签准确率 ≥ 目标阈值 | P1-18 | 待新增 `tests/evaluation/test_symptom_classification.py`（评估型，非单元） | ⬜ |
 | T-6.5 | `classify_symptom` 的 prompt 含多标签/unknown 显式规则（结构完整性测试，4 条） | P1-5 | `tests/unit/test_classify_prompt_rules.py` | ✅ |
 
@@ -95,9 +95,9 @@
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2） | T-5.3 ~ T-5.7 | 5 条 |
-| 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2） | T-6.3 ~ T-6.4 | 2 条 |
+| 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3） | T-6.4 | 1 条 |
 
-**总计 37 条测试断言：28 条已实现，9 条待新增。**
+**总计 37 条测试断言：29 条已实现，8 条待新增。**
 
 ---
 
@@ -111,4 +111,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-4 完成（组 C1 第 2 条）：§6 T-6.1/T-6.2 状态 ⬜→✅（`test_classify_symptom_schema.py` 7 条已落地）；§7 认知层已有测试补 T-6.1/T-6.2、待新增缺口 4→2 条（剩 T-6.3/T-6.4）、总计 37 条不变、28 已实现、9 待新增。上一版（P1-5 完成）：§6 新增 T-6.5；§7 认知层补 T-6.5、总计 36→37、25→26 已实现。历史：P1-10 §5 T-5.2 ✅；P1-9 §5 新增 T-5.9；P1-8 T-5.1 ✅；P1-3 §2 T-2.6 ✅。_
+_最后更新：2026-11-16｜P1-12 完成（组 C1 第 3 条，组 C1 收尾）：§6 T-6.3 状态 ⬜→✅、断言描述对齐实际（三种 warning：rag_unavailable / rag_failed / rag_empty，`test_retrieve_rag_fallback_warning.py` 6 条已落地）；§7 认知层已有测试补 T-6.3、待新增缺口 2→1 条（剩 T-6.4）、总计 37 条不变、29 已实现、8 待新增。上一版（P1-4 完成）：§6 T-6.1/T-6.2 ⬜→✅；§7 认知层补 T-6.1/T-6.2、缺口 4→2。历史：P1-5 §6 新增 T-6.5；P1-10 §5 T-5.2 ✅；P1-9 §5 新增 T-5.9；P1-8 T-5.1 ✅；P1-3 §2 T-2.6 ✅。_

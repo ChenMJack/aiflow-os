@@ -168,22 +168,44 @@ def retrieve_context(
             pass
 
     # 2. RAG 语义检索兜底：如果常规搜索没找到，或者 input 本身就是中文
+    # P1-12：三种失败路径都追加 warnings（rag_unavailable / rag_failed / rag_empty），
+    # 不再静默 pass 后返回空成功（"不承诺测不了的事"，WHAT_IT_IS §四.3）。
+    warnings: list[str] = []
     if not result:
         try:
             from aiflow.cognition.rag.retriever import search_code
-            rag_r = search_code(profile_path, query, top_k=top_k)
-            if rag_r.ok:
-                for r in rag_r.data.get("results", []):
-                    result.append({
-                        "file": r["file"],
-                        "line": 0,
-                        "kind": "rag_semantic",
-                        "symbol": "",
-                        "score": r.get("score", 10.0),
-                        "snippet": r["snippet"],
-                    })
-        except Exception:
-            pass
+        except Exception as e:
+            search_code = None
+            warnings.append(f"rag_unavailable: {e}")
+
+        if search_code is not None:
+            rag_r = None
+            try:
+                rag_r = search_code(profile_path, query, top_k=top_k)
+            except Exception as e:
+                warnings.append(f"rag_failed: {e}")
+
+            if rag_r is not None:
+                if not rag_r.ok:
+                    err_msgs = "; ".join(
+                        (e.get("message", "") if isinstance(e, dict)
+                         else getattr(e, "message", str(e)))
+                        for e in (rag_r.errors or [])
+                    ) or "unknown error"
+                    warnings.append(f"rag_failed: {err_msgs}")
+                else:
+                    rag_results = rag_r.data.get("results", [])
+                    if not rag_results:
+                        warnings.append("rag_empty: RAG 返回 0 条结果")
+                    for r in rag_results:
+                        result.append({
+                            "file": r["file"],
+                            "line": 0,
+                            "kind": "rag_semantic",
+                            "symbol": "",
+                            "score": r.get("score", 10.0),
+                            "snippet": r["snippet"],
+                        })
 
     # 3. 最终判定
     # 如果没结果，且 project.yaml 都不存在，报错提示去跑 analyze（兼容旧测试的严格前置校验）
@@ -213,6 +235,7 @@ def retrieve_context(
             "top_k": top_k,
             "count": len(result),
             "results": result,
+            "warnings": warnings,
         },
         duration_ms=int((time.monotonic() - t0) * 1000),
     )

@@ -298,7 +298,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 从 `review_diff` 改为 `gap_answer`，方案 G） | AP |
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |
 | P1-11 | `daemon_loop` 的吞异常改为记录 + `retry_count` 限制恢复次数 | A / R3-4 |
-| P1-12 | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
+| P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
 | P1-13 | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
 | P1-14 | 所有工具失败信息携带"可恢复建议" | K / R3-5 |
 | P1-15 | `CMakeAdapter.command` 分支去掉 `shell=True`，或在 policy 中增加对 `;` / `&&` / `$()` 的检测 | Y |
@@ -359,4 +359,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-16｜P1-4 完成（组 C1 第 2 条）：§8 P1-4 表项 ✅。上一版（P1-5 完成）：§8 P1-5 表项 ✅。历史：P1-10 §8 ✅（组 B 收尾）；P1-9 §8 ✅；P1-8 §8 ✅；P1-3/P1-2/P1-1 §8 ✅；§8 批次 P0 标题改"✅ 已完成 12/12"、P0-12 行补 ✅、§5 token 经济学改；对齐 WHAT_IT_IS；新增 §2 架构红线 + §3 设计原则；删除 detect_gaps；路线图改批次；修正 mcu_debug_crash.yaml；修正 start_workflow 签名；§6 无痕当前违背点；§8 批次表补 12 条 AUDIT 结论；§8 末尾新增 ROADMAP 指针。_
+_最后更新：2026-11-16｜P1-12 完成（组 C1 第 3 条，组 C1 收尾）：§8 P1-12 表项 ✅。上一版（P1-4 完成）：§8 P1-4 表项 ✅。历史：P1-5 §8 ✅；P1-10 §8 ✅（组 B 收尾）；P1-9 §8 ✅；P1-8 §8 ✅；P1-3/P1-2/P1-1 §8 ✅；§8 批次 P0 标题改"✅ 已完成 12/12"、P0-12 行补 ✅、§5 token 经济学改；对齐 WHAT_IT_IS；新增 §2 架构红线 + §3 设计原则；删除 detect_gaps；路线图改批次；修正 mcu_debug_crash.yaml；修正 start_workflow 签名；§6 无痕当前违背点；§8 批次表补 12 条 AUDIT 结论；§8 末尾新增 ROADMAP 指针。_

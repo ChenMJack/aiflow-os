@@ -10,16 +10,16 @@
 2026-11-16
 
 ## 当前任务
-**P1 组 C1（认知层接线，P1-5 / P1-4 / P1-12，3 条）进行中，2026-11-16。P1-5 ✅ / P1-4 ✅ 已完成，P1-12 待做。**
+**P1 组 C1（认知层接线，P1-5 / P1-4 / P1-12，3 条）已完成，2026-11-16。组 C1 全部完成（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）。**
 
 - P1-5 ✅：`skills/classify_symptom/prompt.md` 增加"多症状全部列出"+"不确定时返回 unknown"+"physical 与 unknown 边界"三段显式规则（已完成，4 条测试 `test_classify_prompt_rules.py`）
 - P1-4 ✅：`classify_symptom` 增加 schema 校验 + validate-repair-retry（`_extract_valid_tags` 从 prompt.md 正则解析合法集，非法标签过滤 + warnings，JSON 解析失败附错误重试一次）（已完成，7 条测试 `test_classify_symptom_schema.py`，全量 808 passed）
-- P1-12 ⬜：`retrieve_context` 的 RAG fallback 附加 warnings（`rag_unavailable` / `rag_failed` / `rag_empty`），不再静默空成功
+- P1-12 ✅：`retrieve_context` 的 RAG fallback 附加 warnings（`rag_unavailable` / `rag_failed` / `rag_empty`），不再静默空成功（已完成，6 条测试 `test_retrieve_rag_fallback_warning.py`，全量 814 passed）
 
-组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；组 C2（P1-13/P1-17）/ 组 D 未开始。
+组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；**下一轮开新对话做组 C2（P1-13 / P1-17）**；组 D / P1-18 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ 🚧 **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ⬜）进行中** ｜ ⬜ P1 组 C2 / 组 D 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ⬜ P1 组 C2 / 组 D 未开始
 
 ## 已完成
 
@@ -123,7 +123,7 @@ aiflow/
 
 - [x] P1-5 ✅ `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则（2026-11-16，4 条测试 `test_classify_prompt_rules.py`，全量 801 passed）
 - [x] P1-4 ✅ `classify_symptom` 增加 schema 校验 + validate-repair-retry（`_extract_valid_tags` 从 prompt.md 正则解析，非法标签过滤 + warnings，JSON 失败重试一次；2026-11-16，7 条测试，全量 808 passed）
-- [ ] P1-12 ⬜ `retrieve_context` 的 RAG fallback 附加 warnings
+- [x] P1-12 ✅ `retrieve_context` 的 RAG fallback 附加 warnings（三种：`rag_unavailable` / `rag_failed` / `rag_empty`；2026-11-16，6 条测试，全量 814 passed）
 
 ### 组 C2 / 组 D / P1-18：未开始（见 `ARCHITECTURE.md` §8 P1 表）
 
@@ -168,7 +168,10 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-16 第二十轮：组 C1 第 2 条，P1-4 完成）
+### 本批（2026-11-16 第二十一轮：组 C1 第 3 条，P1-12 完成，组 C1 收尾）
+- **P1-12 完成（2026-11-16）**：`aiflow/cognition/retrieve.py` 的 RAG fallback 段重写（三种失败路径分级收集 warnings：import 失败 → `rag_unavailable` / search_code 异常或 ok=False → `rag_failed` / 结果空 → `rag_empty`），`make_success` 的 data 加 `warnings` 字段；`ErrorItem` 兼容 dict 与对象两种形态（`isinstance(e, dict)` 分支）；新增 `tests/unit/test_retrieve_rag_fallback_warning.py`（6 条：4 红 + 2 保护性）；全量 814 passed（808 + 6）
+
+### 上批（2026-11-16 第二十轮：组 C1 第 2 条，P1-4 完成）
 - **P1-4 完成（2026-11-16）**：`aiflow/core/llm.py` 新增 `_extract_valid_tags`（从 prompt.md 正则解析合法标签集，红线 4 知识外置）/ `_strip_markdown_fence` / `_call_llm_once` 辅助函数，重写 `classify_symptom`（非法标签过滤到合法子集 + `warnings` 记录；JSON 解析失败附错误重试一次）；新增 `tests/unit/test_classify_symptom_schema.py`（7 条：4 红 + 3 保护性）；全量 808 passed（801 + 7）
 
 ### 上批（2026-11-16 第十九轮：组 C1 开工，P1-5 完成）
@@ -320,7 +323,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-**组 C1（P1-5 / P1-4 / P1-12，3 条）进行中。** P1-5 ✅ / P1-4 ✅ 已完成；P1-12 待做（同一对话连续走，R12.2.1）。P1-12 完成后组 C1 结束，开新对话做组 C2（P1-13 / P1-17）。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。
+**组 C1（P1-5 / P1-4 / P1-12，3 条）已于 2026-11-16 全部完成。** 下一步开新对话做 **组 C2**（P1-13 / P1-17，2 条）：JLink returncode 检查 + vision evidence_quality enforcement。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。组 C2 边界由指挥官在下一个对话按 R1.6 最终确认。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 
@@ -345,4 +348,4 @@ aiflow/
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-16｜P1-4 完成（组 C1 第 2 条）：当前任务/任务状态 P1-4 ⬜→✅；C1 节 P1-4 标完成；本轮修改的文件加第二十轮节；下一轮操作第 3 步改"P1-5/P1-4 完成，P1-12 待做"。上一版（P1-5 完成）：当前任务/任务状态改 C1 进行中；P1 批次记录加 C1 节、组 B 标题标完成；下一轮操作改"组 C1 进行中，P1-4/P1-12 待做"。历史：组 B 收尾（P1-10/9/8）；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
+_最后更新：2026-11-16｜P1-12 完成（组 C1 第 3 条，组 C1 收尾）：当前任务/任务状态改组 C1 全部完成；C1 节 P1-12 标完成；本轮修改的文件加第二十一轮节；下一轮操作第 3 步改"组 C1 完成，下轮做组 C2（P1-13/P1-17，边界待指挥官按 R1.6 确认）"。上一版（P1-4 完成）：当前任务/任务状态 P1-4 ⬜→✅；C1 节 P1-4 标完成；下一轮操作改"P1-5/P1-4 完成，P1-12 待做"。历史：P1-5 完成；组 B 收尾（P1-10/9/8）；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
