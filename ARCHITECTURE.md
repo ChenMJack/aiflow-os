@@ -291,7 +291,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-2 ✅ | `run_workflow_sync` 启动心跳线程（注意 SQLite 连接不能跨线程） | H |
 | P1-3 ✅ | `fn(merged)` 用线程 + `join(timeout)` 包装 | I |
 | P1-4 | `classify_symptom` 增加 schema 校验 + validate-repair-retry | W |
-| P1-5 | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
+| P1-5 ✅ | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
 | P1-6 | `indexer._chunk_code_file` 升级为函数边界启发式，或接入 tree-sitter | T |
 | P1-7 | `embedder.get_model()` 改为模块级单例缓存 | R |
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
@@ -359,4 +359,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-16｜P1-10 完成（组 B 收尾）：§8 P1-10 表项 ✅。组 B（P1-8 / P1-9 / P1-10）全部完成。上一版（P1-9）：§8 P1-9 表项 ✅。历史：P1-8 §8 ✅；P1-3/P1-2/P1-1 §8 表项 ✅；§8 批次 P0 标题改"✅ 已完成 12/12"、P0-12 行补 ✅、§5 token 经济学改；对齐 WHAT_IT_IS；新增 §2 架构红线 + §3 设计原则；删除 detect_gaps；路线图改批次；修正 mcu_debug_crash.yaml；修正 start_workflow 签名；§6 无痕当前违背点；§8 批次表补 12 条 AUDIT 结论；§8 末尾新增 ROADMAP 指针。_
+_最后更新：2026-11-16｜P1-5 完成（组 C1 首条）：§8 P1-5 表项 ✅。上一版（P1-10 完成，组 B 收尾）：§8 P1-10 表项 ✅，组 B 全部完成。历史：P1-9 §8 ✅；P1-8 §8 ✅；P1-3/P1-2/P1-1 §8 ✅；§8 批次 P0 标题改"✅ 已完成 12/12"、P0-12 行补 ✅、§5 token 经济学改；对齐 WHAT_IT_IS；新增 §2 架构红线 + §3 设计原则；删除 detect_gaps；路线图改批次；修正 mcu_debug_crash.yaml；修正 start_workflow 签名；§6 无痕当前违背点；§8 批次表补 12 条 AUDIT 结论；§8 末尾新增 ROADMAP 指针。_

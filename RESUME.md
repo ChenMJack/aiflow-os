@@ -7,19 +7,19 @@
 ---
 
 ## 最后更新
-2026-11-14
+2026-11-16
 
 ## 当前任务
-**P1 组 B（契约执行，P1-8 / P1-9 / P1-10，3 条）已完成，2026-11-16。组 B 全部完成（P1-8 ✅ / P1-9 ✅ / P1-10 ✅）。**
+**P1 组 C1（认知层接线，P1-5 / P1-4 / P1-12，3 条）进行中，2026-11-16。P1-5 ✅ 已完成，P1-4 / P1-12 待做。**
 
-- P1-8 ✅：`runner.submit_gate` 调用 `gate.validate_answer`，非法 answer 返回 `make_failure`，不修改状态（已完成）
-- P1-9 ✅：`gate_type` 语义化——`collect_physical` 和 `user_execute_script` 的 gate 从 `review_diff` 改为 `gap_answer`（方案 G，见下方"组 B 执行决策"）。`gate.py` 的 6 种类型定义和 `_REQUIRED_EXTRA_KEYS` **不动**
-- P1-10 ✅：`runner.start_workflow` 创建任务前调 `workflow_engine.workflow_requires` 校验 `profile.type` 和 `profile_fields`（已完成；YAML 不存在时跳过校验）
+- P1-5 ✅：`skills/classify_symptom/prompt.md` 增加"多症状全部列出"+"不确定时返回 unknown"+"physical 与 unknown 边界"三段显式规则（已完成，4 条测试 `test_classify_prompt_rules.py`）
+- P1-4 ⬜：`classify_symptom` 增加 schema 校验 + validate-repair-retry（从 prompt.md 正则解析合法标签集，过滤非法标签，JSON 解析失败附错误重试一次）
+- P1-12 ⬜：`retrieve_context` 的 RAG fallback 附加 warnings（`rag_unavailable` / `rag_failed` / `rag_empty`），不再静默空成功
 
-组 A（P1-1/2/3）已完成；组 C / 组 D 未开始。
+组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；组 C2（P1-13/P1-17）/ 组 D 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ⬜ P1 组 C / 组 D 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ 🚧 **P1 组 C1（P1-5 ✅ / P1-4 ⬜ / P1-12 ⬜）进行中** ｜ ⬜ P1 组 C2 / 组 D 未开始
 
 ## 已完成
 
@@ -99,14 +99,14 @@ aiflow/
 - [x] P0-11 `deploy_ssh` 的 `target_dir` 未 `shlex.quote`，远程命令注入 ✅ 2026-11-14
 - [x] P0-12 `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`）✅ 2026-11-14（P0-10 修复的配套：避免 `policy set --scope project` 在项目目录建 `.aiflow/`）
 
-## P1 批次记录（组 A 完成，组 B 进行中）
+## P1 批次记录（组 A / 组 B 完成，组 C1 进行中）
 
 ### 组 A：token + 心跳 + 超时（3 条）
 - [x] P1-1 token 预算完全接线（`generate_breakpoint_script` / `collect_physical` 补 `state.update_task(token_used_delta=...)`，连同 `analyze_crash` / `propose_fix` 共 4 个 LLM 节点全部接线）✅ 2026-11-14
 - [x] P1-2 `run_workflow_sync` 启动心跳线程（新增 `heartbeat_interval_seconds` 参数，默认 600s；心跳线程 daemon，调 `state.heartbeat` 新开连接；finally 先停心跳再释放锁）✅ 2026-11-14
 - [x] P1-3 `fn(merged)` 用线程 + `join(timeout)` 包装（新增 `node_timeout_seconds` 参数，默认 600s；`_run_node_with_timeout` 用 `threading.Thread` + `join(timeout)` + `queue.Queue` 透传；超时抛 `TimeoutError` 由现有 except 捕获标 failed；daemon 线程不阻塞退出）✅ 2026-11-14
 
-### 组 B：契约执行（3 条，2026-11-16 进行中）
+### 组 B：契约执行（3 条，2026-11-16 完成）
 
 - [x] P1-8 `submit_gate` 调 `gate.validate_answer`（红 4 failed+1 passed / 绿 5 passed / 全量 788 passed）✅ 2026-11-16
 - [x] P1-9 `gate_type` 语义化：`collect_physical` / `user_execute_script` 改用 `gap_answer`（方案 G）。红 2 failed+4 passed / 绿 6 passed / 全量 794 passed ✅ 2026-11-16
@@ -119,7 +119,13 @@ aiflow/
 - 组 B 三条在**同一对话内连着走**（R12.2.1），每条内部红→绿→文档+提交
 - 组 B 收尾时一并修文档滞后 2 处：`PROGRESS.md` §1 P1 标题、`RESUME.md` 缺 P1-2/P1-3 记录
 
-### 组 C / 组 D：未开始（见 `ARCHITECTURE.md` §8 P1 表）
+### 组 C1：认知层接线（3 条，2026-11-16 进行中）
+
+- [x] P1-5 ✅ `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则（2026-11-16，4 条测试 `test_classify_prompt_rules.py`，全量 801 passed）
+- [ ] P1-4 ⬜ `classify_symptom` 增加 schema 校验 + validate-repair-retry（从 prompt.md 正则解析合法标签集）
+- [ ] P1-12 ⬜ `retrieve_context` 的 RAG fallback 附加 warnings
+
+### 组 C2 / 组 D / P1-18：未开始（见 `ARCHITECTURE.md` §8 P1 表）
 
 ## 本轮建议对话分组（对应 `CONVERSATION_RULES.md` R1.3）
 
@@ -162,7 +168,11 @@ aiflow/
 
 ## 本轮修改的文件
 
-### 本批（2026-11-16 第十八轮：组 B 开工，P1-8/9/10 进行中）
+### 本批（2026-11-16 第十九轮：组 C1 开工，P1-5 完成）
+- 接手 6 步完成（R1 / sanity check / R1.6 确认组 C1 = P1-5 → P1-4 → P1-12）
+- **P1-5 完成（2026-11-16）**：`skills/classify_symptom/prompt.md` 增加"多症状全部列出"+"不确定时返回 unknown"+"physical 与 unknown 边界"三段显式规则（从 1013 chars / 30 行）；新增 `tests/unit/test_classify_prompt_rules.py`（4 条：7 标签完整性 + 多标签规则存在 + unknown 规则存在 + JSON 契约保护）；全量 801 passed（797 + 4）
+
+### 上批（2026-11-16 第十八轮：组 B 开工，P1-8/9/10 进行中）
 - 接手 6 步完成（L0 / RESUME / ARCHITECTURE §2+§3 / sanity / 报告不一致 / RESUME 草稿）
 - 第 4 步 sanity check 发现（组 B 收尾时一并修）：`PROGRESS.md` §1 P1 标题滞后；`RESUME.md` "本轮修改的文件"缺 P1-2/P1-3 记录（这也是测试数 775 vs 783 的原因）
 - **P1-8 完成（2026-11-16）**：`aiflow/core/runner.py` 加 `validate_answer` import + 6 行校验段（在 `merged["gates"][gate_id] = answer` 之前，失败返回 `make_failure(errors=[{"type":"invalid_arguments",...}])`，不修改 merged）；新增 `tests/unit/test_submit_gate_validation.py`（5 条：4 非法拒 + 1 合法放行）；修 `tests/unit/test_runner.py` push_approval fixture 补 `target_branch: "master"`（R27 改 fixture 不删测试）；全量 788 passed（783 + 5）
@@ -307,7 +317,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-**组 B（P1-8 / P1-9 / P1-10）已于 2026-11-16 全部完成。** 下一步开新对话做 **组 C**。组 C 候选（`ARCHITECTURE.md` §8 P1 表，6 条）：P1-4 / P1-5 / P1-12 / P1-13 / P1-17 / P1-18（classify_symptom schema 校验 / prompt 强化 / RAG fallback warnings / JLink returncode / vision evidence_quality enforcement / 评估集）。**组 C 边界由指挥官在下一个对话按 R1.6 最终确认**——6 条偏多，可能要拆成 C1/C2 两个对话（R1.3：一个对话 = 一组同类 P 编号，通常 3-5 条）。
+**组 C1（P1-5 / P1-4 / P1-12，3 条）进行中。** P1-5 ✅ 已完成；P1-4 / P1-12 待做（同一对话连续走，R12.2.1）。组 C2（P1-13 / P1-17，2 条）和 P1-18（评估集）留待后续对话。**P1-18 建议等 C1 完成后单独做**——它是评估集，依赖 P1-4/5 行为稳定。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 
@@ -332,4 +342,4 @@ aiflow/
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-16｜组 B 收尾完成：下一轮操作第 3 步从"本轮做组 B"改为"组 B 完成，下轮做组 C（候选 6 条，边界待指挥官按 R1.6 确认）"；分组建议表组 B 行标 ✅ 已完成。上一版（P1-10 完成）：当前任务/任务状态/P1 批次记录标 ✅、本批追加 P1-10 记录、补记 P1-2/P1-3、组 B 整体完成。历史：P1-9（2 节点改 gap_answer + 794 passed）；P1-8（validate_answer 接线 + 788 passed）；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_
+_最后更新：2026-11-16｜P1-5 完成（组 C1 首条）：头部日期 11-14→11-16；当前任务/任务状态改 C1 进行中；P1 批次记录加 C1 节、组 B 标题标完成；本轮修改的文件加第十九轮节；下一轮操作第 3 步改"组 C1 进行中，P1-4/P1-12 待做"。上一版（组 B 收尾）：下一轮操作第 3 步从"本轮做组 B"改为"组 B 完成，下轮做组 C（候选 6 条）"；分组建议表组 B 行标 ✅。历史：P1-10 / P1-9 / P1-8 完成；P1-3 完成（组 A 全部完成）；第十六轮（P 编号总数变化检查 + 状态快照标注）。_

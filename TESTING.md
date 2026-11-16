@@ -82,6 +82,7 @@
 | T-6.2 | `classify_symptom` 在首次 JSON 解析失败时，附解析错误重试一次（validate-repair-retry） | P1-4 | 待新增（合并入 T-6.1） | ⬜ |
 | T-6.3 | `retrieve_context` 在 RAG 不可用时，返回 `warnings: ["rag_fallback_error: ..."]`，而不是空成功 | P1-12 | 待新增 `tests/unit/test_retrieve_rag_fallback_warning.py` | ⬜ |
 | T-6.4 | `classify_symptom` 的评估集（≥100 条口语变体 + 负面样本）标签准确率 ≥ 目标阈值 | P1-18 | 待新增 `tests/evaluation/test_symptom_classification.py`（评估型，非单元） | ⬜ |
+| T-6.5 | `classify_symptom` 的 prompt 含多标签/unknown 显式规则（结构完整性测试，4 条） | P1-5 | `tests/unit/test_classify_prompt_rules.py` | ✅ |
 
 ---
 
@@ -94,9 +95,9 @@
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py` | T-4.8 | 1 条 |
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2） | T-5.3 ~ T-5.7 | 5 条 |
-| 认知层 | `test_llm.py`、`test_retrieve.py` | T-6.1 ~ T-6.4 | 4 条 |
+| 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5） | T-6.1 ~ T-6.4 | 4 条 |
 
-**总计 36 条测试断言：25 条已实现，11 条待新增。**
+**总计 37 条测试断言：26 条已实现，11 条待新增。**
 
 ---
 
@@ -110,4 +111,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-10 完成（组 B 收尾）：§5 T-5.2 状态 ⬜→✅（`test_workflow_requires.py` 3 条已落地）；§7 契约行已有测试补 T-5.2、缺口 6→5；§7 总计 24→25 已实现、12→11 待新增、36 条不变。上一版（P1-9）：§5 新增 T-5.9、§7 契约行补 T-5.9、总计 35→36。历史：P1-8 T-5.1 ✅；P1-3 §2 T-2.6 ✅。_
+_最后更新：2026-11-16｜P1-5 完成（组 C1 首条）：§6 新增 T-6.5（`test_classify_prompt_rules.py` 4 条已落地，状态 ✅）；§7 认知层已有测试补 `test_classify_prompt_rules.py`（T-6.5）、总计 36→37、25→26 已实现、11 待新增不变。上一版（P1-10 完成，组 B 收尾）：§5 T-5.2 状态 ⬜→✅；§7 契约行补 T-5.2、缺口 6→5；§7 总计 24→25 已实现、12→11 待新增、36 条不变。历史：P1-9 §5 新增 T-5.9；P1-8 T-5.1 ✅；P1-3 §2 T-2.6 ✅。_

@@ -54,7 +54,7 @@
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote` 或改 SFTP | ✅ | AA |
 | P0-12 ✅ | `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`） | ✅ | R4-2 补充 |
 
-### 批次 P1：核心承诺接线（🚧 进行中，6/19 完成）
+### 批次 P1：核心承诺接线（🚧 进行中，7/19 完成）
 
 **共同特征：不是 bug，是"文档承诺了但代码没执行"的功能。19 条。**
 
@@ -64,7 +64,7 @@
 | P1-2 ✅ | `run_workflow_sync` 启动心跳线程 | ✅ | H |
 | P1-3 ✅ | `fn(merged)` 用线程 + `join(timeout)` 包装 | ✅ | I |
 | P1-4 | `classify_symptom` 增加 schema 校验 + validate-repair-retry | ⬜ | W |
-| P1-5 | `skills/classify_symptom/prompt.md` 增加多标签/unknown 规则 | ⬜ | AR |
+| P1-5 ✅ | `skills/classify_symptom/prompt.md` 增加多标签/unknown 规则 | ✅ | AR |
 | P1-6 | `_chunk_code_file` 升级为函数边界启发式或 tree-sitter | ⬜ | T |
 | P1-7 | `embedder.get_model()` 改为模块级单例缓存 | ⬜ | R |
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | ✅ | R4-4 |
@@ -98,11 +98,11 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 797 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 801 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **13** | **0** | P0 完成后清零 |
+| **P1 未修条数** | **12** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **约 80%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）已接线；剩 `evidence_quality` enforcement（P1-17） |
@@ -126,7 +126,7 @@
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `classify_symptom` 无 schema 校验、无重试 |
 | 阶段 14（全平台通用化生态） | ⬜ 未开始 | ⬜ 未开始 | IAR / OpenOCD 未做 |
 
-**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **13 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
+**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **12 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
 ---
 
@@ -181,4 +181,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-10 完成（组 B 收尾）：§1 P1-10 行 ⬜→✅、§1 P1 批次标题改"🚧 进行中 6/19"（组 B 收尾）、§2 P1 未修 14→13、测试通过数 794→797（新增 `test_workflow_requires.py` 3 条）、§2 契约执行覆盖率 45%→80%（组 B 收尾：validate_answer / workflow_requires / token_used_delta / always_ask 4/5 已接线，剩 evidence_quality enforcement P1-17）、§3 结尾 14→13。上一版（P1-9）：§1 P1-9 ✅、§2 P1 未修 15→14、测试数 788→794、§3 结尾 15→14。_
+_最后更新：2026-11-16｜P1-5 完成（组 C1 首条）：§1 P1-5 行 ⬜→✅、§1 P1 批次标题 6/19→7/19、§2 P1 未修 13→12、测试通过数 797→801（新增 `test_classify_prompt_rules.py` 4 条）、§3 结尾 13→12。上一版（P1-10 完成，组 B 收尾）：§1 P1-10 ✅、§1 P1 标题 6/19、§2 P1 未修 14→13、测试数 794→797、§2 契约执行覆盖率 45%→80%、§3 结尾 14→13。历史：P1-9 §1 ✅；P1-8 §1 ✅；P1-3 §1 ✅。_
