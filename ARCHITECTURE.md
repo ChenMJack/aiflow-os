@@ -299,7 +299,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |
 | P1-11 | `daemon_loop` 的吞异常改为记录 + `retry_count` 限制恢复次数 | A / R3-4 |
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
-| P1-13 | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
+| P1-13 ✅ | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
 | P1-14 | 所有工具失败信息携带"可恢复建议" | K / R3-5 |
 | P1-15 | `CMakeAdapter.command` 分支去掉 `shell=True`，或在 policy 中增加对 `;` / `&&` / `$()` 的检测 | Y |
 | P1-16 | `KeilAdapter` 成功判定：构建前删除/重命名旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |

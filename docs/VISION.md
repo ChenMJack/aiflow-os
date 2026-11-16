@@ -33,7 +33,7 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 | **G4** | **多调试场景** | x86 本地 / SSH 日志 / 实机 crash / MCU 断点 / 物理测量，五种场景各有一条端到端验证记录 | 🟡 部分（Qt 链和 MCU 链已跑通，但物理测量和视觉分析的置信度未 enforcement） |
 | **G5** | **token 可控** | ① 只送相关代码（`retrieve_context` 返回片段而非全项目）；② 分块送；③ **超预算自动挂起 + gate**（`tasks.token_used` 有真实累加） | 🟡 数据接线已完成（P1-1，2026-11-14：4 个 LLM 节点全部累加）；`g-token-budget` gate 的集成触发测试待补（T-3.2） |
 | **G6** | **动态信息闭环** | AI 缺什么现场信息就主动问（gate），答完持久化到 `data/`，**用户项目目录零写入** | 🟡 部分（gate 存在，且 `init` 已不再改 `.gitignore`（P0-6）；`collect_physical` / `user_execute_script` 的 gate 已语义化为 `gap_answer`（P1-9）） |
-| **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | 🟡 部分（`debug_jlink` 不检查 returncode（P1-13）；`vision.evidence_quality` 完全信任 LLM（P1-17）） |
+| **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | 🟡 部分（`debug_jlink` returncode 检查已接线（P1-13 ✅，2026-11-16）；`vision.evidence_quality` 完全信任 LLM（P1-17）） |
 | **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🟡 部分（P0 全部已修复：`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 执行 `pip config set` / `scp_put` 前缀绕过 / `gdb_attach` 命令注入——均已在 2026-11-14 清零；剩余 `ssh_run` 的 `always_ask` 批准语义待 P1 阶段统一设计） |
 
 **状态图例**：✅ 已实现且有测试 · 🟡 部分实现或未验证 · 🔴 未实现或已知违背。
@@ -118,10 +118,10 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 | 能力 | VISION 承诺 | 当前状态 | 差距 |
 |---|---|---|---|
-| 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，但 JLink 不检查 returncode，串口时序语义偏差 | P1（P1-13 / R7-1 / R7-2） |
+| 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，JLink returncode 已检查（P1-13 ✅）；串口时序语义偏差待修 | P1（R7-1 / R7-2） |
 | 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑，但 Keil 成功判定依赖 mtime + 旧日志 | P1（P1-16） |
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
-| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10） | G3 差距清零（端到端验证待做）；G5 T-3.2、G7 P1-13/P1-17 待补 |
+| 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10）；`debug_jlink` returncode 已检查（P1-13） | G3 差距清零（端到端验证待做）；G5 T-3.2、G7 P1-17 待补 |
 | 语义分类（classify_symptom） | G2 | 🟡 已接 LLM，但无评估基准、无重试、无 schema 校验 | P1 |
 | 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 固定 50 行分块 | P1 |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |

@@ -98,7 +98,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 3. **JLink 弹窗与 Device 强制匹配问题**：
    - Keil 工程里的芯片全名（如 `HC32L110C4UA`）JLink 独立版通常不认，会强制拉起 GUI 弹窗（即使加了 `-NoGui 1` 也会卡住内核等待输入）。
    - **终极解法**：在 `profile.yaml` 中明确配置 `debug.jlink_device: "Cortex-M0"`（或对应内核名）。`init.py` 也会在扫描出 Keil 工程时提示用户补填。
-   - **注意**：当前 `debug_jlink.get_default_script` 在 `jlink_device` 缺失时会静默回退到 `.uvprojx` 的 `<Device>`（即那个 JLink 不认的全名），见 `docs/PROGRESS.md` P1-13。
+   - **注意**：`debug_jlink.get_default_script` 已不再静默回退到 `.uvprojx` 的 `<Device>`（P1-13 ✅，2026-11-16）；`jlink_device` 缺失时脚本不含 device 行，JLink 会通过 SWD 自动扫内核。
 
 ### 7. 硬件与测试原则（严禁瞎猜）
 

@@ -371,7 +371,7 @@ def test_meson_runs(tmp_path):
 - ❌ 忘记 `_ensure_adapter_loaded` 的 import 约定（文件名必须 `<category>_<name>.py`）
 - ❌ adapter 内部 import 错误被 `_ensure_adapter_loaded` 静默吞掉，误报"adapter not found"
 - ❌ 用 `shell=True` + 用户可控输入（见 `ARCHITECTURE.md` 红线 1）
-- ❌ 不检查 `subprocess.returncode`，失败时仍返回 `make_success`（见 `docs/PROGRESS.md` P1-13）
+- ❌ 不检查 `subprocess.returncode`，失败时仍返回 `make_success`（P1-13 ✅ 已修复，2026-11-16；新工具必须检查）
 
 ---
 

@@ -72,7 +72,7 @@
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | ✅ | AX |
 | P1-11 | `daemon_loop` 吞异常改为记录 + `retry_count` 限制 | ⬜ | A / R3-4 |
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | ✅ | S |
-| P1-13 | `debug_jlink` 检查 `returncode`；不静默回退 `.uvprojx` 的 `<Device>` | ⬜ | AF / R7-4 |
+| P1-13 ✅ | `debug_jlink` 检查 `returncode`；不静默回退 `.uvprojx` 的 `<Device>` | ✅ | AF / R7-4 |
 | P1-14 | 所有工具失败信息携带"可恢复建议" | ⬜ | K / R3-5 |
 | P1-15 | `CMakeAdapter.command` 去掉 `shell=True` 或 policy 检测 `;`/`&&`/`$()` | ⬜ | Y |
 | P1-16 | `KeilAdapter` 成功判定：构建前删/改名旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | ⬜ | Z |
@@ -98,11 +98,11 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 814 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 818 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **10** | **0** | P0 完成后清零 |
+| **P1 未修条数** | **9** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **约 80%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）已接线；剩 `evidence_quality` enforcement（P1-17） |

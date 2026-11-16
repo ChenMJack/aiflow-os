@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from aiflow.core import policy
 from aiflow.core.profile import load_profile
-from aiflow.core.result import ToolResult, make_denied, make_success, make_failure
+from aiflow.core.result import ToolResult, Status, make_denied, make_success, make_failure
 
 TOOL_NAME = "debug_jlink"
 
@@ -77,17 +77,12 @@ def get_default_script(profile_path: str) -> str:
 
     # 优先使用用户在 profile 中显式指定的 jlink_device。
     # 如果没有指定，尝试从工程文件读取，但如果 JLink 不认，用户需在 init 时补填。
+    # P1-13：不再静默从 .uvprojx 的 <Device> 读 device 名。
+    # 理由：Keil 的 device 名 != JLink 能认的 device 名，且这是 Keil 专用知识。
+    # 正确做法：用户在 profile.yaml 的 debug.jlink_device 显式配置。
+    # 未配置时，JLink 会通过 SWD 自动扫内核（见下方 dev_line 空串分支）。
     device = raw_debug.get("jlink_device")
-    if not device:
-        # 兜底去读工程文件（但 JLink 有可能会报错，所以 init 时建议用户填 Cortex-M0）
-        keil = (prof.raw.get("build") or {}).get("keil") or {}
-        proj = keil.get("project")
-        if proj:
-            proj_path = Path(proj)
-            if not proj_path.is_absolute():
-                proj_path = Path(prof.root) / proj_path
-            device = _read_device_from_uvprojx(proj_path)
-    
+
     dev_line = ""
     if device:
         dev_line = f"device {device.strip()}\n"
@@ -184,7 +179,28 @@ def run_jlink_script(
         return make_failure(TOOL_NAME, errors=[{"type": "unknown", "message": f"Exec error: {e}"}])
 
     output = p.stdout + "\n" + p.stderr
-    
+
+    # P1-13：returncode 非零 = 失败。JLink 连不上 / 脚本错误时 returncode != 0，
+    # 必须返回 failure，不能把"成功但无输出"当证据交给上层。
+    if p.returncode != 0:
+        err_summary = (p.stderr or p.stdout or "").strip()[:500]
+        return make_failure(
+            TOOL_NAME,
+            status=Status.FAILED,
+            exit_code=p.returncode,
+            errors=[{
+                "type": "exec_failed",
+                "message": f"JLink exited with returncode {p.returncode}: {err_summary}",
+            }],
+            data={
+                "exit_code": p.returncode,
+                "output": output.strip(),
+                "parsed": parse_jlink_regs(output),
+            },
+            policy_decision=decision,
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
     return make_success(
         TOOL_NAME,
         data={
