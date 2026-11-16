@@ -483,6 +483,47 @@ def start_workflow(
         if not real_wf:
             return make_failure("start_workflow", errors=[{"type": "env", "message": f"cannot select workflow for type={prof.type}, intent={intent}"}])
         workflow_name = real_wf
+
+    # P1-10：workflow_requires 前置校验（project_type + profile_fields）
+    from aiflow.core import workflow_engine as _wf_engine
+    try:
+        _req = _wf_engine.workflow_requires(workflow_name)
+    except _wf_engine.WorkflowError:
+        # YAML 不存在/解析失败：无法读 requires，跳过校验（workflow 存在性由后续 _resolve_workflow 报错）
+        _req = {}
+    if _req:
+        _profile_path = (params or {}).get("profile")
+        if _profile_path:
+            try:
+                _prof = load_profile(_profile_path)
+            except Exception as _e:
+                return make_failure(
+                    "start_workflow",
+                    errors=[{"type": "env",
+                             "message": f"failed to load profile: {_e}"}],
+                )
+            _allowed_types = _req.get("project_type")
+            if _allowed_types and _prof.type not in _allowed_types:
+                return make_failure(
+                    "start_workflow",
+                    errors=[{"type": "env",
+                             "message": f"project_type mismatch: {workflow_name} requires {_allowed_types}, got {_prof.type!r}"}],
+                )
+            for _field in _req.get("profile_fields", []):
+                _val = _prof.raw
+                _ok = True
+                for _part in _field.split("."):
+                    if not isinstance(_val, dict):
+                        _ok = False
+                        break
+                    _val = _val.get(_part)
+                if not _ok or _val is None or _val == "":
+                    return make_failure(
+                        "start_workflow",
+                        errors=[{"type": "env",
+                                 "message": f"profile field missing: {_field} (workflow {workflow_name} requires it)"}],
+                    )
+
     if _daemon.is_daemon_running(db_path):
         r = state.create_task(db_path, workflow_name, project, params)
         if not r.ok:

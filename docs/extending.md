@@ -183,7 +183,7 @@ nodes:
 ```
 
 - `nodes`：节点名列表，严格按序执行。
-- `requires`：启动前的预检条件。**注意**：`requires` 的消费逻辑（`workflow_requires` 的调用）当前尚未接线到 `start_workflow`，见 P1-10。在接线完成前，**缺失信息应通过节点内的 `_gate` 动态向用户提问**，而不是依赖 `requires` 的静态预检阻塞。
+- `requires`：启动前的预检条件。**注意**：`requires` 的消费逻辑（`workflow_requires` 的调用）已接线到 `start_workflow`（P1-10，2026-11-16）：`start_workflow` 创建任务前校验 `project_type` 和 `profile_fields`，不满足返回 `env` 错误、不创建任务。YAML 不存在时跳过校验（由后续 `_resolve_workflow` 报错）。`project_type` 不匹配或 `profile_fields` 缺失时，仍可通过节点内的 `_gate` 动态向用户提问补信息。
 
 ### 2.4 加测试
 
@@ -388,4 +388,4 @@ def test_meson_runs(tmp_path):
 
 ---
 
-_最后更新：2026-11-12｜合并自 `adding-a-tool.md` / `adding-a-workflow.md` / `adding-an-adapter.md`。改动摘要：三份共同骨架提取到 §0 和 §4/§5；`adding-a-tool.md` 的"工具数见 PROGRESS §0"改为"§2"；`adding-an-adapter.md` 的"五类"加"以代码为准"兜底；`adding-a-workflow.md` 的"detect_gaps 未落地"改为"requires 消费未接线，见 P1-10"；新增 §6 提交前自检清单。_
+_最后更新：2026-11-16｜P1-10 完成：§2.3 `requires` 段从"尚未接线，见 P1-10"改为"已接线"（`start_workflow` 创建任务前校验 project_type + profile_fields；YAML 不存在时跳过；缺失信息仍可用 `_gate` 补）。上一版（2026-11-12）：合并自 adding-a-tool.md / adding-a-workflow.md / adding-an-adapter.md；三份共同骨架提取到 §0 和 §4/§5；adding-a-tool.md 的"工具数见 PROGRESS §0"改为"§2"；adding-an-adapter.md 的"五类"加"以代码为准"兜底；adding-a-workflow.md 的"detect_gaps 未落地"改为"requires 消费未接线，见 P1-10"；新增 §6 提交前自检清单。_

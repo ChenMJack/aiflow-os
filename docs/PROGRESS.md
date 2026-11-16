@@ -54,7 +54,7 @@
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote` 或改 SFTP | ✅ | AA |
 | P0-12 ✅ | `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`） | ✅ | R4-2 补充 |
 
-### 批次 P1：核心承诺接线（⬜ 未开始，P0 完成后进入）
+### 批次 P1：核心承诺接线（🚧 进行中，6/19 完成）
 
 **共同特征：不是 bug，是"文档承诺了但代码没执行"的功能。19 条。**
 
@@ -69,7 +69,7 @@
 | P1-7 | `embedder.get_model()` 改为模块级单例缓存 | ⬜ | R |
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | ✅ | R4-4 |
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 用 `gap_answer`，方案 G） | ✅ | AP |
-| P1-10 | `start_workflow` 创建任务前调 `workflow_requires` 校验 | ⬜ | AX |
+| P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | ✅ | AX |
 | P1-11 | `daemon_loop` 吞异常改为记录 + `retry_count` 限制 | ⬜ | A / R3-4 |
 | P1-12 | `retrieve.py` 的 RAG fallback 附加 `warnings` | ⬜ | S |
 | P1-13 | `debug_jlink` 检查 `returncode`；不静默回退 `.uvprojx` 的 `<Device>` | ⬜ | AF / R7-4 |
@@ -98,14 +98,14 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 794 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 797 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **14** | **0** | P0 完成后清零 |
+| **P1 未修条数** | **13** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
-| **契约执行覆盖率** | **约 45%** | **100%** | `validate_answer` / `workflow_requires` / `evidence_quality` enforcement / `always_ask` 阻断（`token_used_delta` 已于 P1-1 接线） |
+| **契约执行覆盖率** | **约 80%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）已接线；剩 `evidence_quality` enforcement（P1-17） |
 
 ---
 
@@ -126,7 +126,7 @@
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `classify_symptom` 无 schema 校验、无重试 |
 | 阶段 14（全平台通用化生态） | ⬜ 未开始 | ⬜ 未开始 | IAR / OpenOCD 未做 |
 
-**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **14 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
+**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **13 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
 ---
 
@@ -181,4 +181,4 @@
 
 ---
 
-_最后更新：2026-11-16｜P1-9 完成：§1 P1-9 行 ⬜→✅（记录方案 G：两节点改 gap_answer）、§2 P1 未修 15→14、测试通过数 788→794（新增 `test_gate_type_semantic.py` 6 条）、§3 结尾统计句 15→14。契约执行覆盖率暂不动（组 B 收尾时一起算）。上一版（P1-8）：§1 P1-8 行 ⬜→✅、§2 P1 未修 16→15、测试通过数 783→788、§3 结尾 19→15（同时补 P1-1/2/3 语义扫描遗漏）。_
+_最后更新：2026-11-16｜P1-10 完成（组 B 收尾）：§1 P1-10 行 ⬜→✅、§1 P1 批次标题改"🚧 进行中 6/19"（组 B 收尾）、§2 P1 未修 14→13、测试通过数 794→797（新增 `test_workflow_requires.py` 3 条）、§2 契约执行覆盖率 45%→80%（组 B 收尾：validate_answer / workflow_requires / token_used_delta / always_ask 4/5 已接线，剩 evidence_quality enforcement P1-17）、§3 结尾 14→13。上一版（P1-9）：§1 P1-9 ✅、§2 P1 未修 15→14、测试数 788→794、§3 结尾 15→14。_
