@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import queue
 
 import os
 import threading
@@ -225,12 +226,42 @@ def _heartbeat_loop(db_path: str, resource_id: str, task_id: str,
             return
 
 
+_NODE_TIMEOUT_DEFAULT = 600  # 单节点默认超时（秒），与 build_timeout / deploy_timeout 一致
+
+
+def _run_node_with_timeout(fn, merged: dict, timeout: float):
+    """P1-3 节点执行超时隔离：线程 + join(timeout)。
+
+    - 超时：raise TimeoutError（由 run_workflow_sync 的 except 捕获标 failed）
+    - 节点异常：透传给主线程（except BaseException 保证 SystemExit/KeyboardInterrupt 不卡死 q.get）
+    - daemon 线程不阻塞进程退出；threading 无法强杀线程，超时后节点线程后台跑完为止
+    """
+    q: queue.Queue = queue.Queue(maxsize=1)
+
+    def _target():
+        try:
+            q.put(("ok", fn(merged)))
+        except BaseException as e:  # noqa: BLE001 - 透传给主线程
+            q.put(("err", e))
+
+    t = threading.Thread(target=_target, name="aiflow-node", daemon=True)
+    t.start()
+    t.join(timeout)
+    if t.is_alive():
+        raise TimeoutError(f"node execution timeout after {timeout}s")
+    kind, payload = q.get()
+    if kind == "err":
+        raise payload
+    return payload
+
+
 def run_workflow_sync(
     db_path: str,
     task_id: str,
     workflow_name: str,
     cancel_event: threading.Event | None = None,
     heartbeat_interval_seconds: float | None = None,
+    node_timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
     """同步驱动一个 workflow 直到终态或遇 gate。
 
@@ -282,6 +313,8 @@ def run_workflow_sync(
         # budget 循环前算一次（避免每节点重复 load_profile 的 IO）
         _initial_state = _load_merged_state(db_path, task_id)
         _budget = _resolve_token_budget(_initial_state.get("params", {}) or {}, workflow_name)
+        _node_timeout = (node_timeout_seconds if node_timeout_seconds is not None
+                         else _NODE_TIMEOUT_DEFAULT)
 
         idx = 0
         while idx < len(wf):
@@ -299,7 +332,7 @@ def run_workflow_sync(
 
             state.update_task(db_path, task_id, status="running", current_node=node_name)
             merged = _load_merged_state(db_path, task_id)
-            delta = fn(merged)
+            delta = _run_node_with_timeout(fn, merged, _node_timeout)
 
             if not isinstance(delta, dict):
                 raise TypeError(f"node {node_name} must return dict, got {type(delta)}")

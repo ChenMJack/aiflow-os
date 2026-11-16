@@ -180,6 +180,30 @@
 
 ---
 
+## ADR-010：节点超时用线程 + join(timeout) 包装
+
+- **日期**：2026-11-14（P1-3 完成时确立）
+- **背景**：P1-3 修复前，`run_workflow_sync` 里 `delta = fn(merged)` 直接调用，无超时包装。如果某个节点内部阻塞（`ssh_run` 超时由节点自己处理，但节点本身可能无限循环，或 `debug_jlink` 子进程卡死），整个工作流会永久挂起。`lease_minutes=30` 的锁会在 30 分钟后过期，但任务状态仍是 `running`；daemon 的 `poll_once` 只处理 `created` 任务，`recover_running_tasks` 只在启动时调用——一个卡死的工作流，在 daemon 持续运行期间会永久 `running`，锁过期后其他任务可抢占，但该任务本身永不清理（结论 I）。
+- **选项**：
+  - A. `signal.alarm` + `SIGALRM`（仅主线程有效）
+  - B. `threading.Thread` + `join(timeout)` + `queue.Queue` 透传结果
+  - C. `multiprocessing.Process` + `join(timeout)` + `terminate()`
+  - D. 子进程（`subprocess` 包装节点执行）
+- **选择**：B
+- **理由**：
+  - A 只在主线程有效，`_workflow_thread` 已经在线程里跑，`signal.alarm` 在非主线程会抛 `ValueError`，不可用。
+  - C 需要 state 序列化（`merged` dict 可能含不可 pickle 的对象）、SQLite 连接跨进程、节点闭包函数无法直接传给子进程（需要 `fork` 或 `spawn`），成本过重。
+  - D 同理，且节点函数是 Python 闭包，不是可执行文件。
+  - B 成本最低：`threading.Thread` 已有，`queue.Queue` 透传返回值/异常，`join(timeout)` 是标准超时机制，`daemon=True` 保证不阻塞进程退出。
+- **后果**：
+  - **超时后节点线程后台跑完为止，不强杀**——threading 无法强杀线程，这是**已选择的牺牲**（与 `WHAT_IT_IS.md` 牺牲 1“智能↔可控选可控”一致：宁可留个后台线程跑完，也不引入 `multiprocessing` 的复杂度）。
+  - `TimeoutError` 被 `run_workflow_sync` 现有的 `except Exception as e:` 捕获，标 `failed` + `current_node="error"` + `outcome["error"]` 含 "timeout"，不新增专用错误类型（避免 `result.py` 枚举膨胀）。
+  - `node_timeout_seconds` 不暴露到 `start_workflow` / MCP，只走默认 600s（与 `build_timeout` / `deploy_timeout` 的 600s 约定一致）；若未来要暴露，需同步 `README.md` §5.1 params 表。
+  - 节点异常（`BaseException`）通过 `queue` 透传给主线程，保证 `SystemExit` / `KeyboardInterrupt` 不被 `q.get()` 卡死。
+- **复评条件**：如果“反复超时的节点累积后台线程”成为真实问题（例如 daemon 模式下同一卡死节点被反复 claim、每次超时都留一个后台线程），考虑引入 `multiprocessing` 或子进程隔离；届时需要先解决 state 序列化问题（可能要把 `merged` 改成可 pickle 的纯数据）。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -190,4 +214,4 @@
 
 ---
 
-_最后更新：2026-11-14｜P1-2 完成，追加 ADR-009（心跳线程与 SQLite 连接隔离）。ADR-006 待追加清单同步标记 P1-2 ✅。历史：P0-3 完成时追加 ADR-008；P0-7 完成时追加 ADR-007。_
+_最后更新：2026-11-14｜P1-3 完成，追加 ADR-010（节点超时用线程 + join(timeout) 包装）。历史：P1-2 完成时追加 ADR-009（心跳线程与 SQLite 连接隔离）；P0-3 完成时追加 ADR-008；P0-7 完成时追加 ADR-007。_
