@@ -89,7 +89,7 @@
 - `deploy_ssh` 直接 scp 到最终路径，无临时文件 + 原子 rename
 - `_apply_retry` 回滚只覆盖 `apply_patch`，`deploy` 等有副作用节点无补偿
 - `verify` 与 `build_cross` 共享 `retry_counts["propose_fix"]`，重试预算互相蚕食
-- `heartbeat()` 存在但零调用，30 分钟租约无续租
+- `heartbeat()` 存在但零调用，30 分钟租约无续租（**P1-2 已修复，2026-11-14**）
 
 **红线**：
 - **有副作用的节点必须声明副作用类型**（`workspace` / `target_device` / `remote` / `none`）
@@ -288,7 +288,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | # | 动作 | 对应审计结论 |
 |---|---|---|
 | P1-1 ✅ | token 预算完全接线（所有 LLM 节点返回 `token_used_delta`） | G |
-| P1-2 | `run_workflow_sync` 启动心跳线程（注意 SQLite 连接不能跨线程） | H |
+| P1-2 ✅ | `run_workflow_sync` 启动心跳线程（注意 SQLite 连接不能跨线程） | H |
 | P1-3 | `fn(merged)` 用线程 + `join(timeout)` 包装 | I |
 | P1-4 | `classify_symptom` 增加 schema 校验 + validate-repair-retry | W |
 | P1-5 | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
@@ -359,4 +359,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-14｜改动摘要：§8 批次 P0 标题由"重启前必须完成"改为"✅ 已完成 12/12"；P0-12 行编号补 ✅ 前缀（与 P0-1~P0-11 格式对齐）；§5 token 经济学"重启前必须完成"改为"P0 批次完成后，P1 阶段必须完成"（避免与 P0 完成状态冲突）。头部日期 2026-11-13→2026-11-14。**历史改动**：对齐 WHAT_IT_IS；新增 §2 架构红线（四大病根）和 §3 设计原则（10 条必须保留的正确设计）；删除不存在的 detect_gaps；路线图从"阶段"改为"批次 P0/P1/P2"；修正 mcu_debug_crash.yaml 的 collect_physical 位置（P0-8）；修正数据流中的 start_workflow 签名；§6 明确无痕当前违背点（P0-6）；§8 批次表补 12 条 AUDIT 结论；头部新增"路线分工"说明；§8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。_
+_最后更新：2026-11-14｜P1-2 完成：§8 P1-2 表项 ✅、§2 红线 3 历史段落"heartbeat() 零调用"加注已修复；P1-1 完成：§8 P1-1 ✅、§5 预算刹车 🔴→🟡、§5 必须完成句加"P1-1 已于 2026-11-14 完成"。原始改动摘要：§8 批次 P0 标题由"重启前必须完成"改为"✅ 已完成 12/12"；P0-12 行编号补 ✅ 前缀（与 P0-1~P0-11 格式对齐）；§5 token 经济学"重启前必须完成"改为"P0 批次完成后，P1 阶段必须完成"（避免与 P0 完成状态冲突）。头部日期 2026-11-13→2026-11-14。**历史改动**：对齐 WHAT_IT_IS；新增 §2 架构红线（四大病根）和 §3 设计原则（10 条必须保留的正确设计）；删除不存在的 detect_gaps；路线图从"阶段"改为"批次 P0/P1/P2"；修正 mcu_debug_crash.yaml 的 collect_physical 位置（P0-8）；修正数据流中的 start_workflow 签名；§6 明确无痕当前违背点（P0-6）；§8 批次表补 12 条 AUDIT 结论；头部新增"路线分工"说明；§8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。_

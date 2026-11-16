@@ -1,6 +1,8 @@
 """异步任务执行器（契约 §6.3 / §8 阶段 3-4）。"""
 from __future__ import annotations
 
+import logging
+
 import os
 import threading
 from datetime import datetime, timedelta, timezone
@@ -197,11 +199,38 @@ def _apply_retry(
     return names.index(target)
 
 
+_hb_logger = logging.getLogger("aiflow.heartbeat")
+_HEARTBEAT_LEASE_MINUTES = 30
+_HEARTBEAT_INTERVAL_DEFAULT = _HEARTBEAT_LEASE_MINUTES * 60 / 3  # 每 lease/3 续租
+
+
+def _heartbeat_loop(db_path: str, resource_id: str, task_id: str,
+                    interval: float, stop_event: threading.Event) -> None:
+    """P1-2 心跳线程：每 interval 秒续租一次，直到 stop_event 置位或锁丢失。
+
+    - state.heartbeat 内部 _connect 新开连接，满足 SQLite 不能跨线程
+    - 锁已丢失（非本任务持有）→ 停止心跳，续租无意义
+    - 异常记 warning 后 continue（busy_timeout 瞬时竞争不中断任务，R29 不吞错）
+    """
+    while not stop_event.wait(interval):
+        try:
+            r = state.heartbeat(db_path, resource_id, task_id,
+                                lease_minutes=_HEARTBEAT_LEASE_MINUTES)
+        except Exception as e:
+            _hb_logger.warning("heartbeat exception: %s", e)
+            continue
+        if not r.ok:
+            _hb_logger.warning("heartbeat lost lock: %s", r.errors)
+            stop_event.set()
+            return
+
+
 def run_workflow_sync(
     db_path: str,
     task_id: str,
     workflow_name: str,
     cancel_event: threading.Event | None = None,
+    heartbeat_interval_seconds: float | None = None,
 ) -> dict[str, Any]:
     """同步驱动一个 workflow 直到终态或遇 gate。
 
@@ -221,11 +250,26 @@ def run_workflow_sync(
 
     res_id = f"proj:{os.path.abspath(db_path)}"
     lock_acquired = False
+    hb_stop: threading.Event | None = None
+    hb_thread: threading.Thread | None = None
     try:
         lock_res = state.acquire_lock(db_path, res_id, task_id, lease_minutes=30)
         if not lock_res.ok:
             raise RuntimeError(f"无法获取项目锁: {lock_res.errors}")
         lock_acquired = True
+
+        _hb_interval = (heartbeat_interval_seconds
+                        if heartbeat_interval_seconds is not None
+                        else _HEARTBEAT_INTERVAL_DEFAULT)
+        if _hb_interval and _hb_interval > 0:
+            hb_stop = threading.Event()
+            hb_thread = threading.Thread(
+                target=_heartbeat_loop,
+                args=(db_path, res_id, task_id, _hb_interval, hb_stop),
+                name=f"aiflow-hb-{task_id}",
+                daemon=True,
+            )
+            hb_thread.start()
 
         wf = _resolve_workflow(workflow_name)
         if not wf:
@@ -334,6 +378,10 @@ def run_workflow_sync(
         outcome["current_node"] = "error"
         outcome["error"] = str(e)
     finally:
+        if hb_stop is not None:
+            hb_stop.set()
+        if hb_thread is not None:
+            hb_thread.join(timeout=5.0)
         if lock_acquired:
             state.release_lock(db_path, res_id, task_id)
 

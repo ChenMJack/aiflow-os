@@ -158,14 +158,36 @@
 
 ---
 
+## ADR-009：心跳线程与 SQLite 连接隔离
+
+- **日期**：2026-11-14（P1-2 完成时确立）
+- **背景**：P1-2 修复前，`state.heartbeat()` 存在但零调用，`run_workflow_sync` 只 `acquire_lock(lease_minutes=30)` 一次，30 分钟租约无续租。Deep Track 工作流（`deploy` 超时 600s、`debug_jlink` 卡顿、`verify` 循环）可能超 30 分钟，锁过期后另一任务可抢占，原任务 `release_lock` 的 `rowcount=0` 静默失败，形成"两个任务并发改同一项目"的竞态（结论 H）。
+- **选项**：
+  - A. 不修（接受长任务锁过期风险，文档声明"任务不应超过 30 分钟"）
+  - B. 心跳线程每 `lease/3` 续租（`state.heartbeat` 内部新开连接）
+  - C. 完整 fencing token（资源端拒绝旧 token 的写入）
+- **选择**：B
+- **理由**：
+  - A 的"任务不应超过 30 分钟"是未声明假设，Deep Track 很容易突破，失效模式静默。
+  - B 成本最低：`state.heartbeat` 的 `_connect` 每次新开连接 + 设 WAL/busy_timeout，**天然满足"SQLite 连接不能跨线程"**，心跳线程直接调 `state.heartbeat` 即可，不复用主线程连接。
+  - C 是正确性边界（防"被暂停的旧持有者覆盖新持有者"），但单机单用户场景下 B 已覆盖"租约过期"的可用性问题；fencing token 留给未来多实例场景。
+- **后果**：
+  - `run_workflow_sync` 新增 `heartbeat_interval_seconds: float | None = None` 参数；默认 `None` → `30*60/3 = 600` 秒（每 `lease/3` 续租）。
+  - 新增模块级 `_heartbeat_loop(db_path, resource_id, task_id, interval, stop_event)`：`stop_event.wait(interval)` 控制节奏；调 `state.heartbeat(..., lease_minutes=30)`；锁丢失（`r.ok is False`）→ `stop_event.set()` 并 `return`；异常记 `logging.getLogger("aiflow.heartbeat").warning` 后 `continue`（R29 不吞错，`busy_timeout` 瞬时竞争不中断任务）。
+  - `acquire_lock` 成功后启动 `daemon=True` 心跳线程；`finally` 里**先 `stop_event.set()` + `join(timeout=5)`，再 `release_lock`**——顺序不能反，先释放锁会让心跳线程对已删除的锁做 UPDATE 产生无意义 failure。
+  - 测试可用 `heartbeat_interval_seconds=0.05` 注入短间隔，不必等 10 分钟。
+- **复评条件**：如果未来引入多实例/跨机器协作，需要 fencing token（ADR-002 的复评条件同步触发）；届时在 `resource_locks` 加 `fencing_token` 列，`update_task` 的 WHERE 条件包含 token，旧持有者写操作影响 0 行时立即停止。当前单用户单机场景下，心跳线程已足够。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
 - ~~重试计数按 `(node, reason)` 隔离（对应 P0-7）~~ ✅ 已追加为 ADR-007
 - ~~副作用节点声明类型 + 补偿调度（对应 P0-3）~~ ✅ 已追加为 ADR-008
-- 心跳线程与 SQLite 连接隔离（对应 P1-2）
+- ~~心跳线程与 SQLite 连接隔离（对应 P1-2）~~ ✅ 已追加为 ADR-009
 - 工具 namespace 分组（对应 P2-5）
 
 ---
 
-_最后更新：2026-11-14｜P0-3 完成，追加 ADR-008（副作用节点声明类型 + 失败路径携带补偿信息）。ADR-006 待追加清单同步标记 P0-3 ✅。历史：P0-7 完成时追加 ADR-007（重试计数按 (target, retry_kind) 隔离）。_
+_最后更新：2026-11-14｜P1-2 完成，追加 ADR-009（心跳线程与 SQLite 连接隔离）。ADR-006 待追加清单同步标记 P1-2 ✅。历史：P0-3 完成时追加 ADR-008；P0-7 完成时追加 ADR-007。_
