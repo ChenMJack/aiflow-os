@@ -117,6 +117,21 @@ class KeilAdapter(BuildAdapter):
         objects_dir = project.parent / "Objects"
         log_path = objects_dir / f"build_{target}.log"
 
+        # P1-16：构建前删除旧日志。UV4 若因工程配置错误等原因未写新日志，
+        # 旧日志残留的 "0 Error(s)" 会让 has_zero_errors 误判本次构建成功。
+        try:
+            if log_path.exists():
+                log_path.unlink()
+        except OSError as e:
+            return make_failure(
+                tool_name,
+                errors=[{
+                    "type": "build",
+                    "message": f"cannot remove stale log {log_path}: {e}",
+                }],
+                duration_ms=int((time.monotonic() - t0) * 1000),
+            )
+
         try:
             returncode, log_text, axf_updated = self._invoke_uv4(
                 uv4=uv4, project=project, target=target,

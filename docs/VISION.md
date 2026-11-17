@@ -119,7 +119,7 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 | 能力 | VISION 承诺 | 当前状态 | 差距 |
 |---|---|---|---|
 | 硬件证据采集（JLink/GDB/串口/core dump） | G4 | 🟡 能采，JLink returncode 已检查（P1-13 ✅）；串口时序语义偏差待修 | P1（R7-1 / R7-2） |
-| 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑，但 Keil 成功判定依赖 mtime + 旧日志 | P1（P1-16） |
+| 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑（Keil 成功判定已改为构建前删旧日志 + 读本次日志，P1-16 ✅） | 无（P1-16 已清零） |
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
 | 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10）；`debug_jlink` returncode 已检查（P1-13）；`vision.evidence_quality` 已 enforcement（P1-17） | G3 差距清零（端到端验证待做）；G5 T-3.2 待补 |
 | 语义分类（classify_symptom） | G2 | 🟡 已接 LLM，但无评估基准、无重试、无 schema 校验 | P1 |
@@ -148,4 +148,4 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ---
 
-_最后更新：2026-11-16｜P1-4 完成（组 C1 第 2 条）：§3.1 "当前实现状态"补 P1-4 ✅（schema 校验 + retry 已接线），剩 P1-18 评估基准。上一版（P1-10 完成，组 B 收尾）：§1.2 G3 描述补"P1-10 已接线"；§5 对齐表"工作流编排"行差距列更新。历史：P1-9 G3/G6/§5；P1-5 §3.1 补多标签规则。_
+_最后更新：2026-11-17｜P1-16 完成（组 D1 第 2 条）：§5 对齐表「交叉编译」行差距 `P1（P1-16）` → 无（Keil 成功判定已改为构建前删旧日志）。§1.2 G3 状态保持 🟡（核心差距"端到端无人工闭环验证"仍在）。上一版（P1-4 完成）：§3.1 补 P1-4 ✅、剩 P1-18 评估基准。历史：P1-10 §1.2 G3/§5 工作流编排行；P1-9 G3/G6/§5；P1-5 §3.1 补多标签规则。_

@@ -173,6 +173,9 @@ aiflow/
 
 ## 本轮修改的文件
 
+### 本批（2026-11-17 第二十五轮：组 D1 第 2 条，P1-16 完成）
+- **P1-16 完成（2026-11-17）**：`aiflow/tools/build_keil.py` 的 `build()` 在调 `_invoke_uv4` 之前删除旧日志（`log_path.exists()` → `unlink()`，OSError 返回 build 失败）；UV4 未写新日志时 `log_text=""` → `has_zero_errors=False`，不再被旧日志残留的 `0 Error(s)` 误导。新增 `tests/unit/test_keil_success_detection.py`（4 条：2 旧日志误判 + 2 保护性，直接测真实 `_invoke_uv4` 路径 + mock `subprocess.run`）；全量 833 passed（829 + 4）
+
 ### 本批（2026-11-17 第二十四轮：组 D1 第 1 条，P1-15 完成）
 - **P1-15 完成（2026-11-17）**：`aiflow/tools/build.py` 的 `CMakeAdapter` command 分支去掉 `shell=True`，改为 `shlex.split` + argv 列表；新增 `_SHELL_META_TOKENS` + `_find_shell_meta`，含 `;` / `&` / `|` / `` ` `` / `$(` / `>` / `<` 的 command 直接拒绝并提示改用 `profile.build.steps`；`shlex.split` ValueError（引号不配对）清晰失败。新增 `tests/unit/test_build_command_injection.py`（7 条：4 元字符拒绝 + argv 列表 + 引号失败 + steps 保护）；修 `tests/unit/test_build.py` 的 `test_build_command_mode_success` 断言（`shell is True` → `shell is False` + argv 列表，R27 改断言不删测试）；全量 829 passed（822 + 7）
 
