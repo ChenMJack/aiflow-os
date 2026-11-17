@@ -301,7 +301,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
 | P1-13 ✅ | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
 | P1-14 | 所有工具失败信息携带"可恢复建议" | K / R3-5 |
-| P1-15 | `CMakeAdapter.command` 分支去掉 `shell=True`，或在 policy 中增加对 `;` / `&&` / `$()` 的检测 | Y |
+| P1-15 ✅ | `CMakeAdapter.command` 分支去掉 `shell=True`，改 `shlex.split` + argv 列表；含 `;` / `&&` / `|` / `$(` / `` ` `` 等元字符直接拒绝（多命令改用 steps） | Y |
 | P1-16 | `KeilAdapter` 成功判定：构建前删除/重命名旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |
 | P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验（`oscilloscope` + 计数/毛刺问题强制降级为 `suggestive`） | R7-7 |
 | P1-18 | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本），标签准确率 ≥ 阈值 | R1-6 |

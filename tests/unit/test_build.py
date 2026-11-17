@@ -101,12 +101,14 @@ def test_build_steps_fail_on_first_nonzero(profile_file):
 
 
 def test_build_command_mode_success(profile_command_mode):
+    # P1-15：command 分支已从 shell=True 改为 shlex.split + argv 列表
     with patch("subprocess.run") as mock_run:
         mock_run.return_value = MagicMock(returncode=0, stdout="ok", stderr="")
         r = build_mod.build_cmake(profile_command_mode)
     assert r.ok
-    _, kwargs = mock_run.call_args
-    assert kwargs["shell"] is True
+    args, kwargs = mock_run.call_args
+    assert kwargs["shell"] is False
+    assert args[0] == ["make", "all"]
 
 
 def test_build_command_mode_denied_by_policy(tmp_path):

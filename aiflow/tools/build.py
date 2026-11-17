@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import shlex
 import subprocess
 import time
 from abc import ABC, abstractmethod
@@ -27,6 +28,19 @@ from aiflow.core.result import ToolResult, make_denied, make_failure, make_succe
 # ---------------------------------------------------------------------------
 # BuildAdapter 基类
 # ---------------------------------------------------------------------------
+
+# P1-15：shell 元字符检测。command 分支不再经过 shell，含元字符直接拒绝，
+# 多命令构建必须改用 profile.build.steps（argv 列表）。
+_SHELL_META_TOKENS = (";", "&", "|", "`", "$(", ">", "<")
+
+
+def _find_shell_meta(command: str) -> str | None:
+    """返回 command 中第一个命中的 shell 元字符 token；无则返回 None。"""
+    for tok in _SHELL_META_TOKENS:
+        if tok in command:
+            return tok
+    return None
+
 
 class BuildAdapter(ABC):
     """所有 build adapter 的基类。
@@ -93,12 +107,39 @@ class CMakeAdapter(BuildAdapter):
                         exit_code = p.returncode
                         break
             elif profile.build.command:
+                meta = _find_shell_meta(profile.build.command)
+                if meta:
+                    return make_failure(
+                        tool_name,
+                        errors=[{
+                            "type": "policy_denied",
+                            "message": (
+                                f"build.command contains shell metacharacter {meta!r}; "
+                                "multi-command builds must use profile.build.steps "
+                                "(argv list) instead of shell chaining"
+                            ),
+                        }],
+                        policy_decision=decision,
+                    )
+                try:
+                    argv = shlex.split(profile.build.command)
+                except ValueError as e:
+                    return make_failure(
+                        tool_name,
+                        errors=[{
+                            "type": "build",
+                            "message": (
+                                f"cannot parse build.command (unbalanced quotes?): {e}"
+                            ),
+                        }],
+                        policy_decision=decision,
+                    )
                 p = subprocess.run(
-                    profile.build.command, shell=True, cwd=str(profile.root), env=env,
+                    argv, shell=False, cwd=str(profile.root), env=env,
                     capture_output=True, text=True, timeout=timeout,
                     start_new_session=True,
                 )
-                raw_logs.append(f"$ {profile.build.command}\n{p.stdout}\n{p.stderr}")
+                raw_logs.append(f"$ {' '.join(argv)}\n{p.stdout}\n{p.stderr}")
                 exit_code = p.returncode
         except subprocess.TimeoutExpired:
             return make_failure(

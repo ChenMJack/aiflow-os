@@ -10,7 +10,9 @@
 2026-11-16
 
 ## 当前任务
-**P1 组 C2（认知层后续，P1-13 / P1-17，2 条）已完成，2026-11-16。组 C2 全部完成（P1-13 ✅ / P1-17 ✅）。**
+**P1 组 D1（工具健壮性，P1-15 / P1-16 / P1-14，3 条）进行中，2026-11-16 开工。顺序：P1-15（CMake 去 shell=True + 拒绝分隔符）→ P1-16（Keil 成功判定：删旧日志 + 新鲜度校验）→ P1-14（失败可恢复建议：result.py 加 next_actions + build/build_keil/start_workflow 接线）。**
+
+**上轮已完成：P1 组 C2（P1-13 / P1-17，2 条）已完成，2026-11-16。组 C2 全部完成（P1-13 ✅ / P1-17 ✅）。**
 
 - P1-13 ✅：`debug_jlink` 检查 `returncode`（非零 → failure）+ `get_default_script` 不静默回退 `.uvprojx` 的 `<Device>`（已完成，4 条测试 `test_jlink_returncode.py`，全量 818 passed）
 - P1-17 ✅：`vision.analyze_image` 对 `evidence_quality` 做后置校验（`image_kind == "oscilloscope"` 时任何 `conclusive` 强制降级为 `suggestive`，方案 A：按 image_kind 判，不识别 question 关键词，避免 R-Meta-2 违约）（已完成，4 条测试 `test_vision_quality_enforcement.py`，全量 822 passed）
@@ -22,7 +24,7 @@
 组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；组 C1（P1-5/4/12）已完成；**组 C2（P1-13 / P1-17）已完成**；组 D / P1-18 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ✅ **P1 组 C2（P1-13 ✅ / P1-17 ✅）完成** ｜ ⬜ 组 D / P1-18 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ✅ **P1 组 C2（P1-13 ✅ / P1-17 ✅）完成** ｜ 🚧 **P1 组 D1（P1-15 / P1-16 / P1-14）进行中** ｜ ⬜ 组 D2/D3 / P1-18 未开始
 
 ## 已完成
 
@@ -170,6 +172,9 @@ aiflow/
 > **已解决**：上一版的未决问题"`ARCHITECTURE.md` §8 末尾可加一行指向 `ROADMAP.md`"已在 2026-11-13 修复——`ARCHITECTURE.md` §8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。**不要重新提出这个问题。**
 
 ## 本轮修改的文件
+
+### 本批（2026-11-17 第二十四轮：组 D1 第 1 条，P1-15 完成）
+- **P1-15 完成（2026-11-17）**：`aiflow/tools/build.py` 的 `CMakeAdapter` command 分支去掉 `shell=True`，改为 `shlex.split` + argv 列表；新增 `_SHELL_META_TOKENS` + `_find_shell_meta`，含 `;` / `&` / `|` / `` ` `` / `$(` / `>` / `<` 的 command 直接拒绝并提示改用 `profile.build.steps`；`shlex.split` ValueError（引号不配对）清晰失败。新增 `tests/unit/test_build_command_injection.py`（7 条：4 元字符拒绝 + argv 列表 + 引号失败 + steps 保护）；修 `tests/unit/test_build.py` 的 `test_build_command_mode_success` 断言（`shell is True` → `shell is False` + argv 列表，R27 改断言不删测试）；全量 829 passed（822 + 7）
 
 ### 本批（2026-11-16 第二十三轮：组 C2 第 2 条，P1-17 完成，组 C2 收尾）
 - **P1-17 完成（2026-11-16）**：`aiflow/tools/vision.py` 的 `analyze_image` 增加 `evidence_quality` 后置校验（`image_kind == "oscilloscope"` 且 `quality == "conclusive"` → 降级为 `"suggestive"`）；按 image_kind 判，不识别 question 关键词（避免 R-Meta-2 知识外置违约）；新增 `tests/unit/test_vision_quality_enforcement.py`（4 条：2 红 + 2 保护性）；全量 822 passed（818 + 4）
