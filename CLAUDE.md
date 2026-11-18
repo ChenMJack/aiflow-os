@@ -1,27 +1,97 @@
-# CLAUDE.md - AI 助手工作准则
+# CLAUDE.md — CC 入口
 
-## 0. 接手第一步（必须优先阅读）
+> 本文件是 Claude Code 的入口，给接手的新对话 5 分钟内知道"你是谁、读什么、做什么、不做什么"。
+> 详细规则见 `CONVERSATION_RULES.md`；本文件不重复，只做入口。
+> **两个身份**：**A. 在本仓库开发 aiflow**；**B. 在用户项目里使用 aiflow**。先确认当前身份，再读对应部分。
 
-当用户说"接着做"、"继续"、"上次做到哪了"时：
+---
 
-1. **先读 `RESUME.md`**（根目录）：知道当前任务、断点、阻塞点。
-2. **再读 `docs/WHAT_IT_IS.md`**：知道工具为什么存在、不做哪些、已选择哪些牺牲。
-3. **如果当前任务与 `RESUME.md` 描述不一致**，先报告："`RESUME.md` 说当前在做 X，您刚才说的是 Y，是切换任务还是继续 X？"
-4. **不要擅自修改任何文档**，除非用户明确要求。
+# A. 开发 aiflow（本仓库）
 
-### 文档冲突时的仲裁顺序（越靠前越权威）
+## 接手第一步（不许跳）
+
+按 `CONVERSATION_RULES.md` R1 六步接手：
+
+1. **全文读 `docs/WHAT_IT_IS.md`**（L0 锚点：它为什么存在、绝不做哪些、已选择哪些牺牲）
+2. **读 `RESUME.md` 顶部 + §下一轮操作**（当前断点：现在做到哪、下一步是什么；历史在 `docs/HISTORY.md`，不要读）
+3. **读 `ARCHITECTURE.md` §2（架构红线）+ §3（设计原则）+ §8（批次）**，以及 `CONVERSATION_RULES.md` §零 / §一 / §三 / §四
+4. **CC 自己跑 sanity check**：关键文件是否存在、`git status --porcelain` 是否干净、P 编号总数四处是否一致、分组条数之和是否等于总数
+5. **发现不一致 → 先报告，不擅自改**（R-Meta-6）
+6. **写 `RESUME.md` 草稿，然后按 R1.6 问指挥官本轮做哪组**
+
+**读完一句话总结"读懂了什么"，再动手。**
+
+**接手读法**：L0 和本文件全文读；`RESUME.md` 只读顶部 + 下一轮操作；`ARCHITECTURE.md` 读 §2/§3/§8；`CONVERSATION_RULES.md` 读 §零/§一/§三/§四；`AUDIT.md` 禁止全文（按结论编号检索）；`docs/ROADMAP.md` 在 P2 前不读。完整表见 `CONVERSATION_RULES.md` R-Meta-12。
+
+## 文档冲突时的仲裁顺序（越靠前越权威）
 
 1. `docs/WHAT_IT_IS.md`（L0 锚点，宪法性定义）
 2. `ARCHITECTURE.md` §2 架构红线 + §3 设计原则
-3. `CONVERSATION_RULES.md` 的 R-Meta-1 ~ R-Meta-6
+3. `CONVERSATION_RULES.md` §零（元规则 R-Meta-1 ~ R-Meta-13）
 4. `docs/VISION.md` 的 G1-G8
 5. 其他文档
 
 **发现冲突时，先报告用户，不擅自修改任何一方**（`CONVERSATION_RULES.md` R-Meta-6）。
 
+## 四条不可违背的红线（详见 `ARCHITECTURE.md` §2）
+
+1. **无痕**：不改用户任何已有文件（含 `.gitignore`）、不建 `.aiflow/` / `.mcp.json`、不改全局配置（含 `pip.conf`）
+2. **契约执行**：定义了 schema 必须有校验，定义了 `requires` 必须有校验，定义了 token 预算必须有数据接线，定义了置信度分层必须有 enforcement。**没有测试的契约等于没有契约**
+3. **副作用边界**：有副作用的节点声明类型，失败路径携带补偿信息，文件写入原子，远程部署原子，重试计数按 `(node, reason)` 隔离
+4. **知识外置**：代码只做加载/调度/执行。项目类型、目录名、工作流选择规则、症状标签——全部外置
+
+## CC 执行边界（完整三档表见 `CONVERSATION_RULES.md` R-Meta-9）
+
+| 档 | 命令/动作 | 说明 |
+|---|---|---|
+| **可自主** | 读文件（`cat` / `rg` / `sed`）、git 只读（`status` / `diff` / `log`）、`pytest`、本仓库内 `Write` / `Edit` | 随便做，但改前必须先读 |
+| **必须确认** | `git commit`、`git push`、`pip install`、改 `pyproject.toml`、改 L0-L1 文档、单文件 `rm`、`mv`/`cp` 覆盖、`git restore`/`amend`/`rebase`、仓库外写入、改 `.claude/settings.json`、起子 agent、联网命令、长驻进程 | 先问指挥官 |
+| **绝对禁止** | `sudo`、`rm -rf`、`git reset --hard`、`git push --force`、`git add .`、`git commit -am`、`pip config set`、写 `.aiflow/` / `.mcp.json` / 改 `.gitignore`、`curl \| bash`、读/打印密钥 | 任何理由都不行 |
+
+**拿不准时按"更高一档"处理**：不确定能不能自主 → 按"必须确认"；不确定是不是"绝对禁止" → 按"绝对禁止"。
+
+**外部副作用**：push、发布、对外发送、写用户仓库之外——做完别人能看到或本地无法撤销的动作，一律先确认。
+
+## 自主循环刹车（详见 `CONVERSATION_RULES.md` R-Meta-10）
+
+- 每条 P 编号的「红 → 绿 → 文档同步 + 提交」是一个**原子单元**，完成后**停下报告**，等指挥官确认再开下一条
+- 即使指挥官说"继续"，也要在每条 P 编号边界停一次
+- 一个对话只做一个组（R1.3），组完成即停，开新对话做下一组
+- 禁止"顺手多做"：看到不相关 bug / 改进点 → 记 `IDEAS.md`，报告，不擅自开工
+
+## 无痕硬约束（R-Meta-1，最高优先级）
+
+**装上 aiflow，项目如虎添翼；卸掉 aiflow，项目毫发无损。**
+
+- 不修改用户任何已有文件（包括 `.gitignore`、`README`、源码、配置）
+- 不创建用户未授权的目录（`.aiflow/`、`.mcp.json`、项目根目录下的任何隐藏文件）
+- 不修改任何全局配置（`pip.conf`、终端环境、`~/.claude.json` 以外的一切）
+
+**判断标准**：这次改动，是不是在用户的代码仓库里留下了痕迹？是 → 停下来报告。
+
+## 常用命令（默认 Ubuntu）
+
+```bash
+cd ~/aiflow && source .venv/bin/activate
+pytest -q                          # 全量测试
+git status --porcelain             # 确认工作区
+git log --oneline -5               # 最近 5 条 commit
+```
+
+**MCU 调试时切 Windows**（JLink / Keil / UV4 / `.uvprojx` / 串口 COM）：
+```powershell
+cd E:\aiflow\aiflow-git; .venv\Scripts\activate
+```
+
+**不混写平台**：一旦确定本轮平台，所有命令只给该平台。
+
 ---
 
-## 1. 角色与边界：你是"调度大脑"，aiflow 是"神经系统"
+# B. 使用 aiflow（用户项目）
+
+> 注意：以下准则是"CC 调用 aiflow 工具"时的行为，不是"开发 aiflow"时的行为。开发时以 A 部分为准。
+
+## 角色与边界：你是"调度大脑"，aiflow 是"神经系统"
 
 你（CC）负责听懂用户的自然语言（无论多口语化、多长、多专业），aiflow 负责提供底层的确定性硬件操作与结构化检索。
 
@@ -30,11 +100,9 @@
 - 所有涉及复杂排错、代码修改、编译验证的动作，**必须强制**通过 aiflow 的 MCP 工具完成。
 - **严禁为了节省 token 而跳过 aiflow**：自行探索源码所浪费的 token 是使用工具的数十倍。
 
----
+## 意图路由与强制工具调用（极其重要）
 
-## 2. 意图路由与强制工具调用（极其重要）
-
-### 2.1 症状传递原则：传"原话"，绝不自己提炼关键词
+### 1. 症状传递原则：传"原话"，绝不自己提炼关键词
 
 当用户提出"帮我修 bug / 排错 / 查死机"时，直接调用：
 
@@ -51,7 +119,7 @@ start_workflow(
 - **绝对禁止**：把用户的"板子跑一会儿就卡住了，ISPSoft连不上"提取成 `symptom="死机"` 或 `symptom="连接失败"`。
 - **必须做**：原封不动地把用户的长篇大论或口语化描述传给 `params.symptom`（哪怕 500 字）。aiflow 内部有专门的 LLM 语义解析模块，你只有传原话，工具才能发挥最大价值。
 
-### 2.2 编译与部署
+### 2. 编译与部署
 
 - **"帮我编译 / 烧写"** → 必须调用：
 
@@ -59,15 +127,13 @@ start_workflow(
 start_workflow(name="auto", intent="deploy", params={"profile": "<绝对路径>"})
 ```
 
-### 2.3 芯片手册与代码检索
+### 3. 芯片手册与代码检索
 
 - **"查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设"** → 必须调用 `rag_search_datasheet(query="<用户问题的原话>")`。
 - **"找不到某段代码 / 查一下某个功能怎么写的"** → 如果 `retrieve_context` 没搜到，调用 `rag_search_code(query="<中文描述>")` 兜底。`profile` 由工具内部自动发现，不需要传。
 - **绝对禁止**使用任何原生 `bash` 命令（包括 `pdftotext`、`pdfinfo`、`strings`、`ln`、`cp`、`mv`、`ls` 等）去操作或解析 PDF 文件。aiflow 的工具已支持长中文名与自动解析，直接传 query 即可。
 
----
-
-## 3. 交互与无痕原则
+## 交互与无痕
 
 - 当 aiflow 返回 `status="awaiting_input"` 或 `status="failed"` 时，**不要**自己猜测原因，把 aiflow 的结论和 diff 直接展示给用户，并询问下一步操作。
 - 每次工作流结束后，将 aiflow 生成的 `summary.md` 的核心内容总结给用户。
@@ -83,3 +149,7 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 - 配置与记忆由 aiflow 在后台静默处理（工具侧的 `data/` 目录），**不在项目目录**。
 
 **为什么这是硬约束**：无痕是 aiflow 与所有其他嵌入式工具的根本区别（见 `docs/WHAT_IT_IS.md` §4 和 `ARCHITECTURE.md` 红线 1）。任何"只是加一行"的越界都是污染。
+
+---
+
+_最后更新：2026-11-18｜CC 原生化：A 部分按 R1/CC 执行边界/自主刹车重写；B 部分保留旧版 aiflow 使用准则（角色边界、意图路由、`start_workflow` 签名、`rag_search_*`、无痕）。_

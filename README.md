@@ -1,4 +1,4 @@
-> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-14
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
 
 # README：aiflow 使用与契约参考（v5.0）
 
@@ -302,6 +302,8 @@ deploy:
 
 **作用域**：`~/.aiflow/policy.global.yaml`（全局）< `data/workspaces/<proj>/policy.yaml`（项目）。项目级覆盖全局级，硬编码底线覆盖两者。
 
+**说明**：`~/.aiflow/` 是 **aiflow 自己的全局资产**（policy / models / rag_db），不是"用户的全局配置"；`aiflow clean --purge --global-cache` 会清理它。红线中的"不修改全局配置"指 `pip.conf`、终端环境、系统级设置。
+
 ### 6.3 无痕契约（硬约束，可验证）
 
 以下三条是 aiflow 的无痕承诺，每条必须有对应测试（见 `TESTING.md` T-1.1 ~ T-1.5）：
@@ -316,19 +318,20 @@ deploy:
 
 ## 7. 参考文件索引
 
-> **接手必读按此顺序**：`docs/WHAT_IT_IS.md` → `RESUME.md` → `ARCHITECTURE.md` §2/§3 → `CONVERSATION_RULES.md` R1。
+> **接手必读按此顺序**：`docs/WHAT_IT_IS.md`（全文）→ `RESUME.md` 顶部 + §下一轮操作 → `ARCHITECTURE.md` §2/§3/§8 → `CONVERSATION_RULES.md` §零/§一/§三/§四。`docs/HISTORY.md` 接手不读。
 
 | 文件 | 层级 | 用途 |
 |---|---|---|
 | `docs/WHAT_IT_IS.md` | L0 锚点 | **宪法性定义**：它是什么、四个必须、四个不做、三组牺牲 |
 | `docs/VISION.md` | L0 终局 | 终局场景、G1-G8 可测判据、愿景 vs 现状对齐表 |
 | `ARCHITECTURE.md` | L1 架构 | **架构红线**（四大病根）、**设计原则**（10 条不重构）、五层架构、批次路线图 P0/P1/P2。**P2 之后的发展路线见 `docs/ROADMAP.md`** |
-| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动 + 语义扫描 + P 编号总数变化检查 R1.4.5）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度**，R-Meta-1 ~ R-Meta-8 是元规则 |
-| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、本轮建议对话分组。每轮必更 |
+| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动 + 语义扫描 + P 编号总数变化检查 R1.4.5）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度**，R-Meta-1 ~ R-Meta-13 是元规则（CC 原生版） |
+| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、未决问题。每轮必更；历史已移入 `docs/HISTORY.md` |
 | `docs/PROGRESS.md` | L2 状态 | **整体批次状态**：D/P0/P1/P2 的完成度、真实数字、叙事完成 vs 工程完成对照 |
+| `docs/HISTORY.md` | L3 记录 | **RESUME 历史归档**：已完成批次、P0/P1 详细记录、旧分组表、旧轮次修改文件。接手不读，只在回溯时查 |
 | `AUDIT.md` | L3 记录 | 九轮审计的完整记录（只追加，不修改） |
 | `DECISIONS.md` | L3 记录 | ADR 集合：为什么集中式编排、为什么 SQLite、为什么 Explicit Deny、为什么知识外置、为什么无痕（只追加） |
-| `TESTING.md` | L3 记录 | 6 类验收标准、34 条测试断言（18 已实现、16 待新增；只追加） |
+| `TESTING.md` | L3 记录 | 6 类验收标准、38 条测试断言（34 已实现、4 待新增；只追加） |
 | **`docs/ROADMAP.md`** | **L3 发展** | **P2 之后的发展路线**：阶段 B/C/D/E（泛化 / 增强 / 组合 / 进化）+ 扩展性四层模型（L1 配置 / L2 数据 / L3 hook / L4 原语）。完善路线（P0/P1/P2）修完才读，不是当前任务 |
 | `CLAUDE.md` | CC 约束 | 给 CC 的行为约束，含 `start_workflow` 签名和接手第一步 |
 | `docs/extending.md` | 扩展指南 | 加新工具 / 新工作流 / 新 adapter 的统一指南（合并自 `adding-*.md` 三份） |
@@ -337,4 +340,4 @@ deploy:
 
 ---
 
-_最后更新：2026-11-16｜改动摘要：§5.5 P1-9 待修复标注改为已修复（两节点 gate_type 从 review_diff 改为 gap_answer，方案 G）。上一版：删 P1-8 待修复标注（`submit_gate` 已调用 `validate_answer`）。历史：§7 参考索引 `CONVERSATION_RULES.md` 行补 `R1.4.5`；已补"语义扫描"、`R-Meta-1 ~ R-Meta-8`；§7 参考索引补 `docs/ROADMAP.md` 一行（文档树 14 → 15 份）；`ARCHITECTURE.md` 行补"P2 之后的发展路线见 `docs/ROADMAP.md`"。_
+_最后更新：2026-11-18｜文档体系 CC 原生化：§7 参考索引 `CONVERSATION_RULES.md` 行更新为 R-Meta-1 ~ R-Meta-13；`TESTING.md` 计数修正为 38 条（34 已实现、4 待新增）；§6.2 补"`~/.aiflow/` 是 aiflow 自己的全局资产，不属于用户全局配置"说明；头部日期与尾部统一。上一版（2026-11-16）：§5.5 P1-9 待修复标注改为已修复。_

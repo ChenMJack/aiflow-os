@@ -1,4 +1,4 @@
-> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-16
+> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 
 # VISION：终局场景与验收哲学
@@ -122,7 +122,7 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 | 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑（Keil 成功判定已改为构建前删旧日志 + 读本次日志，P1-16 ✅） | 无（P1-16 已清零） |
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
 | 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10）；`debug_jlink` returncode 已检查（P1-13）；`vision.evidence_quality` 已 enforcement（P1-17） | G3 差距清零（端到端验证待做）；G5 T-3.2 待补 |
-| 语义分类（classify_symptom） | G2 | 🟡 已接 LLM，但无评估基准、无重试、无 schema 校验 | P1 |
+| 语义分类（classify_symptom） | G2 | 🟡 已接 LLM；schema 校验 + validate-repair-retry 已接线（P1-4 ✅）；仍缺评估基准与负面样本（P1-18） | P1-18 |
 | 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 固定 50 行分块 | P1 |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |
 | 多模态视觉分析 | D 类故障 | 🟡 能分析，`evidence_quality` enforcement 已接线（P1-17 ✅）；示波器问题已强制降级为 suggestive | 无（P1-17 已清零） |
@@ -148,4 +148,4 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ---
 
-_最后更新：2026-11-17｜P1-16 完成（组 D1 第 2 条）：§5 对齐表「交叉编译」行差距 `P1（P1-16）` → 无（Keil 成功判定已改为构建前删旧日志）。§1.2 G3 状态保持 🟡（核心差距"端到端无人工闭环验证"仍在）。上一版（P1-4 完成）：§3.1 补 P1-4 ✅、剩 P1-18 评估基准。历史：P1-10 §1.2 G3/§5 工作流编排行；P1-9 G3/G6/§5；P1-5 §3.1 补多标签规则。_
+_最后更新：2026-11-18｜§5 对齐表「语义分类」行修正：P1-4 已完成 schema 校验 + validate-repair-retry，差距改为 P1-18（评估集与负面样本）；头尾日期统一。上一版（2026-11-17，P1-16 完成）：§5「交叉编译」行差距 P1 → 无。历史：P1-4 §3.1 补 ✅；P1-10 §1.2 G3/§5；P1-9 G3/G6/§5；P1-5 §3.1。_

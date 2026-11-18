@@ -1,4 +1,4 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-12
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-18
 > **用途**：多系统、多项目的使用场景参考 + 跨平台开发与测试避坑指南。合并自原 `multi-system.md` 和 `env-and-testing.md`。
 > **说明**：本文是**参考记录**，不是契约。契约见 `README.md`，架构约束见 `ARCHITECTURE.md` §2。
 
@@ -109,7 +109,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 
 ### 8. 接入 Claude Code 避坑
 
-- **CC 的破坏欲**：CC 默认会满世界 `grep` 或查网页。必须通过全局注入的 `CLAUDE.md` 强约束其使用 aiflow 工具。
+- **CC 的执行边界**：CC 现在能自主执行命令，风险从"乱查网页"变成"乱改 / 乱删 / 乱推"。开发 aiflow 时按 `CONVERSATION_RULES.md` §零 R-Meta-9 的三档表执行；使用 aiflow 时仍按 `CLAUDE.md` B 部分优先走 aiflow 工具，避免大范围原生 `grep` 耗尽 context。
 - **无痕边界**：**绝对不要**在项目根目录手动创建 `.mcp.json` 或 `.aiflow/`，也**绝对不要**往项目 `.gitignore` 追加规则。一切通过 `aiflow setup` 全局挂载完成。
 - **模型配置**：CC Switch 映射中，必须取消勾选「声明支持 1M」，并在 JSON 中加入 `"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000"`，防止截断。
 
@@ -124,4 +124,4 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 
 ---
 
-_最后更新：2026-11-12｜合并自 `multi-system.md` 和 `env-and-testing.md`。改动摘要：第一部分接收 multi-system 的全部内容；第二部分接收 env-and-testing 的全部内容；§1 无痕原则补"不修改 .gitignore"；§3 补 init 的当前偏差；§4 卸载 Q&A 补 clean 的当前偏差；§6 JLink 条目补 `get_default_script` 的当前偏差；§8 无痕边界补"不修改 .gitignore"。_
+_最后更新：2026-11-18｜§8「CC 的破坏欲」改为「CC 的执行边界」：CC 已能自主执行命令，开发时按 `CONVERSATION_RULES.md` R-Meta-9 三档表，使用 aiflow 时按 `CLAUDE.md` B 部分。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
