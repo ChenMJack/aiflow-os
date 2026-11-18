@@ -56,6 +56,17 @@ def _workflow_path(name: str, search_dir: Path | None = None) -> Path:
     return d / f"{name}.yaml"
 
 
+def list_workflows(search_dir: Path | None = None) -> list[str]:
+    """返回所有可用 workflow 名（不含 .yaml 后缀），按名称排序。
+
+    P1-14：start_workflow 在 workflow 不存在时用此列出可恢复选项。
+    """
+    d = search_dir or _WORKFLOWS_DIR
+    if not d.exists():
+        return []
+    return sorted(p.stem for p in d.glob("*.yaml"))
+
+
 def load_workflow_yaml(name: str, search_dir: Path | None = None) -> dict:
     """读并校验 workflows/<name>.yaml 的结构，返回原始 dict。"""
     p = _workflow_path(name, search_dir)

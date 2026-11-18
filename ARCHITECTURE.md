@@ -300,7 +300,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-11 | `daemon_loop` 的吞异常改为记录 + `retry_count` 限制恢复次数 | A / R3-4 |
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
 | P1-13 ✅ | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
-| P1-14 | 所有工具失败信息携带"可恢复建议" | K / R3-5 |
+| P1-14 ✅ | 所有工具失败信息携带"可恢复建议"（`make_failure` 加 `next_actions`；`build` 6 处 / `build_keil` 9 处 / `start_workflow` 不存在时列可用 workflow；其余工具调用点留作延续） | K / R3-5 |
 | P1-15 ✅ | `CMakeAdapter.command` 分支去掉 `shell=True`，改 `shlex.split` + argv 列表；含 `;` / `&&` / `|` / `$(` / `` ` `` 等元字符直接拒绝（多命令改用 steps） | Y |
 | P1-16 ✅ | `KeilAdapter` 成功判定：构建前删除旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |
 | P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验（`oscilloscope` + 计数/毛刺问题强制降级为 `suggestive`） | R7-7 |

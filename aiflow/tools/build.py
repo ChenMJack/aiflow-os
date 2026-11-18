@@ -72,6 +72,9 @@ class CMakeAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "build", "message": "no build steps or command in profile"}],
+                next_actions=[
+                    "add profile.build.steps (argv list) or profile.build.command to profile.yaml",
+                ],
             )
 
         # 安全检查
@@ -120,6 +123,9 @@ class CMakeAdapter(BuildAdapter):
                             ),
                         }],
                         policy_decision=decision,
+                        next_actions=[
+                            "use profile.build.steps (argv list) for multi-command builds",
+                        ],
                     )
                 try:
                     argv = shlex.split(profile.build.command)
@@ -133,6 +139,9 @@ class CMakeAdapter(BuildAdapter):
                             ),
                         }],
                         policy_decision=decision,
+                        next_actions=[
+                            "fix quoting in profile.build.command, or switch to profile.build.steps",
+                        ],
                     )
                 p = subprocess.run(
                     argv, shell=False, cwd=str(profile.root), env=env,
@@ -145,11 +154,17 @@ class CMakeAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "timeout", "message": f"build timed out after {timeout}s"}],
+                next_actions=[
+                    f"increase timeout (current {timeout}s) or check for build hangs",
+                ],
             )
         except Exception as e:
             return make_failure(
                 tool_name,
                 errors=[{"type": "build", "message": str(e)}],
+                next_actions=[
+                    "check profile.build.steps/command and build.toolchain.path",
+                ],
             )
 
         full_raw = "\n\n".join(raw_logs)
@@ -157,6 +172,9 @@ class CMakeAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "build", "message": f"build failed with exit code {exit_code}"}],
+                next_actions=[
+                    "inspect raw_tail for compiler/linker errors",
+                ],
                 exit_code=exit_code,
                 raw_tail=full_raw,
                 policy_decision=decision,

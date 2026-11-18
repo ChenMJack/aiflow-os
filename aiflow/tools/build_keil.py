@@ -76,12 +76,14 @@ class KeilAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "env", "message": "profile.build.keil.uv4_path missing"}],
+                next_actions=["set profile.build.keil.uv4_path (e.g. E:/Keil5/UV4/UV4.exe)"],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
         if not project_raw:
             return make_failure(
                 tool_name,
                 errors=[{"type": "env", "message": "profile.build.keil.project missing"}],
+                next_actions=["set profile.build.keil.project (relative to profile.root, or absolute .uvprojx path)"],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
 
@@ -93,6 +95,7 @@ class KeilAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "env", "message": f".uvprojx not found: {project}"}],
+                next_actions=["verify profile.build.keil.project path, or run aiflow init to regenerate profile"],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
 
@@ -104,12 +107,14 @@ class KeilAdapter(BuildAdapter):
                 return make_failure(
                     tool_name,
                     errors=[{"type": "build", "message": f"failed to read targets: {e}"}],
+                    next_actions=["check .uvprojx encoding (utf-8/utf-8-sig/gbk) or set profile.build.keil.target explicitly"],
                     duration_ms=int((time.monotonic() - t0) * 1000),
                 )
             if not targets:
                 return make_failure(
                     tool_name,
                     errors=[{"type": "build", "message": "no <TargetName> in .uvprojx"}],
+                    next_actions=["set profile.build.keil.target to a valid target name from the .uvprojx"],
                     duration_ms=int((time.monotonic() - t0) * 1000),
                 )
             target = targets[0]
@@ -129,6 +134,9 @@ class KeilAdapter(BuildAdapter):
                     "type": "build",
                     "message": f"cannot remove stale log {log_path}: {e}",
                 }],
+                next_actions=[
+                    f"check write permission on {log_path.parent} or remove the stale log manually",
+                ],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
 
@@ -141,12 +149,14 @@ class KeilAdapter(BuildAdapter):
             return make_failure(
                 tool_name,
                 errors=[{"type": "timeout", "message": f"UV4 timed out after {timeout}s"}],
+                next_actions=[f"increase timeout (current {timeout}s) or check UV4 process for hangs"],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
         except FileNotFoundError as e:
             return make_failure(
                 tool_name,
                 errors=[{"type": "env", "message": f"cannot exec UV4: {e}"}],
+                next_actions=["verify UV4.exe path is executable and not locked by another process"],
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
 
@@ -164,6 +174,9 @@ class KeilAdapter(BuildAdapter):
                         f"zero_errors={has_zero_errors} axf_updated={bool(axf_updated)} exit={returncode}"
                     ),
                 }],
+                next_actions=[
+                    "inspect raw_tail for compile/link errors, or verify the Keil target name and toolchain",
+                ],
                 exit_code=returncode,
                 raw_tail=full_raw[-4000:],
                 duration_ms=int((time.monotonic() - t0) * 1000),

@@ -157,7 +157,7 @@ start_workflow(
 }
 ```
 
-**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | `llm_schema` | `policy_denied` | `workspace_denied` | `unknown`。**【待补齐】** `workflow` 类型（区分工作流定义错误 vs 节点执行错误），见 P1-14。
+**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | `llm_schema` | `policy_denied` | `workspace_denied` | `workflow` | `unknown`。**`workflow` 类型**（区分工作流定义错误 vs 节点执行错误）已由 P1-14 补齐：`start_workflow` 前置检查 workflow 存在性，不存在时 `errors=[{"type": "workflow", ...}]` + `next_actions` 列可用 workflow。
 
 ### 5.3 Task 状态枚举与状态机
 

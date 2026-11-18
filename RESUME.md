@@ -10,7 +10,11 @@
 2026-11-16
 
 ## 当前任务
-**P1 组 D1（工具健壮性，P1-15 / P1-16 / P1-14，3 条）进行中，2026-11-16 开工。顺序：P1-15（CMake 去 shell=True + 拒绝分隔符）→ P1-16（Keil 成功判定：删旧日志 + 新鲜度校验）→ P1-14（失败可恢复建议：result.py 加 next_actions + build/build_keil/start_workflow 接线）。**
+**P1 组 D1（工具健壮性，P1-15 / P1-16 / P1-14，3 条）已全部完成，2026-11-18。组 D1 收尾。**
+
+- P1-15 ✅：`CMakeAdapter.command` 去掉 `shell=True`，改 `shlex.split` + argv 列表；含 `;` / `&` / `|` / `` ` `` / `$(` / `>` / `<` 直接拒绝（多命令改用 `profile.build.steps`）2026-11-17，7 条测试 `test_build_command_injection.py`
+- P1-16 ✅：`KeilAdapter` 构建前删除旧日志，UV4 未写新日志时 `has_zero_errors=False`，不再被旧日志残留 `0 Error(s)` 误导，2026-11-17，4 条测试 `test_keil_success_detection.py`
+- P1-14 ✅：`make_failure` 加 `next_actions` 参数；`build` 6 处 / `build_keil` 9 处失败点填可恢复建议；`start_workflow` 前置检查 workflow 存在性（不存在 → `type=workflow` + 列可用 workflow）；`workflow_engine.list_workflows()` 新增，2026-11-18，9 条测试 `test_failure_recoverable_hints.py`
 
 **上轮已完成：P1 组 C2（P1-13 / P1-17，2 条）已完成，2026-11-16。组 C2 全部完成（P1-13 ✅ / P1-17 ✅）。**
 
@@ -24,7 +28,7 @@
 组 B（P1-8/9/10）已完成；组 A（P1-1/2/3）已完成；组 C1（P1-5/4/12）已完成；**组 C2（P1-13 / P1-17）已完成**；组 D / P1-18 未开始。
 
 ## 任务状态
-✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ✅ **P1 组 C2（P1-13 ✅ / P1-17 ✅）完成** ｜ 🚧 **P1 组 D1（P1-15 / P1-16 / P1-14）进行中** ｜ ⬜ 组 D2/D3 / P1-18 未开始
+✅ **批次 0 完成** ｜ ✅ **批次 P0（12/12）完成**（组 A/B/C/D 全部修复） ｜ ✅ **P1 组 A（P1-1/2/3）完成** ｜ ✅ **P1 组 B（P1-8 / P1-9 / P1-10）完成** ｜ ✅ **P1 组 C1（P1-5 ✅ / P1-4 ✅ / P1-12 ✅）完成** ｜ ✅ **P1 组 C2（P1-13 ✅ / P1-17 ✅）完成** ｜ ✅ **P1 组 D1（P1-15 ✅ / P1-16 ✅ / P1-14 ✅）完成** ｜ ⬜ 组 D2/D3 / P1-18 未开始
 
 ## 已完成
 
@@ -172,6 +176,10 @@ aiflow/
 > **已解决**：上一版的未决问题"`ARCHITECTURE.md` §8 末尾可加一行指向 `ROADMAP.md`"已在 2026-11-13 修复——`ARCHITECTURE.md` §8 末尾新增"P2 之后：发展路线见 `docs/ROADMAP.md`"一节。**不要重新提出这个问题。**
 
 ## 本轮修改的文件
+
+### 本批（2026-11-18 第二十六轮：组 D1 第 3 条，P1-14 完成，组 D1 收尾）
+- **P1-14 完成（2026-11-18）**：`aiflow/core/result.py` 的 `make_failure` 加 `next_actions` 参数（透传给 `ToolResult`，字段已存在）；`aiflow/core/workflow_engine.py` 新增 `list_workflows()`（复用 `_WORKFLOWS_DIR`）；`aiflow/core/runner.py` 的 `start_workflow` 加 workflow 存在性前置检查（调 `_resolve_workflow`，返回 None 或抛异常 → `make_failure(type=workflow)` + `next_actions` 列可用 workflow；不再异步失败后创建 task）；`aiflow/tools/build.py` 6 处失败点加 `next_actions`；`aiflow/tools/build_keil.py` 9 处失败点加 `next_actions`。新增 `tests/unit/test_failure_recoverable_hints.py`（9 条：签名契约 + build 4 + keil 2 + start_workflow 2 + 1 保护性）；全量 842 passed（833 + 9）
+- **同批文档修正**：README.md 错误类型枚举补 `workflow` 类型（P1-14 已补）；DEEPSEEK_API_NOTES.md 修正 `evidence_quality` enforcement 的错误引用（原写「见 P1-14 相关」，实为 P1-17 已完成，2026-11-16）；TESTING.md 新增 T-5.10（P1-14 原本无对应断言槽位，R1.4.2 ④b 补）
 
 ### 本批（2026-11-17 第二十五轮：组 D1 第 2 条，P1-16 完成）
 - **P1-16 完成（2026-11-17）**：`aiflow/tools/build_keil.py` 的 `build()` 在调 `_invoke_uv4` 之前删除旧日志（`log_path.exists()` → `unlink()`，OSError 返回 build 失败）；UV4 未写新日志时 `log_text=""` → `has_zero_errors=False`，不再被旧日志残留的 `0 Error(s)` 误导。新增 `tests/unit/test_keil_success_detection.py`（4 条：2 旧日志误判 + 2 保护性，直接测真实 `_invoke_uv4` 路径 + mock `subprocess.run`）；全量 833 passed（829 + 4）
@@ -341,7 +349,7 @@ aiflow/
 
 ### 第 3 步：确认本轮做哪组（R1.6）
 
-**组 C2（P1-13 / P1-17，2 条）已于 2026-11-16 全部完成。** 下一步开新对话做**组 D（P1-6 / P1-7 / P1-11 / P1-14 / P1-15 / P1-16 / P1-19，7 条）**：RAG 分块 / embedder 缓存 / daemon 吞异常 / 失败建议 / CMake shell / Keil 成功判定 / user_execute warnings。数量多，建议再拆成 2-3 轮对话做。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。组 D 边界由指挥官在下一个对话按 R1.6 最终确认。
+**组 D1（P1-15 / P1-16 / P1-14，3 条）已于 2026-11-18 全部完成。** 下一步开新对话做**组 D2（P1-6 / P1-7，2 条）** 或 **组 D3（P1-11 / P1-19，2 条）**：D2 = RAG 分块 / embedder 缓存（P1-6 涉及是否引 tree-sitter，需先拍板）；D3 = daemon 吞异常 / user_execute warnings（P1-11 撞「严禁吞错」，P1-19 与 P1-12 warnings 模式同构）。P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。组 D2/D3 边界由指挥官在下一个对话按 R1.6 最终确认。
 
 ### 第 4 步：TDD 三轮开工（R12.2）
 

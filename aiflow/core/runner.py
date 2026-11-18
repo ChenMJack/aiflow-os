@@ -484,6 +484,27 @@ def start_workflow(
             return make_failure("start_workflow", errors=[{"type": "env", "message": f"cannot select workflow for type={prof.type}, intent={intent}"}])
         workflow_name = real_wf
 
+    # P1-14：workflow 存在性前置检查（不再异步失败）
+    from aiflow.core import workflow_engine as _wf_engine2
+    try:
+        _resolved = _resolve_workflow(workflow_name)
+    except Exception as _we:
+        _avail = _wf_engine2.list_workflows()
+        _hint = f"available workflows: {', '.join(_avail)}" if _avail else "no workflows found"
+        return make_failure(
+            "start_workflow",
+            errors=[{"type": "workflow", "message": f"cannot load workflow {workflow_name!r}: {_we}"}],
+            next_actions=[_hint],
+        )
+    if _resolved is None:
+        _avail = _wf_engine2.list_workflows()
+        _hint = f"available workflows: {', '.join(_avail)}" if _avail else "no workflows found"
+        return make_failure(
+            "start_workflow",
+            errors=[{"type": "workflow", "message": f"workflow not found: {workflow_name!r}"}],
+            next_actions=[_hint],
+        )
+
     # P1-10：workflow_requires 前置校验（project_type + profile_fields）
     from aiflow.core import workflow_engine as _wf_engine
     try:

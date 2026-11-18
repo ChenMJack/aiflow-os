@@ -135,7 +135,8 @@ def make_failure(
     duration_ms: int = 0,
     warnings: Iterable[str] | None = None,
     task_id: str | None = None,
-    policy_decision: PolicyDecision | None = None,  # <-- 新增
+    policy_decision: PolicyDecision | None = None,
+    next_actions: Iterable[str] | None = None,  # P1-14：失败时的可恢复建议
 ) -> ToolResult:
     # 兼容传入 dict 的情况
     err_items = []
@@ -155,7 +156,8 @@ def make_failure(
         warnings=list(warnings or []),
         raw_tail=raw_tail,
         duration_ms=duration_ms,
-        policy_decision=policy_decision,  # <-- 新增
+        policy_decision=policy_decision,
+        next_actions=list(next_actions or []),
     )
 
 
