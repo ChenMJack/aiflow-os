@@ -56,13 +56,18 @@ def test_project_checks_missing_profile():
 
 @patch("subprocess.run")
 def test_target_checks_all_ok(mock_run, profile_file):
-    # 依次 mock: ping, ssh auth, root perms, target dir
-    mock_run.side_effect = [
-        MagicMock(returncode=0, stdout="", stderr=""),          # ping
-        MagicMock(returncode=0, stdout="ok", stderr=""),        # ssh auth
-        MagicMock(returncode=0, stdout="700 root:root", stderr=""), # perms
-        MagicMock(returncode=0, stdout="", stderr=""),          # dir
-    ]
+    # 按命令内容 mock，避免 Windows 上 check_local 额外调用导致序列错位
+    def fake_run(cmd, *args, **kwargs):
+        text = " ".join(cmd) if isinstance(cmd, (list, tuple)) else str(cmd)
+        if "ping" in text:
+            return MagicMock(returncode=0, stdout="", stderr="")
+        if "echo ok" in text:
+            return MagicMock(returncode=0, stdout="ok", stderr="")
+        if "stat -c" in text:
+            return MagicMock(returncode=0, stdout="700 root:root", stderr="")
+        return MagicMock(returncode=0, stdout="", stderr="")
+
+    mock_run.side_effect = fake_run
     r = run_doctor(profile_file, check_target_host=True)
     for name in ("target_ping", "target_ssh", "target_root_perm", "target_dir"):
         item = next(i for i in r.items if i.name == name)

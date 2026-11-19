@@ -240,7 +240,7 @@ def _scan(project_dir: Path) -> ScanResult:
                 r.project_type = sub_type
                 for d in sorted(set(dirs)):
                     r.gaps.append(
-                        f"构建文件不在根目录：在 {d.relative_to(project_dir)} 发现 {sub_type} 入口"
+                        f"构建文件不在根目录：在 {d.relative_to(project_dir).as_posix()} 发现 {sub_type} 入口"
                         "（build 执行时需确认 cwd）"
                     )
             else:

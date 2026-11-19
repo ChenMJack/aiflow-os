@@ -1,6 +1,8 @@
 """host.py 单测：LocalHost 真跑、SshHost argv 构造、get_host 派发、WinHost 兼容。"""
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,14 +16,14 @@ from aiflow.core.host import Host, LocalHost, SshHost, WinHost, get_host
 # ---------------------------------------------------------------------------
 
 def test_localhost_run_echo():
-    r = LocalHost().run(["echo", "hello"])
+    r = LocalHost().run([sys.executable, "-c", "print('hello')"])
     assert r.ok
     assert r.data["stdout"].strip() == "hello"
     assert r.data["exit_code"] == 0
 
 
 def test_localhost_run_nonzero_exit():
-    r = LocalHost().run(["sh", "-c", "exit 3"])
+    r = LocalHost().run([sys.executable, "-c", "raise SystemExit(3)"])
     assert not r.ok
     assert r.exit_code == 3
 
@@ -33,15 +35,19 @@ def test_localhost_run_missing_command():
 
 
 def test_localhost_run_timeout():
-    r = LocalHost().run(["sleep", "2"], timeout=1)
+    r = LocalHost().run(
+        [sys.executable, "-c", "import time; time.sleep(2)"], timeout=1,
+    )
     assert not r.ok
     assert r.errors[0].type == "timeout"
 
 
 def test_localhost_run_with_env():
+    env = os.environ.copy()
+    env["FOO"] = "bar"
     r = LocalHost().run(
-        ["sh", "-c", "echo $FOO"],
-        env={"FOO": "bar", "PATH": "/usr/bin:/bin"},
+        [sys.executable, "-c", "import os; print(os.environ.get('FOO', ''))"],
+        env=env,
     )
     assert r.ok
     assert r.data["stdout"].strip() == "bar"
@@ -50,7 +56,10 @@ def test_localhost_run_with_env():
 def test_localhost_run_with_cwd(tmp_path):
     f = tmp_path / "x.txt"
     f.write_text("data")
-    r = LocalHost().run(["ls"], cwd=str(tmp_path))
+    r = LocalHost().run(
+        [sys.executable, "-c", "import os; print(os.listdir('.'))"],
+        cwd=str(tmp_path),
+    )
     assert r.ok
     assert "x.txt" in r.data["stdout"]
 

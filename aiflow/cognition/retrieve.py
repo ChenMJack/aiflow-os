@@ -85,7 +85,7 @@ def _symbol_hits(root: Path, symbols: list[dict], tokens: list[str], top_k: int)
         score = _score_text(name, tokens)
         if score == 0:
             continue
-        rel = str(s.get("file", ""))
+        rel = Path(str(s.get("file", ""))).as_posix()
         lineno = int(s.get("line", 0))
         hits.append({
             "file": rel,
@@ -107,7 +107,7 @@ def _line_hits(root: Path, tokens: list[str], top_k: int, taken: set[tuple[str, 
             lines = read_text_fallback(p).splitlines()
         except OSError:
             continue
-        rel = str(p.relative_to(root))
+        rel = p.relative_to(root).as_posix()
         for i, line in enumerate(lines):
             score = _score_text(line, tokens)
             if score == 0:
@@ -199,7 +199,7 @@ def retrieve_context(
                         warnings.append("rag_empty: RAG 返回 0 条结果")
                     for r in rag_results:
                         result.append({
-                            "file": r["file"],
+                            "file": Path(str(r["file"])).as_posix(),
                             "line": 0,
                             "kind": "rag_semantic",
                             "symbol": "",

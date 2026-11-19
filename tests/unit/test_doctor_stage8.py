@@ -27,12 +27,12 @@ version: 1
 project:
   name: mcu-demo
   type: mcu-keil
-  root: {proj}
+  root: '{proj}'
 build:
   adapter: keil
   command: null
   keil:
-    uv4_path: "{uv4_path}"
+    uv4_path: '{uv4_path}'
     project: "demo.uvprojx"
     target: null
 deploy:
@@ -53,15 +53,15 @@ version: 1
 project:
   name: arm-demo
   type: linux-arm
-  root: {proj}
+  root: '{proj}'
 build:
   adapter: cmake
   toolchain:
-    path: "{toolchain}"
+    path: '{toolchain}'
     prefix: aarch64-linux-gnu-
 deploy:
   adapter: ssh
-  host: "{deploy_host}"
+  host: '{deploy_host}'
   user: root
   target_dir: ""
 """)

@@ -31,7 +31,7 @@ DEFAULT_TIMEOUT = 600
 
 
 def _run_result(
-    argv: list[str],
+    argv: list[str] | str,
     *,
     timeout: int,
     cwd: str | None,
@@ -254,8 +254,10 @@ class WinHost(Host):
     ) -> ToolResult:
         # Windows 上若用 shell=True，subprocess 走 cmd.exe，argv[0] 当完整命令
         if platform.system() == "Windows":
+            # shell=True 时必须传字符串；传 list 会被 list2cmdline 再包一层引号，
+            # cmd 会把整串当成一个命令名（'echo hi' is not recognized）。
             return _run_result(
-                [" ".join(argv)],
+                " ".join(argv),
                 shell=True,
                 timeout=timeout, cwd=cwd, env=env,
             )
