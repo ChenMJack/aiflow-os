@@ -384,6 +384,21 @@
 
 ---
 
+## ADR-023：IAR build 与 JLink flash 的判据
+
+- **日期**：2026-11-19
+- **背景**：D500 需要 IAR 7.3、HC32 需要 JLink 烧写；两个工具的 returncode 都不完全可靠，且烧写是不可逆副作用。
+- **选项**：
+  - A. 只看 returncode；
+  - B. IAR：returncode + `Errors: N` 双判据，0 errors 才成功；JLink：returncode + `Verify OK` 双判据；
+  - C. 解析完整日志结构。
+- **选择**：B
+- **理由**：IAR 可能在有 error 时仍返回 0；JLink 可能返回 0 但未真正 Verify。烧写必须先过 `deploy` policy（ask/deny 阻断），脚本落工具侧 workspace，不写工程。
+- **后果**：`build_iar` 失败带 exit/errors/warnings；`deploy_jlink` 生成 device/si/speed/loadfile/r/g 脚本，缺 `Verify OK` 即失败；本版 `rebuild` 参数不自动 build，避免误烧旧固件（先 `aiflow build` 再 `aiflow deploy`）。
+- **复评条件**：Windows 真机验证后，如 IAR/JLink 输出格式不同，再补正则/字段；不为了兼容而放宽成功判据。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -394,4 +409,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W1-5/6 追加 ADR-022（gdbserver target sysroot + apport core）；W1-3 ADR-021（deploy service）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_
+_最后更新：2026-11-19｜W2 追加 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022（gdbserver/apport）；W1-3 ADR-021（deploy service）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_

@@ -140,11 +140,11 @@
 
 | # | 断言 | 验收 |
 |---|---|---|
-| W-2.1 | `build` 用 IAR 7.3 `IarBuild.exe D500.ewp -build Flash`，0 errors | ✅ 已实测 |
-| W-2.2 | `doctor` 检测 IAR 版本/CMSIS；IAR 9.2 缺 `core_cmFunc.h` 时提示用 7.3 | ⬜ |
-| W-2.3 | `flash` 用 JLink `loadfile + r + g`，`Verify OK` | ⬜ |
-| W-2.4 | `debug` 能读 PC/LR/SP；可选 JLinkGDBServer + gdb | ⬜ |
-| W-2.5 | 不修改 `.ewp`；不写公司仓库 | ⬜ |
+| W-2.1 | `build` 用 IAR 7.3 `IarBuild.exe D500.ewp -build Flash`，0 errors | ✅ IAR 7.3 真机已实测；`tests/unit/test_build_iar.py`（mock argv/0 errors） |
+| W-2.2 | `doctor` 检测 IAR 版本/CMSIS；IAR 9.2 缺 `core_cmFunc.h` 时提示用 7.3 | 🟡 路径/字段检查待补；CMSIS 版本探测留 Windows 会话 |
+| W-2.3 | `flash` 用 JLink `loadfile + r + g`，`Verify OK` | 🟡 `tests/unit/test_deploy_jlink.py`；真机 Windows 验证 pending |
+| W-2.4 | `debug` 能读 PC/LR/SP；可选 JLinkGDBServer + gdb | ✅ `debug_jlink` 已有 returncode/regs + 测试；完整 MCU gdb 可选 |
+| W-2.5 | 不修改 `.ewp`；不写公司仓库 | ✅ adapter 只读 `.ewp`，脚本在工具侧 workspace |
 
 ### W3：HC32 Keil
 

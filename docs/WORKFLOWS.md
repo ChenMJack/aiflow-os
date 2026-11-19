@@ -167,13 +167,16 @@ E:/soltware/Iar_v7/self/common/bin/IarBuild.exe D500.ewp -build Flash
 ```
 
 **证据**：0 errors / N warnings / artifact / log tail。
-**注意**：不要用 IAR 9.2 打开该工程；`doctor` 应检测 `core_cmFunc.h` 并提示用 7.3。
+**注意**：不要用 IAR 9.2 打开该工程；`doctor` 应检测 `core_cmFunc.h` 并提示用 7.3。`build_iar` 用 returncode + `Errors: N` 双判据。
 
 ### 2.3 烧写
 
 ```bash
-aiflow flash --profile <p>
+aiflow build --profile <p> --target   # 先构建
+aiflow deploy --profile <p>            # deploy.adapter=jlink，烧写
 ```
+
+`deploy.jlink` 生成工具侧脚本并检查 `Verify OK`；本版不自动 rebuild，避免误烧旧固件。
 
 JLink Commander 脚本：
 ```

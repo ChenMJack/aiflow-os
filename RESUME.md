@@ -10,9 +10,15 @@
 2026-11-19
 
 ## 当前任务
-**W1 完成（2026-11-19）：D8013 Qt/Linux 闭环全部真机验证——build host/target、run host/target、deploy service、gdbserver debug、apport core、logs/dmesg。下一步 W2（D500 IAR/LPC）或先清 Windows 残留（需 Windows 会话）。**
+**W2 代码侧完成（2026-11-19）：新增 IarBuild adapter + JLink flash adapter，单测通过；真机 Windows 验证、doctor CMSIS 检测、serial 待 Windows 会话。下一步继续 W2 收尾或 W3。**
 
-本轮 W1 收尾（W1-4/5/6）：
+本轮 W2：
+- `aiflow/tools/build_iar.py`：`IarBuild.exe <ewp> -build <config>`；同时看 returncode + `Errors: N`，0 errors 才成功；artifact 多候选解析。
+- `aiflow/tools/deploy_jlink.py`：生成工具侧 `.jlink` 脚本（device/si/speed/connect/halt/loadfile/r/g/exit）；`Verify OK` 才算成功；policy ask/deny 阻断。
+- 测试：`test_build_iar.py`、`test_deploy_jlink.py`；全量 **908 passed**。
+- **未做**：Windows 真机 build/flash、doctor IAR 版本/CMSIS、serial reset/read。
+
+上一轮 W1 收尾（W1-4/5/6）：
 - `dmesg` CLI 新增并真机拉取内核日志。
 - `aiflow debug`：gdbserver `--once --attach` + 交叉 gdb；`sysroot_mode: target` 从板端读库，真机符号化到 `main.c:236`/`winMain.c:3790`；返回 19 线程、`thread apply all bt`、`info registers`，detach 不杀进程。
 - `core_dump`：识别 apport `/var/crash/*.crash`；读服务 `LimitCORE=infinity`，纠正 SSH shell `ulimit -c=0` 的误报；`.crash` 不伪装成 ELF core，返回 apport-unpack / gdbserver 下一步。
@@ -56,7 +62,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ ⬜ W2-W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2（IAR/JLink adapter 代码+单测；真机 Windows pending） ｜ ⬜ W3-W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -104,7 +110,7 @@
 **建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
 
 - W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
-- W1：✅ 全部完成（build/run/deploy/debug/core/logs/dmesg 真机验证）；下一步 W2（D500 IAR）或 Windows 残留。
+- W1：✅ 全部完成；W2：🟡 IAR/JLink adapter 已实现，下一步 Windows 真机 build/flash + doctor CMSIS + serial。
 - W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
 - W3：Keil + JLink + serial + policy/旧日志。
 - W4/W5 见 `docs/ROUTE.md`。
@@ -125,6 +131,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W2 代码侧**：IarBuild adapter（0 errors/returncode 双判据）+ JLink flash adapter（Verify OK）；908 tests passed；真机 Windows pending。
 - **2026-11-19 W1 收尾**：gdbserver debug + apport core + dmesg CLI；真机 19 线程/符号化栈/寄存器、apport `.crash` + LimitCORE=infinity；897 tests passed。
 - **2026-11-19 W1-3**：deploy service 语义（settle/is-active/journal）+ artifact build_dir 解析；真机部署 hash 一致、active；886 tests passed。
 - **2026-11-19 W1-2**：`run --host/--target`；host 真实前台/后台验证，target service 逻辑单测；ssh 端口支持；880 tests passed。
@@ -139,4 +146,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成：D8013 build/run/deploy/debug/core/logs/dmesg 全部真机验证（897 tests）；下一步 W2 或 Windows 残留。_
+_最后更新：2026-11-19｜W1 完成（D8013 真机闭环）；W2 代码侧完成（IarBuild/JLink flash adapter，908 tests），真机 Windows 验证 pending。_
