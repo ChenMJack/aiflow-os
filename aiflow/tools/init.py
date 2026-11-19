@@ -41,6 +41,38 @@ _BUILD_MARKERS = (
     "CMakeLists.txt", "Makefile", "platformio.ini",
 )
 
+# init 可能返回的项目类型（检测器词汇表；契约测试用它保证每个类型
+# 都有 workflow/adapter 映射，或显式声明"无闭环"）。
+KNOWN_PROJECT_TYPES: tuple[str, ...] = (
+    "mcu-keil", "mcu-iar", "mcu-platformio", "mcu-gcc",
+    "linux-arm", "linux-generic-cmake", "linux-arm-make",
+    "qt-cmake", "qt-qmake", "generic-make",
+    "python", "node", "rust", "unknown",
+)
+
+# 项目类型 → 默认 build adapter。空串 = 暂无 adapter（brief + 原语 fallback）。
+_BUILD_ADAPTER_BY_TYPE: dict[str, str] = {
+    "mcu-keil": "keil",
+    "mcu-iar": "iar",
+    "mcu-platformio": "",
+    "mcu-gcc": "cmake",
+    "linux-arm": "cmake",
+    "linux-generic-cmake": "cmake",
+    "linux-arm-make": "",
+    "qt-cmake": "cmake",
+    "qt-qmake": "qmake",
+    "generic-make": "",
+    "python": "",
+    "node": "",
+    "rust": "",
+    "unknown": "",
+}
+
+
+def build_adapter_for_type(project_type: str) -> str:
+    """返回该项目类型默认的 build adapter；无闭环返回空串。"""
+    return _BUILD_ADAPTER_BY_TYPE.get(str(project_type or "").strip(), "")
+
 # 构建系统特征
 _CMAKE_FILE = "CMakeLists.txt"
 _MAKE_FILE = "Makefile"
@@ -345,10 +377,16 @@ def _build_block(scan: ScanResult) -> str:
             f"    prefix: {prefix}\n"
             f"    cmake_toolchain_file: \"{tc}\"\n"
         )
+    if t == "mcu-platformio":
+        return (
+            "build:\n"
+            "  adapter: \"\"          # TODO: PlatformIO (pio) adapter not implemented\n"
+            "  command: null\n"
+        )
     if t == "linux-arm-make":
         return (
             "build:\n"
-            "  adapter: make\n"
+            "  adapter: \"\"          # TODO: no make adapter yet; set command/steps manually\n"
             "  toolchain:\n"
             "    path: \"\"             # TODO: cross compiler bin dir\n"
             "    prefix: aarch64-linux-gnu-\n"
@@ -356,8 +394,16 @@ def _build_block(scan: ScanResult) -> str:
     if t == "qt-qmake":
         return "build:\n  adapter: qmake\n"
     if t == "generic-make":
-        return "build:\n  adapter: make\n"
-    # linux-generic-cmake / qt-cmake / unknown / python / node / rust 都走 cmake 兜底
+        return (
+            "build:\n"
+            "  adapter: \"\"          # TODO: no make adapter yet; set command/steps manually\n"
+        )
+    if t in ("python", "node", "rust", "unknown"):
+        return (
+            "build:\n"
+            "  adapter: \"\"          # no build adapter; brief + primitives fallback\n"
+        )
+    # linux-generic-cmake / qt-cmake 走 cmake
     return (
         "build:\n"
         "  adapter: cmake\n"

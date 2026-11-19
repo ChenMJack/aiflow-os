@@ -25,7 +25,8 @@ deploy:
   host: 127.0.0.1
   user: root
   target_dir: /tmp
-telemetry: []
+telemetry:
+  - {type: dmesg}
 """, encoding="utf-8")
     return str(p)
 
@@ -43,6 +44,7 @@ build:
   adapter: keil
   keil:
     uv4_path: C:/Keil/UV4.exe
+    project: demo.uvprojx
 deploy:
   adapter: keil
   host: local

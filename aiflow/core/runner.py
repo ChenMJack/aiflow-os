@@ -530,20 +530,16 @@ def start_workflow(
                     errors=[{"type": "env",
                              "message": f"project_type mismatch: {workflow_name} requires {_allowed_types}, got {_prof.type!r}"}],
                 )
-            for _field in _req.get("profile_fields", []):
-                _val = _prof.raw
-                _ok = True
-                for _part in _field.split("."):
-                    if not isinstance(_val, dict):
-                        _ok = False
-                        break
-                    _val = _val.get(_part)
-                if not _ok or _val is None or _val == "":
-                    return make_failure(
-                        "start_workflow",
-                        errors=[{"type": "env",
-                                 "message": f"profile field missing: {_field} (workflow {workflow_name} requires it)"}],
-                    )
+            _missing = _wf_engine.missing_required_fields(_prof.raw, _req)
+            if _missing:
+                return make_failure(
+                    "start_workflow",
+                    errors=[{"type": "env",
+                             "message": (
+                                 f"profile field missing: {'; '.join(_missing)} "
+                                 f"(workflow {workflow_name} requires it)"
+                             )}],
+                )
 
     if _daemon.is_daemon_running(db_path):
         r = state.create_task(db_path, workflow_name, project, params)

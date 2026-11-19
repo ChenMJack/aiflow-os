@@ -18,12 +18,8 @@ _WORKFLOWS_DIR = Path(__file__).resolve().parent.parent / "workflows"
 # 节点注册表：name -> fn
 _NODES: dict[str, NodeFn] = {}
 
-# 选链规则：(intent, type_prefixes or None, workflow_name)，按序匹配
-_SELECT_RULES: list[tuple[str, tuple[str, ...] | None, str]] = [
-    ("debug_crash", ("mcu-",), "mcu_debug_crash"),
-    ("debug_crash", ("linux-", "qt-"), "qt_debug_crash"),
-    ("git_merge", None, "git_merge"),
-]
+# 选链规则已外置到 workflows/*.yaml 的 selection 段（W4-2）。
+# 本文件只负责加载与匹配，不写死任何项目类型前缀。
 
 
 class WorkflowError(Exception):
@@ -124,14 +120,67 @@ def workflow_requires(name: str, search_dir: Path | None = None) -> dict:
     return req if isinstance(req, dict) else {}
 
 
-def select_workflow(profile_type: str, intent: str) -> str | None:
-    """按 profile.type + intent 选链；未识别返回 None（让 CC 显式指定）。"""
-    t = (profile_type or "").strip()
-    for rule_intent, prefixes, wf_name in _SELECT_RULES:
-        if intent != rule_intent:
+def _field_present(raw: Any, dotted: str) -> bool:
+    """按点路径检查 profile.raw 中字段是否存在且非空。"""
+    val: Any = raw
+    for part in str(dotted).split("."):
+        if not isinstance(val, dict):
+            return False
+        val = val.get(part)
+    return val not in (None, "", [], {})
+
+
+def missing_required_fields(profile_raw: dict, requires: dict) -> list[str]:
+    """返回缺失的 profile 字段。
+
+    - `profile_fields`：AND，每一项都必须存在；
+    - `profile_fields_any`：每组是 OR，组内任一存在即可，所有组均需满足。
+    """
+    if not isinstance(requires, dict):
+        return []
+    raw = profile_raw if isinstance(profile_raw, dict) else {}
+    missing: list[str] = []
+
+    for field_name in requires.get("profile_fields") or []:
+        if not _field_present(raw, field_name):
+            missing.append(str(field_name))
+
+    for group in requires.get("profile_fields_any") or []:
+        if not isinstance(group, list) or not group:
             continue
-        if prefixes is None:
-            return wf_name
-        if any(t.startswith(p) for p in prefixes):
-            return wf_name
+        if not any(_field_present(raw, str(f)) for f in group):
+            missing.append("one of [" + ", ".join(str(f) for f in group) + "]")
+
+    return missing
+
+
+def select_workflow(
+    profile_type: str, intent: str, search_dir: Path | None = None
+) -> str | None:
+    """按 workflow YAML 的 selection 段选链；未识别返回 None（让 CC 显式指定）。
+
+    selection 结构：
+        selection:
+          intents: [debug_crash]
+          project_types: [mcu-keil, ...]   # 省略 = 不限制类型
+
+    遍历 workflows 目录下按名称排序的 YAML，返回第一个匹配项。
+    """
+    d = search_dir or _WORKFLOWS_DIR
+    t = (profile_type or "").strip()
+
+    for name in list_workflows(d):
+        try:
+            data = load_workflow_yaml(name, d)
+        except WorkflowError:
+            continue
+        selection = data.get("selection")
+        if not isinstance(selection, dict):
+            continue
+        if intent not in (selection.get("intents") or []):
+            continue
+        types = selection.get("project_types")
+        if types and t not in types:
+            continue
+        return name
     return None

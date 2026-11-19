@@ -429,6 +429,21 @@
 
 ---
 
+## ADR-026：workflow 选链外置到 YAML，requires 支持 v1/v2 字段组
+
+- **日期**：2026-11-19
+- **背景**：`workflow_engine._SELECT_RULES` 在 Python 里写死 `mcu-` / `linux-` / `qt-` 前缀（红线 4 的已知违背）；`mcu_debug_crash.requires` 只认 v1 `build.keil.uv4_path` 和 `mcu-keil`/`mcu-generic`，D500（`mcu-iar`）与 HC32 v2（`build.target.*`）被拒。
+- **选项**：
+  - A. 保留 Python 前缀，只补 `mcu-iar`/v2 字段特判；
+  - B. 选链规则进 workflow YAML `selection`（intents + project_types），requires 用 `profile_fields_any` OR 组；
+  - C. 建独立类型映射表，由 runner 读取。
+- **选择**：B
+- **理由**：selection 与 workflow 定义同处一文件，新增类型只改 YAML；`profile_fields_any` 能同时表达 v1/v2 字段而不引入公司/芯片知识。类型→默认 build adapter 由 `init.build_adapter_for_type` 提供，无 adapter 的类型显式空串。
+- **后果**：删除 `workflow_engine._SELECT_RULES`；`select_workflow(profile_type, intent, search_dir=None)` 遍历 YAML；`missing_required_fields` 成为 runner 与契约测试共用入口；`init` 对 make/python/node/rust/unknown/platformio 不再输出误导性的 `adapter: cmake/make`。`test_auto_select.py` 的 fixture 按新 requires 补齐字段（不删测试）。
+- **复评条件**：若 workflow 数量增长导致排序歧义，加 `priority` 字段；若同一类型需要多个 workflow，按 intent 扩展 selection。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -439,4 +454,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W4-1 追加 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W4-2 追加 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

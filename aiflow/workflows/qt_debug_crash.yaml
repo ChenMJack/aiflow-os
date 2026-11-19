@@ -1,8 +1,11 @@
 version: 1
 name: qt_debug_crash
 display_name: "Qt/Linux 修 bug 闭环"
+selection:
+  intents: [debug_crash]
+  project_types: [linux-arm, linux-generic-cmake, qt-cmake, qt-qmake, linux-arm-make]
 requires:
-  project_type: [linux-arm, linux-generic-cmake, qt-cmake, qt-qmake]
+  project_type: [linux-arm, linux-generic-cmake, qt-cmake, qt-qmake, linux-arm-make]
   profile_fields: [deploy.host, telemetry]
 nodes:
   - collect_evidence

@@ -306,6 +306,20 @@ exit
 5. **更新文档**：`docs/PROFILES.md` 加例子；`docs/WORKFLOWS.md` 加闭环；`docs/ROUTE.md` 记录状态。
 6. **不要**：复制项目、写 `.mcp.json`/`.aiflow`、改工程文件、把密码写进 profile。
 
+### 4.1 workflow 选链与 requires（W4-2）
+
+- 选链来自 `aiflow/workflows/*.yaml` 的 `selection` 段，**不在 Python 里写死前缀**：
+
+  ```yaml
+  selection:
+    intents: [debug_crash]
+    project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio, mcu-generic]
+  ```
+
+- `requires.project_type` 必须覆盖 `selection.project_types`（契约测试 `tests/contract/test_project_type_mapping.py`）。
+- `requires.profile_fields` 是 AND；`requires.profile_fields_any` 每组 OR，用于同时兼容 v1 `build.keil.*` 与 v2 `build.target.*`。
+- `init` 可能返回的每个类型必须映射到 workflow/build adapter，或显式"无闭环"；新增类型时补映射或声明。
+
 ---
 
 ## 5. 失败处理
@@ -322,4 +336,4 @@ exit
 
 ---
 
-_最后更新：2026-11-19｜新增 D8013 / D500 IAR / HC32 Keil 三条真实闭环，含命令、证据、验收、失败处理；新增项目/闭环扩展流程。_
+_最后更新：2026-11-19｜W4-2：新增 §4.1 workflow selection/requires 契约（选链外置、profile_fields_any）；上一版新增 D8013 / D500 IAR / HC32 Keil 三条真实闭环。_

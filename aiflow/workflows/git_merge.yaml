@@ -1,6 +1,9 @@
 version: 1
 name: git_merge
 display_name: "Git 合并冲突闭环"
+selection:
+  intents: [git_merge]
+  # 不限制 project_types：任何项目都可能有 git 冲突
 requires:
   profile_fields: [project.root]
 nodes:

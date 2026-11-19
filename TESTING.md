@@ -160,11 +160,12 @@
 
 | # | 断言 | 验收 |
 |---|---|---|
-| W-4.1 | `init` 的每个 project_type 映射到 adapter/workflow，或明确"无闭环" | ⬜（W4-2） |
+| W-4.1 | `init` 的每个 project_type 映射到 adapter/workflow，或明确"无闭环" | ✅ `tests/contract/test_project_type_mapping.py`（8 条） |
 | W-4.2 | 新项目只改 profile 即可 brief/doctor，不改核心 | ⬜（W4-4） |
 | W-4.3 | 没有 adapter 时 fallback brief + 原语可用 | ⬜（W4-4） |
 | W-4.4 | D8013 / D500 / HC32 三份 v2 模板用同一 schema 表达，`validate_profile` 均无 error | ✅ `tests/contract/test_profile_v2_schema.py`（11 条） |
 | W-4.5 | 结构违约（空 build / deploy.adapter 缺失 / debug.target.adapter 缺失 / capabilities 非 list）返回 error；未知 `project.type` 不判 error（允许 fallback） | ✅ `tests/contract/test_profile_v2_schema.py` |
+| W-4.6 | 选链规则来自 workflow YAML 的 `selection` 段（改为数据驱动）；`mcu_debug_crash.requires` 接受 `mcu-iar` 与 v2 `build.target.*` | ✅ `tests/contract/test_project_type_mapping.py` |
 
 ### W5：证据/Token
 
