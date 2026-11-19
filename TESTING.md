@@ -121,9 +121,9 @@
 | # | 断言 | 验收 |
 |---|---|---|
 | W-0.1 | `docs/OPERATING_MODEL.md` / `ROUTE.md` / `PROFILES.md` / `WORKFLOWS.md` / `EVIDENCE_AND_RAG.md` 存在且被 README/CLAUDE 引用 | ✅ |
-| W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | 🟡 D8013 ✅（`data/workspaces/D8013_4c091c10/profile.yaml`，`tests/unit/test_doctor_v2.py`）；D500/HC32 pending |
+| W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | 🟡 D8013 ✅（Linux）、HC32 ✅（Windows `wirelessLed_c00b24ab`）；D500 pending（无设备） |
 | W-0.3 | `profiles/.aiflow/`、`profiles/test-upload.txt` 不再存在；`measurement.py` 无 db 时不写 CWD `.aiflow/` | ✅ `tests/unit/test_measurement.py`、`tests/contract/test_no_trace_measurement.py` |
-| W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ⬜ 留到 Windows 会话 |
+| W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ✅ 已移至工具侧 `wirelessLed_c00b24ab/cleanup_backup_20261119/`（未删除，可恢复） |
 
 ### W1：D8013 Qt/Linux
 
@@ -142,8 +142,8 @@
 |---|---|---|
 | W-2.1 | `build` 用 IAR 7.3 `IarBuild.exe D500.ewp -build Flash`，0 errors | ✅ IAR 7.3 真机已实测；`tests/unit/test_build_iar.py`（mock argv/0 errors） |
 | W-2.2 | `doctor` 检测 IAR 版本/CMSIS；IAR 9.2 缺 `core_cmFunc.h` 时提示用 7.3 | 🟡 `test_doctor_v2.py` 已检查 exe/project/config 路径；CMSIS 版本探测留 Windows |
-| W-2.3 | `flash` 用 JLink `loadfile + r + g`，`Verify OK` | 🟡 `tests/unit/test_deploy_jlink.py`；真机 Windows 验证 pending |
-| W-2.6 | `serial` 可读 MCU 日志（显式 port 或 profile telemetry） | 🟡 `aiflow serial --port/--list` 已实现；真机 COM 验证 pending |
+| W-2.3 | `flash` 用 JLink `loadfile + VerifyBin`，`Verify successful` | 🟡 `test_deploy_jlink.py`；adapter 已在 HC32 真机验证，D500 无设备暂缓 |
+| W-2.6 | `serial` 可读 MCU 日志（显式 port 或 profile telemetry） | ✅ HC32 COM17/9600 真机抓到 GATEWAY 启动行 |
 | W-2.4 | `debug` 能读 PC/LR/SP；可选 JLinkGDBServer + gdb | ✅ `debug_jlink` 已有 returncode/regs + 测试；完整 MCU gdb 可选 |
 | W-2.5 | 不修改 `.ewp`；不写公司仓库 | ✅ adapter 只读 `.ewp`，脚本在工具侧 workspace |
 
@@ -152,9 +152,9 @@
 | # | 断言 | 验收 |
 |---|---|---|
 | W-3.1 | `build --target Gateway` UV4 0 errors | ✅ 已实测 |
-| W-3.2 | `flash` JLink `Erase Done/Programming Done/Verify OK` | ✅ 已实测 |
+| W-3.2 | `flash` JLink `loadfile + VerifyBin`，`Verify successful` | ✅ Windows 真机 `verify_ok=true`（.axf 经 fromelf 转 bin） |
 | W-3.3 | `deploy_keil` 有 policy 确认、烧写前删旧 flash log | ✅ `test_deploy_keil.py`（policy ask/deny + 旧 log 删除） |
-| W-3.4 | 串口 reset/read 可用 | 🟡 `aiflow serial --list/--port` 已实现；`--reset` 与真机 COM 留 Windows |
+| W-3.4 | 串口 reset/read 可用 | 🟡 读 ✅（COM17/9600）；`--reset` 可选后续 |
 
 ### W4：泛化
 

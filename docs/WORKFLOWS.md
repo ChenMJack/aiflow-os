@@ -272,26 +272,28 @@ speed 4000
 connect
 halt
 loadfile Objects/wirelessLed.axf
+VerifyBin <fromelf 产出的 .bin>, 0x0
 r
 g
 exit
 ```
 
-**证据**：`Erase Done` / `Programming Done` / `Verify OK`。
-（现有 `UV4 -f` 也可用；JLink 作为替代/解耦 Keil 许可。）
+**证据**：`Downloading file ... O.K.` + `Verify successful.`。
+（`.axf` 先用 `deploy.fromelf` 转 bin；现有 `UV4 -f` 也可用。）
 
 ### 3.4 串口 / 调试
 
-- 串口 reset/read（问用户端口/波特率）。
-- 调试首版：JLink Commander `regs`；可选 JLinkGDBServer + gdb。
+- 真机：COM17（CH340）/ 9600，`aiflow serial --port COM17 --baudrate 9600 --timeout 5`。
+- 抓到 `=== SIM1 GATEWAY ===` / `STATUS: NOT PAIRED` / `RF: CH=60 ...`。
+- 调试首版：JLink Commander `regs`（PC/LR/SP）；可选 JLinkGDBServer + gdb。
 
 ### 3.5 验收
 
-- [ ] `build --target Gateway` 0 errors。
-- [ ] JLink 烧写 `Verify OK`。
-- [ ] 串口有启动日志。
-- [ ] `deploy` 前有 policy/确认。
-- [ ] 清理工程里的 `.mcp.json`/`CLAUDE.md` 旧残留（需批准）。
+- [x] `build --target Gateway` 0 errors。
+- [x] JLink 烧写 `Verify successful.`（VerifyBin）。
+- [x] 串口有启动日志（COM17/9600）。
+- [x] `deploy` 前有 policy/确认。
+- [x] `.mcp.json`/`CLAUDE.md` 残留移入工具侧备份（未删除，可恢复）。
 
 ---
 

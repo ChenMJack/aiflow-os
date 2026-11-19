@@ -13,7 +13,7 @@
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
-  - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 烧写 `Erase/Program/Verify OK`。
+  - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
 - **代码**：856 tests passed；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
@@ -27,9 +27,9 @@
 | `aiflow build --host/--target` | `aiflow build --profile <p> --host/--target`（v2 双 kit） | ✅ W1-1 |
 | `aiflow run` | `aiflow run --profile <p> --host/--target` | ✅ W1-2 |
 | `aiflow deploy` | `aiflow deploy --profile <p> --no-rebuild`（scp+mv+restart+is-active+journal） | ✅ W1-3 |
-| `aiflow flash` | `aiflow deploy --profile <p>`（deploy.adapter=jlink） | 🟡 W2-2 代码+单测；真机 Windows 验证 pending |
+| `aiflow flash` | `aiflow deploy --profile <p>`（deploy.adapter=jlink，VerifyBin） | ✅ W3 HC32 真机；D500 无设备暂缓 |
 | `aiflow debug` | `aiflow debug --profile <p> [--pid/--process]`（gdbserver + 交叉 gdb） | ✅ W1-5 |
-| `aiflow serial` | `aiflow serial --port/--baudrate/--list`（或读 profile telemetry） | 🟡 W2 代码+单测；真机 COM 验证 pending |
+| `aiflow serial` | `aiflow serial --port/--baudrate/--list`（或读 profile telemetry） | ✅ W3 HC32 COM17/9600 真机 |
 | `aiflow collect` | 手动打包 | W6 |
 
 ---
@@ -68,7 +68,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；**D8013 真实 profile + Profile v2 兼容 + 4 个安全点已完成**（856 tests）；D500/HC32 profile 与 Windows 残留 pending。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；下一步 W4/W5。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。

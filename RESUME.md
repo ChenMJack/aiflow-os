@@ -10,13 +10,17 @@
 2026-11-19
 
 ## 当前任务
-**W2/W3 代码侧完成（2026-11-19）：IAR/JLink/Keil 的构建与烧写 adapter、doctor IAR 检查、serial CLI、deploy_keil policy + 旧 flash log 全部完成并单测。真机 Windows 验证（build/flash/COM/CMSIS）留 Windows 会话。下一步可做 W4/W5（Linux 侧）或 Windows 收尾。**
+**W3 HC32 Windows 真机完成（2026-11-19）：UV4 0 Error(s)、JLink `loadfile + VerifyBin`（`Verify successful.`）、串口 COM17/9600 抓到 GATEWAY 启动行；残留已移到工具侧备份。W2 因 D500 暂无设备只完成代码侧。下一步 W4（Profile v2/adapter 契约/brief/fallback）或 W5（evidence/10 工具）。**
 
-本轮 W3：
-- `deploy_keil` 烧写前删除 `Objects/flash_<target>.log`，避免失败时误读上次的 `Verify OK`。
-- W3 其余：`build_keil` 旧日志已修（P1-16）、JLink flash adapter（W2-2）、serial CLI、policy 阻断均已具备。
+本轮 Windows 真机（HC32）：
+- `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
+- 成功标记接受 `Verify successful` / `Verify OK`；真机 `verify_ok=true`。
+- profile 增加 `deploy.fromelf/base_address/verify_bin`；模板已更新。
+- 串口：COM17（CH340）+ 9600，抓到 `=== SIM1 GATEWAY ===` 等启动行。
+- 残留 `.mcp.json`/`CLAUDE.md`/`.aiflow`/`.claude/settings.local.json` 移到
+  `data/workspaces/wirelessLed_c00b24ab/cleanup_backup_20261119/`（未删除，可恢复）。
 
-上一轮 W2：
+上一轮 W3 代码侧：
 - `aiflow/tools/build_iar.py`：`IarBuild.exe <ewp> -build <config>`；同时看 returncode + `Errors: N`，0 errors 才成功；artifact 多候选解析。
 - `aiflow/tools/deploy_jlink.py`：生成工具侧 `.jlink` 脚本（device/si/speed/connect/halt/loadfile/r/g/exit）；`Verify OK` 才算成功；policy ask/deny 阻断。
 - `doctor`：`mcu-iar` 检查 exe/project/config 路径，缺项进 missing。
@@ -68,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2/W3 代码侧完成；HC32 真机 build/deploy 通过，串口 pending ｜ ⬜ W4/W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 profile pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ⬜ W4/W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -154,7 +158,7 @@
 **目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
 
 1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
-2. `.venv\Scripts\activate`；`pytest -q` 应 **917 passed**。
+2. `.venv\Scripts\activate`；`pytest -q` 应 **920 passed**。
 3. 建 HC32 工具侧 profile：复制 `profiles/templates/hc32l110-v2.yaml` 到
    `data/workspaces/wirelessLed_<hash>/profile.yaml`，按实际 COM 口/路径改。
    - v2 写法：`build.target.exe=UV4.exe`、`project=wirelessLed.uvprojx`、`target_name=Gateway`；
@@ -172,7 +176,7 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-19 Windows 真机（HC32）**：UV4 0 Error(s)；JLink 真机烧写修复为 `loadfile + VerifyBin`（`Verify successful.`）；串口 COM8 被占用待释放；920 tests passed。
+- **2026-11-19 Windows 真机（HC32）**：UV4 0 Error(s)；JLink `loadfile + VerifyBin`（`Verify successful.`）；串口 COM17/9600 抓到 GATEWAY 启动行；残留移入工具侧备份；920 tests passed。
 - **2026-11-19 W3 代码侧**：deploy_keil 烧写前删旧 flash log；W3 其余能力已具备；912 tests passed；真机 Windows pending。
 - **2026-11-19 W2 代码侧**：IarBuild（双判据）+ JLink flash（Verify OK）+ doctor IAR 路径检查 + serial CLI；911 tests passed；真机 Windows pending。
 - **2026-11-19 W1 收尾**：gdbserver debug + apport core + dmesg CLI；真机 19 线程/符号化栈/寄存器、apport `.crash` + LimitCORE=infinity；897 tests passed。
@@ -189,4 +193,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜Windows 真机 HC32：UV4 0 Error(s)、JLink VerifyBin 通过、920 tests；串口 COM8 占用待释放。_
+_最后更新：2026-11-19｜W3 HC32 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；920 tests。下一步 W4/W5；W2 D500 无设备。_
