@@ -142,7 +142,8 @@
 
 1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
 2. `.venv\Scripts\activate`；`pytest -q` 应 **917 passed**。
-3. 建 HC32 工具侧 profile（参考 `docs/PROFILES.md` v2 示例），指向 `E:\aiflow\test\wirelessLed`。
+3. 建 HC32 工具侧 profile：复制 `profiles/templates/hc32l110-v2.yaml` 到
+   `data/workspaces/wirelessLed_<hash>/profile.yaml`，按实际 COM 口/路径改。
    - v2 写法：`build.target.exe=UV4.exe`、`project=wirelessLed.uvprojx`、`target_name=Gateway`；
      `build_keil` / `deploy_keil` **同时兼容 v1 `build.keil.*` 与 v2 `build.target.*`**。
 4. 真机顺序：

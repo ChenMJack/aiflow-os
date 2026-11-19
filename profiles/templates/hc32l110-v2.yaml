@@ -1,0 +1,66 @@
+# HC32L110 + Keil UV4 + JLink（Profile v2 模板）
+#
+# 用法：复制到工具侧
+#   data/workspaces/wirelessLed_<hash>/profile.yaml
+# 把 <...> 替换成实际值；不要把本文件直接放进公司工程目录。
+#
+# 说明：
+# - build.target.* 是 v2 写法；build_keil/deploy_keil 同时兼容 v1 build.keil.*
+# - deploy.adapter=jlink 走 deploy_jlink（Verify OK 判据）
+# - debug 同时保留 v2 target 与 debug_jlink 需要的扁平字段
+version: 2
+
+project:
+  name: wirelessLed
+  type: mcu-keil
+  root: E:/aiflow/test/wirelessLed
+  board: HC32L110
+  chip: HC32L110C4UA
+
+workspace:
+  vcs: none
+  write_paths: []
+  readonly_paths: []
+  allow_modify_outside_write_paths: false
+
+build:
+  target:
+    adapter: keil
+    exe: E:/soltware/Keil5/Self/CORE/UV4/UV4.exe
+    project: wirelessLed.uvprojx
+    target_name: Gateway          # 或 Node
+    artifact: Objects/wirelessLed.axf
+
+deploy:
+  adapter: jlink
+  artifact: Objects/wirelessLed.axf
+  device: Cortex-M0
+  interface: SWD
+  speed: 4000
+
+debug:
+  target:
+    adapter: jlink
+    device: Cortex-M0
+    elf: Objects/wirelessLed.axf
+  # debug_jlink（MCU 首版）读取的扁平字段
+  jlink_device: Cortex-M0
+  interface: SWD
+  speed: 4000
+  jlink_path: E:/soltware/j-link/self/JLink_V980/JLink.exe
+
+probe:
+  adapter: jlink
+  exe: E:/soltware/j-link/self/JLink_V980/JLink.exe
+  gdbserver: E:/soltware/j-link/self/JLink_V980/JLinkGDBServer.exe
+  interface: SWD
+  speed: 4000
+  device: Cortex-M0
+
+telemetry:
+  - {type: serial, port: COMx, baudrate: 115200}
+
+capabilities:
+  can: [build, flash, debug, serial]
+  missing: []
+  unknown: [serial_port]
