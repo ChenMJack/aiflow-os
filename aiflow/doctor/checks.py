@@ -393,10 +393,15 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
             missing.append("deploy.adapter (jlink / openocd)")
     elif project_type == "mcu-keil":
         keil = (raw.get("build") or {}).get("keil") or {}
-        if not (keil.get("uv4_path") or "").strip():
-            missing.append("build.keil.uv4_path (path to UV4.exe)")
-        if not (keil.get("project") or "").strip():
-            missing.append("build.keil.project (path to .uvprojx)")
+        cfg = prof.build
+        uv4 = str(getattr(cfg, "exe", "") or keil.get("uv4_path") or "").strip()
+        project = str(
+            getattr(cfg, "project", "") or keil.get("project") or ""
+        ).strip()
+        if not uv4:
+            missing.append("build.exe / build.keil.uv4_path (path to UV4.exe)")
+        if not project:
+            missing.append("build.project / build.keil.project (path to .uvprojx)")
     elif project_type in ("mcu-gcc", "mcu-iar", "mcu-platformio"):
         if not prof.deploy.adapter:
             missing.append("deploy.adapter (jlink / openocd / stlink)")

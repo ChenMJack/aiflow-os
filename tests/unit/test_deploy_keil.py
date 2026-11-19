@@ -246,3 +246,44 @@ def test_old_flash_log_removed_before_flash(tmp_path, proj, monkeypatch):
 
     assert r.ok, r.errors
     assert seen["exists"] is False, "旧 flash log 必须在烧写前删除"
+
+
+# ---------- W3：Profile v2 的 build.target 字段 ----------
+
+def test_v2_target_fields(tmp_path, proj, monkeypatch):
+    from aiflow.core.profile import load_profile
+
+    uv4 = tmp_path / "UV4.exe"
+    uv4.write_text("", encoding="utf-8")
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        f"""
+version: 2
+project: {{name: hc32, type: mcu-keil, root: {tmp_path}}}
+build:
+  target:
+    adapter: keil
+    exe: {uv4}
+    project: {proj.name}
+    target_name: Gateway
+deploy:
+  adapter: keil
+""",
+        encoding="utf-8",
+    )
+
+    seen = {}
+
+    def fake_flash(self, *, uv4, project, target, log_path, timeout):
+        seen["target"] = target
+        seen["project"] = project
+        return 0, "Erase Done.Programming Done.Verify OK.\nFlash Load finished"
+
+    monkeypatch.setattr(
+        dk.KeilDeployAdapter, "_invoke_uv4_flash", fake_flash,
+    )
+    r = dk.KeilDeployAdapter().deploy(load_profile(str(p)), rebuild=False)
+
+    assert r.ok, r.errors
+    assert seen["target"] == "Gateway"
+    assert seen["project"] == proj

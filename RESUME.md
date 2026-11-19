@@ -141,8 +141,10 @@
 **目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
 
 1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
-2. `.venv\Scripts\activate`；`pytest -q` 应 **914 passed**。
-3. 建 HC32 工具侧 profile（参考 `profiles/templates/hc32l110-demo.yaml` + `docs/PROFILES.md`），指向 `E:\aiflow\test\wirelessLed`。
+2. `.venv\Scripts\activate`；`pytest -q` 应 **917 passed**。
+3. 建 HC32 工具侧 profile（参考 `docs/PROFILES.md` v2 示例），指向 `E:\aiflow\test\wirelessLed`。
+   - v2 写法：`build.target.exe=UV4.exe`、`project=wirelessLed.uvprojx`、`target_name=Gateway`；
+     `build_keil` / `deploy_keil` **同时兼容 v1 `build.keil.*` 与 v2 `build.target.*`**。
 4. 真机顺序：
    - `aiflow build --profile <p> --target`（UV4，0 Error(s)）
    - `aiflow deploy --profile <p>`（deploy.adapter=jlink，Verify OK）
@@ -172,4 +174,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，914 tests）；Windows 安全探活（OpenProcess，避免 os.kill(pid,0) 杀进程）；真机 Windows 验证 pending。_
+_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，917 tests）；Keil adapter 兼容 v2 build.target 字段；真机 Windows 验证 pending。_

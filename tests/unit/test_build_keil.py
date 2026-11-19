@@ -169,3 +169,52 @@ def test_timeout(tmp_path, proj, monkeypatch):
     r = KeilAdapter().build(prof)
     assert not r.ok
     assert r.errors[0].type == "timeout"
+
+
+# ---------- W3：Profile v2 的 build.target 字段 ----------
+
+def test_v2_target_fields(tmp_path, proj, monkeypatch):
+    from aiflow.core.profile import load_profile
+    from aiflow.tools.build import build
+
+    uv4 = tmp_path / "UV4.exe"
+    uv4.write_text("", encoding="utf-8")
+    objects = tmp_path / "Objects"
+    objects.mkdir()
+    axf = objects / "wirelessLed.axf"
+    axf.write_text("axf", encoding="utf-8")
+
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        f"""
+version: 2
+project: {{name: hc32, type: mcu-keil, root: {tmp_path}}}
+build:
+  target:
+    adapter: keil
+    exe: {uv4}
+    project: {proj.name}
+    target_name: Gateway
+    artifact: Objects/wirelessLed.axf
+deploy:
+  adapter: jlink
+  device: Cortex-M0
+""",
+        encoding="utf-8",
+    )
+
+    seen = {}
+
+    def fake_uv4(self, *, uv4, project, target, log_path, timeout):
+        seen["target"] = target
+        seen["project"] = project
+        return 0, "0 Error(s), 1 Warning(s)", str(axf)
+
+    monkeypatch.setattr(KeilAdapter, "_invoke_uv4", fake_uv4)
+    r = build(str(p), side="target")
+
+    assert r.ok, r.errors
+    assert seen["target"] == "Gateway"
+    assert seen["project"] == proj
+    assert r.data["target"] == "Gateway"
+    assert r.data["axf"] == str(axf)

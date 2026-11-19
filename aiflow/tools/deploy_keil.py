@@ -52,9 +52,17 @@ class KeilDeployAdapter(DeployAdapter):
 
         raw_build = (getattr(profile, "raw", {}) or {}).get("build", {}) or {}
         keil = raw_build.get("keil") or {}
-        uv4_raw = (keil.get("uv4_path") or "").strip()
-        project_raw = (keil.get("project") or "").strip()
-        target_opt = (keil.get("target") or "").strip()
+        cfg = getattr(profile, "build", None)
+        # v2: build.target.exe/project/target_name；v1: build.keil.*
+        uv4_raw = str(
+            getattr(cfg, "exe", "") or keil.get("uv4_path") or ""
+        ).strip()
+        project_raw = str(
+            getattr(cfg, "project", "") or keil.get("project") or ""
+        ).strip()
+        target_opt = str(
+            getattr(cfg, "target_name", "") or keil.get("target") or ""
+        ).strip()
 
         if not uv4_raw:
             return make_failure(

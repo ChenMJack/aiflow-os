@@ -139,3 +139,29 @@ deploy: {{adapter: jlink, device: LPC1765}}
     assert any("build.exe" in m for m in missing), missing
     assert any("build.project" in m for m in missing), missing
     assert any("build.config" in m for m in missing), missing
+
+
+def test_keil_v2_target_fields(tmp_path):
+    proj = tmp_path / "hc32"
+    proj.mkdir()
+    uv4 = tmp_path / "UV4.exe"
+    uv4.write_text("", encoding="utf-8")
+    uvprojx = proj / "wirelessLed.uvprojx"
+    uvprojx.write_text("<Project/>", encoding="utf-8")
+    p = proj / "profile.yaml"
+    p.write_text(
+        f"""
+version: 2
+project: {{name: hc32, type: mcu-keil, root: {proj}}}
+build:
+  target:
+    adapter: keil
+    exe: {uv4}
+    project: wirelessLed.uvprojx
+    target_name: Gateway
+deploy: {{adapter: jlink, device: Cortex-M0}}
+""",
+        encoding="utf-8",
+    )
+    report = run_doctor(str(p))
+    assert (report.ready or {}).get("missing") == [], report.ready
