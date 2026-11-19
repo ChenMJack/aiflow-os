@@ -131,3 +131,31 @@ def test_pid_alive_oserror_is_false(monkeypatch):
 
     monkeypatch.setattr(daemon.os, "kill", bad_kill)
     assert daemon._pid_alive(123456) is False
+
+
+class _FakeKernel32:
+    def __init__(self, alive: bool | None):
+        self.alive = alive
+        self.closed = False
+
+    def OpenProcess(self, access, inherit, pid):
+        return 0 if self.alive is None else 1
+
+    def GetExitCodeProcess(self, handle, ref):
+        ref._obj.value = 259 if self.alive else 0
+        return 1
+
+    def CloseHandle(self, handle):
+        self.closed = True
+
+
+def test_pid_alive_windows_branch_does_not_kill():
+    k = _FakeKernel32(alive=True)
+    assert daemon._pid_alive_windows(123, k) is True
+    assert k.closed is True
+
+    k2 = _FakeKernel32(alive=False)
+    assert daemon._pid_alive_windows(123, k2) is False
+
+    k3 = _FakeKernel32(alive=None)
+    assert daemon._pid_alive_windows(123, k3) is False
