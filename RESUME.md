@@ -145,8 +145,11 @@
 - `build --target`：UV4 **0 Error(s), 0 Warning(s)**，`Objects/build_Gateway.log`。
 - `deploy`：发现并修复误判——JLink Commander 不输出 `Verify OK`；改为 `loadfile + VerifyBin`，V9.80 标记 `Verify successful.`。真机 `verify_ok=true`。
 - 探针：J-Link S/N 69610500、VTref 3.219V、Cortex-M0 r0p1；烧写前 PC `0x1E90` / LR `0x1E89` / SP `0x200003B8`。
-- 串口：COM8 `PermissionError(13)` 被占用（疑似 MobaXterm），pending；COM3 可打开但 0 字节。
-- `E:\aiflow\test\wirelessLed` 的 `.mcp.json`/`CLAUDE.md`/`.aiflow` 未动，待用户批准清理。
+- 串口：**COM17**（CH340），**9600**（固件 `APP_UART_BAUD=9600`）；复位后抓到
+  `=== SIM1 GATEWAY ===` / `STATUS: NOT PAIRED (default CH60)` / `RF: CH=60 RX=A0FFFF TX=A00000 AA=off`。
+- 无痕残留已清理：`.mcp.json` / `CLAUDE.md` / `.aiflow/` / `.claude/settings.local.json`
+  移至工具侧 `data/workspaces/wirelessLed_c00b24ab/cleanup_backup_20261119/`（未删除，可恢复）。
+- 测试耗时：920 tests ≈ 103s；最慢 `test_doctor.py::test_local_checks_basic` 13.77s，其余均 ≤3.9s。
 
 **目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
 
