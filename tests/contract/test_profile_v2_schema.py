@@ -54,6 +54,14 @@ capabilities:
 """
 
 
+@pytest.fixture(autouse=True)
+def _load_adapters_for_contract():
+    """adapter 字段校验来自 adapter capability（W4-3），测试前先加载内置 adapter。"""
+    from aiflow.tools.adapters import load_adapters
+
+    load_adapters()
+
+
 def _validate(prof):
     fn = getattr(profile_mod, "validate_profile", None)
     if fn is None:

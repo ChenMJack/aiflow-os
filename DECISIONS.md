@@ -444,6 +444,21 @@
 
 ---
 
+## ADR-027：Adapter capability descriptor 与 validate 的来源
+
+- **日期**：2026-11-19
+- **背景**：W4-1 把 adapter 字段表暂放 `profile.py`（`_BUILD_ADAPTER_REQUIRED` / `_DEPLOY_ADAPTER_REQUIRED`）；W4-3 需要把字段契约归还给 adapter，并让 `doctor` 能列出能力。若继续在 core 维护字段表，adapter 实现与校验会漂移。
+- **选项**：
+  - A. 保留 `profile.py` 字段表，registry 只存名字；
+  - B. adapter 声明 `actions` / `required_fields`，registry 生成 capability descriptor；`validate_profile` 调 `adapter.validate()`；`doctor` 输出 `adapters`；
+  - C. 独立 YAML 描述 adapter 能力。
+- **选择**：B
+- **理由**：adapter 是工具链差异的归属地，descriptor 与实现同文件、不会漂移；注册时校验未知 action，声明与方法必须一致。core 只做加载/调度/执行。
+- **后果**：`registry.ADAPTER_ACTIONS` / `AdapterCapability` / `capabilities()` / `contract_errors()` 成为契约入口；`BuildAdapter` / `DeployAdapter` 提供默认 `detect()` / `validate()`；qmake/iar/keil/ssh/jlink 声明 `required_fields`；`profile.py` 删除旧字段表；`doctor` 输出 `adapters`；`tools/adapters.py` 按前缀加载内置 adapter。`test_registry` fixture 改为测试后恢复注册，避免同进程污染。
+- **复评条件**：若 run/debug/collect adapter 类化，复用同一 descriptor；若 descriptor 需要用户可见的成本字段（费用/耗时），再扩展 `AdapterCapability`。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -454,4 +469,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W4-2 追加 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W4-3 追加 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

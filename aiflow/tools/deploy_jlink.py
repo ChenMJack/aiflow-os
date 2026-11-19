@@ -125,6 +125,7 @@ def _resolve_verify_image(
 )
 class JLinkFlashAdapter(DeployAdapter):
     name = "jlink"
+    required_fields = {"deploy": ("device",)}
 
     def deploy(
         self, profile: Any, *,

@@ -53,6 +53,13 @@ def _resolve_artifact(profile: Any, project: Path, artifact: str) -> Path | None
 )
 class IarAdapter(BuildAdapter):
     name = "iar"
+    required_fields = {"build": ("exe", "project", "config")}
+
+    @classmethod
+    def validate(cls, profile: Any, *, side: str | None = None) -> list[str]:
+        if side is None and profile.version == 1:
+            return []
+        return super().validate(profile, side=side)
 
     def build(self, profile: Any, timeout: int = 600) -> ToolResult:
         t0 = time.monotonic()

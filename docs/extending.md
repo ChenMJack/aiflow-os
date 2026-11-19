@@ -237,6 +237,8 @@ from aiflow.tools.build import BuildAdapter
 )
 class MesonAdapter(BuildAdapter):
     name = "meson"
+    # W4-3：声明能力与必需字段；detect/validate 由基类提供
+    required_fields = {"build": ("toolchain", "build_dir")}
 
     def build(self, profile, timeout: int = 600) -> ToolResult:
         try:
@@ -396,11 +398,11 @@ def test_meson_runs(tmp_path):
 
 | 维度 | 现有 adapter |
 |---|---|
-| 构建 | qmake / cmake / make / iar（待实现） / keil / command |
-| 运行 | host/target command / systemd service（待实现） |
-| 部署 | ssh / keil / jlink（待实现） / openocd（待实现） / scp |
-| 调试 | gdbserver（待实现） / jlink（待实现） / gdb / keil |
-| 探针 | jlink / openocd / stlink / pyocd |
+| 构建 | qmake / cmake / iar / keil / ninja / command（无 make adapter） |
+| 运行 | host/target command / systemd service |
+| 部署 | ssh / keil / jlink / scp（openocd 未实现） |
+| 调试 | gdbserver / jlink（函数式） / gdb / keil |
+| 探针 | jlink（openocd/stlink/pyocd 未实现） |
 | 日志 | service_logs / dmesg / serial |
 
 **能表达 → 只写 profile；不能表达 → 加薄 adapter。** 不要为了一个新项目扩核心。
@@ -409,16 +411,20 @@ def test_meson_runs(tmp_path):
 
 每个 adapter 至少：
 
-- `detect(profile|root)`：识别项目/工具链，返回 capability 字段。
-- `validate()`：检查字段/路径/版本，返回 missing/unknown。
+- **`actions`**：声明的动作子集，取自 `registry.ADAPTER_ACTIONS`（`detect` / `validate` / `build` / `run` / `deploy` / `debug` / `collect`）。声明了动作就必须有同名方法；注册时校验，未知动作直接 `ValueError`。
+- **`required_fields`**：`{action: (field, ...)}`，例如 `{"build": ("qmake", "pro_file")}`。`validate()` 用它返回缺失字段（点路径）。
+- **`detect(profile)`**：识别项目/工具链，默认等价于"必需字段齐全"。
+- **`validate(profile, side=...)`**：检查字段/版本，返回缺失字段列表；是 `validate_profile` 的实际来源（core 不再维护 adapter 字段表）。
 - `build()` / `run()` / `deploy()` / `debug()` / `collect()`：只读自己需要的字段。
-- **capability descriptor**：`can` / `missing` / `unknown`，供 `doctor` 汇总。
+- **capability descriptor**：由 registry 从 `actions` / `required_fields` / 版本 / 描述生成；`doctor` 输出 `adapters` 段（`--json` 可机器读）。
 - 失败返回 `ToolResult(status=failed, errors, next_actions)`，不猜、不静默。
 - **不写项目、不改全局配置、不依赖硬编码路径。**
 
+契约测试：`tests/contract/test_adapter_contract.py` 断言所有内置 adapter 声明了动作、动作有对应方法、descriptor 可序列化、doctor 能输出。
+
 ### 7.3 加一个 build adapter（IAR 示例）
 
-1. 新建 `aiflow/tools/build_iar.py`，继承 `BuildAdapter`，`@registry.register_adapter("build", "iar", ...)`。
+1. 新建 `aiflow/tools/build_iar.py`，继承 `BuildAdapter`，声明 `required_fields`，`@registry.register_adapter("build", "iar", ...)`。
 2. 读 `profile.raw["build"]["target"]` 的 `exe` / `project` / `config` / `artifact`。
 3. 执行 `IarBuild.exe <project> -build <config>`；捕获 exit/log/artifact。
 4. 错误：缺 exe/project、IAR 版本不匹配（如 9.2 缺 `core_cmFunc.h`）、超时；给 `next_actions`。
@@ -461,4 +467,4 @@ def test_meson_runs(tmp_path):
 
 ---
 
-_最后更新：2026-11-19｜新增 §7 Profile v2 / Capability / adapter 契约：profile 优先、薄 adapter、capability/fallback、IAR 示例、mock 测试、无痕检查清单。上一版（2026-11-16）：P1-10 requires 接线。历史（2026-11-12）：合并自 adding-*.md。_
+_最后更新：2026-11-19｜W4-3：adapter 契约落地（actions / required_fields / detect / validate / capability descriptor；doctor 输出 adapters）；§7.1 现有 adapter 表更新。上一版：新增 §7 Profile v2 / Capability / adapter 契约。_

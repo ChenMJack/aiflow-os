@@ -45,6 +45,19 @@ def _render_ready(rd: dict) -> list[str]:
     return lines
 
 
+def _render_adapters(adapters: dict) -> list[str]:
+    lines = ["", "=== Adapters ==="]
+    for category in ("build", "deploy", "debug", "telemetry", "vcs"):
+        items = adapters.get(category) or []
+        if not items:
+            continue
+        names = ", ".join(
+            f"{i.get('name')}[{','.join(i.get('actions') or [])}]" for i in items
+        )
+        lines.append(f"  {category}: {names}")
+    return lines
+
+
 def render(report: DoctorReport) -> str:
     lines: list[str] = []
 
@@ -54,6 +67,9 @@ def render(report: DoctorReport) -> str:
     for item in report.items:
         sym = _SYMBOLS.get(item.status, "?")
         lines.append(f"  [{sym}] {item.name:<22} {item.message}")
+
+    if report.adapters:
+        lines.extend(_render_adapters(report.adapters))
 
     if report.ready:
         lines.extend(_render_ready(report.ready))

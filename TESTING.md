@@ -166,6 +166,8 @@
 | W-4.4 | D8013 / D500 / HC32 三份 v2 模板用同一 schema 表达，`validate_profile` 均无 error | ✅ `tests/contract/test_profile_v2_schema.py`（11 条） |
 | W-4.5 | 结构违约（空 build / deploy.adapter 缺失 / debug.target.adapter 缺失 / capabilities 非 list）返回 error；未知 `project.type` 不判 error（允许 fallback） | ✅ `tests/contract/test_profile_v2_schema.py` |
 | W-4.6 | 选链规则来自 workflow YAML 的 `selection` 段（改为数据驱动）；`mcu_debug_crash.requires` 接受 `mcu-iar` 与 v2 `build.target.*` | ✅ `tests/contract/test_project_type_mapping.py` |
+| W-4.7 | 每个内置 adapter 声明 actions 且动作有对应方法；capability descriptor 可序列化；未知 action 注册即报错 | ✅ `tests/contract/test_adapter_contract.py` |
+| W-4.8 | adapter 的 `validate()` 是 Profile 字段校验来源（core 无 adapter 字段表）；`doctor` 输出 `adapters` capability | ✅ `tests/contract/test_adapter_contract.py` |
 
 ### W5：证据/Token
 

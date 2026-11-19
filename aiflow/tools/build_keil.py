@@ -61,6 +61,22 @@ def _read_targets_from_uvprojx(uvprojx: Path) -> list[str]:
 )
 class KeilAdapter(BuildAdapter):
     name = "keil"
+    required_fields = {"build": ("exe", "project")}
+
+    @classmethod
+    def validate(cls, profile: Any, *, side: str | None = None) -> list[str]:
+        if profile.version == 1:
+            raw_build = (getattr(profile, "raw", {}) or {}).get("build", {}) or {}
+            keil = raw_build.get("keil") or {}
+            missing: list[str] = []
+            uv4 = str(keil.get("uv4_path") or getattr(profile.build, "exe", "") or "").strip()
+            project = str(keil.get("project") or getattr(profile.build, "project", "") or "").strip()
+            if not uv4:
+                missing.append("build.keil.uv4_path")
+            if not project:
+                missing.append("build.keil.project")
+            return missing
+        return super().validate(profile, side=side)
 
     def build(self, profile: Any, timeout: int = 600) -> ToolResult:
         t0 = time.monotonic()

@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W4-2 完成（2026-11-19）：workflow `selection` 外置、`profile_fields_any` 兼容 v1/v2、init 类型→adapter/workflow 映射契约；全量 939 passed。W4-1（Profile v2 结构契约 + D500 模板）已完成。下一步 W4-3（adapter capability 契约）→ W4-4（brief + fallback）。W3 HC32 Windows 真机已完成；W2 因 D500 无设备只完成代码侧。**
+**W4-3 完成（2026-11-19）：adapter `actions`/`required_fields`/`detect`/`validate` + capability descriptor，`doctor` 输出 `adapters`；全量 947 passed。W4-1（Profile v2 契约）、W4-2（选链外置）已完成。下一步 W4-4（brief + fallback）。W3 HC32 Windows 真机已完成；W2 因 D500 无设备只完成代码侧。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ 🟡 W4-1 ✅（Profile v2 契约 + D500 模板）｜ W4-2 ✅（选链外置 + requires v2 + 类型映射）；W4-3/4 待做 ｜ ⬜ W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ 🟡 W4-1 ✅（Profile v2 契约 + D500 模板）｜ W4-2 ✅（选链外置 + requires v2）｜ W4-3 ✅（adapter capability）；W4-4 待做 ｜ ⬜ W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -94,7 +94,7 @@
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W4-2 后 **939 passed**；P0 12/12、P1 14/19、P2 0/20（质量债，不阻塞 W 路线）。
+- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W4-3 后 **947 passed**；P0 12/12、P1 14/19、P2 0/20（质量债，不阻塞 W 路线）。
 - **当前路线**：W0-W3 已完成（D8013 真机、HC32 真机；D500 无设备暂缓）；本轮 W4 泛化。
 - **勘察到的现状**：
   - `aiflow/core/profile.py` 已能加载 v1/v2；v2 解析 `build.host/target`，`run/debug/probe/telemetry/capabilities` 仍为原始 dict。
@@ -114,13 +114,18 @@
     - `requires.profile_fields_any`：每组 OR，兼容 v1 `build.keil.*` 与 v2 `build.target.*`；`mcu_debug_crash` 接受 `mcu-iar`/`mcu-gcc`/`mcu-platformio`。
     - `aiflow/tools/init.py` 新增 `KNOWN_PROJECT_TYPES` / `build_adapter_for_type`；无 adapter 的类型（make/python/node/rust/unknown/platformio）显式输出 `adapter: ""`，不再伪装 cmake/make。
     - 新增 `tests/contract/test_project_type_mapping.py`（8 条）：selection 数据驱动、类型覆盖/无闭环、v2 requires 接受 D500/HC32、`start_workflow` 集成。
-  - **W4-3** Adapter 契约 + capability descriptor（detect/validate/build/run/deploy/debug/collect）。
+  - **W4-3 ✅（本轮完成）** Adapter 契约 + capability descriptor：
+    - `registry` 新增 `ADAPTER_ACTIONS` / `AdapterCapability` / `capabilities()` / `contract_errors()`；注册时校验未知 action。
+    - `BuildAdapter` / `DeployAdapter` 新增 `actions` / `required_fields` / `detect()` / `validate()`；qmake/iar/keil/ssh/jlink 声明必需字段。
+    - `profile.validate_profile` 改为消费 adapter 的 `validate()`（core 删除 `_BUILD_ADAPTER_REQUIRED` / `_DEPLOY_ADAPTER_REQUIRED`）。
+    - `aiflow/tools/adapters.py` 按前缀发现并加载内置 adapter；`doctor` 输出 `adapters` capability。
+    - 新增 `tests/contract/test_adapter_contract.py`（8 条）；`test_registry` fixture 修复注册表恢复，避免同进程清理污染。
   - **W4-4** `brief` 命令 + 无 adapter fallback（verified/inferred/unknown、模块图、入口、命令、版本）。
 - **已发现的不一致**：
   - `docs/ROUTE.md` §0 "856 tests" 已在 W4-1 文档同步中修正为 **931**（W4-2 后 939）。
   - W4-1 报告过的 `mcu_debug_crash` requires 只认 v1 字段 / 不含 `mcu-iar`：**W4-2 已修复**。
-- **本轮组**：W4-2（已完成）；按 R1.6 停下报告，等指挥官确认是否开 W4-3。
-- **本轮修改的文件**：`aiflow/core/workflow_engine.py`、`aiflow/core/runner.py`、`aiflow/tools/init.py`、`aiflow/workflows/{mcu_debug_crash,qt_debug_crash,git_merge}.yaml`、`tests/contract/test_project_type_mapping.py`、`tests/unit/test_auto_select.py`（fixture 对齐新契约）、`docs/ROUTE.md`、`docs/WORKFLOWS.md`、`docs/PROGRESS.md`、`TESTING.md`、`DECISIONS.md`（ADR-026）、`RESUME.md`。
+- **本轮组**：W4-3（已完成）；按 R1.6 停下报告，等指挥官确认是否开 W4-4。
+- **本轮修改的文件**：`aiflow/core/registry.py`、`aiflow/core/profile.py`、`aiflow/tools/build.py`、`aiflow/tools/build_qmake.py`、`aiflow/tools/build_keil.py`、`aiflow/tools/build_iar.py`、`aiflow/tools/deploy.py`、`aiflow/tools/deploy_ssh.py`、`aiflow/tools/deploy_jlink.py`、`aiflow/tools/adapters.py`（新）、`aiflow/doctor/checks.py`、`aiflow/doctor/report.py`、`tests/contract/test_adapter_contract.py`（新）、`tests/contract/test_profile_v2_schema.py`、`tests/unit/test_registry.py`、`docs/ROUTE.md`、`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/extending.md`、`TESTING.md`、`DECISIONS.md`（ADR-027）、`RESUME.md`。
 
 ## 下一轮操作
 
@@ -207,6 +212,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-19 W4-3**：adapter `actions`/`required_fields`/`detect`/`validate` + capability descriptor；core 删除 adapter 字段表；doctor 输出 adapters；947 tests passed。
 - **2026-11-19 W4-2**：workflow `selection` 外置（删除 `_SELECT_RULES`）+ `profile_fields_any` 兼容 v1/v2 + init 类型→adapter/workflow 映射契约；939 tests passed。
 - **2026-11-19 W4-1**：`validate_profile` 结构契约 + `Profile.unknowns/run_side/debug_target` + D500 IAR v2 模板 + 三项目同 schema 契约测试；931 tests passed。
 - **2026-11-19 Windows 真机（HC32）**：UV4 0 Error(s)；JLink `loadfile + VerifyBin`（`Verify successful.`）；串口 COM17/9600 抓到 GATEWAY 启动行；残留移入工具侧备份；920 tests passed。
@@ -226,4 +232,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W4-2 完成：选链外置 + requires v2 + init 类型映射契约；939 tests。下一步 W4-3/4；W2 D500 无设备。_
+_最后更新：2026-11-19｜W4-3 完成：adapter capability 契约 + doctor 消费；947 tests。下一步 W4-4（brief/fallback）；W2 D500 无设备。_

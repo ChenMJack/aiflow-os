@@ -20,6 +20,14 @@ _TARGET_RE = re.compile(r"^\s*TARGET\s*=\s*(\S+)", re.M)
 @registry.register_adapter("build", "qmake", description="qmake build adapter (.pro, shadow build)")
 class QMakeAdapter(BuildAdapter):
     name = "qmake"
+    # v2 必须显式给 qmake + pro_file；v1 允许回退 PATH qmake + 根目录 *.pro
+    required_fields = {"build": ("qmake", "pro_file")}
+
+    @classmethod
+    def validate(cls, profile, *, side=None):
+        if side is None and profile.version == 1:
+            return []
+        return super().validate(profile, side=side)
 
     def _find_pro(self, profile) -> tuple[object, str]:
         """返回 (pro_path, note)。优先 build.pro_file（v2 侧或 v1），否则 glob 根目录 *.pro。"""

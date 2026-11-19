@@ -119,6 +119,7 @@ def _journal(
 )
 class SshDeployAdapter(DeployAdapter):
     name = "ssh"
+    required_fields = {"deploy": ("host", "target_dir")}
 
     def deploy(
         self, profile: Any, *,

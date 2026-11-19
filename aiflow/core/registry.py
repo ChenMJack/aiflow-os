@@ -18,7 +18,46 @@ ADAPTER_CATEGORIES: tuple[str, ...] = (
     "build", "deploy", "debug", "telemetry", "vcs",
 )
 
+# W4-3：adapter 可声明的动作词汇表。新增动作必须先进这里。
+ADAPTER_ACTIONS: tuple[str, ...] = (
+    "detect", "validate", "build", "run", "deploy", "debug", "collect",
+)
+
+_ACTION_METHODS: dict[str, str] = {
+    "detect": "detect",
+    "validate": "validate",
+    "build": "build",
+    "run": "run",
+    "deploy": "deploy",
+    "debug": "debug",
+    "collect": "collect",
+}
+
 T = TypeVar("T", bound=type)
+
+
+@dataclass(frozen=True)
+class AdapterCapability:
+    """adapter 自述能力：动作、必需字段、版本、描述。"""
+
+    category: str
+    name: str
+    actions: tuple[str, ...] = ()
+    required_fields: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    version: str = "0.1.0"
+    description: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "category": self.category,
+            "name": self.name,
+            "actions": list(self.actions),
+            "required_fields": {
+                k: list(v) for k, v in self.required_fields.items()
+            },
+            "version": self.version,
+            "description": self.description,
+        }
 
 
 @dataclass
@@ -28,6 +67,8 @@ class AdapterMeta:
     cls: type
     version: str = "0.1.0"
     description: str = ""
+    actions: tuple[str, ...] = ()
+    required_fields: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -35,8 +76,22 @@ class AdapterMeta:
             "category": self.category,
             "version": self.version,
             "description": self.description,
+            "actions": list(self.actions),
+            "required_fields": {
+                k: list(v) for k, v in self.required_fields.items()
+            },
             "cls": f"{self.cls.__module__}.{self.cls.__name__}",
         }
+
+    def capability(self) -> AdapterCapability:
+        return AdapterCapability(
+            category=self.category,
+            name=self.name,
+            actions=self.actions,
+            required_fields=self.required_fields,
+            version=self.version,
+            description=self.description,
+        )
 
 
 class AdapterNotFoundError(LookupError):
@@ -79,9 +134,22 @@ def register_adapter(
                 f"adapter already registered: {category}/{name} "
                 f"(existing: {existing.cls.__module__}.{existing.cls.__name__})"
             )
+        actions = tuple(str(a) for a in (getattr(cls, "actions", ()) or ()))
+        unknown = [a for a in actions if a not in ADAPTER_ACTIONS]
+        if unknown:
+            raise ValueError(
+                f"unknown adapter action(s) for {category}/{name}: {unknown}; "
+                f"allowed: {list(ADAPTER_ACTIONS)}"
+            )
+        raw_required = getattr(cls, "required_fields", {}) or {}
+        required_fields = {
+            str(k): tuple(str(x) for x in (v or ()))
+            for k, v in raw_required.items()
+        }
         _registry[category][name] = AdapterMeta(
             name=name, category=category, cls=cls,
             version=version, description=description,
+            actions=actions, required_fields=required_fields,
         )
         return cls
 
@@ -117,6 +185,37 @@ def resolve_adapter(category: str, name: str) -> type:
 def get_meta(category: str, name: str) -> AdapterMeta | None:
     """拿到 adapter 的元数据（version / description）。"""
     return _registry.get(category, {}).get(name)
+
+
+def get_capability(category: str, name: str) -> AdapterCapability | None:
+    """拿到 adapter 的 capability descriptor；未注册返回 None。"""
+    meta = _registry.get(category, {}).get(name)
+    return meta.capability() if meta else None
+
+
+def capabilities() -> dict[str, list[dict[str, Any]]]:
+    """返回所有已注册 adapter 的 capability descriptor（可 JSON 序列化）。"""
+    return {
+        c: [m.capability().to_dict() for m in _registry[c].values()]
+        for c in ADAPTER_CATEGORIES
+    }
+
+
+def contract_errors(category: str, name: str) -> list[str]:
+    """检查 adapter 是否满足 capability 契约；返回问题列表（空 = 通过）。"""
+    meta = _registry.get(category, {}).get(name)
+    if meta is None:
+        return [f"adapter not registered: {category}/{name}"]
+    errors: list[str] = []
+    if not meta.actions:
+        errors.append("no actions declared")
+    for action in meta.actions:
+        method = _ACTION_METHODS.get(action)
+        if method is None:
+            errors.append(f"unknown action: {action}")
+        elif not callable(getattr(meta.cls, method, None)):
+            errors.append(f"action {action!r} declared but {method}() missing")
+    return errors
 
 
 def list_adapters(category: str) -> list[str]:

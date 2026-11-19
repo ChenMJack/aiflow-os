@@ -34,9 +34,26 @@ class DeployAdapter(ABC):
     注册方式：
         @registry.register_adapter("deploy", "<name>", description="...")
         class MyAdapter(DeployAdapter): ...
+
+    W4-3 契约：actions/required_fields 进入 capability descriptor；
+    validate() 返回 deploy 侧缺失字段（点路径）。
     """
 
     name: str = "abstract"
+    actions: tuple[str, ...] = ("detect", "validate", "deploy")
+    required_fields: dict[str, tuple[str, ...]] = {}
+
+    @classmethod
+    def detect(cls, profile: Any) -> bool:
+        return not cls.validate(profile)
+
+    @classmethod
+    def validate(cls, profile: Any) -> list[str]:
+        missing: list[str] = []
+        for name in cls.required_fields.get("deploy", ()):
+            if not str(getattr(profile.deploy, name, "") or "").strip():
+                missing.append(f"deploy.{name}")
+        return missing
 
     @abstractmethod
     def deploy(

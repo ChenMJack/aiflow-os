@@ -15,6 +15,8 @@ from pathlib import Path
 
 import yaml
 
+from aiflow.core import registry
+
 
 def _expand(p: str) -> str:
     """展开 ~ 和 ${ENV}"""
@@ -227,23 +229,12 @@ def _parse_address(value) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Profile 契约校验（W4-1）
+# Profile 契约校验（W4-1 / W4-3）
 # ---------------------------------------------------------------------------
 #
-# 这里只描述 adapter 自述的字段契约（结构性知识）；项目类型、芯片、
-# 目录约定、工具链差异不写在本文件。W4-3 会把 *_ADAPTER_REQUIRED
-# 迁移到各 adapter 的 validate()/capabilities()。
-
-_BUILD_ADAPTER_REQUIRED: dict[str, tuple[str, ...]] = {
-    "qmake": ("qmake", "pro_file"),
-    "iar": ("exe", "project", "config"),
-    "keil": ("exe", "project"),
-}
-
-_DEPLOY_ADAPTER_REQUIRED: dict[str, tuple[str, ...]] = {
-    "ssh": ("host", "target_dir"),
-    "jlink": ("device",),
-}
+# 结构检查在本文件；adapter 特有的必需字段来自 adapter 自己声明的
+# capability（registry + cls.validate()）。本文件不维护任何 adapter 字段表。
+# 如果 adapter 模块尚未加载，只做结构检查，不误报缺失字段（doctor 会先加载）。
 
 
 @dataclass(frozen=True)
@@ -309,25 +300,35 @@ def _check_build(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> Non
                 "v2 profile must declare build.host and/or build.target",
             ))
         for side, cfg in declared.items():
-            _check_build_side(cfg, f"build.{side}", issues)
+            _check_build_side(profile, side, cfg, issues)
         return
 
-    # v1：只校验 adapter 非空（v1 的子字段布局由旧 adapter 自己解释）
-    if not str(profile.build.adapter or "").strip():
-        issues.append(ProfileIssue("error", "build.adapter", "build.adapter is empty"))
+    # v1：字段布局由 adapter 的 validate() 自己解释
+    _check_build_side(profile, None, profile.build, issues)
 
 
-def _check_build_side(cfg: BuildConfig, prefix: str, issues: list[ProfileIssue]) -> None:
+def _check_build_side(
+    profile: Profile, side: str | None, cfg: BuildConfig, issues: list[ProfileIssue]
+) -> None:
+    prefix = f"build.{side}" if side else "build"
     adapter = str(cfg.adapter or "").strip()
     if not adapter:
         issues.append(ProfileIssue("error", f"{prefix}.adapter", f"{prefix}.adapter is empty"))
         return
-    for required in _BUILD_ADAPTER_REQUIRED.get(adapter, ()):
-        if not str(getattr(cfg, required, "") or "").strip():
-            issues.append(ProfileIssue(
-                "error", f"{prefix}.{required}",
-                f"{prefix}.{required} is required by adapter {adapter!r}",
-            ))
+
+    cls = registry.get_adapter("build", adapter)
+    validate = getattr(cls, "validate", None) if cls is not None else None
+    if not callable(validate):
+        return
+    try:
+        missing = validate(profile, side=side)
+    except TypeError:
+        missing = validate(profile)
+    for field in missing or []:
+        issues.append(ProfileIssue(
+            "error", str(field),
+            f"{field} is required by adapter {adapter!r}",
+        ))
 
 
 def _check_deploy(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> None:
@@ -342,12 +343,16 @@ def _check_deploy(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> No
     if not adapter:
         issues.append(ProfileIssue("error", "deploy.adapter", "deploy.adapter is empty"))
         return
-    for required in _DEPLOY_ADAPTER_REQUIRED.get(adapter, ()):
-        if not str(getattr(profile.deploy, required, "") or "").strip():
-            issues.append(ProfileIssue(
-                "error", f"deploy.{required}",
-                f"deploy.{required} is required by adapter {adapter!r}",
-            ))
+
+    cls = registry.get_adapter("deploy", adapter)
+    validate = getattr(cls, "validate", None) if cls is not None else None
+    if not callable(validate):
+        return
+    for field in validate(profile) or []:
+        issues.append(ProfileIssue(
+            "error", str(field),
+            f"{field} is required by adapter {adapter!r}",
+        ))
 
 
 def _check_debug_probe(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> None:

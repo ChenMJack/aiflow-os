@@ -6,10 +6,17 @@ from aiflow.core import registry
 
 @pytest.fixture(autouse=True)
 def clean_registry():
-    """每个测试前清空注册表，避免互相污染。"""
+    """每个测试前清空注册表，避免互相污染；测试后恢复原有注册。
+
+    W4-3：adapter 在模块导入时自注册；如果测试后不恢复，同进程后续
+    测试（build/deploy/doctor）会看不到这些 adapter。
+    """
+    saved = {c: dict(registry._registry[c]) for c in registry.ADAPTER_CATEGORIES}
     registry._reset_for_tests()
     yield
     registry._reset_for_tests()
+    for category, items in saved.items():
+        registry._registry[category].update(items)
 
 
 def test_categories_unchanged():

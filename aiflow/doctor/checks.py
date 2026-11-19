@@ -42,6 +42,8 @@ class DoctorReport:
     # 阶段 8 新增（可选；无 profile 时为 None）
     project_recognition: dict[str, Any] | None = None
     ready: dict[str, Any] | None = None
+    # W4-3：adapter capability descriptor（{category: [{name, actions, ...}]}）
+    adapters: dict[str, Any] | None = None
 
     def add(self, name: str, status: str, message: str) -> None:
         self.items.append(CheckItem(name, status, message))
@@ -60,6 +62,8 @@ class DoctorReport:
             d["project_recognition"] = self.project_recognition
         if self.ready is not None:
             d["ready"] = self.ready
+        if self.adapters is not None:
+            d["adapters"] = self.adapters
         return d
 
 
@@ -511,6 +515,17 @@ def run_doctor(
 ) -> DoctorReport:
     report = DoctorReport()
     check_local(report)
+
+    # W4-3：加载内置 adapter，把 capability descriptor 纳入报告（doctor 消费）
+    try:
+        from aiflow.core import registry
+        from aiflow.tools.adapters import load_adapters
+
+        load_adapters()
+        report.adapters = registry.capabilities()
+    except Exception as e:
+        report.add("adapters", "warn", f"failed to load adapter capabilities: {e}")
+
     if profile_path:
         check_project(report, profile_path)
         if check_target_host:

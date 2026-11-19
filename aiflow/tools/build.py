@@ -49,9 +49,35 @@ class BuildAdapter(ABC):
     注册方式：
         @registry.register_adapter("build", "<name>", description="...")
         class MyAdapter(BuildAdapter): ...
+
+    W4-3 契约：
+      - actions/required_fields 由子类覆盖，注册时进入 capability descriptor；
+      - validate(profile, side=...) 返回缺失字段（点路径），是 Profile 校验的来源；
+      - detect(profile) 默认等价于"必需字段齐全"。
     """
 
     name: str = "abstract"
+    actions: tuple[str, ...] = ("detect", "validate", "build")
+    required_fields: dict[str, tuple[str, ...]] = {}
+
+    @classmethod
+    def detect(cls, profile: Any) -> bool:
+        return not cls.validate(profile)
+
+    @classmethod
+    def validate(cls, profile: Any, *, side: str | None = None) -> list[str]:
+        try:
+            cfg = profile.select_build(side) if side else profile.build
+        except ValueError:
+            return [f"build.{side}" if side else "build"]
+        if cfg is None:
+            return ["build"]
+        missing: list[str] = []
+        for name in cls.required_fields.get("build", ()):
+            field = f"build.{side}.{name}" if side else f"build.{name}"
+            if not str(getattr(cfg, name, "") or "").strip():
+                missing.append(field)
+        return missing
 
     @abstractmethod
     def build(self, profile: Any, timeout: int = 600) -> ToolResult:
