@@ -9,7 +9,7 @@
 ## 0. 两种模式
 
 - **evidence（默认）**：工具只做 brief/doctor/build/run/deploy/serial/debug/logs，返回结构化证据；CC 负责分析/决策。
-- **autonomous（可选）**：CLI/daemon 用 `start_workflow` 跑闭环；只在无人值守/明确需要时用，避免和 CC 重复烧 token。
+- **autonomous（可选）**：CLI/daemon 用 `start_workflow` 跑闭环；MCP 侧必须显式 `workflow(action="start", mode="autonomous", ...)`（默认 evidence 不启动工作流）。只在无人值守/明确需要时用，避免和 CC 重复烧 token。
 
 **所有闭环的共同原则**：
 1. 先 `brief`/`doctor`，再动手。

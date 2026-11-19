@@ -152,7 +152,7 @@ data/
 3. **工具面 10 个**（W5-1 已达成）：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；其余走 CLI。减少 schema 常驻开销（原 33 个约 3.3k-8.9k tokens）。
 4. **evidence 模式**：默认不调内部 DS；避免 CC+DS 双推理。
 5. **定向测试**：`pytest <file>` 而不是全量；不截断输出。
-6. **session ledger**：记录工具输出字节/内部 LLM token/重试次数，验证是否真的省。
+6. **session ledger**（W5-2 已实现）：记录工具输出字节/内部 LLM token/重试次数到工具侧 `ledger.jsonl`；`aiflow ledger --json` 汇总。
 7. **必要时才 RAG**：不要把 RAG 当默认第一步。
 
 ---

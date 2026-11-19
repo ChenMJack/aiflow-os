@@ -15,7 +15,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
-from aiflow.core import runner, state
+from aiflow.core import ledger, runner, state
 from aiflow.core.paths import default_db_path, default_workspace_dir
 from aiflow.core.profile import load_profile
 from aiflow.core.result import make_failure, make_success
@@ -44,6 +44,24 @@ def _ensure_db(db_path: str) -> None:
         state.init_db(db_path)
 
 
+def _finish(
+    tool: str,
+    result: dict[str, Any],
+    started_at: float,
+    *,
+    profile: str | None = None,
+    project_dir: str | None = None,
+    db_path: str | None = None,
+    action: str | None = None,
+) -> dict[str, Any]:
+    """记录 tool 事件到 session ledger，再原样返回结果。"""
+    ledger.record_tool(
+        tool, result, started_at=started_at, profile_path=profile,
+        project_dir=project_dir, db_path=db_path, action=action,
+    )
+    return result
+
+
 def ping(message: str | None = None) -> dict:
     """非 MCP 工具：保留供 CLI/契约测试与兼容调用。"""
     return ping_tool(message).to_dict()
@@ -62,7 +80,9 @@ _TOOL_NAMES: list[str] = []
 
 @server.tool(description="只读项目简报：verified / inferred / unknown、commands、fallback。无 profile 或无 adapter 也能用。")
 def brief(project_dir: str | None = None, profile: str | None = None) -> dict:
-    return brief_tool(project_dir=project_dir, profile_path=profile).to_dict()
+    t0 = time.monotonic()
+    result = brief_tool(project_dir=project_dir, profile_path=profile).to_dict()
+    return _finish("brief", result, t0, profile=profile, project_dir=project_dir)
 
 
 _TOOL_NAMES.append("brief")
@@ -70,7 +90,9 @@ _TOOL_NAMES.append("brief")
 
 @server.tool(description="检查本机/工程/目标环境，输出 can_run / missing / unknown 与 adapter capabilities。")
 def doctor(profile: str | None = None, check_target: bool = False) -> dict:
-    return run_doctor(profile, check_target_host=check_target).to_dict()
+    t0 = time.monotonic()
+    result = run_doctor(profile, check_target_host=check_target).to_dict()
+    return _finish("doctor", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("doctor")
@@ -82,7 +104,9 @@ _TOOL_NAMES.append("doctor")
 
 @server.tool(description="编译工程（不烧写）。side=host/target 对应 Profile v2 双 kit。")
 def build(profile: str, timeout: int = 600, side: str | None = None) -> dict:
-    return build_tool(profile, timeout=timeout, side=side).to_dict()
+    t0 = time.monotonic()
+    result = build_tool(profile, timeout=timeout, side=side).to_dict()
+    return _finish("build", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("build")
@@ -96,9 +120,11 @@ def run(
     background: bool = False,
     lines: int = 100,
 ) -> dict:
-    return run_tool(
+    t0 = time.monotonic()
+    result = run_tool(
         profile, side=side, timeout=timeout, background=background, lines=lines,
     ).to_dict()
+    return _finish("run", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("run")
@@ -106,7 +132,9 @@ _TOOL_NAMES.append("run")
 
 @server.tool(description="部署/烧写（deploy.adapter=ssh/jlink/keil）。不可逆动作，先过 policy。")
 def deploy(profile: str, rebuild: bool = True, timeout: int = 600) -> dict:
-    return deploy_tool(profile, rebuild=rebuild, timeout=timeout).to_dict()
+    t0 = time.monotonic()
+    result = deploy_tool(profile, rebuild=rebuild, timeout=timeout).to_dict()
+    return _finish("deploy", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("deploy")
@@ -121,16 +149,21 @@ def serial(
     max_bytes: int = 8192,
     list_ports: bool = False,
 ) -> dict:
+    t0 = time.monotonic()
+
+    def done(result: dict[str, Any]) -> dict[str, Any]:
+        return _finish("serial", result, t0, profile=profile)
+
     if list_ports:
-        return make_success("serial", data={"ports": list_serial_ports()}).to_dict()
+        return done(make_success("serial", data={"ports": list_serial_ports()}).to_dict())
 
     if not port and profile:
         try:
             prof = load_profile(profile)
         except Exception as e:
-            return make_failure(
+            return done(make_failure(
                 "serial", errors=[{"type": "env", "message": str(e)}],
-            ).to_dict()
+            ).to_dict())
         for item in prof.telemetry or []:
             if isinstance(item, dict) and item.get("type") == "serial":
                 port = str(item.get("port") or "").strip() or port
@@ -138,17 +171,17 @@ def serial(
                 break
 
     if not port:
-        return make_failure(
+        return done(make_failure(
             "serial",
             errors=[{
                 "type": "env",
                 "message": "serial port missing: pass port or set telemetry serial",
             }],
-        ).to_dict()
+        ).to_dict())
 
-    return serial_read(
+    return done(serial_read(
         port, baudrate=baudrate, timeout_sec=timeout, max_bytes=max_bytes,
-    ).to_dict()
+    ).to_dict())
 
 
 _TOOL_NAMES.append("serial")
@@ -164,12 +197,17 @@ def debug(
     mode: str = "auto",
     script_path: str | None = None,
 ) -> dict:
+    t0 = time.monotonic()
+
+    def done(result: dict[str, Any]) -> dict[str, Any]:
+        return _finish("debug", result, t0, profile=profile)
+
     try:
         prof = load_profile(profile)
     except Exception as e:
-        return make_failure(
+        return done(make_failure(
             "debug", errors=[{"type": "env", "message": str(e)}],
-        ).to_dict()
+        ).to_dict())
 
     mode_clean = (mode or "auto").strip().lower()
     if mode_clean == "auto":
@@ -188,20 +226,20 @@ def debug(
             script = workspace / f"jlink_{time.time_ns()}.jlink"
             script.write_text(get_default_script(profile), encoding="utf-8")
             script_path = str(script)
-        return run_jlink_script(profile, script_path, timeout=timeout).to_dict()
+        return done(run_jlink_script(profile, script_path, timeout=timeout).to_dict())
 
     if mode_clean == "gdbserver":
-        return gdbserver_attach(
+        return done(gdbserver_attach(
             profile, pid=pid, process_name=process, port=port, timeout=timeout,
-        ).to_dict()
+        ).to_dict())
 
-    return make_failure(
+    return done(make_failure(
         "debug",
         errors=[{
             "type": "env",
             "message": f"unknown debug mode: {mode_clean!r}; expected auto/jlink/gdbserver",
         }],
-    ).to_dict()
+    ).to_dict())
 
 
 _TOOL_NAMES.append("debug")
@@ -209,7 +247,9 @@ _TOOL_NAMES.append("debug")
 
 @server.tool(description="拉取 target systemd 服务日志。")
 def logs(profile: str, service: str, lines: int = 100) -> dict:
-    return service_logs_tool(profile, service, lines).to_dict()
+    t0 = time.monotonic()
+    result = service_logs_tool(profile, service, lines).to_dict()
+    return _finish("logs", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("logs")
@@ -217,7 +257,9 @@ _TOOL_NAMES.append("logs")
 
 @server.tool(description="采集最小现场证据包到工具侧（journal/dmesg/versions/profile summary），返回 evidence_id。")
 def collect(profile: str, include: list[str] | None = None, lines: int = 200) -> dict:
-    return collect_tool(profile, include=include, lines=lines).to_dict()
+    t0 = time.monotonic()
+    result = collect_tool(profile, include=include, lines=lines).to_dict()
+    return _finish("collect", result, t0, profile=profile)
 
 
 _TOOL_NAMES.append("collect")
@@ -248,45 +290,66 @@ def workflow(
     scope: str = "once",
     status: str | None = None,
     limit: int = 50,
+    mode: str = "evidence",
 ) -> dict:
     db = db or default_db_path()
     _ensure_db(db)
     act = (action or "").strip().lower()
+    t0 = time.monotonic()
+
+    def done(result: dict[str, Any]) -> dict[str, Any]:
+        return _finish("workflow", result, t0, db_path=db, action=act)
 
     if act == "start":
-        return runner.start_workflow(
+        mode_clean = (mode or "evidence").strip().lower()
+        if mode_clean != "autonomous":
+            return done(make_failure(
+                "workflow",
+                errors=[{
+                    "type": "env",
+                    "message": (
+                        "evidence mode is default for MCP; autonomous workflow "
+                        "requires mode='autonomous' (CLI: aiflow start)"
+                    ),
+                }],
+                next_actions=[
+                    "use build/run/deploy/serial/debug/logs/collect directly for evidence mode",
+                    "pass mode='autonomous' only for an explicit autonomous workflow",
+                ],
+            ).to_dict())
+        return done(runner.start_workflow(
             db, name, project, params, intent=intent,
-        ).to_dict()
+        ).to_dict())
     if act == "status":
         if not task_id:
-            return _workflow_missing("task_id")
-        return state.get_task(db, task_id).to_dict()
+            return done(_workflow_missing("task_id"))
+        return done(state.get_task(db, task_id).to_dict())
     if act == "submit":
         if not task_id or not gate_id or answer is None:
-            return _workflow_missing("task_id, gate_id, answer")
-        return runner.submit_gate(db, task_id, gate_id, answer, scope).to_dict()
+            return done(_workflow_missing("task_id, gate_id, answer"))
+        return done(runner.submit_gate(db, task_id, gate_id, answer, scope).to_dict())
     if act == "cancel":
         if not task_id:
-            return _workflow_missing("task_id")
-        return runner.cancel_task(db, task_id).to_dict()
+            return done(_workflow_missing("task_id"))
+        return done(runner.cancel_task(db, task_id).to_dict())
     if act == "list":
-        return state.list_tasks(
+        return done(state.list_tasks(
             db, status=status,
             project=None if project == "default" else project,
             limit=limit,
-        ).to_dict()
+        ).to_dict())
     if act == "artifacts":
         if not task_id:
-            return _workflow_missing("task_id")
-        return state.list_artifacts(db, task_id).to_dict()
+            return done(_workflow_missing("task_id"))
+        return done(state.list_artifacts(db, task_id).to_dict())
 
-    return make_failure(
+    return done(make_failure(
         "workflow",
         errors=[{"type": "env", "message": f"unknown workflow action: {act!r}"}],
         next_actions=[
             "action must be one of: start, status, submit, cancel, list, artifacts",
         ],
-    ).to_dict()
+    ).to_dict())
 
 
 _TOOL_NAMES.append("workflow")

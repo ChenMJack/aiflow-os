@@ -14,7 +14,7 @@
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：965 tests passed（W5-1 后）；架构方向正确；真实缺口见 §2。
+- **代码**：973 tests passed（W5-2 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -57,7 +57,7 @@
 | 6 | core dump 不匹配 apport | `core_dump.py` 查 `ulimit -c`/`core.*` | ✅ W1-6 已修（`*.crash` + apport + service LimitCORE；gdbserver 回退） |
 | 7 | IAR 构建未实现 | `init.py` 的 `iar` 是 TODO；workflow 只允许 Keil | 🟡 W2-1 代码+单测；真机 Windows 验证 pending |
 | 8 | MCU 无 JLink flash / 完整栈 | 只有 Keil `UV4 -f` / Commander `regs` | 🟡 W2-2 flash 代码+单测；完整 MCU gdb 首版用 debug_jlink |
-| 9 | 33 工具 + 默认内部 DS | `mcp_server.py`；AUDIT 量化 schema 开销 | ✅ W5-1 已收敛到 10 个高层工具（`collect`/`workflow` 多路复用）；默认不调内部 DS 的断言留 W5-2 |
+| 9 | 33 工具 + 默认内部 DS | `mcp_server.py`；AUDIT 量化 schema 开销 | ✅ W5-1 收敛到 10 工具；W5-2 已断言默认 evidence（autonomous 需显式 `mode`） |
 | 10 | 安全/无痕绕过 | `deploy_keil` 无 policy、`debug_jlink` ask 不阻断、`telemetry.service` 未 quote、`measurement.py` CWD `.aiflow` | ✅ W0 已修 |
 
 ---
@@ -68,7 +68,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect + CLI 低层能力），下一步 W5-2/W5-3。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger），下一步 W5-3；D8013 token 基线待真机确认。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -148,13 +148,13 @@
 
 ### W5（3-5 天）：证据模式 + Token
 
-**当前状态（2026-11-19）**：W5-1 ✅（MCP 收敛到 10 个高层工具：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；`workflow` 多路复用 start/status/submit/cancel/list/artifacts；RAG/git/policy 等低层能力走 CLI；`collect` 最小证据包）；W5-2（evidence/ledger）/W5-3（安全/无痕）待做。
+**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3（安全/无痕）待做；D8013 token 基线待真机确认。
 
 **目标**：默认不重复烧 token，工具面可控。
 
 - ✅ MCP 33 → 10（W5-1）：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；其余 CLI。
 - evidence 模式默认；autonomous 模式仅 CLI/daemon。
-- session ledger：工具输出字节、内部 LLM token、重试次数。
+- ✅ session ledger（W5-2）：工具输出字节、内部 LLM token、重试次数；`aiflow ledger --json`。
 - 修安全/无痕剩余项。
 
 **验收**：
@@ -203,4 +203,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W5-1 完成（MCP 10 工具 + workflow 多路复用 + collect + CLI 低层能力）；测试数 965。下一步 W5-2/W5-3。上一版：W4 完成。_
+_最后更新：2026-11-19｜W5-2 完成（evidence 默认 + session ledger）；W5-1（MCP 10 工具 + 多路复用 + collect）；测试数 973。下一步 W5-3；D8013 基线待真机。上一版：W4 完成。_

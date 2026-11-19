@@ -489,6 +489,21 @@
 
 ---
 
+## ADR-030：MCP evidence 默认 + JSONL session ledger
+
+- **日期**：2026-11-19
+- **背景**：W5-1 后 `workflow(action="start")` 仍会直接启动 autonomous；且没有统一账本证明"工具优先是否真的省 token"。
+- **选项**：
+  - A. 保持 `start` 默认 autonomous；
+  - B. `start` 默认 evidence，autonomous 显式 `mode="autonomous"`；ledger 用工具侧 JSONL；
+  - C. ledger 用 SQLite 新表。
+- **选择**：B + JSONL
+- **理由**：evidence-first 是路线默认；autonomous 仅 CLI/daemon/明确需要。JSONL 追加简单、可读、不污染现有 DB schema；`state.update_task` 是内部 token 的唯一写入点，runner 的 `_apply_retry` 是重试的唯一写入点，MCP 10 工具是输出字节入口。
+- **后果**：`workflow` 增加 `mode` 参数（默认 evidence）；`core/ledger.py` 写 `data/workspaces/<name>_<hash>/ledger.jsonl`；`aiflow ledger --json` 汇总；MCP 工具记录 tool 事件；D8013 token 基线待真机。
+- **复评条件**：ledger 体积明显时加轮转/压缩；需要跨会话聚合统计时再迁移 SQLite。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -499,4 +514,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W5-1 追加 ADR-029（MCP 10 工具面 + workflow 多路复用）；W4-4 ADR-028（brief 只读三栏 + 永久 fallback）；W4-3 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W5-2 追加 ADR-030（MCP evidence 默认 + JSONL ledger）；W5-1 ADR-029（MCP 10 工具 + workflow 多路复用）；W4-4 ADR-028（brief 只读三栏 + fallback）；W4-3 ADR-027（adapter capability）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验）；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

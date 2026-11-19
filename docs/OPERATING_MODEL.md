@@ -143,6 +143,7 @@ build → run（x86/目标）→ deploy/flash → logs → debug → 验证
 - 先读 brief（1-2k tokens），再定向读文件；不要全仓库 dump。
 - 日志/串口/构建输出只取"错误摘要 + 关键行 + 原始尾部"；完整内容落 artifact。
 - 工具面保持 10 个高层工具；低层原语走 CLI。
+- session ledger（W5-2）：`aiflow ledger --json` 查看工具输出字节 / 内部 LLM token / 重试次数。
 - 默认 evidence 模式；需要 autonomous 时再显式开 workflow。
 
 ---

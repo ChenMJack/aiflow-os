@@ -175,11 +175,12 @@
 | # | 断言 | 验收 |
 |---|---|---|
 | W-5.1 | `aiflow serve --check` 工具数 ≤ 10 | ✅ `tests/contract/test_mcp_surface.py`；实际 10 |
-| W-5.2 | 默认 MCP 工具不调用内部 DS（测试断言） | ⬜（W5-2） |
-| W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ⬜（W5-2） |
-| W-5.4 | D8013 闭环 token/调用次数与 W1 基线对比 | ⬜（W5-2） |
+| W-5.2 | 默认 MCP 工具不调用内部 DS；`workflow(action="start")` 默认 evidence，autonomous 需 `mode="autonomous"` | ✅ `tests/contract/test_evidence_mode.py` |
+| W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ✅ `tests/contract/test_session_ledger.py`；`aiflow ledger --json` |
+| W-5.4 | D8013 闭环 token/调用次数与 W1 基线对比 | ⬜ 代码侧 ledger 就绪；需真机跑一次闭环（等指挥官确认） |
 | W-5.5 | MCP 恰好 10 个高层工具；旧平铺工具不再暴露；低层能力在 CLI 有入口 | ✅ `tests/contract/test_mcp_surface.py`、`tests/unit/test_mcp_server.py` |
 | W-5.6 | `collect` 只写工具侧 bundle，含 summary/journal/dmesg/versions/profile_summary 与 evidence_id | ✅ `tests/contract/test_collect_bundle.py` |
+| W-5.7 | ledger 只写工具侧 workspace，不写项目目录；本机 DB token 累加自动落 ledger | ✅ `tests/contract/test_session_ledger.py` |
 
 ---
 

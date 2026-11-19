@@ -71,6 +71,7 @@ cd ~/aiflow
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
 aiflow serve --check               # 10 tool(s) exposed（W5-1）
+aiflow ledger --json               # session ledger：输出字节 / LLM token / 重试（W5-2）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）
@@ -113,7 +114,9 @@ aiflow doctor --profile <aiflow_data_path>/profile.yaml
 ### 5.1 核心入口：`workflow` / `start_workflow`（务必逐字对齐）
 
 > **W5-1 起 MCP 入口是 `workflow(action="start", ...)`**；`status/submit/cancel/list/artifacts`
-> 用同一个工具的 `action`。内部调用签名仍是下面的 `start_workflow`，参数逐字一致。
+> 用同一个工具的 `action`。**W5-2 起 `workflow(action="start")` 默认 evidence，不启动工作流；
+> 显式传 `mode="autonomous"` 才会跑 autonomous 工作流（CLI `aiflow start` 仍是 autonomous）。**
+> 内部调用签名仍是下面的 `start_workflow`，参数逐字一致。
 
 ```python
 start_workflow(

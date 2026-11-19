@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+import warnings
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -249,6 +250,22 @@ def update_task(
                 errors=[{"type": "unknown", "message": f"task not found: {task_id}"}],
                 task_id=task_id,
             )
+    # W5-2：内部 LLM token 统一在 state 写入点记账（JSONL 在 db 同目录）
+    if token_used_delta:
+        try:
+            from aiflow.core import ledger
+
+            ledger.record(
+                {
+                    "kind": "llm_tokens",
+                    "task_id": task_id,
+                    "llm_tokens": int(token_used_delta),
+                },
+                db_path=db_path,
+            )
+        except Exception as e:
+            warnings.warn(f"ledger llm_tokens failed: {e}", RuntimeWarning)
+
     return make_success("update_task", data={"task_id": task_id}, task_id=task_id)
 
 

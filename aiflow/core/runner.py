@@ -353,6 +353,14 @@ def run_workflow_sync(
                 # 节点请求回退：合并其非下划线字段（如失败信息），清下游，跳回目标节点
                 merged.update({k: v for k, v in delta.items() if not k.startswith("_")})
                 idx = _apply_retry(merged, delta, wf)
+                # W5-2：重试次数记账（按 (target, kind) 隔离）
+                from aiflow.core import ledger as _ledger
+                _retry_key = f"{delta['_retry_from']}:{delta.get('_retry_kind', 'default')}"
+                _ledger.record_retry(
+                    task_id, _retry_key,
+                    merged.get("retry_counts", {}).get(_retry_key, 0),
+                    db_path=db_path,
+                )
                 _save_merged_state(db_path, task_id, merged)
                 state.update_task(db_path, task_id, status="running",
                                   current_node=delta["_retry_from"])

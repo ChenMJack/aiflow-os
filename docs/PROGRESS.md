@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12）｜ P1 进行中（14/19）｜ W0 D8013+HC32 profile 完成 ｜ W1 完成 ｜ W2 代码侧完成（D500 无设备）｜ W3 Windows 真机完成 ｜ W4 完成 ｜ W5-1 完成（MCP 10 工具）｜ 下一步 W5-2/W5-3 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 14/19 ｜ W0-W4 完成 ｜ W5-1（MCP 10 工具）、W5-2（evidence + ledger）完成 ｜ 下一步 W5-3；D8013 基线待真机 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -27,7 +27,7 @@
 | W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | 🟡 代码+单测完成；**D500 暂无设备**，真机 build/flash 暂缓；CMSIS 版本探测待做 |
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
-| W5 | evidence 模式 / 10 工具 / session ledger | 🟡 W5-1 完成（MCP 10 工具 + workflow 多路复用 + collect + CLI 低层能力）；W5-2/W5-3 待做 |
+| W5 | evidence 模式 / 10 工具 / session ledger | 🟡 W5-1（MCP 10 工具 + 多路复用 + collect）、W5-2（evidence 默认 + ledger）完成；W5-3 待做；D8013 基线待真机 |
 | W6 | collect / env diff / 其他公司（可选） | ⬜ |
 
 ### 批次 0：文档体系重构（✅ 已完成）
@@ -114,9 +114,9 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 965 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W5-1 +12） |
+| 测试通过数 | 973 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W5-1 +12、W5-2 +8） |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
-| CLI 顶层子命令数 | 32 | 随功能增长 | 以 `aiflow --help` 为准（W5-1 新增 `git`/`collect`） |
+| CLI 顶层子命令数 | 33 | 随功能增长 | 以 `aiflow --help` 为准（W5-1 `git`/`collect`、W5-2 `ledger`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
@@ -124,6 +124,7 @@
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
+| **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；`aiflow ledger --json`；D8013 基线待真机 |
 
 ---
 

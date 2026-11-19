@@ -254,6 +254,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_stats.add_argument("--db", default=None)
     sp_stats.add_argument("--json", action="store_true")
 
+    sp_ledger = sub.add_parser(
+        "ledger", help="summarize session ledger (bytes/tokens/retries)"
+    )
+    sp_ledger.add_argument("--profile", default=None)
+    sp_ledger.add_argument("--db", default=None)
+    sp_ledger.add_argument("--json", action="store_true")
+
     sp_setup = sub.add_parser("setup", help="register aiflow into global Claude Code config")
     
     sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
@@ -876,6 +883,35 @@ def _cmd_stats(db: str, as_json: bool) -> int:
     return 0
 
 
+def _cmd_ledger(profile: str | None, db: str | None, as_json: bool) -> int:
+    from aiflow.core import ledger
+
+    if profile:
+        path = ledger.ledger_path_for_profile(profile)
+    elif db:
+        path = ledger.ledger_path_for_db(db)
+    else:
+        from aiflow.core.paths import default_workspace_dir
+
+        path = ledger.ledger_path_for_workspace(default_workspace_dir())
+
+    summary = ledger.summarize(path)
+    if as_json:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return 0
+
+    print(f"ledger: {summary['path']}")
+    print(f"tool calls:   {summary['tool_calls']}")
+    print(f"output bytes: {summary['output_bytes']}")
+    print(f"llm tokens:   {summary['llm_tokens']}")
+    print(f"retries:      {summary['retries']}")
+    if summary["by_tool"]:
+        print("by tool:")
+        for name, count in summary["by_tool"].items():
+            print(f"  {name:<12} {count}")
+    return 0
+
+
 def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, global_cache: bool = False, proj_root: Path | None = None) -> int:
     """默认按 artifacts-days 清理过期日志；如果 purge=True，则彻底无痕卸载。"""
     if purge:
@@ -1104,6 +1140,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_task_logs(args.task_id, args.db, args.preview_lines)
     if args.cmd == "stats":
         return _cmd_stats(args.db, args.json)
+    if args.cmd == "ledger":
+        return _cmd_ledger(args.profile, args.db, args.json)
     if args.cmd == "setup":
         return _cmd_setup()
     if args.cmd == "clean":
