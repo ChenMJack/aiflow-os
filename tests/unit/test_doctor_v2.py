@@ -92,3 +92,50 @@ def test_v2_ready_dict_and_render_include_unknown(tmp_path):
     text = render(report)
     assert "Unknown:" in text
     assert "serial_port" in text
+
+def test_iar_ready_checks_exe_project_config(tmp_path):
+    proj = tmp_path / "d500"
+    (proj / "PRJ").mkdir(parents=True)
+    ewp = proj / "PRJ" / "D500.ewp"
+    ewp.write_text("<project/>", encoding="utf-8")
+    exe = tmp_path / "IarBuild.exe"
+    exe.write_text("", encoding="utf-8")
+    p = proj / "profile.yaml"
+    p.write_text(
+        f"""
+version: 2
+project: {{name: d500, type: mcu-iar, root: {proj}}}
+build:
+  target:
+    adapter: iar
+    exe: {exe}
+    project: PRJ/D500.ewp
+    config: Flash
+deploy: {{adapter: jlink, device: LPC1765}}
+""",
+        encoding="utf-8",
+    )
+    report = run_doctor(str(p))
+    ready = report.ready or {}
+    assert ready.get("missing") == [], ready
+
+
+def test_iar_missing_fields_reported(tmp_path):
+    proj = tmp_path / "d500"
+    proj.mkdir()
+    p = proj / "profile.yaml"
+    p.write_text(
+        f"""
+version: 2
+project: {{name: d500, type: mcu-iar, root: {proj}}}
+build:
+  target: {{adapter: iar}}
+deploy: {{adapter: jlink, device: LPC1765}}
+""",
+        encoding="utf-8",
+    )
+    report = run_doctor(str(p))
+    missing = (report.ready or {}).get("missing", [])
+    assert any("build.exe" in m for m in missing), missing
+    assert any("build.project" in m for m in missing), missing
+    assert any("build.config" in m for m in missing), missing

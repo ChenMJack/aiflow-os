@@ -197,11 +197,13 @@ exit
 ### 2.4 串口
 
 ```bash
-aiflow serial --profile <p> --reset --capture 5s
+aiflow serial --list
+aiflow serial --profile <p> --timeout 5      # 从 telemetry serial 读 port/baudrate
+aiflow serial --port COM3 --baudrate 115200 --timeout 5
 ```
 
-- 需要串口号/波特率（问用户）。
-- 复位后抓启动日志；返回异常行 + 尾部。
+- 需要串口号/波特率（问用户；profile telemetry 可预填）。
+- 当前只做读取；`--reset`（DTR/RTS 复位）留 W3/后续。
 
 ### 2.5 调试
 

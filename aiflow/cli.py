@@ -101,6 +101,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
 
+    sp_serial = sub.add_parser("serial", help="read a local serial port (MCU logs)")
+    sp_serial.add_argument("--profile", default=None)
+    sp_serial.add_argument("--port", default=None, help="COM3 / /dev/ttyUSB0")
+    sp_serial.add_argument("--baudrate", type=int, default=115200)
+    sp_serial.add_argument("--timeout", type=float, default=5.0)
+    sp_serial.add_argument("--max-bytes", type=int, default=8192)
+    sp_serial.add_argument("--list", action="store_true", help="list local serial ports")
+
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
     sp_logs.add_argument("--service", required=True)
@@ -334,6 +342,37 @@ def _cmd_debug(
     r = gdbserver_attach(
         profile, pid=pid, process_name=process, port=port, timeout=timeout,
     )
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_serial(
+    profile: str | None, port: str | None, baudrate: int,
+    timeout: float, max_bytes: int, list_ports_flag: bool,
+) -> int:
+    from aiflow.tools.serial import list_serial_ports, serial_read
+    if list_ports_flag:
+        print(json.dumps({"ports": list_serial_ports()}, ensure_ascii=False))
+        return 0
+    if not port and profile:
+        from aiflow.core.profile import load_profile
+        try:
+            prof = load_profile(profile)
+        except Exception as e:
+            print(json.dumps({"ok": False, "errors": [{"type": "env", "message": str(e)}]}, ensure_ascii=False))
+            return 1
+        for item in (prof.telemetry or []):
+            if isinstance(item, dict) and item.get("type") == "serial":
+                port = item.get("port")
+                baudrate = int(item.get("baudrate") or baudrate)
+                break
+    if not port:
+        print(json.dumps({
+            "ok": False,
+            "errors": [{"type": "env", "message": "serial port missing: pass --port or set telemetry serial"}],
+        }, ensure_ascii=False))
+        return 2
+    r = serial_read(port, baudrate=baudrate, timeout_sec=timeout, max_bytes=max_bytes)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -919,6 +958,11 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_logs(args.profile, args.service, args.lines)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
+    if args.cmd == "serial":
+        return _cmd_serial(
+            args.profile, args.port, args.baudrate,
+            args.timeout, args.max_bytes, args.list,
+        )
     if args.cmd == "debug":
         return _cmd_debug(
             args.profile, args.pid, args.process, args.port, args.timeout,

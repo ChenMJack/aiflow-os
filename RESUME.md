@@ -15,8 +15,10 @@
 本轮 W2：
 - `aiflow/tools/build_iar.py`：`IarBuild.exe <ewp> -build <config>`；同时看 returncode + `Errors: N`，0 errors 才成功；artifact 多候选解析。
 - `aiflow/tools/deploy_jlink.py`：生成工具侧 `.jlink` 脚本（device/si/speed/connect/halt/loadfile/r/g/exit）；`Verify OK` 才算成功；policy ask/deny 阻断。
-- 测试：`test_build_iar.py`、`test_deploy_jlink.py`；全量 **908 passed**。
-- **未做**：Windows 真机 build/flash、doctor IAR 版本/CMSIS、serial reset/read。
+- `doctor`：`mcu-iar` 检查 exe/project/config 路径，缺项进 missing。
+- `aiflow serial --port/--baudrate/--list`（或从 profile telemetry 读串口），真机 COM 验证留 Windows。
+- 测试：`test_build_iar.py`、`test_deploy_jlink.py`、`test_doctor_v2.py`；全量 **911 passed**。
+- **未做**：Windows 真机 build/flash/串口、doctor CMSIS 版本探测。
 
 上一轮 W1 收尾（W1-4/5/6）：
 - `dmesg` CLI 新增并真机拉取内核日志。
@@ -131,7 +133,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
-- **2026-11-19 W2 代码侧**：IarBuild adapter（0 errors/returncode 双判据）+ JLink flash adapter（Verify OK）；908 tests passed；真机 Windows pending。
+- **2026-11-19 W2 代码侧**：IarBuild（双判据）+ JLink flash（Verify OK）+ doctor IAR 路径检查 + serial CLI；911 tests passed；真机 Windows pending。
 - **2026-11-19 W1 收尾**：gdbserver debug + apport core + dmesg CLI；真机 19 线程/符号化栈/寄存器、apport `.crash` + LimitCORE=infinity；897 tests passed。
 - **2026-11-19 W1-3**：deploy service 语义（settle/is-active/journal）+ artifact build_dir 解析；真机部署 hash 一致、active；886 tests passed。
 - **2026-11-19 W1-2**：`run --host/--target`；host 真实前台/后台验证，target service 逻辑单测；ssh 端口支持；880 tests passed。
@@ -146,4 +148,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成（D8013 真机闭环）；W2 代码侧完成（IarBuild/JLink flash adapter，908 tests），真机 Windows 验证 pending。_
+_最后更新：2026-11-19｜W1 完成；W2 代码侧完成（IarBuild/JLink/doctor IAR/serial，911 tests），真机 Windows 验证 pending。_

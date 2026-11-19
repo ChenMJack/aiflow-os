@@ -373,6 +373,24 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
             missing.append("deploy.host (board IP)")
         if not prof.deploy.target_dir:
             missing.append("deploy.target_dir (path on board)")
+    elif project_type == "mcu-iar":
+        cfg = prof.build
+        if not cfg.exe:
+            missing.append("build.exe (IarBuild.exe absolute path)")
+        elif not Path(cfg.exe).exists():
+            missing.append(f"build.exe (not found: {cfg.exe})")
+        if not cfg.project:
+            missing.append("build.project (.ewp path)")
+        else:
+            pro = Path(cfg.project)
+            if not pro.is_absolute():
+                pro = prof.root / pro
+            if not pro.exists():
+                missing.append(f"build.project (not found: {pro})")
+        if not cfg.config:
+            missing.append("build.config (Flash / Debuf_Flash)")
+        if not prof.deploy.adapter:
+            missing.append("deploy.adapter (jlink / openocd)")
     elif project_type == "mcu-keil":
         keil = (raw.get("build") or {}).get("keil") or {}
         if not (keil.get("uv4_path") or "").strip():

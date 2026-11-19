@@ -205,3 +205,16 @@ def test_debug_args():
     assert args.profile == "p.yaml"
     assert args.pid == 1234
     assert args.port == 10001
+
+
+# ---------------------------------------------------------------------------
+# W2：serial
+# ---------------------------------------------------------------------------
+
+def test_serial_args():
+    args = cli._build_parser().parse_args(
+        ["serial", "--port", "COM3", "--baudrate", "115200", "--timeout", "3"]
+    )
+    assert args.port == "COM3"
+    assert args.baudrate == 115200
+    assert args.timeout == 3

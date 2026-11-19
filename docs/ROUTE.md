@@ -29,7 +29,7 @@
 | `aiflow deploy` | `aiflow deploy --profile <p> --no-rebuild`（scp+mv+restart+is-active+journal） | ✅ W1-3 |
 | `aiflow flash` | `aiflow deploy --profile <p>`（deploy.adapter=jlink） | 🟡 W2-2 代码+单测；真机 Windows 验证 pending |
 | `aiflow debug` | `aiflow debug --profile <p> [--pid/--process]`（gdbserver + 交叉 gdb） | ✅ W1-5 |
-| `aiflow serial` | 无 CLI；内部 `serial_read` / pyserial | W2/W3 |
+| `aiflow serial` | `aiflow serial --port/--baudrate/--list`（或读 profile telemetry） | 🟡 W2 代码+单测；真机 COM 验证 pending |
 | `aiflow collect` | 手动打包 | W6 |
 
 ---
