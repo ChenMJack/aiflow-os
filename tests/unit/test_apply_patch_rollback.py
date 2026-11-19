@@ -14,10 +14,23 @@
 """
 from __future__ import annotations
 
+import os
 import shutil
+import stat
 import subprocess
 
 import yaml
+
+
+def _rmtree(path):
+    """Windows 上 .git/objects 是只读文件，rmtree 需要先 chmod。"""
+    def onerror(func, p, exc):
+        try:
+            os.chmod(p, stat.S_IWRITE)
+        except OSError:
+            pass
+        func(p)
+    shutil.rmtree(path, onerror=onerror)
 
 from aiflow.core import state
 from aiflow.core.runner import _apply_retry, _restore_applied_backup
@@ -120,7 +133,7 @@ def test_p03_git_check_fail_side_effects_not_started(tmp_path):
 
 def test_p03_python_fallback_fail_side_effects_started(tmp_path):
     root, pp, db = _git_repo(tmp_path, write_paths=["app/", "secret/"])
-    shutil.rmtree(root / ".git")
+    _rmtree(root / ".git")
     multi = (
         "--- a/app/main.c\n+++ b/app/main.c\n"
         "@@ -1,3 +1,3 @@\n int main(void) {\n-    return 0;\n+    return 1;\n }\n"

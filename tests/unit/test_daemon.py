@@ -122,3 +122,12 @@ def test_start_daemon_refuses_when_running(db):
     r = daemon.start_daemon(db, interval=0.01)
     assert not r.ok
     assert r.errors[0].type == "permission"
+
+
+def test_pid_alive_oserror_is_false(monkeypatch):
+    """Windows 对不存在 PID 抛 OSError(WinError 87)，不能当成存活。"""
+    def bad_kill(pid, sig):
+        raise OSError(87, "invalid parameter")
+
+    monkeypatch.setattr(daemon.os, "kill", bad_kill)
+    assert daemon._pid_alive(123456) is False

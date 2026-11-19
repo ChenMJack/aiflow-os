@@ -36,6 +36,9 @@ def _pid_alive(pid: int) -> bool:
         return False
     except PermissionError:
         return True
+    except OSError:
+        # Windows：对不存在/非法 PID，os.kill 抛 WinError 87（OSError），不是 ProcessLookupError
+        return False
     return True
 
 

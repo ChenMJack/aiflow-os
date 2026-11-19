@@ -23,6 +23,8 @@ def test_clean_purge_keeps_project_files(tmp_path, monkeypatch):
         json.dumps({"mcpServers": {"aiflow": {"command": "aiflow"}}}), encoding="utf-8"
     )
     monkeypatch.setenv("HOME", str(fake_home))
+    # Windows: pathlib.Path.home() 用 USERPROFILE，不是 HOME
+    monkeypatch.setenv("USERPROFILE", str(fake_home))
 
     from aiflow.cli import _cmd_clean
 
@@ -42,6 +44,8 @@ def test_clean_purge_unregisters_from_claude_json(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.setenv("HOME", str(fake_home))
+    # Windows: pathlib.Path.home() 用 USERPROFILE，不是 HOME
+    monkeypatch.setenv("USERPROFILE", str(fake_home))
 
     from aiflow.cli import _cmd_clean
 

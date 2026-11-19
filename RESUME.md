@@ -141,7 +141,7 @@
 **目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
 
 1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
-2. `.venv\Scripts\activate`；`pytest -q` 应 **912 passed**。
+2. `.venv\Scripts\activate`；`pytest -q` 应 **913 passed**。
 3. 建 HC32 工具侧 profile（参考 `profiles/templates/hc32l110-demo.yaml` + `docs/PROFILES.md`），指向 `E:\aiflow\test\wirelessLed`。
 4. 真机顺序：
    - `aiflow build --profile <p> --target`（UV4，0 Error(s)）
@@ -172,4 +172,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，912 tests），真机 Windows 验证 pending。_
+_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，913 tests）；Windows 兼容修复（_pid_alive + 测试路径/命令）；真机 Windows 验证 pending。_

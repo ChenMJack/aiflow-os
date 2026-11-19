@@ -114,7 +114,7 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 912 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 913 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | ≤10 | W5 收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | 真实 profile | 1 / 3 | 3 | W0：D8013 ✅（工具侧）；D500 / HC32 pending（Windows 会话） |

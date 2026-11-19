@@ -1,6 +1,7 @@
 """qmake adapter 测试：mock subprocess，验证成功/无.pro/qmake失败/make失败/qmake缺失/TARGET解析。"""
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -57,7 +58,7 @@ def test_success_with_target(tmp_path):
 
     assert r.ok
     assert r.data["target"] == "myapp"
-    assert r.data["artifact"].endswith("/build/myapp")
+    assert Path(r.data["artifact"]) == root / "build" / "myapp"
     assert r.data["pro"].endswith("app.pro")
 
 

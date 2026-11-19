@@ -1,6 +1,8 @@
 """build_x86 / build_cross 节点测试：native 配置、失败抛异常、无 profile skipped。"""
 from __future__ import annotations
 
+import sys
+
 import pytest
 import yaml
 
@@ -41,26 +43,26 @@ def test_build_x86_no_native_skipped(tmp_path):
 
 
 def test_build_x86_native_steps_success(tmp_path):
-    pp = _profile(tmp_path, native={"steps": [{"argv": ["true"]}]})
+    pp = _profile(tmp_path, native={"steps": [{"argv": [sys.executable, "-c", "print(1)"]}]})
     out = qn.node_build_x86({"params": {"profile": pp}})
     assert out["build_x86"]["ok"] is True
     assert out["build_x86"]["steps"] == 1
 
 
 def test_build_x86_native_steps_fail_raises(tmp_path):
-    pp = _profile(tmp_path, native={"steps": [{"argv": ["false"]}]})
+    pp = _profile(tmp_path, native={"steps": [{"argv": [sys.executable, "-c", "raise SystemExit(1)"]}]})
     with pytest.raises(RuntimeError, match="build_x86 failed"):
         qn.node_build_x86({"params": {"profile": pp}})
 
 
 def test_build_x86_native_command_success(tmp_path):
-    pp = _profile(tmp_path, native={"command": "true"})
+    pp = _profile(tmp_path, native={"command": f'"{sys.executable}" -c "print(1)"'})
     out = qn.node_build_x86({"params": {"profile": pp}})
     assert out["build_x86"]["ok"] is True
 
 
 def test_build_x86_native_command_fail_raises(tmp_path):
-    pp = _profile(tmp_path, native={"command": "false"})
+    pp = _profile(tmp_path, native={"command": f'"{sys.executable}" -c "raise SystemExit(1)"'})
     with pytest.raises(RuntimeError):
         qn.node_build_x86({"params": {"profile": pp}})
 

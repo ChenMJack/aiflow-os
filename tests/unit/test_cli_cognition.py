@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import yaml
 
@@ -54,7 +55,7 @@ def test_cli_retrieve_success(tmp_path, capsys):
     d = json.loads(out)
     assert d["ok"] is True
     assert d["data"]["count"] >= 1
-    assert d["data"]["results"][0]["file"] == "app/x.py"
+    assert Path(d["data"]["results"][0]["file"]) == Path("app/x.py")
 
 
 def test_cli_retrieve_top_k(tmp_path, capsys):
