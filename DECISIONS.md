@@ -459,6 +459,21 @@
 
 ---
 
+## ADR-028：brief 只读三栏与永久 fallback
+
+- **日期**：2026-11-19
+- **背景**：W4 需要给 CC 一个统一的只读侦察入口；有 profile、无 profile、无 adapter 三种情况都要能工作。若 brief 只在有 profile 时可用，会破坏"没有 adapter 也能用"的永久退路；若自动生成 profile，会写项目或工具侧状态，超出只读。
+- **选项**：
+  - A. brief 只在有 profile 时可用；
+  - B. brief 三栏 + `fallback=True`；无 profile 时扫描目录并给 `init`/`doctor` 建议；
+  - C. brief 自动生成并写入 profile。
+- **选择**：B
+- **理由**：B 让 CC 只问真正的未知项；扫描有界（最多 50 个顶层模块、每模块 2000 文件、20 个入口），避免 token 爆炸。跨平台 profile 的 root 不存在时不失败（标记 unknown），与本机 doctor 的 warning 语义一致。C 会破坏无痕。
+- **后果**：新增 `aiflow/tools/brief.py` 与 CLI `aiflow brief <dir> [--profile P] [--json]`；`init` 新增公共只读入口 `scan_project`；MCP `brief` 暂不注册，留到 W5 收敛 10 工具时统一决定。
+- **复评条件**：W5 证据模式需要 brief 输出 `evidence_id` / artifact 时再扩展；若大仓库扫描开销明显，把上限移入 profile 配置。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -469,4 +484,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W4-3 追加 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W4-4 追加 ADR-028（brief 只读三栏 + 永久 fallback）；W4-3 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

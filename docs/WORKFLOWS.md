@@ -19,7 +19,7 @@
 5. 工具失败先看 `errors`/`raw_tail`/`next_actions`，再自己查。
 6. 不写公司仓库。
 
-> **命令状态**：本文的 `aiflow brief / build --host/--target / run / flash / debug / serial` 是 W1-W3 的**目标命令**；当前可用命令见 `docs/ROUTE.md` §0.1，不要假设它们已存在。
+> **命令状态**：`aiflow brief / build --host/--target / run / deploy(flash) / debug / serial` 已可用（W1-W4）；当前可用命令见 `docs/ROUTE.md` §0.1。
 
 ---
 

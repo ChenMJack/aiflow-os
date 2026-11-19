@@ -408,7 +408,7 @@ capabilities:
 
 - `validate_profile`：只读结构契约（必需 section、build 侧 adapter、deploy/debug/probe 形状、telemetry/capabilities 类型）；adapter 特有字段由 adapter 自己的 `validate()` / capability `required_fields` 提供（W4-3）；`errors` 决定 `ok`，`warnings`（如跨平台 root 不存在）不阻塞。
 - `doctor`：检查 profile 字段是否可解析、路径是否存在、工具版本是否可读、目标是否可达、串口/探针是否存在；输出 `can_run`/`missing`/`unknown`。
-- `brief`：把 profile + 项目扫描合成"项目简报"；未知项显式列出，CC 只问这些。
+- `brief`：把 profile + 项目扫描合成"项目简报"（`aiflow brief <dir> [--profile <p>] [--json]`）；输出 verified / inferred / unknown 三栏；未知项显式列出，CC 只问这些。无 profile 或无 adapter 时仍返回 ok（fallback=True）。
 - `build`/`run`/`deploy`/`debug`：只读自己需要的字段；缺字段返回 `env` 错误 + `next_actions`，不猜。
 
 ---
@@ -423,4 +423,4 @@ capabilities:
 
 ---
 
-_最后更新：2026-11-19｜W4-3：adapter 特有字段校验移交 adapter validate/capability；W4-1：新增 `validate_profile` 结构契约与 v2 字段 helper、D500 IAR v2 模板。上一版（W0）：loader 兼容 v1/v2。_
+_最后更新：2026-11-19｜W4-4：`aiflow brief` 三栏 + fallback；W4-3：adapter 特有字段校验移交 adapter validate/capability；W4-1：`validate_profile` 与 D500 IAR v2 模板。上一版（W0）：loader 兼容 v1/v2。_

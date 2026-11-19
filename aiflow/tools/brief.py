@@ -1,0 +1,316 @@
+"""brief 工具（W4-4）：只读项目侦察。
+
+位置：aiflow/tools/brief.py
+依赖：aiflow.core.profile、aiflow.core.registry、aiflow.tools.init、aiflow.tools.adapters。
+被依赖：cli.py。
+
+输出三栏：verified / inferred / unknown；无 profile 或无 adapter 时仍返回 ok
+（fallback=True），供 CC 用原语 + 自己分析继续，不硬编命令。
+
+只读约束：不写项目目录、不建 .aiflow、不执行构建/烧写。
+"""
+from __future__ import annotations
+
+import os
+import platform
+from pathlib import Path
+from typing import Any
+
+from aiflow.core import registry
+from aiflow.core.profile import load_profile, validate_profile
+from aiflow.core.result import make_failure, make_success
+from aiflow.core.workflow_engine import select_workflow
+from aiflow.tools.adapters import load_adapters
+from aiflow.tools.init import (
+    ScanResult,
+    _SKIP_DIRS,
+    build_adapter_for_type,
+    scan_project,
+)
+
+_SOURCE_EXTS = {
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh",
+    ".py", ".js", ".ts", ".rs", ".go", ".java", ".kt",
+}
+_ENTRY_NAMES = (
+    "main.c", "main.cpp", "main.cc", "main.py", "app.py",
+    "index.js", "main.js", "main.rs", "main.go", "Main.java",
+)
+_MAX_MODULES = 50
+_MAX_FILES_PER_MODULE = 2000
+_MAX_ENTRIES = 20
+
+
+def _module_summary(root: Path, top_dirs: list[str]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for name in top_dirs[:_MAX_MODULES]:
+        d = root / name
+        if not d.is_dir():
+            continue
+        source = 0
+        total = 0
+        truncated = False
+        for dirpath, dirnames, filenames in os.walk(d):
+            dirnames[:] = sorted(x for x in dirnames if x not in _SKIP_DIRS)
+            rel = Path(dirpath).relative_to(d)
+            if len(rel.parts) >= 3:
+                dirnames[:] = []
+            for fn in sorted(filenames):
+                total += 1
+                if Path(fn).suffix.lower() in _SOURCE_EXTS:
+                    source += 1
+                if total >= _MAX_FILES_PER_MODULE:
+                    truncated = True
+                    break
+            if truncated:
+                break
+        out.append({
+            "path": name,
+            "source_files": source,
+            "total_files": total,
+            "truncated": truncated,
+        })
+    return out
+
+
+def _find_entries(root: Path, max_depth: int = 3) -> list[str]:
+    hits: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(x for x in dirnames if x not in _SKIP_DIRS)
+        rel = Path(dirpath).relative_to(root)
+        if len(rel.parts) >= max_depth:
+            dirnames[:] = []
+        for fn in sorted(filenames):
+            if fn in _ENTRY_NAMES:
+                hits.append((Path(dirpath) / fn).relative_to(root).as_posix())
+                if len(hits) >= _MAX_ENTRIES:
+                    return sorted(hits)
+    return sorted(hits)
+
+
+def _profile_has_build(prof: Any) -> bool:
+    raw = getattr(prof, "raw", {}) or {}
+    raw_build = raw.get("build") or {}
+    return bool(
+        getattr(prof, "build_host", None) is not None
+        or getattr(prof, "build_target", None) is not None
+        or raw_build.get("adapter")
+        or raw_build.get("steps")
+        or raw_build.get("command")
+    )
+
+
+def _commands(prof: Any, profile_path: str | None, root: Path) -> dict[str, str]:
+    cmds: dict[str, str] = {}
+    if prof is not None and profile_path:
+        if prof.build_target is not None:
+            cmds["build"] = f"aiflow build --profile {profile_path} --target"
+        elif prof.build_host is not None:
+            cmds["build"] = f"aiflow build --profile {profile_path} --host"
+        else:
+            cmds["build"] = f"aiflow build --profile {profile_path}"
+        cmds["deploy"] = f"aiflow deploy --profile {profile_path}"
+        cmds["doctor"] = f"aiflow doctor --profile {profile_path}"
+        if prof.debug_target:
+            cmds["debug"] = f"aiflow debug --profile {profile_path} --pid <pid>"
+        if prof.telemetry:
+            cmds["serial"] = f"aiflow serial --profile {profile_path} --port <port>"
+        return cmds
+
+    cmds["init"] = f"aiflow init {root}"
+    cmds["doctor"] = "aiflow doctor --profile <generated-profile.yaml>"
+    cmds["brief"] = f"aiflow brief {root} --json"
+    return cmds
+
+
+def _unknowns(
+    prof: Any,
+    validation: Any,
+    scan: Any,
+) -> list[str]:
+    out: list[str] = []
+
+    def add(value: str) -> None:
+        value = str(value or "").strip()
+        if value and value not in out:
+            out.append(value)
+
+    if prof is None:
+        add("profile (no profile.yaml; run aiflow init)")
+        for gap in scan.gaps:
+            add(gap)
+        return out
+
+    if validation is not None:
+        for issue in validation.issues:
+            if issue.severity in ("error", "unknown"):
+                add(f"{issue.field}: {issue.message}")
+
+    for item in prof.unknowns:
+        add(item)
+
+    if prof.deploy.adapter == "ssh" and not str(prof.deploy.host or "").strip():
+        add("deploy.host (board IP)")
+    if prof.deploy.adapter == "jlink" and not str(prof.deploy.device or "").strip():
+        add("deploy.device")
+
+    for item in prof.telemetry or []:
+        if isinstance(item, dict) and item.get("type") == "serial":
+            port = str(item.get("port") or "").strip()
+            if not port or port.upper().startswith("COMX") or port.startswith("<"):
+                add("serial_port")
+
+    for gap in scan.gaps:
+        add(gap)
+    return out
+
+
+def _adapter_versions() -> dict[str, list[dict[str, Any]]]:
+    try:
+        load_adapters()
+    except Exception:
+        return {}
+    caps = registry.capabilities()
+    return {
+        category: [
+            {"name": item["name"], "actions": item["actions"]}
+            for item in caps.get(category, [])
+        ]
+        for category in ("build", "deploy")
+    }
+
+
+def render_brief(data: dict[str, Any]) -> str:
+    project = data.get("project") or {}
+    lines = [f"# Brief: {project.get('name', '?')}", ""]
+    lines.append(f"Type: {project.get('type')}    Root: {project.get('root')}")
+    if project.get("board") or project.get("chip"):
+        lines.append(f"Board: {project.get('board') or '-'}    Chip: {project.get('chip') or '-'}")
+    lines.append(f"Fallback: {data.get('fallback')}")
+
+    lines.extend(["", "## Verified"])
+    for item in data.get("verified") or []:
+        lines.append(f"- {item['item']}: {item['value']}")
+    lines.extend(["", "## Inferred"])
+    for item in data.get("inferred") or []:
+        lines.append(f"- {item['item']}: {item['value']}  ({item.get('why', '')})")
+    lines.extend(["", "## Unknown"])
+    unknown = data.get("unknown") or []
+    lines.extend([f"- {u}" for u in unknown] or ["- (none)"])
+    lines.extend(["", "## Commands"])
+    for name, cmd in (data.get("commands") or {}).items():
+        lines.append(f"- {name}: {cmd}")
+    return "\n".join(lines)
+
+
+def brief(
+    project_dir: str | None = None,
+    profile_path: str | None = None,
+) -> Any:
+    """只读项目简报；有 profile 用 profile，否则扫描 project_dir（默认 cwd）。"""
+    prof = None
+    validation = None
+
+    if profile_path:
+        try:
+            prof = load_profile(profile_path)
+            validation = validate_profile(prof)
+        except Exception as e:
+            return make_failure(
+                "brief",
+                errors=[{"type": "env", "message": str(e)}],
+                next_actions=["check the profile path and YAML syntax"],
+            )
+        root = Path(prof.root)
+    else:
+        root = Path(project_dir or os.getcwd()).resolve()
+
+    if not root.exists() or not root.is_dir():
+        if prof is None:
+            return make_failure(
+                "brief",
+                errors=[{"type": "env", "message": f"project dir not found: {root}"}],
+                next_actions=["pass an existing project dir or --profile"],
+            )
+        # 跨平台 profile（如 Linux 上读 Windows 路径）：不失败，明确标 unknown
+        scan = ScanResult()
+        scan.gaps.append(f"project.root not found on this host: {root}")
+    else:
+        scan = scan_project(root)
+    project_type = prof.type if prof is not None else scan.project_type
+    adapter = build_adapter_for_type(project_type)
+    workflow = select_workflow(project_type, "debug_crash")
+    entries = _find_entries(root)
+    modules = _module_summary(root, scan.top_dirs)
+
+    has_build = _profile_has_build(prof) if prof is not None else bool(adapter)
+    fallback = not has_build or not adapter
+
+    verified: list[dict[str, str]] = [{"item": "project.root", "value": str(root)}]
+    if prof is not None and profile_path:
+        verified.append({"item": "profile", "value": str(profile_path)})
+        if validation is not None and validation.ok:
+            verified.append({"item": "profile.validation", "value": "ok"})
+    for name in scan.detected_files:
+        verified.append({"item": "build_marker", "value": name})
+    for name in scan.top_dirs[:10]:
+        verified.append({"item": "top_dir", "value": name})
+    adapter_versions = _adapter_versions()
+    if adapter_versions.get("build"):
+        verified.append({
+            "item": "build_adapters",
+            "value": ", ".join(
+                f"{a['name']}[{','.join(a['actions'])}]"
+                for a in adapter_versions["build"]
+            ),
+        })
+
+    inferred: list[dict[str, str]] = [
+        {
+            "item": "project.type",
+            "value": project_type,
+            "why": "profile" if prof is not None else "detected by build markers",
+        },
+        {
+            "item": "build.adapter",
+            "value": adapter or "(none; fallback)",
+            "why": "init project-type mapping",
+        },
+        {
+            "item": "workflow.debug_crash",
+            "value": workflow or "(none; fallback)",
+            "why": "workflow selection",
+        },
+    ]
+    if entries:
+        inferred.append({
+            "item": "entry",
+            "value": ", ".join(entries[:5]),
+            "why": "filename heuristic",
+        })
+
+    data: dict[str, Any] = {
+        "project": {
+            "name": prof.name if prof is not None else (root.name or "unnamed"),
+            "type": project_type,
+            "root": str(root),
+            "board": prof.board if prof is not None else "",
+            "chip": prof.chip if prof is not None else "",
+        },
+        "verified": verified,
+        "inferred": inferred,
+        "unknown": _unknowns(prof, validation, scan),
+        "commands": _commands(prof, profile_path, root),
+        "modules": modules,
+        "entry": entries,
+        "versions": {
+            "python": platform.python_version(),
+            "git": (root / ".git").is_dir(),
+            "adapters": adapter_versions,
+        },
+        "fallback": fallback,
+        "validation": validation.to_dict() if validation is not None else None,
+        "gaps": list(scan.gaps),
+    }
+
+    return make_success("brief", data=data, raw_tail=render_brief(data))

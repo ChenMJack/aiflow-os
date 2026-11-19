@@ -14,7 +14,7 @@
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：947 tests passed（W4-3 后）；架构方向正确；真实缺口见 §2。
+- **代码**：953 tests passed（W4 完成后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -22,7 +22,7 @@
 
 | 目标命令 | 当前可用 | 实现阶段 |
 |---|---|---|
-| `aiflow brief` | `aiflow init` + `aiflow doctor` + 读 `profile.md` | W0/W1 |
+| `aiflow brief` | `aiflow brief <dir> [--profile <p>] [--json]`（verified/inferred/unknown + fallback） | ✅ W4-4 |
 | `aiflow doctor --deep` | `aiflow doctor [--target]` | W0/W1 |
 | `aiflow build --host/--target` | `aiflow build --profile <p> --host/--target`（v2 双 kit） | ✅ W1-1 |
 | `aiflow run` | `aiflow run --profile <p> --host/--target` | ✅ W1-2 |
@@ -68,7 +68,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4-1/W4-2/W4-3 已完成（Profile v2 契约 + D500 模板 + 选链外置 + requires v2 + adapter capability），下一步 W4-4。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4-1/W4-2/W4-3/W4-4 已完成（Profile v2 契约 + D500 模板 + 选链外置 + requires v2 + adapter capability + brief/fallback），W4 完成；下一步 W5。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -131,7 +131,7 @@
 
 ### W4（3-5 天）：泛化
 
-**当前状态（2026-11-19）**：W4-1 ✅（`validate_profile` 结构契约、`Profile.unknowns/run_side/debug_target`、D500 IAR v2 模板、三项目同 schema 契约测试 `tests/contract/test_profile_v2_schema.py`）；W4-2 ✅（workflow `selection` 外置、`profile_fields_any` 兼容 v1/v2、init 类型→adapter/workflow 映射契约 `tests/contract/test_project_type_mapping.py`）；W4-3 ✅（adapter `actions`/`required_fields`/`detect`/`validate` + capability descriptor，`doctor` 输出 `adapters`；契约测试 `tests/contract/test_adapter_contract.py`）；W4-4 待做。
+**当前状态（2026-11-19）**：W4-1 ✅（`validate_profile` 结构契约、`Profile.unknowns/run_side/debug_target`、D500 IAR v2 模板、三项目同 schema 契约测试 `tests/contract/test_profile_v2_schema.py`）；W4-2 ✅（workflow `selection` 外置、`profile_fields_any` 兼容 v1/v2、init 类型→adapter/workflow 映射契约 `tests/contract/test_project_type_mapping.py`）；W4-3 ✅（adapter `actions`/`required_fields`/`detect`/`validate` + capability descriptor，`doctor` 输出 `adapters`；契约测试 `tests/contract/test_adapter_contract.py`）；W4-4 ✅（`aiflow brief` 三栏 + 无 profile/adapter fallback + 只读；契约测试 `tests/contract/test_brief_fallback.py`）。**W4 完成。**
 
 **目标**：把三条真实闭环抽象成"换公司只换 profile"。
 
@@ -201,4 +201,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W4-3 完成（adapter capability 契约 + doctor 消费）；W4-2（选链外置 + requires v2）；W4-1（Profile v2 契约 + D500 模板）；测试数 947。上一版：按真实环境重写 W0-W6 路线。_
+_最后更新：2026-11-19｜W4 完成（W4-1 Profile v2 契约、W4-2 选链外置、W4-3 adapter capability、W4-4 brief/fallback）；测试数 953。下一步 W5。上一版：按真实环境重写 W0-W6 路线。_

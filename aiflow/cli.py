@@ -114,6 +114,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_logs.add_argument("--service", required=True)
     sp_logs.add_argument("--lines", type=int, default=100)
 
+    sp_brief = sub.add_parser(
+        "brief", help="read-only project brief (verified/inferred/unknown)"
+    )
+    sp_brief.add_argument("project_dir", nargs="?", default=None)
+    sp_brief.add_argument("--profile", default=None)
+    sp_brief.add_argument("--json", action="store_true")
+
     sp_doc = sub.add_parser("doctor", help="check local/project/target environment")
     sp_doc.add_argument("--profile", default=None)
     sp_doc.add_argument("--target", action="store_true")
@@ -381,6 +388,19 @@ def _cmd_dmesg(profile: str, lines: int) -> int:
     from aiflow.tools.telemetry import dmesg
     r = dmesg(profile, lines=lines)
     print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_brief(
+    project_dir: str | None, profile: str | None, as_json: bool
+) -> int:
+    from aiflow.tools.brief import brief, render_brief
+
+    r = brief(project_dir=project_dir, profile_path=profile)
+    if as_json or not r.ok:
+        print(r.to_json())
+    else:
+        print(render_brief(r.data))
     return 0 if r.ok else 1
 
 
@@ -967,6 +987,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_debug(
             args.profile, args.pid, args.process, args.port, args.timeout,
         )
+    if args.cmd == "brief":
+        return _cmd_brief(args.project_dir, args.profile, args.json)
     if args.cmd == "doctor":
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "init":

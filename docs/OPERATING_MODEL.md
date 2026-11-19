@@ -5,7 +5,7 @@
 > **本文回答**：接到一个新项目时，先做什么、什么时候用工具、什么时候问用户、什么时候自己下场、怎么把项目知识沉淀成 profile。
 > **一句话**：**先 brief/doctor 看清，再 tool-first 动手，再测试验证，最后才自己搜索；工具没有的能力，记录并补进 profile/adapter，而不是硬猜。**
 >
-> **命令状态**：本文的 `brief/run/flash/debug/serial/collect` 是 W1-W6 的目标命令；当前可用命令见 `docs/ROUTE.md` §0.1，不要假设它们已存在。
+> **命令状态**：`brief/run/deploy(flash)/debug/serial` 已可用（W1-W4）；`collect` 仍是 W6 目标。当前可用命令见 `docs/ROUTE.md` §0.1。
 
 ---
 
@@ -35,8 +35,9 @@
 ### 第 2 步：只读侦察（不写任何文件）
 
 ```bash
-aiflow brief <project_root>      # 项目类型、构建/运行/部署/调试、工具链、未知项
-aiflow doctor --profile <brief 产出的 profile> --deep
+aiflow brief <project_root>                  # 项目类型、构建/运行/部署/调试、工具链、未知项
+aiflow brief --profile <profile.yaml>        # 有 profile 时按 profile 出简报
+aiflow doctor --profile <profile.yaml>
 ```
 
 `brief` 必须输出三栏：

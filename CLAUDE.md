@@ -34,7 +34,7 @@
 7. **不可逆动作先确认**：flash/deploy/restart/改工程文件/加依赖。
 8. **不写公司仓库**：profile/brief/case 在 `data/workspaces/`；不建 `.mcp.json`/`.aiflow`/`CLAUDE.md`。
 
-**命令状态**：`brief/run/flash/debug/serial/collect` 是 W1-W6 的**目标命令**；当前可用命令见 `docs/ROUTE.md` §0.1，不要假设它们已存在。
+**命令状态**：`brief/run/deploy(flash)/debug/serial` 已可用（W1-W4）；`collect` 仍是 W6 目标。当前可用命令见 `docs/ROUTE.md` §0.1。
 
 ## 文档冲突时的仲裁顺序（越靠前越权威）
 

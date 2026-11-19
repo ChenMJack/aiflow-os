@@ -329,6 +329,11 @@ def _scan(project_dir: Path) -> ScanResult:
     return r
 
 
+def scan_project(project_dir: str | Path) -> ScanResult:
+    """只读扫描项目目录（brief 使用）；不写任何文件。"""
+    return _scan(Path(project_dir).resolve())
+
+
 # ---------------------------------------------------------------------------
 # 渲染
 # ---------------------------------------------------------------------------
