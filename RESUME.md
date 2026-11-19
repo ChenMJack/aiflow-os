@@ -136,6 +136,25 @@
 - 不改公司 `.ewp`/`.uvprojx`/`.gitignore`；需要时先问。
 - 不 push，除非指挥官明确批准。
 
+## Windows 交接（2026-11-19）
+
+**目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
+
+1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
+2. `.venv\Scripts\activate`；`pytest -q` 应 **912 passed**。
+3. 建 HC32 工具侧 profile（参考 `profiles/templates/hc32l110-demo.yaml` + `docs/PROFILES.md`），指向 `E:\aiflow\test\wirelessLed`。
+4. 真机顺序：
+   - `aiflow build --profile <p> --target`（UV4，0 Error(s)）
+   - `aiflow deploy --profile <p>`（deploy.adapter=jlink，Verify OK）
+   - `aiflow serial --list` / `aiflow serial --port COMx --baudrate 115200`
+   - MCU 调试首版用 `debug_jlink`（regs）；完整 JLinkGDBServer 可作为后续
+5. 烧写前确认板子/探针；policy 的 `deploy`/`ask` 需 `aiflow policy approve`。
+6. `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 是历史残留，清理前需用户批准。
+
+**不要在 Windows 侧改核心代码**；代码以 Linux master 为准，两边用 git 同步。
+
+---
+
 ## 最近两轮摘要
 - **2026-11-19 W3 代码侧**：deploy_keil 烧写前删旧 flash log；W3 其余能力已具备；912 tests passed；真机 Windows pending。
 - **2026-11-19 W2 代码侧**：IarBuild（双判据）+ JLink flash（Verify OK）+ doctor IAR 路径检查 + serial CLI；911 tests passed；真机 Windows pending。
