@@ -4,6 +4,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 import yaml
 
 from aiflow.core.profile import load_profile
@@ -130,3 +131,111 @@ def test_pro_file_from_profile(tmp_path):
         r = QMakeAdapter().build(prof2)
     assert r.ok
     assert r.data["target"] == "c"
+
+
+# ---------------------------------------------------------------------------
+# W1-1：Profile v2 host/target kit 参数
+# ---------------------------------------------------------------------------
+
+def _v2_profile(tmp_path, *, target_side=False):
+    root = tmp_path / "proj"
+    root.mkdir()
+    (root / "app.pro").write_text("TARGET = out.bin\n", encoding="utf-8")
+    qmake = tmp_path / ("qt-target" if target_side else "qt-host") / "qmake"
+    qmake.parent.mkdir(parents=True)
+    qmake.write_text("", encoding="utf-8")
+    build_dir = tmp_path / ("build-target" if target_side else "build-host")
+    build_dir.mkdir()
+    (build_dir / "out.bin").write_text("", encoding="utf-8")
+    sysroot = tmp_path / "sysroot"
+    sysroot.mkdir()
+    toolchain = tmp_path / "tc" / "bin"
+    toolchain.mkdir(parents=True)
+
+    pp = root / "profile.yaml"
+    pp.write_text(
+        f"""
+version: 2
+project: {{name: qmake-v2, type: qt-qmake, root: {root}}}
+build:
+  host:
+    adapter: qmake
+    qmake: {qmake}
+    pro_file: app.pro
+    spec: linux-g++
+    defines: [X86]
+    qmake_args: [CONFIG+=debug]
+    build_dir: {build_dir}
+    target: out.bin
+  target:
+    adapter: qmake
+    qmake: {qmake}
+    pro_file: app.pro
+    spec: linux-arm-gnueabi-g++
+    defines: [OLD_ARM]
+    qmake_args: [CONFIG+=debug]
+    build_dir: {build_dir}
+    sysroot: {sysroot}
+    toolchain: {{path: {toolchain}, prefix: aarch64-}}
+    target: out.bin
+""",
+        encoding="utf-8",
+    )
+    return str(pp), build_dir, qmake, sysroot, toolchain
+
+
+def test_v2_host_kit_argv(tmp_path):
+    from aiflow.tools.build import build as dispatch_build
+
+    profile, build_dir, qmake, _, _ = _v2_profile(tmp_path)
+    captured = {}
+
+    def fake_run(argv, **kw):
+        captured.setdefault("calls", []).append((argv, kw))
+        return _ok()
+
+    with patch("aiflow.tools.build_qmake.subprocess.run", side_effect=fake_run):
+        try:
+            r = dispatch_build(profile, side="host")
+        except TypeError as e:
+            pytest.fail(f"build() 未支持 side 参数（W1-1 待修）: {e}")
+
+    assert r.ok, r.errors
+    argv, kw = captured["calls"][0]
+    assert argv[0] == str(qmake)
+    assert argv[1].endswith("app.pro")
+    assert argv[argv.index("-spec") + 1] == "linux-g++"
+    assert "CONFIG+=debug" in argv
+    assert "DEFINES+=X86" in argv
+    assert kw["cwd"] == str(build_dir)
+    assert r.data["artifact"] == str(build_dir / "out.bin")
+    assert r.data["spec"] == "linux-g++"
+
+
+def test_v2_target_kit_argv_and_sysroot(tmp_path):
+    from aiflow.tools.build import build as dispatch_build
+
+    profile, build_dir, qmake, sysroot, toolchain = _v2_profile(
+        tmp_path, target_side=True,
+    )
+    captured = {}
+
+    def fake_run(argv, **kw):
+        captured.setdefault("calls", []).append((argv, kw))
+        return _ok()
+
+    with patch("aiflow.tools.build_qmake.subprocess.run", side_effect=fake_run):
+        try:
+            r = dispatch_build(profile, side="target")
+        except TypeError as e:
+            pytest.fail(f"build() 未支持 side 参数（W1-1 待修）: {e}")
+
+    assert r.ok, r.errors
+    argv, kw = captured["calls"][0]
+    assert argv[argv.index("-spec") + 1] == "linux-arm-gnueabi-g++"
+    assert "DEFINES+=OLD_ARM" in argv
+    # sysroot 由 kit 的 mkspec/QT_SYSROOT 注入，不能作为 qmake 选项传（实测不支持）
+    assert "-sysroot" not in argv
+    assert r.data["sysroot"] == str(sysroot)
+    assert kw["env"]["PATH"].startswith(str(toolchain) + ":")
+    assert kw["cwd"] == str(build_dir)

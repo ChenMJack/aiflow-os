@@ -219,8 +219,11 @@ def _ensure_adapter_loaded(adapter_name: str) -> None:
         pass
 
 
-def build(profile_path: str, timeout: int = 600) -> ToolResult:
-    """根据 profile.build.adapter 派发到对应 adapter。"""
+def build(profile_path: str, timeout: int = 600, side: str | None = None) -> ToolResult:
+    """根据 profile.build.adapter 派发到对应 adapter。
+
+    side: None（默认扁平 build）或 "host"/"target"（Profile v2 双 kit）。
+    """
     t0 = time.monotonic()
     tool_name = "build"
 
@@ -229,6 +232,19 @@ def build(profile_path: str, timeout: int = 600) -> ToolResult:
     except Exception as e:
         return make_failure(
             tool_name, errors=[{"type": "env", "message": str(e)}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    try:
+        prof.build = prof.select_build(side)
+    except ValueError as e:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": str(e)}],
+            next_actions=[
+                f"aiflow build --profile {profile_path} --host",
+                f"aiflow build --profile {profile_path} --target",
+            ],
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 

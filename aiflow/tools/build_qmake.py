@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from pathlib import Path
 
 from aiflow.core import policy, registry
 from aiflow.core.result import make_failure, make_success
@@ -21,10 +22,18 @@ class QMakeAdapter(BuildAdapter):
     name = "qmake"
 
     def _find_pro(self, profile) -> tuple[object, str]:
-        """返回 (pro_path, note)。支持 profile.build.pro_file 指定，否则 glob 根目录 *.pro。"""
-        custom = (profile.raw.get("build") or {}).get("pro_file")
+        """返回 (pro_path, note)。优先 build.pro_file（v2 侧或 v1），否则 glob 根目录 *.pro。"""
+        custom = profile.build.pro_file
         if custom:
-            p = profile.root / custom
+            p = Path(custom)
+            if not p.is_absolute():
+                p = profile.root / custom
+            if p.exists():
+                return p, ""
+        # v1 兼容：raw build.pro_file
+        raw_custom = (profile.raw.get("build") or {}).get("pro_file")
+        if raw_custom:
+            p = profile.root / raw_custom
             if p.exists():
                 return p, ""
         pros = sorted(profile.root.glob("*.pro"))
@@ -59,8 +68,13 @@ class QMakeAdapter(BuildAdapter):
         if profile.build.toolchain.path:
             env["PATH"] = f"{profile.build.toolchain.path}:{env.get('PATH', '')}"
 
-        build_dir = profile.root / "build"
-        build_dir.mkdir(exist_ok=True)
+        if profile.build.build_dir:
+            build_dir = Path(profile.build.build_dir)
+            if not build_dir.is_absolute():
+                build_dir = profile.root / build_dir
+        else:
+            build_dir = profile.root / "build"
+        build_dir.mkdir(parents=True, exist_ok=True)
 
         # 固定 argv（qmake + make），与 cmake argv 分支一致：直接 allow
         decision = policy.PolicyDecision(action="allow", mode="allow", reason="argv build mode")
@@ -69,8 +83,16 @@ class QMakeAdapter(BuildAdapter):
         if note:
             raw_logs.append(f"# {note}")
 
-        # qmake
-        qmake_argv = ["qmake", str(pro)]
+        # qmake（v2 kit：绝对 qmake + -spec + qmake_args + DEFINES + sysroot）
+        qmake_bin = profile.build.qmake or "qmake"
+        qmake_argv = [qmake_bin, str(pro)]
+        if profile.build.spec:
+            qmake_argv += ["-spec", profile.build.spec]
+        qmake_argv += list(profile.build.qmake_args)
+        qmake_argv += [f"DEFINES+={d}" for d in profile.build.defines]
+        # 注意：不要向 qmake 传 -sysroot（部分交叉 qmake 不识别）。
+        # 目标 sysroot 由 kit 的 mkspec/QT_SYSROOT 自动注入编译/链接参数；
+        # profile.build.sysroot 仅用于 doctor 校验与 debug 的 set sysroot。
         try:
             p = subprocess.run(
                 qmake_argv, cwd=str(build_dir), env=env,
@@ -81,11 +103,18 @@ class QMakeAdapter(BuildAdapter):
         except FileNotFoundError:
             return make_failure(
                 tool_name,
-                errors=[{"type": "env", "message": "qmake not found in PATH (set build.toolchain.path to cross toolchain bin dir)"}],
+                errors=[{
+                    "type": "env",
+                    "message": (
+                        f"qmake not found: {qmake_bin} "
+                        "(set build.qmake to an absolute path, or build.toolchain.path)"
+                    ),
+                }],
+                next_actions=["check profile build.qmake / build.toolchain.path"],
             )
         except Exception as e:
             return make_failure(tool_name, errors=[{"type": "build", "message": str(e)}])
-        raw_logs.append(f"$ qmake {pro}\n{p.stdout}\n{p.stderr}")
+        raw_logs.append(f"$ {' '.join(qmake_argv)}\n{p.stdout}\n{p.stderr}")
         if p.returncode != 0:
             return make_failure(
                 tool_name,
@@ -113,7 +142,7 @@ class QMakeAdapter(BuildAdapter):
                 exit_code=p.returncode, raw_tail="\n\n".join(raw_logs), policy_decision=decision,
             )
 
-        target = self._target_of(pro)
+        target = profile.build.target or self._target_of(pro)
         artifact = build_dir / target
         artifact_path = str(artifact) if artifact.exists() else None
 
@@ -123,6 +152,11 @@ class QMakeAdapter(BuildAdapter):
                 "adapter": "qmake", "exit_code": 0,
                 "pro": str(pro), "build_dir": str(build_dir),
                 "target": target, "artifact": artifact_path,
+                "qmake": qmake_bin,
+                "spec": profile.build.spec,
+                "defines": list(profile.build.defines),
+                "qmake_args": list(profile.build.qmake_args),
+                "sysroot": profile.build.sysroot,
             },
             raw_tail="\n\n".join(raw_logs),
             policy_decision=decision,

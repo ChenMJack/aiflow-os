@@ -10,9 +10,16 @@
 2026-11-19
 
 ## 当前任务
-**W0 D8013 子集完成（2026-11-19 第二轮）：Profile v2 向后兼容加载、D8013 工具侧 profile、4 个安全/无痕点 + 测试。D500/HC32 真实 profile 与 Windows `wirelessLed` 残留按指挥官决定留到 Windows 会话。下一步 W1（D8013 Qt/Linux 闭环），本对话到 W0 边界即停。**
+**W1-1 完成（2026-11-19）：`aiflow build --profile <p> --host/--target` 已实现并在 D8013 真实环境构建成功（host x86-64 / target aarch64，产物在工具侧 build-host/build-target）。下一步 W1-2（`run`）。**
 
-本次 W0 收尾：
+本轮 W1-1：
+- `Profile.select_build(side)` + `build(..., side=)` 双 kit 选择；v1 调用 side 明确报错。
+- `QMakeAdapter` 消费绝对 qmake、`-spec`、`qmake_args`、`DEFINES`、`build_dir`、`toolchain.path`；artifact 用 `build.target`。
+- CLI `build --host/--target` 互斥；MCP `build(..., side=None)`。
+- **实测事实**：TQ3568 qmake 不支持 `-sysroot`；sysroot 已由 mkspec/QT_SYSROOT 注入 Makefile（`CFLAGS/CXXFLAGS/LFLAGS`），profile 的 `build.sysroot` 只用于 doctor/debug。已记 ADR-019。
+- 全量 **865 passed**。
+
+上一轮 W0 收尾：
 - `aiflow/core/profile.py` 支持 version 1/2；v2 解析 `build.host/target`、`deploy.service/port/settle_seconds`，并把 target 映射到扁平 `build` 兼容旧路径。
 - `data/workspaces/D8013_4c091c10/profile.yaml`（工具侧、gitignored）；`profiles/templates/d8013-qmake.yaml` 脱敏模板。
 - `doctor` 对 v2 逐侧检查 qmake/pro_file/sysroot，`ready` 增加 `unknown`。
@@ -30,7 +37,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ⬜ W1/W2/W3/W4/W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ 🟡 W1-1 build 完成 ｜ ⬜ W1 其余/W2/W3/W4/W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -47,6 +54,7 @@
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P1-6/7/11/18/19（RAG 分块/embedder 缓存/daemon 吞异常/评估集/user_execute warnings）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：MCP 33 个工具、默认 workflow 调 DS；W5 收敛到 10 个 + evidence 模式。
+0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
 ## 下一轮操作
 
@@ -77,7 +85,7 @@
 **建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
 
 - W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
-- W1：build --host/--target + QMakeAdapter kit、run、deploy service、logs/dmesg、gdbserver、apport core。
+- W1：✅ build --host/--target + QMakeAdapter kit；下一步 run → deploy service → logs/dmesg → gdbserver → apport core。
 - W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
 - W3：Keil + JLink + serial + policy/旧日志。
 - W4/W5 见 `docs/ROUTE.md`。
@@ -98,6 +106,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W1-1**：`build --host/--target` 双 kit + QMakeAdapter 参数；D8013 host/target 真实构建成功；865 tests passed。
 - **2026-11-19 W0 收尾**：Profile v2 兼容加载 + D8013 工具侧 profile/模板 + 4 个安全点 + `doctor` v2/unknown；856 tests passed。
 - **2026-11-19 文档重构**：新增 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；重构 ARCHITECTURE；增补 CONVERSATION_RULES §八；更新 CLAUDE 入口。
 
@@ -108,4 +117,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W0 D8013 子集完成：Profile v2 兼容、D8013 工具侧 profile、4 个安全点、doctor unknown；D500/HC32 与 Windows 残留 pending；下一步 W1。_
+_最后更新：2026-11-19｜W1-1 完成：build --host/--target 双 kit，D8013 host/target 真实构建成功；下一步 run。W0 剩余 D500/HC32 与 Windows 残留 pending。_

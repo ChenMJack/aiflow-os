@@ -193,6 +193,36 @@ capabilities:
     assert prof.capabilities == {"unknown": ["serial_port"]}
 
 
+def test_v2_select_build_side(tmp_path):
+    p = tmp_path / "profile.yaml"
+    p.write_text("""
+version: 2
+project: {name: x, type: qt-qmake, root: .}
+build:
+  host: {adapter: qmake, qmake: /opt/host/qmake}
+  target: {adapter: qmake, qmake: /opt/target/qmake}
+""")
+    prof = load_profile(p)
+    select = getattr(prof, "select_build", None)
+    if select is None:
+        pytest.fail("Profile.select_build 未实现（W1-1 待修）")
+    assert select("host").qmake == "/opt/host/qmake"
+    assert select("target").qmake == "/opt/target/qmake"
+    with pytest.raises(ValueError, match="host"):
+        select("nope")
+
+
+def test_v1_select_build_side_rejected(tmp_path):
+    p = tmp_path / "profile.yaml"
+    p.write_text("version: 1\nproject: {name: x}\nbuild: {adapter: qmake}\n")
+    prof = load_profile(p)
+    select = getattr(prof, "select_build", None)
+    if select is None:
+        pytest.fail("Profile.select_build 未实现（W1-1 待修）")
+    with pytest.raises(ValueError, match="version 1"):
+        select("host")
+
+
 def test_v2_only_host_falls_back_to_host(tmp_path):
     p = tmp_path / "profile.yaml"
     p.write_text("""

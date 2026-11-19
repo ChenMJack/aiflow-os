@@ -324,6 +324,21 @@
 
 ---
 
+## ADR-019：交叉 qmake 的 sysroot 由 kit 注入，不传 `-sysroot`
+
+- **日期**：2026-11-19
+- **背景**：W1-1 真实 target 构建时，TQ3568 的 qmake 5.15.4 报 `***Unknown option -sysroot`；Qt Creator 生成的 Makefile 已含 `--sysroot=<sysroot>`，来源是 kit 的 mkspec/`QT_SYSROOT`。
+- **选项**：
+  - A. 继续给 qmake 传 `-sysroot`；
+  - B. 不传 `-sysroot`，由 kit mkspec 注入；profile 的 `build.sysroot` 只用于 doctor 校验和 debug `set sysroot`；
+  - C. 手工拼 `QMAKE_CFLAGS+=--sysroot`。
+- **选择**：B
+- **理由**：实测该 qmake 不支持该选项；mkspec 已正确注入 CFLAGS/CXXFLAGS/LFLAGS，重复注入有风险；profile 仍保留 sysroot 供调试使用。
+- **后果**：QMakeAdapter 的 argv 只含 qmake/pro/-spec/qmake_args/DEFINES；`build.sysroot` 进入结果 data 与 doctor 检查；测试断言 Makefile 级别的 sysroot 由 kit 负责。
+- **复评条件**：换到支持 `-sysroot` 的标准 Qt 且 kit 未配置 sysroot 时，可在 adapter 增加能力探测后再传。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -334,4 +349,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W0 追加 ADR-018（Profile v1/v2 兼容 + 真实 profile 工具侧）；此前 ADR-011~017 覆盖 Profile v2 设计、evidence-first、10 工具、adapter/capability、无痕数据隔离、RAG 策略、IAR 多版本。_
+_最后更新：2026-11-19｜W1-1 追加 ADR-019（交叉 qmake sysroot 由 kit 注入，不传 `-sysroot`）；W0 追加 ADR-018（Profile v1/v2 兼容 + 真实 profile 工具侧）。_

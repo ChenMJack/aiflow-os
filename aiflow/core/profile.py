@@ -113,6 +113,31 @@ class Profile:
             return f"{self.deploy.user}@{self.deploy.host}"
         return self.deploy.host
 
+    def select_build(self, side: str | None = None) -> BuildConfig:
+        """选择 build 侧：None 用扁平 build；host/target 用 v2 对应侧。"""
+        if side is None or not str(side).strip():
+            return self.build
+        side = str(side).strip().lower()
+        if self.version == 1:
+            raise ValueError(
+                "profile version 1 has no build.host/target; "
+                "upgrade the profile to version 2 to use --host/--target"
+            )
+        if side not in ("host", "target"):
+            raise ValueError(
+                f"unknown build side: {side!r}; expected host or target"
+            )
+        cfg = self.build_host if side == "host" else self.build_target
+        if cfg is None:
+            available = [
+                s for s, c in (("host", self.build_host), ("target", self.build_target))
+                if c is not None
+            ]
+            raise ValueError(
+                f"build.{side} is not defined; available sides: {available or 'none'}"
+            )
+        return cfg
+
 
 def _parse_build_config(raw: dict | None, default_adapter: str = "") -> BuildConfig | None:
     """解析一个 build 侧（v1 扁平或 v2 host/target）；不是 mapping 时返回 None。"""

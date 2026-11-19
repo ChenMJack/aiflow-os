@@ -223,3 +223,45 @@ deploy:
 def test_list_build_adapters_includes_cmake():
     names = build_mod.list_build_adapters()
     assert "cmake" in names
+
+
+# ---------------------------------------------------------------------------
+# W1-1：build side 选择
+# ---------------------------------------------------------------------------
+
+def test_build_target_side_missing(tmp_path):
+    from aiflow.tools.build import build
+
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        """
+version: 2
+project: {name: hostonly, type: qt-qmake, root: .}
+build:
+  host: {adapter: qmake, qmake: /opt/host/qmake}
+""",
+        encoding="utf-8",
+    )
+    try:
+        r = build(str(p), side="target")
+    except TypeError as e:
+        pytest.fail(f"build() 未支持 side 参数（W1-1 待修）: {e}")
+    assert not r.ok
+    assert "target" in r.errors[0].message
+    assert r.next_actions
+
+
+def test_build_v1_rejects_side(tmp_path):
+    from aiflow.tools.build import build
+
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        "version: 1\nproject: {name: v1}\nbuild: {adapter: qmake}\n",
+        encoding="utf-8",
+    )
+    try:
+        r = build(str(p), side="host")
+    except TypeError as e:
+        pytest.fail(f"build() 未支持 side 参数（W1-1 待修）: {e}")
+    assert not r.ok
+    assert "version 1" in r.errors[0].message

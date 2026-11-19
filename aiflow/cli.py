@@ -43,6 +43,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_build = sub.add_parser("build", help="build the project locally")
     sp_build.add_argument("--profile", required=True)
     sp_build.add_argument("--timeout", type=int, default=600)
+    side = sp_build.add_mutually_exclusive_group()
+    side.add_argument("--host", dest="side", action="store_const", const="host",
+                      help="Profile v2: build build.host kit")
+    side.add_argument("--target", dest="side", action="store_const", const="target",
+                      help="Profile v2: build build.target kit")
+    sp_build.set_defaults(side=None)
 
     sp_deploy = sub.add_parser("deploy", help="deploy/flash via profile.deploy.adapter (keil/openocd/ssh)")
     sp_deploy.add_argument("--profile", required=True)
@@ -247,9 +253,9 @@ def _cmd_scp_put(profile: str, src: str, dst: str) -> int:
     return 0 if r.ok else 1
 
 
-def _cmd_build(profile: str, timeout: int) -> int:
+def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     from aiflow.tools.build import build
-    r = build(profile, timeout=timeout)
+    r = build(profile, timeout=timeout, side=side)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -840,7 +846,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "scp-put":
         return _cmd_scp_put(args.profile, args.src, args.dst)
     if args.cmd == "build":
-        return _cmd_build(args.profile, args.timeout)
+        return _cmd_build(args.profile, args.timeout, args.side)
     if args.cmd == "deploy":
         return _cmd_deploy(args.profile, not args.no_rebuild, args.timeout)
     if args.cmd == "measurement":

@@ -53,8 +53,9 @@ aiflow build --profile <p> --target    # 产出 build-target/D8013.bin
 - host：`<Qt5.14.2>/qmake ../D8013/D8013.pro -spec linux-g++ CONFIG+=debug CONFIG+=qml_debug DEFINES+=X86`
 - target：`<TQ3568>/qmake ../D8013/D8013.pro -spec linux-arm-gnueabi-g++ CONFIG+=debug CONFIG+=qml_debug DEFINES+=OLD_ARM`
 - `make -j`
+- **sysroot**：TQ3568 的 qmake 不支持 `-sysroot`；sysroot 由 kit 的 mkspec/`QT_SYSROOT` 自动注入 Makefile（`CFLAGS/CXXFLAGS/LFLAGS`），profile 的 `build.sysroot` 只用于 doctor/debug。
 
-**证据**：退出码、错误摘要、完整 log artifact、defines/spec/qmake 版本。
+**证据**：退出码、错误摘要、完整 log artifact、defines/spec/qmake 版本、产物架构（`file D8013.bin`）。
 
 ### 1.3 运行 x86
 

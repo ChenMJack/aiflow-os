@@ -116,3 +116,32 @@ def test_get_version_fallback_when_not_installed(monkeypatch):
 
     monkeypatch.setattr(cli, "_pkg_version", boom)
     assert cli._get_version() == "0.0.0+unknown"
+
+
+# ---------------------------------------------------------------------------
+# W1-1：build --host/--target
+# ---------------------------------------------------------------------------
+
+def _parse_build(argv):
+    try:
+        return cli._build_parser().parse_args(argv)
+    except SystemExit as e:
+        pytest.fail(f"build 参数解析失败（W1-1 待修）: {e.code}")
+
+
+def test_build_host_flag():
+    args = _parse_build(["build", "--profile", "p.yaml", "--host"])
+    assert args.side == "host"
+
+
+def test_build_target_flag():
+    args = _parse_build(["build", "--profile", "p.yaml", "--target"])
+    assert args.side == "target"
+
+
+def test_build_host_target_mutually_exclusive():
+    with pytest.raises(SystemExit) as exc:
+        cli._build_parser().parse_args(
+            ["build", "--profile", "p.yaml", "--host", "--target"]
+        )
+    assert exc.value.code == 2

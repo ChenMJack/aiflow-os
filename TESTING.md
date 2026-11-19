@@ -129,8 +129,8 @@
 
 | # | 断言 | 验收 |
 |---|---|---|
-| W-1.1 | `build --host` 使用 Qt5.14.2 qmake + `-spec linux-g++` + `DEFINES+=X86` | ⬜ |
-| W-1.2 | `build --target` 使用 TQ3568 qmake + `-spec linux-arm-gnueabi-g++` + `DEFINES+=OLD_ARM` | ⬜ |
+| W-1.1 | `build --host` 使用 Qt5.14.2 qmake + `-spec linux-g++` + `DEFINES+=X86` | ✅ `tests/unit/test_build_qmake.py`；真实产物 x86-64 |
+| W-1.2 | `build --target` 使用 TQ3568 qmake + `-spec linux-arm-gnueabi-g++` + `DEFINES+=OLD_ARM` | ✅ `tests/unit/test_build_qmake.py`；真实产物 aarch64，sysroot 由 mkspec 注入 |
 | W-1.3 | `run --host` 参数与 Qt Creator 一致 | ⬜ |
 | W-1.4 | `deploy` 复制到 `/userdata/D8013/Firmware`、重启 `main_application`、`is-active`、抓 journal | ⬜ |
 | W-1.5 | `debug` 用 gdbserver + 交叉 gdb 返回 `bt`/`info threads`/`info registers` | ⬜ |

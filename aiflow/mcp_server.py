@@ -130,8 +130,8 @@ _TOOL_NAMES.append("scp_put")
 
 
 @server.tool(description="【底层原语】仅编译不烧写。除非用户仅要求“编译验证语法”，否则必须优先使用 start_workflow(intent='deploy') 以完成闭环。")
-def build(profile: str, timeout: int = 600) -> dict:
-    return build_tool(profile, timeout=timeout).to_dict()
+def build(profile: str, timeout: int = 600, side: str | None = None) -> dict:
+    return build_tool(profile, timeout=timeout, side=side).to_dict()
 
 
 _TOOL_NAMES.append("build")

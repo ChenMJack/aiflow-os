@@ -24,7 +24,7 @@
 |---|---|---|
 | `aiflow brief` | `aiflow init` + `aiflow doctor` + 读 `profile.md` | W0/W1 |
 | `aiflow doctor --deep` | `aiflow doctor [--target]` | W0/W1 |
-| `aiflow build --host/--target` | `aiflow build --profile <p>`（单套 build） | W1 |
+| `aiflow build --host/--target` | `aiflow build --profile <p> --host/--target`（v2 双 kit） | ✅ W1-1 |
 | `aiflow run` | 手动执行 / `systemctl restart` | W1 |
 | `aiflow deploy` | `aiflow deploy --profile <p>`（scp+mv，无 service 语义） | W1 |
 | `aiflow flash` | JLink Commander / `UV4 -f`（手动） | W2/W3 |
@@ -49,8 +49,8 @@
 
 | # | 缺口 | 证据 | 对应 |
 |---|---|---|---|
-| 1 | QMakeAdapter 不读 Qt kit | `build_qmake.py` 只跑 `qmake <pro>`，缺 `-spec`/`DEFINES`/kit 路径 | W1 |
-| 2 | Profile 只有一套 build | `profile.py` 无 host/target | W1/W4 |
+| 1 | QMakeAdapter 不读 Qt kit | `build_qmake.py` 只跑 `qmake <pro>`，缺 `-spec`/`DEFINES`/kit 路径 | ✅ W1-1 已修（真实 host/target 构建成功） |
+| 2 | Profile 只有一套 build | `profile.py` 无 host/target | ✅ W1-1 已修（v2 host/target + `--host/--target`） |
 | 3 | 没有 `run`/service 运行 | `build_x86` 只编译；`ssh_run` 不带 service env | W1 |
 | 4 | Linux 调试不是 gdbserver | `debug_gdb.py` 用目标板 `gdb -p` | W1 |
 | 5 | 部署无 service 语义 | `deploy_ssh.py` 无 is-active/settle | W1 |

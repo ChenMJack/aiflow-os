@@ -140,6 +140,7 @@ company:                 # 可选：跨公司数据隔离
 
 **说明**：
 - 不同 adapter 只读自己需要的字段；未用字段可省略。
+- `build.*.sysroot` 用于 doctor 校验与 debug 的 `set sysroot`；qmake adapter **不向 qmake 传 `-sysroot`**，交叉 kit 的 mkspec/`QT_SYSROOT` 会把它注入 Makefile（ADR-019）。
 - `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
 - **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
 
