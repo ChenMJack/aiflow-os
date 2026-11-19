@@ -10,9 +10,16 @@
 2026-11-19
 
 ## 当前任务
-**文档体系已按新路线重构完成（2026-11-19）。W0 进行中：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；剩余真实 profile 文件、安全点、Windows 残留。下一步 W1（D8013 Qt/Linux 闭环）。**
+**W0 D8013 子集完成（2026-11-19 第二轮）：Profile v2 向后兼容加载、D8013 工具侧 profile、4 个安全/无痕点 + 测试。D500/HC32 真实 profile 与 Windows `wirelessLed` 残留按指挥官决定留到 Windows 会话。下一步 W1（D8013 Qt/Linux 闭环），本对话到 W0 边界即停。**
 
-本次新增/重构：
+本次 W0 收尾：
+- `aiflow/core/profile.py` 支持 version 1/2；v2 解析 `build.host/target`、`deploy.service/port/settle_seconds`，并把 target 映射到扁平 `build` 兼容旧路径。
+- `data/workspaces/D8013_4c091c10/profile.yaml`（工具侧、gitignored）；`profiles/templates/d8013-qmake.yaml` 脱敏模板。
+- `doctor` 对 v2 逐侧检查 qmake/pro_file/sysroot，`ready` 增加 `unknown`。
+- 安全点：measurement 无 db 落工具侧；deploy_keil 过 policy（ask/deny 阻断）；debug_jlink ask 阻断；telemetry service 白名单 + `shlex.quote`。
+- 全量测试 **856 passed**（原 842 + 14）。
+
+上一轮（同日前半）：
 - 新增 `docs/OPERATING_MODEL.md`（项目接管 7 步 / tool-first / 问用户 vs 自己查 / profile 闭环 / 证据 / Token / RAG）
 - 新增 `docs/ROUTE.md`（当前 W0-W6，唯一路线）
 - 新增 `docs/PROFILES.md`（Profile v2 + D8013/D500/HC32 真实例子）
@@ -23,7 +30,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（文档/清理部分完成） ｜ ⬜ W1/W2/W3/W4/W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ⬜ W1/W2/W3/W4/W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -37,7 +44,7 @@
 ## 未决问题（按优先级）
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
-0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` 待修。
+0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P1-6/7/11/18/19（RAG 分块/embedder 缓存/daemon 吞异常/评估集/user_execute warnings）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：MCP 33 个工具、默认 workflow 调 DS；W5 收敛到 10 个 + evidence 模式。
 
@@ -65,10 +72,12 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**建议顺序：W0（1-2 天）→ W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
+**当前断点：W0 的 D8013 子集已完成，本轮到此停。下一步 W1；D500/HC32 profile 与 Windows 残留留到 Windows 会话。**
 
-- W0：清理无痕/安全点、建三份真实 profile、删除仓库残留、更新 PROGRESS。
-- W1：QtKitAdapter + run + deploy service + gdbserver + core。
+**建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
+
+- W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
+- W1：build --host/--target + QMakeAdapter kit、run、deploy service、logs/dmesg、gdbserver、apport core。
 - W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
 - W3：Keil + JLink + serial + policy/旧日志。
 - W4/W5 见 `docs/ROUTE.md`。
@@ -89,8 +98,8 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W0 收尾**：Profile v2 兼容加载 + D8013 工具侧 profile/模板 + 4 个安全点 + `doctor` v2/unknown；856 tests passed。
 - **2026-11-19 文档重构**：新增 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；重构 ARCHITECTURE；增补 CONVERSATION_RULES §八；更新 CLAUDE 入口。
-- **2026-11-18/19 真实环境验证**：D8013 Qt/Linux 路径/Qt kit/服务/gdbserver/core 已确认；D500 IAR 7.3 headless 0 errors；HC32 Keil UV4 0 errors + JLink Verify OK。
 
 ## 历史
 → `docs/archive/HISTORY.md`（旧轮次、P0/P1 记录、分组表；接手不读）
@@ -99,4 +108,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜文档按新路线重构完成；当前任务改为 W0/W1；环境/IAR/Keil/D8013 实测事实入 RESUME；旧 P1 质量债保留。_
+_最后更新：2026-11-19｜W0 D8013 子集完成：Profile v2 兼容、D8013 工具侧 profile、4 个安全点、doctor unknown；D500/HC32 与 Windows 残留 pending；下一步 W1。_

@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiflow.core import state
+from aiflow.core import paths, state
 from aiflow.core.result import ToolResult, make_failure, make_success
 
 
@@ -174,7 +174,8 @@ def record_physical_measurement(
     if db:
         base = Path(db).parent / "measurements"
     else:
-        base = Path(".aiflow") / "measurements"
+        # 无痕（W0）：无 db 时也必须落工具侧 workspace，不写 CWD/.aiflow
+        base = paths.default_workspace_dir() / "measurements"
     base.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     path = base / f"{ts}-{kind}-{_slug(label_final)}.md"

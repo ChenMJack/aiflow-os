@@ -87,15 +87,19 @@ def test_no_task_id_request_kind(tmp_path):
 
 
 def test_no_db_still_works(tmp_path, monkeypatch):
+    from aiflow.core import paths
+
     monkeypatch.chdir(tmp_path)
     r = record_physical_measurement(
         "logic_analyzer", "SPI SCK", "1.002MHz",
     )
     assert r.ok
     assert r.data["path"].endswith(".md")
-    # 落到当前目录的 .aiflow/measurements/
-    assert ".aiflow" in r.data["path"]
-    assert Path(r.data["path"]).exists()
+    # W0：无 db 也必须落工具侧 workspace，不写 CWD/.aiflow
+    path = Path(r.data["path"]).resolve()
+    assert path.is_relative_to(Path(paths.WORKSPACES_DIR).resolve())
+    assert not (tmp_path / ".aiflow").exists()
+    assert path.exists()
 
 
 # ---------- 有 task_id：落 artifacts + DB ----------

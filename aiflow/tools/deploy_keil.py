@@ -22,8 +22,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from aiflow.core import registry
-from aiflow.core.result import ToolResult, make_failure, make_success
+from aiflow.core import policy, registry
+from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
 from aiflow.tools.build_keil import KeilAdapter as _KeilBuildAdapter
 from aiflow.tools.build_keil import _read_targets_from_uvprojx
 from aiflow.tools.deploy import DeployAdapter
@@ -97,6 +97,23 @@ class KeilDeployAdapter(DeployAdapter):
                     duration_ms=int((time.monotonic() - t0) * 1000),
                 )
             target = targets[0]
+
+        # W0：烧写是不可逆副作用，必须先过 policy；ask 与 deny 都阻断。
+        ctx = policy.ActionContext(
+            action="deploy",
+            command=f"UV4.exe -f {project} -t {target}",
+            project_root=Path(profile.root),
+        )
+        decision = policy.check(ctx)
+        if decision.action in ("deny", "ask"):
+            return make_denied(
+                tool_name,
+                message=(
+                    f"deploy_keil requires confirmation: {decision.reason}. "
+                    "Approve with: aiflow policy approve deploy --scope global"
+                ),
+                policy_decision=decision,
+            )
 
         # rebuild 前置：build 失败直接返回，不 flash 旧固件
         build_info: dict | None = None

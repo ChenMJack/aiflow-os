@@ -107,6 +107,31 @@ class TestJlinkReturncode:
 # P1-13 副动作: get_default_script 不静默回退 .uvprojx 的 <Device>
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# W0：policy.action == "ask" 必须阻断，不能只判 deny
+# ---------------------------------------------------------------------------
+
+class TestJlinkPolicyAsk:
+    def test_ask_blocks_before_exec(self, tmp_path, monkeypatch):
+        script = tmp_path / "test.jlink"
+        script.write_text("connect\nhalt\nexit\n")
+
+        monkeypatch.setattr(
+            debug_jlink.policy, "check", lambda ctx: _fake_decision("ask")
+        )
+        monkeypatch.setattr(
+            debug_jlink.subprocess, "run",
+            lambda *a, **k: pytest.fail("ask 必须阻断，不能执行 JLink"),
+        )
+
+        r = debug_jlink.run_jlink_script(
+            profile_path="/fake/profile.yaml", script_path=str(script),
+        )
+
+        assert r.status == Status.DENIED
+        assert r.errors[0].type == "policy_denied"
+
+
 class TestNoSilentUvprojxFallback:
     def test_missing_jlink_device_does_not_read_uvprojx(self, tmp_path, monkeypatch):
         """jlink_device 未配时，不能静默读 .uvprojx 的 <Device> 当 device 名。"""

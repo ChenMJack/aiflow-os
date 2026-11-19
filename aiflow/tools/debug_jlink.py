@@ -137,7 +137,8 @@ def run_jlink_script(
     # 1) policy 检查
     ctx = policy.ActionContext(action="debug_jlink", command="JLink execute script")
     decision = policy.check(ctx)
-    if decision.action == "deny":
+    # W0：ask 与 deny 都必须阻断（与 ssh_run / deploy_ssh 一致）
+    if decision.action in ("deny", "ask"):
         return make_denied(TOOL_NAME, message=decision.reason, policy_decision=decision)
 
     try:

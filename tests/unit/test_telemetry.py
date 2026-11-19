@@ -57,3 +57,29 @@ def test_dmesg_success():
     assert r.tool_name == "dmesg"
     args, _ = mock_run.call_args
     assert "dmesg | tail -n 20" in args[1]
+
+
+# ---------- W0：service 名不得注入远端 shell ----------
+
+def test_service_logs_rejects_injection():
+    with patch("aiflow.tools.telemetry.ssh_run") as mock_run:
+        r = telemetry.service_logs("/p.yaml", "mysvc; rm -rf /", lines=10)
+    assert not r.ok
+    assert "invalid service" in r.errors[0].message
+    assert mock_run.call_count == 0
+
+
+def test_service_logs_accepts_systemd_name():
+    fake = make_success("ssh_run", data={"stdout": "ok"})
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake) as mock_run:
+        r = telemetry.service_logs("/p.yaml", "main_application@1.service", lines=5)
+    assert r.ok
+    args, _ = mock_run.call_args
+    assert "journalctl -u main_application@1.service -n 5" in args[1]
+
+
+def test_service_logs_rejects_bad_lines():
+    with patch("aiflow.tools.telemetry.ssh_run") as mock_run:
+        r = telemetry.service_logs("/p.yaml", "mysvc", lines="10; rm -rf /")
+    assert not r.ok
+    assert mock_run.call_count == 0

@@ -121,9 +121,9 @@
 | # | 断言 | 验收 |
 |---|---|---|
 | W-0.1 | `docs/OPERATING_MODEL.md` / `ROUTE.md` / `PROFILES.md` / `WORKFLOWS.md` / `EVIDENCE_AND_RAG.md` 存在且被 README/CLAUDE 引用 | ✅ |
-| W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | ⬜ |
-| W-0.3 | `profiles/.aiflow/`、`profiles/test-upload.txt` 不再存在；`measurement.py` 无 db 时不写 CWD `.aiflow/` | 🟡 profiles 残留已删；measurement.py 待修 |
-| W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ⬜ |
+| W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | 🟡 D8013 ✅（`data/workspaces/D8013_4c091c10/profile.yaml`，`tests/unit/test_doctor_v2.py`）；D500/HC32 pending |
+| W-0.3 | `profiles/.aiflow/`、`profiles/test-upload.txt` 不再存在；`measurement.py` 无 db 时不写 CWD `.aiflow/` | ✅ `tests/unit/test_measurement.py`、`tests/contract/test_no_trace_measurement.py` |
+| W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ⬜ 留到 Windows 会话 |
 
 ### W1：D8013 Qt/Linux
 

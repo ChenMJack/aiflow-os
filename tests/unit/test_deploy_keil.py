@@ -7,8 +7,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from aiflow.core.result import make_failure, make_success
+from aiflow.core.result import PolicyDecision, Status, make_failure, make_success
 from aiflow.tools import deploy_keil as dk
+
+
+@pytest.fixture(autouse=True)
+def _allow_policy(monkeypatch):
+    """W0 前既有用例默认 allow；policy 阻断由专门用例覆盖。"""
+    monkeypatch.setattr(
+        "aiflow.core.policy.check",
+        lambda ctx: PolicyDecision(action="allow", mode="allow", reason="test-allow"),
+    )
 
 
 @pytest.fixture
@@ -59,6 +68,30 @@ def test_project_not_found(tmp_path):
     )
     assert not r.ok
     assert "not found" in r.errors[0].message
+
+
+# ---------- W0：policy 必须阻断 ----------
+
+@pytest.mark.parametrize("action", ["ask", "deny"])
+def test_policy_blocks_before_flash(tmp_path, proj, monkeypatch, action):
+    called: list[str] = []
+
+    def fake_flash(self, **kwargs):
+        called.append("flash")
+        return 0, "Verify OK"
+
+    def fake_check(ctx):
+        assert ctx.action == "deploy"
+        return PolicyDecision(action=action, mode=action, reason=f"test-{action}")
+
+    monkeypatch.setattr("aiflow.core.policy.check", fake_check)
+    monkeypatch.setattr(dk.KeilDeployAdapter, "_invoke_uv4_flash", fake_flash)
+
+    r = dk.KeilDeployAdapter().deploy(_profile(tmp_path), rebuild=False)
+
+    assert r.status is Status.DENIED
+    assert r.errors[0].type == "policy_denied"
+    assert called == []
 
 
 # ---------- flash 成功 / 失败 ----------

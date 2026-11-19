@@ -56,11 +56,17 @@ def test_deploy_adapter_not_found(tmp_path):
 
 
 def test_deploy_keil_no_rebuild_ok(tmp_path, proj, monkeypatch):
+    from aiflow.core.result import PolicyDecision
     from aiflow.tools import deploy_keil as dk
 
     def fake_flash(self, *, uv4, project, target, log_path, timeout):
         return 0, "Erase Done.Programming Done.Verify OK.\nFlash Load finished at 10:38:02"
 
+    # W0：deploy_keil 现在必须过 policy；本用例只验证 flash 成功路径。
+    monkeypatch.setattr(
+        "aiflow.core.policy.check",
+        lambda ctx: PolicyDecision(action="allow", mode="allow", reason="test-allow"),
+    )
     monkeypatch.setattr(dk.KeilDeployAdapter, "_invoke_uv4_flash", fake_flash)
 
     prof = _write_profile(tmp_path)
