@@ -153,6 +153,8 @@ data/
 4. **evidence 模式**：默认不调内部 DS；避免 CC+DS 双推理。
 5. **定向测试**：`pytest <file>` 而不是全量；不截断输出。
 6. **session ledger**（W5-2 已实现）：记录工具输出字节/内部 LLM token/重试次数到工具侧 `ledger.jsonl`；`aiflow ledger --json` 汇总。
+
+**D8013 只读取证基线（2026-11-19）**：`brief + doctor + collect + logs` → 4 tool calls、14,478 output bytes、0 内部 LLM tokens、0 retries。W1 autonomous 流程当时没有 ledger，token 数无法数值对比；后续 autonomous 运行会进入同一账本。
 7. **必要时才 RAG**：不要把 RAG 当默认第一步。
 
 ---
@@ -193,7 +195,7 @@ data/
 - [ ] case file 可检索；相似症状能复用。
 - [ ] datasheet RAG 能回答寄存器/引脚问题；扫描版 PDF 标注。
 - [ ] `data/` 布局清晰；换公司可 purge；项目目录零写入。
-- [ ] session ledger 能证明 token/调用次数下降。
+- [x] session ledger 已记录 D8013 只读基线（4 calls / 14,478B / 0 tokens）；与 W1 的下降对比仍缺历史记账。
 - [ ] 不泄露密钥/客户数据。
 
 ---

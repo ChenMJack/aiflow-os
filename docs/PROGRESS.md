@@ -124,7 +124,7 @@
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
-| **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；`aiflow ledger --json`；D8013 基线待真机 |
+| **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；D8013 只读基线 4 calls/14,478B/0 tokens；W1 对比缺历史记账 |
 
 ---
 

@@ -289,6 +289,25 @@ def _ensure_db(db_path: str) -> None:
         init_db(db_path)
 
 
+def _record_cli(
+    tool: str,
+    result,
+    started_at: float,
+    *,
+    profile: str | None = None,
+    project_dir: str | None = None,
+    action: str | None = None,
+) -> None:
+    """CLI 高层命令也写 session ledger（与 MCP 同一套事件）。"""
+    from aiflow.core import ledger
+
+    payload = result.to_dict() if hasattr(result, "to_dict") else result
+    ledger.record_tool(
+        tool, payload, started_at=started_at, profile_path=profile,
+        project_dir=project_dir, action=action,
+    )
+
+
 def _project_root_from_profile(profile: str | None) -> Path | None:
     if not profile:
         return None
@@ -360,7 +379,9 @@ def _cmd_git(args) -> int:
 
 def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     from aiflow.tools.build import build
+    t0 = time.monotonic()
     r = build(profile, timeout=timeout, side=side)
+    _record_cli("build", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -369,17 +390,21 @@ def _cmd_run(
     profile: str, side: str, timeout: int, background: bool, lines: int,
 ) -> int:
     from aiflow.tools.run import run
+    t0 = time.monotonic()
     r = run(
         profile, side=side, timeout=timeout,
         background=background, lines=lines,
     )
+    _record_cli("run", r, t0, profile=profile, action=side)
     print(r.to_json())
     return 0 if r.ok else 1
 
 
 def _cmd_deploy(profile: str, rebuild: bool, timeout: int) -> int:
     from aiflow.tools.deploy import deploy
+    t0 = time.monotonic()
     r = deploy(profile, rebuild=rebuild, timeout=timeout)
+    _record_cli("deploy", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -390,18 +415,22 @@ def _cmd_measurement(
     attachment: str, task_id: str | None, db: str,
 ) -> int:
     from aiflow.tools.measurement import record_physical_measurement
+    t0 = time.monotonic()
     r = record_physical_measurement(
         instrument, target, observed,
         unit=unit, expected=expected, notes=notes, label=label,
         attachment_path=attachment, task_id=task_id, db=db,
     )
+    _record_cli("measurement", r, t0)
     print(r.to_json())
     return 0 if r.ok else 1
 
 
 def _cmd_logs(profile: str, service: str, lines: int) -> int:
     from aiflow.tools.telemetry import service_logs
+    t0 = time.monotonic()
     r = service_logs(profile, service, lines)
+    _record_cli("logs", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -411,9 +440,11 @@ def _cmd_debug(
     port: int | None, timeout: int,
 ) -> int:
     from aiflow.tools.debug_gdbserver import gdbserver_attach
+    t0 = time.monotonic()
     r = gdbserver_attach(
         profile, pid=pid, process_name=process, port=port, timeout=timeout,
     )
+    _record_cli("debug", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -423,15 +454,21 @@ def _cmd_serial(
     timeout: float, max_bytes: int, list_ports_flag: bool,
 ) -> int:
     from aiflow.tools.serial import list_serial_ports, serial_read
+
+    t0 = time.monotonic()
     if list_ports_flag:
-        print(json.dumps({"ports": list_serial_ports()}, ensure_ascii=False))
+        payload = {"ok": True, "ports": list_serial_ports()}
+        _record_cli("serial", payload, t0, profile=profile, action="list_ports")
+        print(json.dumps({"ports": payload["ports"]}, ensure_ascii=False))
         return 0
     if not port and profile:
         from aiflow.core.profile import load_profile
         try:
             prof = load_profile(profile)
         except Exception as e:
-            print(json.dumps({"ok": False, "errors": [{"type": "env", "message": str(e)}]}, ensure_ascii=False))
+            payload = {"ok": False, "errors": [{"type": "env", "message": str(e)}]}
+            _record_cli("serial", payload, t0, profile=profile)
+            print(json.dumps(payload, ensure_ascii=False))
             return 1
         for item in (prof.telemetry or []):
             if isinstance(item, dict) and item.get("type") == "serial":
@@ -439,26 +476,33 @@ def _cmd_serial(
                 baudrate = int(item.get("baudrate") or baudrate)
                 break
     if not port:
-        print(json.dumps({
+        payload = {
             "ok": False,
             "errors": [{"type": "env", "message": "serial port missing: pass --port or set telemetry serial"}],
-        }, ensure_ascii=False))
+        }
+        _record_cli("serial", payload, t0, profile=profile)
+        print(json.dumps(payload, ensure_ascii=False))
         return 2
     r = serial_read(port, baudrate=baudrate, timeout_sec=timeout, max_bytes=max_bytes)
+    _record_cli("serial", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
 
 def _cmd_collect(profile: str, include: str | None, lines: int) -> int:
     from aiflow.tools.collect import collect
+    t0 = time.monotonic()
     r = collect(profile, include=include, lines=lines)
+    _record_cli("collect", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
 
 def _cmd_dmesg(profile: str, lines: int) -> int:
     from aiflow.tools.telemetry import dmesg
+    t0 = time.monotonic()
     r = dmesg(profile, lines=lines)
+    _record_cli("dmesg", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -468,7 +512,9 @@ def _cmd_brief(
 ) -> int:
     from aiflow.tools.brief import brief, render_brief
 
+    t0 = time.monotonic()
     r = brief(project_dir=project_dir, profile_path=profile)
+    _record_cli("brief", r, t0, profile=profile, project_dir=project_dir)
     if as_json or not r.ok:
         print(r.to_json())
     else:
@@ -482,7 +528,9 @@ def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
     if target and not profile:
         print("error: --target requires --profile", file=sys.stderr)
         return 2
+    t0 = time.monotonic()
     report = run_doctor(profile, check_target_host=target)
+    _record_cli("doctor", report, t0, profile=profile)
     if as_json:
         print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
     else:

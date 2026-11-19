@@ -160,8 +160,8 @@ def _unknowns(
             if not port or port.upper().startswith("COMX") or port.startswith("<"):
                 add("serial_port")
 
-    for gap in scan.gaps:
-        add(gap)
+    # 有 profile 时，init 的通用 gaps（"deploy.host 待填"等）可能已被 profile
+    # 满足；unknown 只列 profile 校验/能力声明的真实缺口。scan.gaps 仍在 data["gaps"]。
     return out
 
 

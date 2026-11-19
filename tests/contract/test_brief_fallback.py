@@ -68,6 +68,29 @@ def test_brief_without_profile_falls_back(tmp_path):
     assert any(e.endswith("main.py") for e in data["entry"])
 
 
+def test_brief_profile_satisfies_init_gaps(tmp_path):
+    """有 profile 且 deploy.host/target_dir 已填时，不应再把 init 的通用 gaps 当 unknown。"""
+    p = tmp_path / "profile.yaml"
+    p.write_text(
+        f"""\
+version: 2
+project: {{name: demo, type: qt-qmake, root: {tmp_path}}}
+build:
+  host: {{adapter: qmake, qmake: /opt/qmake, pro_file: demo.pro}}
+deploy:
+  adapter: ssh
+  host: 10.0.0.2
+  target_dir: /opt/app
+""",
+        encoding="utf-8",
+    )
+    r = _brief(profile_path=str(p))
+    assert r.ok
+    unknown = r.data["unknown"]
+    assert not any("deploy.host" in u for u in unknown), unknown
+    assert not any("deploy.target_dir" in u for u in unknown), unknown
+
+
 def test_brief_unknown_project_still_ok(tmp_path):
     root = tmp_path / "empty"
     root.mkdir()
