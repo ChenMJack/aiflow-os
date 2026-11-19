@@ -11,8 +11,14 @@
 
 脚本模板（实测 HC32 / D500 可用）：
     device <device>; si SWD; speed 4000; connect; halt;
-    loadfile <artifact>; r; g; exit
-成功判定：returncode == 0 且输出含 "Verify OK"（不只看 returncode）。
+    loadfile <artifact>; VerifyBin <bin>, <base>; r; g; exit
+
+为什么需要 VerifyBin：
+    J-Link Commander 的 LoadFile 只打印 "Downloading file ... O.K."，不校验；
+    Commander 也没有 .axf/.elf 的 verify 命令，只有 VerifyBin <bin>, <addr>，
+    实测 V9.80 输出 "Verify successful."（旧日志里的 "Verify OK" 来自 Keil 烧写日志）。
+    因此 .axf/.elf 先用 fromelf 转 .bin 再 VerifyBin；.bin 直接 VerifyBin。
+成功判定：returncode == 0 且输出含 "Verify successful." 或 "Verify OK"。
 """
 from __future__ import annotations
 
@@ -31,6 +37,11 @@ from aiflow.core.result import (
 from aiflow.tools.deploy import DeployAdapter
 
 _TOOL = "deploy_jlink"
+
+# JLink Commander 的校验成功标记：V9.80 为 "Verify successful."，
+# 旧版/Keil 日志为 "Verify OK"。
+_VERIFY_MARKERS = ("Verify successful", "Verify OK")
+_ELF_SUFFIXES = (".axf", ".elf", ".out")
 
 
 def _resolve_artifact(profile: Any, artifact: str) -> Path | None:
@@ -55,9 +66,62 @@ def _resolve_artifact(profile: Any, artifact: str) -> Path | None:
     return None
 
 
+def _resolve_verify_image(
+    profile: Any, local_artifact: Path, script_dir: Path,
+) -> tuple[Path | None, str]:
+    """返回供 VerifyBin 使用的 .bin 路径；无法校验时返回 (None, 原因)。
+
+    优先级：deploy.verify_bin → 本身就是 .bin → .axf/.elf 用 deploy.fromelf 转换。
+    无法校验时失败关闭（不烧写、也不静默放行）。
+    """
+    d = profile.deploy
+    verify_bin_raw = str(getattr(d, "verify_bin", "") or "").strip()
+    if verify_bin_raw:
+        p = Path(verify_bin_raw)
+        if not p.is_absolute():
+            p = Path(profile.root) / p
+        if not p.exists():
+            return None, f"deploy.verify_bin not found: {p}"
+        return p, ""
+
+    suffix = local_artifact.suffix.lower()
+    if suffix == ".bin":
+        return local_artifact, ""
+    if suffix not in _ELF_SUFFIXES:
+        return None, (
+            f"cannot verify {suffix or 'file'} with JLink Commander; "
+            "set deploy.verify_bin or deploy an .axf/.elf/.bin"
+        )
+
+    fromelf_raw = str(getattr(d, "fromelf", "") or "").strip()
+    if not fromelf_raw:
+        return None, (
+            "deploy.fromelf missing: required to convert "
+            f"{suffix} to .bin for VerifyBin"
+        )
+    fromelf = Path(fromelf_raw)
+    if not fromelf.exists():
+        return None, f"fromelf not found: {fromelf}"
+
+    bin_path = script_dir / f"{local_artifact.stem}-verify.bin"
+    try:
+        p = subprocess.run(
+            [str(fromelf), "--bin", "--output", str(bin_path), str(local_artifact)],
+            capture_output=True, text=True, timeout=120,
+        )
+    except (subprocess.TimeoutExpired, OSError) as e:
+        return None, f"fromelf failed: {e}"
+    if p.returncode != 0:
+        out = ((p.stdout or "") + (p.stderr or "")).strip()
+        return None, f"fromelf exited with {p.returncode}: {out[:300]}"
+    if not bin_path.exists() or bin_path.stat().st_size == 0:
+        return None, f"fromelf produced no bin: {bin_path}"
+    return bin_path, ""
+
+
 @registry.register_adapter(
     "deploy", "jlink",
-    description="JLink Commander flash: loadfile + r + g + Verify OK",
+    description="JLink Commander flash: loadfile + VerifyBin + r + g",
 )
 class JLinkFlashAdapter(DeployAdapter):
     name = "jlink"
@@ -133,6 +197,22 @@ class JLinkFlashAdapter(DeployAdapter):
 
         script_dir = paths.default_workspace_dir(profile.root) / "artifacts"
         script_dir.mkdir(parents=True, exist_ok=True)
+
+        # 先确定校验镜像：拿不到就失败关闭，避免"烧了但没校验"。
+        verify_path, verify_err = _resolve_verify_image(
+            profile, local_artifact, script_dir,
+        )
+        if verify_path is None:
+            return make_failure(
+                _TOOL,
+                errors=[{"type": "flash", "message": verify_err}],
+                next_actions=[
+                    "set deploy.fromelf (fromelf.exe) and deploy.base_address",
+                    "or set deploy.verify_bin to a prebuilt .bin",
+                ],
+            )
+        base_address = str(getattr(d, "base_address", "") or "0").strip() or "0"
+
         script_path = script_dir / f"jlink-flash-{time.strftime('%Y%m%d-%H%M%S')}.jlink"
         script = "\n".join([
             f"device {device}",
@@ -141,6 +221,7 @@ class JLinkFlashAdapter(DeployAdapter):
             "connect",
             "halt",
             f"loadfile {local_artifact}",
+            f"VerifyBin {verify_path}, {base_address}",
             "r",
             "g",
             "exit",
@@ -169,12 +250,14 @@ class JLinkFlashAdapter(DeployAdapter):
             )
 
         output = (p.stdout or "") + (p.stderr or "")
-        verify_ok = "Verify OK" in output
+        verify_marker = next((m for m in _VERIFY_MARKERS if m in output), None)
+        verify_ok = verify_marker is not None
         data = {
             "adapter": "jlink", "artifact": str(local_artifact),
             "device": device, "interface": interface, "speed": speed,
             "script": str(script_path), "exit_code": p.returncode,
-            "verify_ok": verify_ok,
+            "verify_bin": str(verify_path), "base_address": base_address,
+            "verify_ok": verify_ok, "verify_marker": verify_marker,
         }
         if p.returncode != 0:
             return make_failure(
@@ -195,11 +278,17 @@ class JLinkFlashAdapter(DeployAdapter):
                 status=Status.FAILED,
                 errors=[{
                     "type": "flash",
-                    "message": "JLink output missing 'Verify OK' (not trusting returncode alone)",
+                    "message": (
+                        "JLink output missing verification marker "
+                        "('Verify successful.' / 'Verify OK') "
+                        "(not trusting returncode alone)"
+                    ),
                 }],
                 data=data,
                 raw_tail=output,
-                next_actions=["read raw_tail; check loadfile path/device"],
+                next_actions=[
+                    "read raw_tail; confirm VerifyBin ran and base_address is correct",
+                ],
             )
         return make_success(
             _TOOL, data=data, raw_tail=output,

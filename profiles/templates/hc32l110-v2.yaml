@@ -37,6 +37,9 @@ deploy:
   device: Cortex-M0
   interface: SWD
   speed: 4000
+  # JLink Commander 校验：.axf 先用 fromelf 转 bin，再 VerifyBin
+  fromelf: E:/soltware/Keil5/Self/CORE/ARM/ARMCC/bin/fromelf.exe
+  base_address: 0x0
 
 debug:
   target:

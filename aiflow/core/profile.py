@@ -78,6 +78,10 @@ class DeployConfig:
     device: str = ""
     interface: str = ""
     speed: int | None = None
+    # JLink Commander 校验：.axf/.elf 用 fromelf 转 bin 后 VerifyBin
+    fromelf: str = ""
+    base_address: str = ""
+    verify_bin: str = ""
 
 
 @dataclass
@@ -179,6 +183,25 @@ def _parse_optional_int(value) -> int | None:
         return None
 
 
+def _parse_address(value) -> str:
+    """地址统一成 0x 前缀的十六进制字符串。
+
+    YAML 会把 0x08000000 解析成 int；直接 str() 会变成十进制，
+    传给 JLink VerifyBin 时就错了。
+    """
+    if value in (None, ""):
+        return ""
+    if isinstance(value, int):
+        return hex(value)
+    text = str(value).strip()
+    if not text:
+        return ""
+    try:
+        return hex(int(text, 0))
+    except ValueError:
+        return text
+
+
 def load_profile(path: str | Path) -> Profile:
     """读取 profile.yaml 并返回 Profile 对象。"""
     p = Path(_expand(str(path))).resolve()
@@ -249,6 +272,9 @@ def load_profile(path: str | Path) -> Profile:
         device=str(d_raw.get("device", "") or ""),
         interface=str(d_raw.get("interface", "") or ""),
         speed=_parse_optional_int(d_raw.get("speed")),
+        fromelf=_expand(str(d_raw.get("fromelf", "") or "")),
+        base_address=_parse_address(d_raw.get("base_address")),
+        verify_bin=str(d_raw.get("verify_bin", "") or ""),
     )
 
     return Profile(

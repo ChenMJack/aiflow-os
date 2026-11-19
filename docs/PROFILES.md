@@ -306,6 +306,8 @@ deploy:
   device: Cortex-M0
   interface: SWD
   speed: 4000
+  fromelf: E:/soltware/Keil5/Self/CORE/ARM/ARMCC/bin/fromelf.exe
+  base_address: 0x0
 
 debug:
   target:
@@ -332,7 +334,10 @@ capabilities:
 **已知事实**：
 - targets：`Gateway` / `Node`；Device `HC32L110C4UA`；输出 `Objects/wirelessLed.axf`。
 - UV4 5.41.0.0，ARMCC 5.06 update 7；构建 0 errors。
-- JLink V9.80 烧写日志：`Erase Done. Programming Done. Verify OK.`；Commander 脚本 `device Cortex-M0; si SWD; speed 4000; connect; halt; regs; exit`。
+- JLink Commander 烧写：`loadfile` 后接 `VerifyBin <bin>, <base>`；V9.80 成功标记是 `Verify successful.`。
+  `.axf/.elf` 需先在 profile 配 `deploy.fromelf`（fromelf.exe）和 `deploy.base_address`（HC32 为 `0x0`），
+  adapter 会自动转 bin 再校验。旧日志里的 `Verify OK` 来自 Keil 烧写驱动，Commander 不输出该字符串。
+- Commander 探针脚本 `device Cortex-M0; si SWD; speed 4000; connect; halt; regs; exit`。
 - 工程目录里有旧的 `.mcp.json`/`CLAUDE.md`（历史测试残留），应清理（需用户批准）。
 
 ---

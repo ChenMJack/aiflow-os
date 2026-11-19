@@ -68,7 +68,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2/W3 代码侧完成（真机 Windows pending） ｜ ⬜ W4/W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2/W3 代码侧完成；HC32 真机 build/deploy 通过，串口 pending ｜ ⬜ W4/W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -138,6 +138,16 @@
 
 ## Windows 交接（2026-11-19）
 
+**结果（Windows 会话）**：
+- 全量 **920 passed**（原 917 + 3 个 deploy_jlink 新增测试）。
+- 工具侧 profile：`data/workspaces/wirelessLed_c00b24ab/profile.yaml`（Gateway / COM8 / fromelf / base 0x0）。
+- `doctor`：无 Missing；Windows GBK 控制台打印 `✓` 会 `UnicodeEncodeError`，需 `PYTHONIOENCODING=utf-8`。
+- `build --target`：UV4 **0 Error(s), 0 Warning(s)**，`Objects/build_Gateway.log`。
+- `deploy`：发现并修复误判——JLink Commander 不输出 `Verify OK`；改为 `loadfile + VerifyBin`，V9.80 标记 `Verify successful.`。真机 `verify_ok=true`。
+- 探针：J-Link S/N 69610500、VTref 3.219V、Cortex-M0 r0p1；烧写前 PC `0x1E90` / LR `0x1E89` / SP `0x200003B8`。
+- 串口：COM8 `PermissionError(13)` 被占用（疑似 MobaXterm），pending；COM3 可打开但 0 字节。
+- `E:\aiflow\test\wirelessLed` 的 `.mcp.json`/`CLAUDE.md`/`.aiflow` 未动，待用户批准清理。
+
 **目标**：在 Windows 原生跑 HC32 Keil/JLink/COM。**D500 暂无设备**，本轮不做 D500 真机。
 
 1. Windows 在 `E:\aiflow\aiflow-git` 执行 `git pull origin master`（Linux 侧最新提交会推到内部 bare repo）。
@@ -159,6 +169,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-19 Windows 真机（HC32）**：UV4 0 Error(s)；JLink 真机烧写修复为 `loadfile + VerifyBin`（`Verify successful.`）；串口 COM8 被占用待释放；920 tests passed。
 - **2026-11-19 W3 代码侧**：deploy_keil 烧写前删旧 flash log；W3 其余能力已具备；912 tests passed；真机 Windows pending。
 - **2026-11-19 W2 代码侧**：IarBuild（双判据）+ JLink flash（Verify OK）+ doctor IAR 路径检查 + serial CLI；911 tests passed；真机 Windows pending。
 - **2026-11-19 W1 收尾**：gdbserver debug + apport core + dmesg CLI；真机 19 线程/符号化栈/寄存器、apport `.crash` + LimitCORE=infinity；897 tests passed。
@@ -175,4 +186,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，917 tests）；Keil adapter 兼容 v2 build.target 字段；真机 Windows 验证 pending。_
+_最后更新：2026-11-19｜Windows 真机 HC32：UV4 0 Error(s)、JLink VerifyBin 通过、920 tests；串口 COM8 占用待释放。_

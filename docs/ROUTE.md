@@ -111,7 +111,7 @@
 
 **验收**：
 - `build` 0 errors；artifact 路径正确。
-- JLink 烧写 `Verify OK`；复位后串口有启动输出。
+- JLink 烧写 `Verify successful.`（Commander `VerifyBin`）或 `Verify OK`（Keil 日志）；复位后串口有启动输出。
 - `debug` 能 halt/读 PC/LR/SP/栈；至少能抓一次崩溃现场。
 - 不需要改 `.ewp`；不写公司仓库。
 
@@ -125,7 +125,7 @@
 - 串口 reset/read。
 
 **验收**：
-- `build --target Gateway` 0 errors；JLink 烧写 `Verify OK`。
+- `build --target Gateway` 0 errors；JLink 烧写 `Verify successful.` / `Verify OK`。
 - 串口有启动日志；`debug` 能读 PC/LR/SP。
 - `deploy` 前有 policy/确认，不再直接烧写。
 

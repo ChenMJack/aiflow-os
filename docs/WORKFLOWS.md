@@ -176,7 +176,8 @@ aiflow build --profile <p> --target   # 先构建
 aiflow deploy --profile <p>            # deploy.adapter=jlink，烧写
 ```
 
-`deploy.jlink` 生成工具侧脚本并检查 `Verify OK`；本版不自动 rebuild，避免误烧旧固件。
+`deploy.jlink` 生成工具侧脚本并检查 `Verify successful.` / `Verify OK`；本版不自动 rebuild，避免误烧旧固件。
+`.axf/.elf` 先用 `deploy.fromelf` 转 `.bin` 再 `VerifyBin`；拿不到校验镜像时失败关闭，不烧写。
 
 JLink Commander 脚本：
 ```
@@ -186,12 +187,13 @@ speed 4000
 connect
 halt
 loadfile Flash/Exe/D500-firmware_V218.bin
+VerifyBin Flash/Exe/D500-firmware_V218.bin, 0x0
 r
 g
 exit
 ```
 
-**证据**：`Erase Done` / `Programming Done` / `Verify OK` / 复位后串口启动。
+**证据**：`Verify successful.`（V9.80）或 `Verify OK`（Keil 日志）/ 复位后串口启动。
 **注意**：烧写前确认板子/探针；不可逆动作按 R-Meta-9 先问。
 
 ### 2.4 串口
