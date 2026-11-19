@@ -179,3 +179,29 @@ def test_run_host_target_mutually_exclusive():
             ["run", "--profile", "p.yaml", "--host", "--target"]
         )
     assert exc.value.code == 2
+
+
+# ---------------------------------------------------------------------------
+# W1-4：dmesg
+# ---------------------------------------------------------------------------
+
+def test_dmesg_args():
+    args = cli._build_parser().parse_args(["dmesg", "--profile", "p.yaml", "--lines", "20"])
+    assert args.profile == "p.yaml"
+    assert args.lines == 20
+
+
+# ---------------------------------------------------------------------------
+# W1-5：debug
+# ---------------------------------------------------------------------------
+
+def test_debug_args():
+    try:
+        args = cli._build_parser().parse_args(
+            ["debug", "--profile", "p.yaml", "--pid", "1234", "--port", "10001"]
+        )
+    except SystemExit as e:
+        pytest.fail(f"debug 参数解析失败（W1-5 待修）: {e.code}")
+    assert args.profile == "p.yaml"
+    assert args.pid == 1234
+    assert args.port == 10001

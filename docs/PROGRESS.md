@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12）｜ P1 进行中（14/19，剩 D2 / D3 / P1-18）｜ W0 D8013 子集完成 ｜ W1 进行中（2026-11-19：build + run + deploy 已完成；debug/core 待做）｜ 见 `docs/ROUTE.md`。**
+**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12）｜ P1 进行中（14/19，剩 D2 / D3 / P1-18）｜ W0 D8013 子集完成 ｜ W1 完成（2026-11-19：build/run/deploy/debug/core/logs/dmesg 真机验证）｜ 下一步 W2（D500 IAR）或 Windows 残留｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -23,7 +23,7 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | W0 | 文档 / 清理 / 三份真实 profile | 🟡 D8013 子集完成（profile v2 + 4 安全点）；D500/HC32 + Windows 残留 pending |
-| W1 | D8013 Qt/Linux 闭环（kit/build/run/deploy/gdbserver/core） | 🟡 build + run + deploy 已完成（真机部署/重启/is-active 验证）；debug/core 待做 |
+| W1 | D8013 Qt/Linux 闭环（kit/build/run/deploy/gdbserver/core） | ✅ 完成：build/run/deploy/debug/core/logs/dmesg 全部真机验证 |
 | W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | ⬜（IAR 7.3 build 已实测 0 errors） |
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ⬜（UV4/JLink 已实测） |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ⬜ |
@@ -114,7 +114,7 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 886 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 897 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | ≤10 | W5 收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
 | 真实 profile | 1 / 3 | 3 | W0：D8013 ✅（工具侧）；D500 / HC32 pending（Windows 会话） |

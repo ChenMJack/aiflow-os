@@ -111,6 +111,7 @@ debug:
     gdb: <path>          # 交叉 gdb
     gdbserver: <path>    # 目标板 gdbserver
     sysroot: <path>
+    sysroot_mode: target|local  # target=从板端读库（默认，符号最准）；local=用本地 sysroot
     device: <str>        # JLink 设备名
     elf: <path>          # 带符号的 .out/.axf
 
@@ -142,6 +143,7 @@ company:                 # 可选：跨公司数据隔离
 - 不同 adapter 只读自己需要的字段；未用字段可省略。
 - `build.*.sysroot` 用于 doctor 校验与 debug 的 `set sysroot`；qmake adapter **不向 qmake 传 `-sysroot`**，交叉 kit 的 mkspec/`QT_SYSROOT` 会把它注入 Makefile（ADR-019）。
 - `deploy.artifact` 的相对名按 `project.root` → `build_target/build_host/扁平 build_dir` 顺序解析；`deploy.service` + `settle_seconds` 启用 is-active/journal 语义（ADR-021）。
+- `debug.target.sysroot_mode` 默认 `target`（gdb 从板端读库，符号最准）；需要离线/本地库时设 `local`（ADR-022）。
 - `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
 - **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
 
@@ -211,6 +213,7 @@ debug:
     port: 10000
     gdb: /opt/EmbedSky/TQ3568/tools/6arrch64-linux-gcc/bin/aarch64-embedsky-linux-gnu-gdb
     sysroot: /opt/EmbedSky/TQ3568/tools/6arrch64-linux-gcc/aarch64-embedsky-linux-gnu/sysroot
+    sysroot_mode: target   # 本地 sysroot 缺 lib/aarch64-linux-gnu，从板端读库
     elf: build-target/D8013.bin
 
 telemetry:

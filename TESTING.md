@@ -133,8 +133,8 @@
 | W-1.2 | `build --target` 使用 TQ3568 qmake + `-spec linux-arm-gnueabi-g++` + `DEFINES+=OLD_ARM` | ✅ `tests/unit/test_build_qmake.py`；真实产物 aarch64，sysroot 由 mkspec 注入 |
 | W-1.3 | `run --host` 参数与 Qt Creator 一致 | ✅ `tests/unit/test_run.py`；真实前台/后台启动已验证 |
 | W-1.4 | `deploy` 复制到 `/userdata/D8013/Firmware`、重启 `main_application`、`is-active`、抓 journal | ✅ `tests/unit/test_deploy_ssh_service.py`；真机 hash 一致、active、新 PID 12:12:46 |
-| W-1.5 | `debug` 用 gdbserver + 交叉 gdb 返回 `bt`/`info threads`/`info registers` | ⬜ |
-| W-1.6 | `core` 支持 apport `/var/crash` 或 gdbserver 回退 | ⬜ |
+| W-1.5 | `debug` 用 gdbserver + 交叉 gdb 返回 `bt`/`info threads`/`info registers` | ✅ `tests/unit/test_debug_gdbserver.py`；真机 19 线程、符号化栈、寄存器 |
+| W-1.6 | `core` 支持 apport `/var/crash` 或 gdbserver 回退 | ✅ `tests/unit/test_core_dump_apport.py`；真机 apport + `.crash` + service LimitCORE=infinity |
 
 ### W2：D500 IAR/LPC
 

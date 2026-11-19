@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import re
+import shlex
 
-from aiflow.core.result import ToolResult, make_success, make_failure
+from aiflow.core.profile import load_profile
+from aiflow.core.result import Status, ToolResult, make_success, make_failure
 from aiflow.tools.ssh import ssh_run
 
 # core_pattern 常见形式：/var/crash/core.%e.%p，或 core，或 |/usr/share/apport/apport ...
@@ -26,10 +28,25 @@ def core_dump_info(profile_path: str) -> ToolResult:
     r2 = ssh_run(profile_path, "cat /proc/sys/kernel/core_pattern")
     core_pattern = (r2.data.get("stdout", "") or "").strip() if r2.ok else ""
 
+    # 服务的 LimitCORE 才能代表应用进程；SSH shell 的 ulimit 可能是 0。
+    service = ""
+    service_limit_core = ""
+    try:
+        service = (load_profile(profile_path).deploy.service or "").strip()
+    except Exception:
+        service = ""
+    if service:
+        rs = ssh_run(
+            profile_path,
+            f"systemctl show {shlex.quote(service)} -p LimitCORE --value",
+        )
+        if rs.ok:
+            service_limit_core = (rs.data.get("stdout", "") or "").strip()
+
     # 3. 找最近的 core 文件（常见位置：cwd、/var/crash、/tmp）
     find_cmd = (
         "find /var/crash /tmp /root /home -maxdepth 3 "
-        "-type f \\( -name 'core.*' -o -name 'core' \\) "
+        "-type f \\( -name 'core.*' -o -name 'core' -o -name '*.crash' \\) "
         "-printf '%T@ %p\\n' 2>/dev/null | sort -rn | head -5"
     )
     r3 = ssh_run(profile_path, find_cmd)
@@ -42,14 +59,20 @@ def core_dump_info(profile_path: str) -> ToolResult:
                     ts = float(parts[0])
                 except ValueError:
                     ts = 0.0
-                candidates.append({"mtime": ts, "path": parts[1]})
+                path = parts[1]
+                kind = "apport_crash" if path.endswith(".crash") else "core_file"
+                candidates.append({"mtime": ts, "path": path, "kind": kind})
 
-    ulimit_disabled = ulimit_out == "0"
+    service_core_on = service_limit_core in ("infinity", "unlimited")
+    ulimit_disabled = ulimit_out == "0" and not service_core_on
     return make_success(
         "core_dump_info",
         data={
             "ulimit_c": ulimit_out,
+            "service": service,
+            "service_limit_core": service_limit_core,
             "core_pattern": core_pattern,
+            "apport_detected": "apport" in core_pattern,
             "core_dump_disabled": ulimit_disabled,
             "candidates": candidates,
             "candidate_count": len(candidates),
@@ -71,8 +94,27 @@ def core_dump_backtrace(profile_path: str, core_path: str) -> ToolResult:
             errors=[{"type": "env", "message": f"invalid core_path: {core_path!r}"}],
         )
 
+    # apport 的 .crash 是元数据包，不是 ELF core；不能直接 gdb。
+    # 诚实返回：要么 apport-unpack 到临时目录（需写目标板），要么用 gdbserver 抓活进程。
+    if core_path.endswith(".crash"):
+        return make_failure(
+            "core_dump_backtrace",
+            status=Status.FAILED,
+            errors=[{
+                "type": "apport_crash",
+                "message": (
+                    "apport .crash is metadata, not an ELF core; "
+                    "unpack it on the board first or attach gdbserver to the live process"
+                ),
+            }],
+            data={"core_path": core_path, "method": "apport_crash"},
+            next_actions=[
+                f"apport-unpack {core_path} /tmp/aiflow-crash (writes to board, needs approval)",
+                "aiflow debug --profile <p> --pid <pid>  # if the process is still alive",
+            ],
+        )
+
     # 1. 尝试 gdb（如果有可执行文件）
-    from aiflow.core.profile import load_profile
     try:
         prof = load_profile(profile_path)
         exe = (prof.raw or {}).get("project", {}).get("executable", "")

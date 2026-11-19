@@ -28,7 +28,7 @@
 | `aiflow run` | `aiflow run --profile <p> --host/--target` | ✅ W1-2 |
 | `aiflow deploy` | `aiflow deploy --profile <p> --no-rebuild`（scp+mv+restart+is-active+journal） | ✅ W1-3 |
 | `aiflow flash` | JLink Commander / `UV4 -f`（手动） | W2/W3 |
-| `aiflow debug` | `gdb_attach` / `debug_jlink`（受限） | W1/W2 |
+| `aiflow debug` | `aiflow debug --profile <p> [--pid/--process]`（gdbserver + 交叉 gdb） | ✅ W1-5 |
 | `aiflow serial` | 无 CLI；内部 `serial_read` / pyserial | W2/W3 |
 | `aiflow collect` | 手动打包 | W6 |
 
@@ -52,9 +52,9 @@
 | 1 | QMakeAdapter 不读 Qt kit | `build_qmake.py` 只跑 `qmake <pro>`，缺 `-spec`/`DEFINES`/kit 路径 | ✅ W1-1 已修（真实 host/target 构建成功） |
 | 2 | Profile 只有一套 build | `profile.py` 无 host/target | ✅ W1-1 已修（v2 host/target + `--host/--target`） |
 | 3 | 没有 `run`/service 运行 | `build_x86` 只编译；`ssh_run` 不带 service env | W1 |
-| 4 | Linux 调试不是 gdbserver | `debug_gdb.py` 用目标板 `gdb -p` | W1 |
+| 4 | Linux 调试不是 gdbserver | `debug_gdb.py` 用目标板 `gdb -p` | ✅ W1-5 已修（gdbserver + 交叉 gdb，真机 19 线程/栈/寄存器） |
 | 5 | 部署无 service 语义 | `deploy_ssh.py` 无 is-active/settle | ✅ W1-3 已修（settle/is-active/journal；真机验证） |
-| 6 | core dump 不匹配 apport | `core_dump.py` 查 `ulimit -c`/`core.*` | W1 |
+| 6 | core dump 不匹配 apport | `core_dump.py` 查 `ulimit -c`/`core.*` | ✅ W1-6 已修（`*.crash` + apport + service LimitCORE；gdbserver 回退） |
 | 7 | IAR 构建未实现 | `init.py` 的 `iar` 是 TODO；workflow 只允许 Keil | W2 |
 | 8 | MCU 无 JLink flash / 完整栈 | 只有 Keil `UV4 -f` / Commander `regs` | W2/W3 |
 | 9 | 33 工具 + 默认内部 DS | `mcp_server.py`；AUDIT 量化 schema 开销 | W5 |

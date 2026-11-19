@@ -369,6 +369,21 @@
 
 ---
 
+## ADR-022：gdbserver 的 `set sysroot target:` 与 apport core 的诚实返回
+
+- **日期**：2026-11-19
+- **背景**：W1-5 用本地 sysroot 连 gdbserver 时，板端库在 `/lib/aarch64-linux-gnu`，本地 sysroot 没有该目录，80 个库符号全是 `??`；W1-6 发现 SSH shell `ulimit -c=0`，但服务 `LimitCORE=infinity`，且 `/var/crash` 放的是 apport `.crash` 元数据而不是 ELF core。
+- **选项**：
+  - A. 复制板端库到本地 sysroot（污染工具侧、易失配）；
+  - B. `set sysroot target:` 让 gdb 从板端读库；`sysroot_mode` 放 profile（默认 target，可回退 local）；
+  - C. 只返回寄存器，不解决符号。
+- **选择**：B + core 只识别/建议、不伪装
+- **理由**：实测 `set sysroot target:` 能把栈符号化到 `NetE.c:435`、`main.c:236`、`winMain.c:3790`；板端库版本天然匹配。apport `.crash` 不是 ELF core，直接 gdb 会假装有栈；必须返回 apport-unpack 或 gdbserver 的下一步。
+- **后果**：profile `debug.target.sysroot_mode`（默认 `target`）；`core_dump_info` 读 `systemctl show <svc> -p LimitCORE` 并识别 `*.crash`；`.crash` backtrace 返回 `apport_crash` + next_actions，不调用 gdb/readelf。
+- **复评条件**：如果板端 gdb/gdbserver 不支持 target sysroot，或需要离线 core（apport-unpack 已获批准），再加 unpack/gdb 分支。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -379,4 +394,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W1-3 追加 ADR-021（deploy service 语义 + SIGTERM 事实）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_
+_最后更新：2026-11-19｜W1-5/6 追加 ADR-022（gdbserver target sysroot + apport core）；W1-3 ADR-021（deploy service）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_

@@ -103,33 +103,38 @@ aiflow dmesg --profile <p>
 ### 1.6 远程调试
 
 ```bash
-aiflow debug --profile <p> --attach <pid>
+aiflow debug --profile <p> --pid <pid>
+aiflow debug --profile <p> --process <name>
+# 都不传时用 deploy.service 的 MainPID
 ```
 
 流程：
-1. 目标板：`gdbserver --attach :10000 <pid>`（或 `gdbserver :10000 ./D8013.bin`）。
+1. 目标板：`gdbserver --once --attach 0.0.0.0:<port> <pid>`。
 2. 主机：`aarch64-embedsky-linux-gnu-gdb build-target/D8013.bin`。
-3. `set sysroot <sysroot>`；`target remote 192.168.31.172:10000`。
+3. `set sysroot target:`（默认 `debug.target.sysroot_mode=target`，从板端读库；可回退 `local` + `set sysroot <local>`）；`target remote 192.168.31.172:<port>`。
 4. `info threads` / `thread apply all bt` / `info registers`。
-5. `detach`（不杀进程）。
+5. `detach`（不杀进程）；gdb 退出后 `--once` 的 gdbserver 自动退出，`kill` 兜底。
+
+**实测**：19 线程；符号化到 `NetE.c:435`、`main.c:236`、`winMain.c:3790`；`set sysroot target:` 解决了本地 sysroot 缺 `lib/aarch64-linux-gnu` 的 `??`。
 
 **证据**：线程列表、全线程栈、寄存器、符号化函数名；artifact。
 
 ### 1.7 core / 崩溃
 
-- 优先：`/var/crash/*.crash`（apport）+ `apport-retrace`（若可用）。
-- 回退：gdbserver attach 抓栈。
+- 优先：识别 `/var/crash/*.crash`（apport）；同时读 `systemctl show <svc> -p LimitCORE`，不要把 SSH shell 的 `ulimit -c=0` 误报成服务禁用。
+- `.crash` 是 apport 元数据，不是 ELF core：`core_dump_backtrace` 不伪装栈，返回 `apport-unpack`（写板端 `/tmp`，需批准）或 gdbserver 的下一步。
+- 回退：`aiflow debug` gdbserver attach 抓活进程栈。
 - 不改公司设备的 `ulimit`/`core_pattern`，除非用户批准。
-- **证据**：崩溃信号、栈、fault address、版本。
+- **证据**：apport_detected、`.crash` 路径、service LimitCORE、崩溃信号/栈/fault address、版本。
 
 ### 1.8 验收
 
-- [ ] host/target build 命令与 Qt Creator 一致，产物正确。
-- [ ] x86 run 参数一致。
-- [ ] deploy 后服务 active，日志有本次启动。
-- [ ] gdbserver debug 能抓全线程栈。
-- [ ] core 能找到 apport crash 或 gdbserver 抓栈。
-- [ ] 全程不写公司仓库；profile/日志在工具侧。
+- [x] host/target build 命令与 Qt Creator 一致，产物正确（x86-64 / aarch64）。
+- [x] x86 run 参数一致（前台超时/后台 pid+log）。
+- [x] deploy 后服务 active，hash 一致；journal 抓取（本次启动行缺失已记录）。
+- [x] gdbserver debug 能抓全线程栈（19 线程，符号化）。
+- [x] core 能找到 apport crash；`.crash` 诚实返回 unpack/gdbserver 下一步。
+- [x] 全程不写公司仓库；profile/日志在工具侧。
 
 ---
 

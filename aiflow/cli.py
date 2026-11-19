@@ -64,6 +64,13 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="target: journal lines after restart")
     sp_run.set_defaults(side="host")
 
+    sp_debug = sub.add_parser("debug", help="attach gdbserver + cross gdb to target process")
+    sp_debug.add_argument("--profile", required=True)
+    sp_debug.add_argument("--pid", type=int, default=None)
+    sp_debug.add_argument("--process", default=None, help="process name for pgrep -f")
+    sp_debug.add_argument("--port", type=int, default=None)
+    sp_debug.add_argument("--timeout", type=int, default=60)
+
     sp_deploy = sub.add_parser("deploy", help="deploy/flash via profile.deploy.adapter (keil/openocd/ssh)")
     sp_deploy.add_argument("--profile", required=True)
     sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
@@ -89,6 +96,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_measure.add_argument("--attachment", default="", help="local path to image/csv/log")
     sp_measure.add_argument("--task-id", default=None)
     sp_measure.add_argument("--db", default=None)
+
+    sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
+    sp_dmesg.add_argument("--profile", required=True)
+    sp_dmesg.add_argument("--lines", type=int, default=100)
 
     sp_logs = sub.add_parser("logs", help="fetch service logs from target")
     sp_logs.add_argument("--profile", required=True)
@@ -311,6 +322,25 @@ def _cmd_measurement(
 def _cmd_logs(profile: str, service: str, lines: int) -> int:
     from aiflow.tools.telemetry import service_logs
     r = service_logs(profile, service, lines)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_debug(
+    profile: str, pid: int | None, process: str | None,
+    port: int | None, timeout: int,
+) -> int:
+    from aiflow.tools.debug_gdbserver import gdbserver_attach
+    r = gdbserver_attach(
+        profile, pid=pid, process_name=process, port=port, timeout=timeout,
+    )
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_dmesg(profile: str, lines: int) -> int:
+    from aiflow.tools.telemetry import dmesg
+    r = dmesg(profile, lines=lines)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -887,6 +917,12 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.cmd == "logs":
         return _cmd_logs(args.profile, args.service, args.lines)
+    if args.cmd == "dmesg":
+        return _cmd_dmesg(args.profile, args.lines)
+    if args.cmd == "debug":
+        return _cmd_debug(
+            args.profile, args.pid, args.process, args.port, args.timeout,
+        )
     if args.cmd == "doctor":
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "init":
