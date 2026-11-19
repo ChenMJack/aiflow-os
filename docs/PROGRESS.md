@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12，组 A + 组 B + 组 C + 组 D 全部修复）｜ P1 进行中（14/19，组 A / B / C1 / C2 / D1 完成；剩 D2 / D3 / P1-18）｜ 文档已按新路线重构（2026-11-19）｜ 下一步 W0/W1（见 `docs/ROUTE.md`）。**
+**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12）｜ P1 进行中（14/19，剩 D2 / D3 / P1-18）｜ W0 D8013 子集完成（2026-11-19：Profile v2 兼容 + D8013 profile + 4 个安全点；D500/HC32 与 Windows 残留 pending）｜ 下一步 W1（见 `docs/ROUTE.md`）。**
 
 ---
 
@@ -22,7 +22,7 @@
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| W0 | 文档 / 清理 / 三份真实 profile | 🚧 文档完成；profiles 残留已删；真实 profile/安全点待做 |
+| W0 | 文档 / 清理 / 三份真实 profile | 🟡 D8013 子集完成（profile v2 + 4 安全点）；D500/HC32 + Windows 残留 pending |
 | W1 | D8013 Qt/Linux 闭环（kit/build/run/deploy/gdbserver/core） | ⬜ |
 | W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | ⬜（IAR 7.3 build 已实测 0 errors） |
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ⬜（UV4/JLink 已实测） |
@@ -114,10 +114,10 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 842 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 856 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
 | MCP 工具数 | 33 | ≤10 | W5 收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
-| 真实 profile | 0 / 3 | 3 | W0：D8013 / D500 / HC32 |
+| 真实 profile | 1 / 3 | 3 | W0：D8013 ✅（工具侧）；D500 / HC32 pending（Windows 会话） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **5** | **0** | P0 完成后清零 |

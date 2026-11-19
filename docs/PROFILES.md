@@ -18,6 +18,8 @@
 > **平台说明**：D8013 profile 在 **Linux 主机**使用；D500/HC32 profile 在 **Windows 侧 aiflow** 使用（`exe/project` 是 Windows 路径）。Linux → Windows 的远程执行不在 W0-W3 范围；需要时通过 SSH/共享目录另立 adapter，不要假装本地路径可用。
 >
 > **仓库里放什么**：`profiles/templates/` 只放**示例模板**；真实 profile 放 `data/workspaces/<name>_<hash>/profile.yaml`（工具侧）。不要把公司项目配置提交进仓库。
+>
+> **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
 
 ---
 
@@ -28,7 +30,7 @@ version: 2
 
 project:
   name: <str>            # 项目名
-  type: <str>            # linux-qmake / linux-cmake / linux-make / mcu-iar / mcu-keil / mcu-gcc / mcu-platformio
+  type: <str>            # qt-qmake（现有 init/doctor 识别；linux-qmake 别名 W4 再做）/ linux-cmake / linux-make / mcu-iar / mcu-keil / mcu-gcc / mcu-platformio
   root: <path>           # 项目根（绝对路径或相对 profile 的路径）
   board: <str>           # 板子/产品名
   chip: <str>            # 芯片型号
@@ -37,23 +39,29 @@ build:
   host:                  # 可选：本机 x86 构建
     adapter: qmake|cmake|make|command
     qmake: <path>        # qmake 绝对路径（qmake adapter）
+    pro_file: <path>     # .pro 路径（相对 project.root 或绝对；不靠根目录 glob）
     spec: <str>          # 例：linux-g++
     defines: [<str>]     # 例：[X86]
+    qmake_args: [<str>]  # 额外 qmake 参数，例：[CONFIG+=debug, CONFIG+=qml_debug]
     steps: [{argv: [...]}]  # cmake/make adapter 的命令序列
     command: <str>       # 单命令（会被 argv 化，禁止 shell 元字符）
     build_dir: <path>
     target: <str>        # 产物名
     sysroot: <path>
+    toolchain: {path: <dir>, prefix: <str>}  # 交叉工具链 bin 目录（注入 PATH）
     toolchain_file: <path>
   target:                # 目标板交叉构建 / MCU 构建
     adapter: qmake|cmake|make|iar|keil|command
     # qmake
     qmake: <path>
+    pro_file: <path>
     spec: <str>
     defines: [<str>]
+    qmake_args: [<str>]
     build_dir: <path>
     target: <str>
     sysroot: <path>
+    toolchain: {path: <dir>, prefix: <str>}
     # iar
     exe: <path>          # IarBuild.exe 绝对路径（7.3/9.2 按项目选）
     project: <path>      # .ewp
@@ -145,8 +153,8 @@ company:                 # 可选：跨公司数据隔离
 version: 2
 project:
   name: D8013
-  type: linux-qmake
-  root: /opt/App/Temp/V025/FIRMWARE
+  type: qt-qmake          # 现有 init/doctor 识别；linux-qmake 别名 W4 再做
+  root: /opt/App/Temp/V025/FIRMWARE/D8013
   board: TQ3568
   chip: RK3568
 
@@ -154,17 +162,24 @@ build:
   host:
     adapter: qmake
     qmake: /opt/Qt5.14.2/5.14.2/gcc_64/bin/qmake
+    pro_file: D8013.pro
     spec: linux-g++
     defines: [X86]
-    build_dir: build-host
+    qmake_args: [CONFIG+=debug, CONFIG+=qml_debug]
+    build_dir: <data/workspaces/D8013_<hash>>/build-host   # 工具侧，不写公司仓库
     target: D8013.bin
   target:
     adapter: qmake
     qmake: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/qt_env/Qt-5.15.4/bin/qmake
+    pro_file: D8013.pro
     spec: linux-arm-gnueabi-g++
     defines: [OLD_ARM]
-    build_dir: build-target
+    qmake_args: [CONFIG+=debug, CONFIG+=qml_debug]
+    build_dir: <data/workspaces/D8013_<hash>>/build-target
     sysroot: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/aarch64-buildroot-linux-gnu/sysroot
+    toolchain:
+      path: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/bin
+      prefix: aarch64-buildroot-linux-gnu-
     target: D8013.bin
 
 run:
@@ -393,4 +408,4 @@ capabilities:
 
 ---
 
-_最后更新：2026-11-19｜新增 Profile v2 规范 + D8013/D500/HC32 真实示例 + 新项目模板；明确 host/target、run/deploy/service、debug/probe、IAR 多版本与无痕数据位置。_
+_最后更新：2026-11-19｜W0：loader 兼容 v1/v2；补 `pro_file`/`qmake_args`/`toolchain`；D8013 示例改为实际 root/`qt-qmake` 与工具侧 build_dir；D500/HC32 示例保留。_

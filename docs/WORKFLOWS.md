@@ -29,11 +29,11 @@
 
 ```bash
 aiflow brief /opt/App/Temp/V025/FIRMWARE
-aiflow doctor --profile <data>/D8013/profile.yaml --deep
+aiflow doctor --profile data/workspaces/D8013_4c091c10/profile.yaml
 ```
 
 **brief 应输出**：
-- 项目类型：`linux-qmake`；`.pro` 路径；`CONFIG -= qt`（C+SDL2+uC-GUI）。
+- 项目类型：`qt-qmake`；`.pro` 路径；`CONFIG -= qt`（C+SDL2+uC-GUI）。
 - host kit：Qt 5.14.2，`-spec linux-g++`，`DEFINES+=X86`。
 - target kit：TQ3568，Qt 5.15.4，`-spec linux-arm-gnueabi-g++`，`DEFINES+=OLD_ARM`，sysroot。
 - 目标：`192.168.31.172`，root，`/userdata/D8013/Firmware`。

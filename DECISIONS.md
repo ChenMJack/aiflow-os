@@ -309,6 +309,21 @@
 
 ---
 
+## ADR-018：Profile v1/v2 兼容与真实 profile 工具侧落盘
+
+- **日期**：2026-11-19
+- **背景**：文档与真实环境已用 Profile v2（`build.host/target`、run/deploy/debug/service），但 `load_profile` 只接受 v1；真实 profile 放仓库又会把公司路径带进 git。
+- **选项**：
+  - A. 只支持 v2，强制所有项目迁移；
+  - B. loader 同时接受 v1/v2，v2 字段增量解析、target 映射到扁平 build；真实 profile 只放 `data/workspaces/`；
+  - C. 两套 loader 长期并存。
+- **选择**：B
+- **理由**：v1 存量 adapter/测试不受影响；v2 才能表达 host/target kit；`data/` 已 gitignore，满足无痕与公司数据隔离。仓库只放脱敏模板。
+- **后果**：`Profile.version` 返回真实版本；v2 缺 target 时回退 host；`doctor` 对 v2 逐侧检查 qmake/pro_file/sysroot 并输出 `unknown`；W1 可直接消费 `build_host/build_target`、`run/debug`。
+- **复评条件**：W4 泛化时若 v1 存量归零，可移除 v1 分支；若需要 `linux-qmake` 等别名，在 W4 统一做。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -319,4 +334,4 @@
 
 ---
 
-_最后更新：2026-11-19｜按新路线追加 ADR-011~017：Profile v2、evidence-first、10 工具、adapter/capability、无痕数据隔离、RAG 策略、IAR 多版本。历史：ADR-010（P1-3）；ADR-009（P1-2）；ADR-008（P0-3）；ADR-007（P0-7）。_
+_最后更新：2026-11-19｜W0 追加 ADR-018（Profile v1/v2 兼容 + 真实 profile 工具侧）；此前 ADR-011~017 覆盖 Profile v2 设计、evidence-first、10 工具、adapter/capability、无痕数据隔离、RAG 策略、IAR 多版本。_

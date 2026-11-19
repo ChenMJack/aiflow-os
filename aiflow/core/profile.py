@@ -43,6 +43,21 @@ class BuildConfig:
     command: str | None = None
     toolchain: ToolchainConfig = field(default_factory=ToolchainConfig)
     status: str = "ready"
+    # Profile v2：build.host / build.target 的 kit 字段（v1 保持默认空）
+    qmake: str = ""
+    pro_file: str = ""
+    spec: str = ""
+    defines: list[str] = field(default_factory=list)
+    qmake_args: list[str] = field(default_factory=list)
+    build_dir: str = ""
+    target: str = ""
+    sysroot: str = ""
+    toolchain_file: str = ""
+    exe: str = ""
+    project: str = ""
+    config: str = ""
+    target_name: str = ""
+    artifact: str = ""
 
 
 @dataclass
@@ -54,6 +69,15 @@ class DeployConfig:
     restart_cmd: str | None = None
     rollback_cmd: str | None = None
     status: str = "ready"
+    # Profile v2：部署/重启/服务语义
+    port: int | None = None
+    artifact: str = ""
+    service: str = ""
+    settle_seconds: int | None = None
+    local_artifact: str = ""
+    device: str = ""
+    interface: str = ""
+    speed: int | None = None
 
 
 @dataclass
@@ -74,11 +98,60 @@ class Profile:
     build: BuildConfig
     deploy: DeployConfig
     raw: dict
+    board: str = ""
+    chip: str = ""
+    build_host: BuildConfig | None = None
+    build_target: BuildConfig | None = None
+    run: dict = field(default_factory=dict)
+    debug: dict = field(default_factory=dict)
+    probe: dict = field(default_factory=dict)
+    telemetry: list = field(default_factory=list)
+    capabilities: dict = field(default_factory=dict)
 
     def get_target_host(self) -> str:
         if self.deploy.user:
             return f"{self.deploy.user}@{self.deploy.host}"
         return self.deploy.host
+
+
+def _parse_build_config(raw: dict | None, default_adapter: str = "") -> BuildConfig | None:
+    """解析一个 build 侧（v1 扁平或 v2 host/target）；不是 mapping 时返回 None。"""
+    if not isinstance(raw, dict):
+        return None
+    tc_raw = raw.get("toolchain") or {}
+    return BuildConfig(
+        adapter=str(raw.get("adapter") or default_adapter),
+        steps=raw.get("steps") or [],
+        command=raw.get("command"),
+        toolchain=ToolchainConfig(
+            path=_expand(str(tc_raw.get("path", "") or "")),
+            prefix=str(tc_raw.get("prefix", "") or ""),
+        ),
+        status=str(raw.get("status", "ready") or "ready"),
+        qmake=_expand(str(raw.get("qmake", "") or "")),
+        pro_file=str(raw.get("pro_file", "") or ""),
+        spec=str(raw.get("spec", "") or ""),
+        defines=list(raw.get("defines") or []),
+        qmake_args=list(raw.get("qmake_args") or []),
+        build_dir=_expand(str(raw.get("build_dir", "") or "")),
+        target=str(raw.get("target", "") or ""),
+        sysroot=_expand(str(raw.get("sysroot", "") or "")),
+        toolchain_file=_expand(str(raw.get("toolchain_file", "") or "")),
+        exe=_expand(str(raw.get("exe", "") or "")),
+        project=str(raw.get("project", "") or ""),
+        config=str(raw.get("config", "") or ""),
+        target_name=str(raw.get("target_name", "") or ""),
+        artifact=str(raw.get("artifact", "") or ""),
+    )
+
+
+def _parse_optional_int(value) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def load_profile(path: str | Path) -> Profile:
@@ -92,8 +165,9 @@ def load_profile(path: str | Path) -> Profile:
 
     if not isinstance(data, dict):
         raise ValueError("profile root must be a mapping")
-    if data.get("version") != 1:
-        raise ValueError(f"unsupported profile version: {data.get('version')}")
+    version = data.get("version")
+    if version not in (1, 2):
+        raise ValueError(f"unsupported profile version: {version}")
 
     proj = data.get("project", {})
     if not proj.get("name"):
@@ -114,20 +188,26 @@ def load_profile(path: str | Path) -> Profile:
         ),
     )
 
-    b_raw = data.get("build", {})
-    tc_raw = b_raw.get("toolchain", {})
-    b = BuildConfig(
-        adapter=b_raw.get("adapter", "cmake"),
-        steps=b_raw.get("steps", []),
-        command=b_raw.get("command"),
-        toolchain=ToolchainConfig(
-            path=_expand(tc_raw.get("path", "")),
-            prefix=tc_raw.get("prefix", ""),
-        ),
-        status=b_raw.get("status", "ready"),
-    )
+    b_raw = data.get("build", {}) or {}
+    build_host: BuildConfig | None = None
+    build_target: BuildConfig | None = None
 
-    d_raw = data.get("deploy", {})
+    if version == 2:
+        build_host = _parse_build_config(b_raw.get("host"))
+        build_target = _parse_build_config(b_raw.get("target"))
+        # 兼容映射：旧代码只认扁平 build；v2 默认选 target，其次 host。
+        if build_target is not None and build_target.adapter:
+            b = build_target
+        elif build_host is not None and build_host.adapter:
+            b = build_host
+        elif any(k in b_raw for k in ("adapter", "steps", "command")):
+            b = _parse_build_config(b_raw, "cmake") or BuildConfig()
+        else:
+            b = BuildConfig()
+    else:
+        b = _parse_build_config(b_raw, "cmake") or BuildConfig()
+
+    d_raw = data.get("deploy", {}) or {}
     d = DeployConfig(
         adapter=d_raw.get("adapter", "ssh"),
         host=d_raw.get("host", ""),
@@ -136,10 +216,18 @@ def load_profile(path: str | Path) -> Profile:
         restart_cmd=d_raw.get("restart_cmd"),
         rollback_cmd=d_raw.get("rollback_cmd"),
         status=d_raw.get("status", "ready"),
+        port=_parse_optional_int(d_raw.get("port")),
+        artifact=str(d_raw.get("artifact", "") or ""),
+        service=str(d_raw.get("service", "") or ""),
+        settle_seconds=_parse_optional_int(d_raw.get("settle_seconds")),
+        local_artifact=str(d_raw.get("local_artifact", "") or ""),
+        device=str(d_raw.get("device", "") or ""),
+        interface=str(d_raw.get("interface", "") or ""),
+        speed=_parse_optional_int(d_raw.get("speed")),
     )
 
     return Profile(
-        version=1,
+        version=version,
         name=proj["name"],
         type=proj.get("type", "unknown"),
         root=prof_root,
@@ -147,6 +235,15 @@ def load_profile(path: str | Path) -> Profile:
         build=b,
         deploy=d,
         raw=data,
+        board=str(proj.get("board", "") or ""),
+        chip=str(proj.get("chip", "") or ""),
+        build_host=build_host,
+        build_target=build_target,
+        run=data.get("run") or {},
+        debug=data.get("debug") or {},
+        probe=data.get("probe") or {},
+        telemetry=data.get("telemetry") or [],
+        capabilities=data.get("capabilities") or {},
     )
 
 

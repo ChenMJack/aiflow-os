@@ -14,7 +14,7 @@
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 烧写 `Erase/Program/Verify OK`。
-- **代码**：842 tests passed；架构方向正确；真实缺口见 §2。
+- **代码**：856 tests passed；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -58,7 +58,7 @@
 | 7 | IAR 构建未实现 | `init.py` 的 `iar` 是 TODO；workflow 只允许 Keil | W2 |
 | 8 | MCU 无 JLink flash / 完整栈 | 只有 Keil `UV4 -f` / Commander `regs` | W2/W3 |
 | 9 | 33 工具 + 默认内部 DS | `mcp_server.py`；AUDIT 量化 schema 开销 | W5 |
-| 10 | 安全/无痕绕过 | `deploy_keil` 无 policy、`debug_jlink` ask 不阻断、`telemetry.service` 未 quote、`measurement.py` CWD `.aiflow` | W0 |
+| 10 | 安全/无痕绕过 | `deploy_keil` 无 policy、`debug_jlink` ask 不阻断、`telemetry.service` 未 quote、`measurement.py` CWD `.aiflow` | ✅ W0 已修 |
 
 ---
 
@@ -68,7 +68,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；真实 profile 文件 / 安全点 / Windows 残留待做。
+**当前状态（2026-11-19）**：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；**D8013 真实 profile + Profile v2 兼容 + 4 个安全点已完成**（856 tests）；D500/HC32 profile 与 Windows 残留 pending。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -78,7 +78,7 @@
 
 **验收**：
 - 新对话读 `CLAUDE.md` + 本文 + OPERATING_MODEL，能说出"先 brief/doctor，再 tool-first，W1 先做 D8013"。
-- `profiles/D8013.yaml` 能通过 `aiflow doctor`（或明确列出 missing）。
+- D8013 profile 位于工具侧 `data/workspaces/D8013_4c091c10/profile.yaml`，能通过 `aiflow doctor --profile <该路径> --json`（profile 项 ok、`ready.missing`/`unknown` 明确）。
 - 仓库 `git status` 除预期文档/配置外无残留。
 
 ### W1（1 周）：D8013 Qt/Linux 闭环

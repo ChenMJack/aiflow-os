@@ -37,6 +37,11 @@ def _render_ready(rd: dict) -> list[str]:
             lines.append(f"    - {m}")
     else:
         lines.append("  Missing: (none)")
+    unknown = rd.get("unknown", [])
+    if unknown:
+        lines.append("  Unknown:")
+        for u in unknown:
+            lines.append(f"    - {u}")
     return lines
 
 

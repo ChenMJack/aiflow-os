@@ -1,0 +1,77 @@
+# Profile v2 模板：Qt/qmake 双 kit（host x86 + target ARM Linux）
+#
+# 用法：复制到工具侧 data/workspaces/<name>_<hash>/profile.yaml，
+# 把 <...> 占位符替换成实际路径；不要把公司项目配置提交进仓库。
+# 参考：docs/PROFILES.md §3.1。
+version: 2
+
+project:
+  name: <project-name>
+  type: qt-qmake
+  root: <project-root>
+  board: <board>
+  chip: <chip>
+
+build:
+  host:
+    adapter: qmake
+    qmake: <absolute-path-to-host-qmake>
+    pro_file: <relative-or-absolute.pro>
+    spec: linux-g++
+    defines: [X86]
+    qmake_args: [CONFIG+=debug, CONFIG+=qml_debug]
+    build_dir: <workspace>/build-host
+    target: <binary-name>
+  target:
+    adapter: qmake
+    qmake: <absolute-path-to-target-qmake>
+    pro_file: <relative-or-absolute.pro>
+    spec: linux-arm-gnueabi-g++
+    defines: [OLD_ARM]
+    qmake_args: [CONFIG+=debug, CONFIG+=qml_debug]
+    build_dir: <workspace>/build-target
+    sysroot: <target-sysroot>
+    toolchain:
+      path: <cross-toolchain-bin-dir>
+      prefix: <cross-prefix>
+    target: <binary-name>
+
+run:
+  host:
+    command: ./<binary-name>
+    cwd: <workspace>/build-host
+    args: []
+  target:
+    service: <systemd-service>
+    restart_cmd: systemctl restart <systemd-service>
+    wait_seconds: 2
+
+deploy:
+  adapter: ssh
+  host: <board-ip>
+  user: <user>
+  port: 22
+  target_dir: <target-dir>
+  artifact: <binary-name>
+  service: <systemd-service>
+  restart_cmd: systemctl restart <systemd-service>
+  settle_seconds: 2
+
+debug:
+  target:
+    adapter: gdbserver
+    host: <board-ip>
+    port: 10000
+    gdbserver: /usr/bin/gdbserver
+    gdb: <cross-gdb>
+    sysroot: <target-sysroot>
+    elf: <workspace>/build-target/<binary-name>
+
+telemetry:
+  - {type: service_logs, service: <systemd-service>}
+  - {type: dmesg}
+
+capabilities:
+  can: [build, run, deploy, debug, logs]
+  missing: []
+  unknown: []

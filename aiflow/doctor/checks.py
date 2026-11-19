@@ -333,7 +333,47 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
 
     # 缺什么（按 project_type 定制）
     missing: list[str] = []
-    if project_type == "mcu-keil":
+    raw_build = raw.get("build") or {}
+    v2_sides = {
+        side: raw_build.get(side)
+        for side in ("host", "target")
+        if isinstance(raw_build.get(side), dict)
+    }
+
+    if project_type in ("qt-qmake", "linux-qmake") and v2_sides:
+        # Profile v2：逐侧检查显式字段，不猜、不要求 v1 的 toolchain.path
+        for side in ("host", "target"):
+            cfg = getattr(prof, f"build_{side}", None)
+            if cfg is None:
+                continue
+            if not cfg.qmake:
+                missing.append(f"build.{side}.qmake (absolute qmake path)")
+            elif not Path(cfg.qmake).exists():
+                missing.append(f"build.{side}.qmake (not found: {cfg.qmake})")
+
+            if not cfg.pro_file:
+                missing.append(f"build.{side}.pro_file (.pro path)")
+            else:
+                pro = Path(cfg.pro_file)
+                if not pro.is_absolute():
+                    pro = prof.root / pro
+                if not pro.exists():
+                    missing.append(f"build.{side}.pro_file (not found: {pro})")
+
+            if cfg.toolchain.path and not Path(cfg.toolchain.path).exists():
+                missing.append(
+                    f"build.{side}.toolchain.path (not found: {cfg.toolchain.path})"
+                )
+            if side == "target" and cfg.sysroot and not Path(cfg.sysroot).exists():
+                missing.append(
+                    f"build.target.sysroot (not found: {cfg.sysroot})"
+                )
+
+        if not prof.deploy.host:
+            missing.append("deploy.host (board IP)")
+        if not prof.deploy.target_dir:
+            missing.append("deploy.target_dir (path on board)")
+    elif project_type == "mcu-keil":
         keil = (raw.get("build") or {}).get("keil") or {}
         if not (keil.get("uv4_path") or "").strip():
             missing.append("build.keil.uv4_path (path to UV4.exe)")
@@ -357,9 +397,11 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         if not prof.deploy.host:
             missing.append("deploy.host (board IP, if remote deploy needed)")
 
+    caps = raw.get("capabilities") or {}
     report.ready = {
         "can_run": can_run,
         "missing": missing,
+        "unknown": list(caps.get("unknown") or []),
         "fully_ready": len(missing) == 0,
     }
 
