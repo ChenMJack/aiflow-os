@@ -1,0 +1,67 @@
+# D500 / LPC1765 + IAR 7.3 + JLink（Profile v2 模板）
+#
+# 用法：复制到工具侧
+#   data/workspaces/D500_<hash>/profile.yaml
+# 把 <...> 替换成实际值；不要把本文件直接放进公司工程目录。
+#
+# 说明：
+# - IAR 必须显式 7.3（IarBuild.exe）；9.2 构建同一工程会缺 core_cmFunc.h。
+# - project 相对 profile.root；build_iar 也接受绝对路径。
+# - deploy.adapter=jlink 走 deploy_jlink（loadfile + VerifyBin）。
+# - 参考：docs/PROFILES.md §3.2。
+version: 2
+
+project:
+  name: D500
+  type: mcu-iar
+  root: E:/Temp_MJ/D500/main/V218
+  board: D500
+  chip: LPC1765
+
+workspace:
+  vcs: none
+  write_paths: []
+  readonly_paths: []
+  allow_modify_outside_write_paths: false
+
+build:
+  target:
+    adapter: iar
+    exe: E:/soltware/Iar_v7/self/common/bin/IarBuild.exe   # 7.3；不要用 9.2
+    project: PRJ/D500.ewp
+    config: Flash                 # Release V218；调试可改 Debuf_Flash
+    artifact: Flash/Exe/D500-firmware_V218.bin
+
+deploy:
+  adapter: jlink
+  artifact: Flash/Exe/D500-firmware_V218.bin
+  device: LPC1765                 # 失败时再试 Cortex-M3
+  interface: SWD
+  speed: 4000
+
+debug:
+  target:
+    adapter: jlink
+    device: LPC1765
+    elf: Flash/Exe/D500.out
+  # debug_jlink（MCU 首版）读取的扁平字段
+  jlink_device: LPC1765
+  interface: SWD
+  speed: 4000
+  jlink_path: E:/soltware/j-link/self/JLink_V980/JLink.exe
+
+probe:
+  adapter: jlink
+  exe: E:/soltware/j-link/self/JLink_V980/JLink.exe
+  gdbserver: E:/soltware/j-link/self/JLink_V980/JLinkGDBServer.exe
+  interface: SWD
+  speed: 4000
+  device: LPC1765
+
+telemetry:
+  - {type: serial, port: COMx, baudrate: 115200}
+
+capabilities:
+  can: [build, flash, debug, serial]
+  missing: []
+  unknown: [serial_port]

@@ -414,6 +414,21 @@
 
 ---
 
+## ADR-025：Profile 契约校验只做结构，类型映射外置
+
+- **日期**：2026-11-19
+- **背景**：W4-1 要给 Profile v2 建立可验证契约。若 `validate_profile` 在 core 里维护"已知 project.type"列表，会把项目类型知识写进代码，违反红线 4；若完全不校验，三项目同 schema 无法验收。
+- **选项**：
+  - A. core 维护已知类型 + 每类型必需字段；
+  - B. core 只做结构校验（build 侧/adapter/exec section 形状），未知 type 不判 error；类型→adapter/workflow 映射交给 W4-2 外置；
+  - C. 不做校验，只靠 doctor。
+- **选择**：B
+- **理由**：结构校验能挡住"v2 声明了 build 但两侧都空""ssh deploy 缺 host""capabilities 写成字符串"这类契约违约；类型映射是项目知识，应在 W4-2 用外置映射（workflow/registry）表达。未知类型必须允许 brief + 原语 fallback，不能一刀切 error。
+- **后果**：`validate_profile` 返回 `ok/errors/warnings/unknowns`；`project.type` 为空才进 unknowns；`_BUILD_ADAPTER_REQUIRED` / `_DEPLOY_ADAPTER_REQUIRED` 暂放 `profile.py` 作为 adapter 字段契约，W4-3 迁移到 `adapter.validate()` / capability descriptor；W4-1 契约测试断言未知类型不判 error。
+- **复评条件**：W4-2 建立类型→adapter/workflow 映射后，`brief` 负责把未映射类型列为 unknown；W4-3 完成后删除 profile.py 里的 adapter 字段表。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -424,4 +439,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W3 追加 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W4-1 追加 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

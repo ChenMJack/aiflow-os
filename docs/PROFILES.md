@@ -20,6 +20,8 @@
 > **仓库里放什么**：`profiles/templates/` 只放**示例模板**；真实 profile 放 `data/workspaces/<name>_<hash>/profile.yaml`（工具侧）。不要把公司项目配置提交进仓库。
 >
 > **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
+>
+> **结构契约（W4-1）**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约不在本节**，见 W4-2。
 
 ---
 
@@ -229,6 +231,8 @@ telemetry:
 
 ### 3.2 D500（IAR/LPC1765）
 
+**模板**：`profiles/templates/d500-iar-v2.yaml`（v2，与 D8013/HC32 同一 schema）。
+
 ```yaml
 version: 2
 project:
@@ -402,6 +406,7 @@ capabilities:
 
 ## 5. brief / doctor 如何使用 profile
 
+- `validate_profile`：只读结构契约（必需 section、build 侧 adapter、deploy/debug/probe 形状、telemetry/capabilities 类型）；`errors` 决定 `ok`，`warnings`（如跨平台 root 不存在）不阻塞。
 - `doctor`：检查 profile 字段是否可解析、路径是否存在、工具版本是否可读、目标是否可达、串口/探针是否存在；输出 `can_run`/`missing`/`unknown`。
 - `brief`：把 profile + 项目扫描合成"项目简报"；未知项显式列出，CC 只问这些。
 - `build`/`run`/`deploy`/`debug`：只读自己需要的字段；缺字段返回 `env` 错误 + `next_actions`，不猜。
@@ -418,4 +423,4 @@ capabilities:
 
 ---
 
-_最后更新：2026-11-19｜W0：loader 兼容 v1/v2；补 `pro_file`/`qmake_args`/`toolchain`；D8013 示例改为实际 root/`qt-qmake` 与工具侧 build_dir；D500/HC32 示例保留。_
+_最后更新：2026-11-19｜W4-1：新增 `validate_profile` 结构契约与 v2 字段 helper；补 D500 IAR v2 模板说明；三项目同 schema 契约测试。上一版（W0）：loader 兼容 v1/v2；补 `pro_file`/`qmake_args`/`toolchain`。_

@@ -142,6 +142,30 @@ class Profile:
             )
         return cfg
 
+    @property
+    def unknowns(self) -> list[str]:
+        """profile.capabilities.unknown 的一等入口（brief/doctor 共用）。"""
+        unknown = self.capabilities.get("unknown") or []
+        if not isinstance(unknown, list):
+            return []
+        return [str(x) for x in unknown]
+
+    def run_side(self, side: str) -> dict:
+        """取 run.host / run.target；未声明返回 {}，非法侧名抛 ValueError。"""
+        side = str(side).strip().lower()
+        if side not in ("host", "target"):
+            raise ValueError(
+                f"unknown run side: {side!r}; expected host or target"
+            )
+        cfg = self.run.get(side) if isinstance(self.run, dict) else None
+        return cfg if isinstance(cfg, dict) else {}
+
+    @property
+    def debug_target(self) -> dict:
+        """取 debug.target（gnuserver/jlink 共用）；未声明返回 {}。"""
+        cfg = self.debug.get("target") if isinstance(self.debug, dict) else None
+        return cfg if isinstance(cfg, dict) else {}
+
 
 def _parse_build_config(raw: dict | None, default_adapter: str = "") -> BuildConfig | None:
     """解析一个 build 侧（v1 扁平或 v2 host/target）；不是 mapping 时返回 None。"""
@@ -200,6 +224,224 @@ def _parse_address(value) -> str:
         return hex(int(text, 0))
     except ValueError:
         return text
+
+
+# ---------------------------------------------------------------------------
+# Profile 契约校验（W4-1）
+# ---------------------------------------------------------------------------
+#
+# 这里只描述 adapter 自述的字段契约（结构性知识）；项目类型、芯片、
+# 目录约定、工具链差异不写在本文件。W4-3 会把 *_ADAPTER_REQUIRED
+# 迁移到各 adapter 的 validate()/capabilities()。
+
+_BUILD_ADAPTER_REQUIRED: dict[str, tuple[str, ...]] = {
+    "qmake": ("qmake", "pro_file"),
+    "iar": ("exe", "project", "config"),
+    "keil": ("exe", "project"),
+}
+
+_DEPLOY_ADAPTER_REQUIRED: dict[str, tuple[str, ...]] = {
+    "ssh": ("host", "target_dir"),
+    "jlink": ("device",),
+}
+
+
+@dataclass(frozen=True)
+class ProfileIssue:
+    """一条 profile 契约问题：severity = error | warning | unknown。"""
+
+    severity: str
+    field: str
+    message: str
+
+
+@dataclass
+class ProfileValidation:
+    """validate_profile 的返回：errors 决定 ok，warnings/unknowns 供 brief 展示。"""
+
+    issues: list[ProfileIssue] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not any(i.severity == "error" for i in self.issues)
+
+    @property
+    def errors(self) -> list[ProfileIssue]:
+        return [i for i in self.issues if i.severity == "error"]
+
+    @property
+    def warnings(self) -> list[ProfileIssue]:
+        return [i for i in self.issues if i.severity == "warning"]
+
+    @property
+    def unknowns(self) -> list[str]:
+        return [i.field for i in self.issues if i.severity == "unknown"]
+
+    def to_dict(self) -> dict:
+        return {
+            "ok": self.ok,
+            "errors": [{"field": i.field, "message": i.message} for i in self.errors],
+            "warnings": [{"field": i.field, "message": i.message} for i in self.warnings],
+            "unknowns": self.unknowns,
+        }
+
+
+def _check_build(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> None:
+    raw_build = raw.get("build") or {}
+    if not isinstance(raw_build, dict):
+        issues.append(ProfileIssue("error", "build", "build must be a mapping"))
+        return
+
+    if profile.version == 2:
+        for side in ("host", "target"):
+            if side in raw_build and not isinstance(raw_build[side], dict):
+                issues.append(ProfileIssue(
+                    "error", f"build.{side}", f"build.{side} must be a mapping",
+                ))
+
+        sides = {"host": profile.build_host, "target": profile.build_target}
+        declared = {s: c for s, c in sides.items() if c is not None}
+        if not declared and not any(
+            k in raw_build for k in ("adapter", "steps", "command")
+        ):
+            issues.append(ProfileIssue(
+                "error", "build",
+                "v2 profile must declare build.host and/or build.target",
+            ))
+        for side, cfg in declared.items():
+            _check_build_side(cfg, f"build.{side}", issues)
+        return
+
+    # v1：只校验 adapter 非空（v1 的子字段布局由旧 adapter 自己解释）
+    if not str(profile.build.adapter or "").strip():
+        issues.append(ProfileIssue("error", "build.adapter", "build.adapter is empty"))
+
+
+def _check_build_side(cfg: BuildConfig, prefix: str, issues: list[ProfileIssue]) -> None:
+    adapter = str(cfg.adapter or "").strip()
+    if not adapter:
+        issues.append(ProfileIssue("error", f"{prefix}.adapter", f"{prefix}.adapter is empty"))
+        return
+    for required in _BUILD_ADAPTER_REQUIRED.get(adapter, ()):
+        if not str(getattr(cfg, required, "") or "").strip():
+            issues.append(ProfileIssue(
+                "error", f"{prefix}.{required}",
+                f"{prefix}.{required} is required by adapter {adapter!r}",
+            ))
+
+
+def _check_deploy(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> None:
+    raw_deploy = raw.get("deploy")
+    if not isinstance(raw_deploy, dict) or not raw_deploy:
+        issues.append(ProfileIssue(
+            "warning", "deploy.adapter",
+            "no deploy section; deploy closure is not declared",
+        ))
+        return
+    adapter = str(raw_deploy.get("adapter") or "").strip()
+    if not adapter:
+        issues.append(ProfileIssue("error", "deploy.adapter", "deploy.adapter is empty"))
+        return
+    for required in _DEPLOY_ADAPTER_REQUIRED.get(adapter, ()):
+        if not str(getattr(profile.deploy, required, "") or "").strip():
+            issues.append(ProfileIssue(
+                "error", f"deploy.{required}",
+                f"deploy.{required} is required by adapter {adapter!r}",
+            ))
+
+
+def _check_debug_probe(profile: Profile, raw: dict, issues: list[ProfileIssue]) -> None:
+    raw_debug = raw.get("debug")
+    if raw_debug is not None and not isinstance(raw_debug, dict):
+        issues.append(ProfileIssue("error", "debug", "debug must be a mapping"))
+    elif isinstance(raw_debug, dict) and raw_debug:
+        target = raw_debug.get("target")
+        if target is not None and not isinstance(target, dict):
+            issues.append(ProfileIssue("error", "debug.target", "debug.target must be a mapping"))
+        elif isinstance(target, dict) and not str(target.get("adapter") or "").strip():
+            issues.append(ProfileIssue(
+                "error", "debug.target.adapter", "debug.target.adapter is empty",
+            ))
+
+    raw_probe = raw.get("probe")
+    if raw_probe is not None and not isinstance(raw_probe, dict):
+        issues.append(ProfileIssue("error", "probe", "probe must be a mapping"))
+    elif isinstance(raw_probe, dict) and raw_probe:
+        if not str(raw_probe.get("adapter") or "").strip():
+            issues.append(ProfileIssue("error", "probe.adapter", "probe.adapter is empty"))
+
+
+def _check_run_telemetry_capabilities(
+    profile: Profile, raw: dict, issues: list[ProfileIssue]
+) -> None:
+    raw_run = raw.get("run")
+    if raw_run is not None and not isinstance(raw_run, dict):
+        issues.append(ProfileIssue("error", "run", "run must be a mapping"))
+    elif isinstance(raw_run, dict):
+        for side in ("host", "target"):
+            if side in raw_run and not isinstance(raw_run[side], dict):
+                issues.append(ProfileIssue(
+                    "error", f"run.{side}", f"run.{side} must be a mapping",
+                ))
+
+    if not isinstance(profile.telemetry, list):
+        issues.append(ProfileIssue("error", "telemetry", "telemetry must be a list"))
+    else:
+        for idx, item in enumerate(profile.telemetry):
+            if not isinstance(item, dict) or not str(item.get("type") or "").strip():
+                issues.append(ProfileIssue(
+                    "error", f"telemetry[{idx}].type",
+                    "each telemetry item must be a mapping with a type",
+                ))
+
+    raw_caps = raw.get("capabilities")
+    if raw_caps is not None and not isinstance(raw_caps, dict):
+        issues.append(ProfileIssue("error", "capabilities", "capabilities must be a mapping"))
+    elif isinstance(raw_caps, dict):
+        for key in ("can", "missing", "unknown"):
+            if key in raw_caps and not isinstance(raw_caps[key], list):
+                issues.append(ProfileIssue(
+                    "error", f"capabilities.{key}",
+                    f"capabilities.{key} must be a list",
+                ))
+
+
+def validate_profile(profile: Profile) -> ProfileValidation:
+    """校验 Profile 的结构契约（v1/v2 通用）。
+
+    只做只读检查：不访问网络、不写文件、不执行构建。未知 project.type
+    不会被判 error（允许 brief + 原语的 fallback），仅 project.type 为空时
+    计入 unknowns。
+    """
+    raw = profile.raw if isinstance(profile.raw, dict) else {}
+    issues: list[ProfileIssue] = []
+
+    if not str(profile.type or "").strip():
+        issues.append(ProfileIssue(
+            "unknown", "project.type",
+            "project.type missing; brief/fallback required",
+        ))
+
+    root = profile.root
+    if not str(root or "").strip():
+        issues.append(ProfileIssue("error", "project.root", "project.root is empty"))
+    elif not Path(root).exists():
+        issues.append(ProfileIssue(
+            "warning", "project.root",
+            f"project.root not found on this host: {root}",
+        ))
+
+    _check_build(profile, raw, issues)
+    _check_deploy(profile, raw, issues)
+    _check_debug_probe(profile, raw, issues)
+    _check_run_telemetry_capabilities(profile, raw, issues)
+
+    return ProfileValidation(issues=issues)
+
+
+def validate_profile_file(path: str | Path) -> ProfileValidation:
+    """load_profile + validate_profile 的便捷入口（只读）。"""
+    return validate_profile(load_profile(path))
 
 
 def load_profile(path: str | Path) -> Profile:

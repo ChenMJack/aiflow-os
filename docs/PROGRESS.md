@@ -26,7 +26,7 @@
 | W1 | D8013 Qt/Linux 闭环（kit/build/run/deploy/gdbserver/core） | ✅ 完成：build/run/deploy/debug/core/logs/dmesg 全部真机验证 |
 | W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | 🟡 代码+单测完成；**D500 暂无设备**，真机 build/flash 暂缓；CMSIS 版本探测待做 |
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
-| W4 | Profile v2 / adapter 契约 / capability / fallback | ⬜ |
+| W4 | Profile v2 / adapter 契约 / capability / fallback | 🟡 W4-1 完成（v2 契约 + `validate_profile` + D500 v2 模板）；W4-2/3/4 待做 |
 | W5 | evidence 模式 / 10 工具 / session ledger | ⬜ |
 | W6 | collect / env diff / 其他公司（可选） | ⬜ |
 
@@ -114,10 +114,10 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 920 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
+| 测试通过数 | 931 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W4-1 新增 11 条 profile 契约测试） |
 | MCP 工具数 | 33 | ≤10 | W5 收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
-| 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 pending（无设备） |
+| 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **5** | **0** | P0 完成后清零 |
