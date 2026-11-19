@@ -1,18 +1,34 @@
-> 📋 层级：L2 状态｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
+> 📋 层级：L2 状态｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 > **上位文件**：`docs/WHAT_IT_IS.md`（锚点）、`ARCHITECTURE.md`（红线与路线图）、`RESUME.md`（当前断点）。
 > **本文件用途**：记录"项目整体处在哪个批次、每个 P0/P1/P2 条目的状态"。**当前这一轮做到哪**见 `RESUME.md`，本文件不重复。
+>
+> **2026-11-19 阅读提示**：§1 的批次 0/P0/P1/P2 与 §5 案例是**历史记录**；当前主线是 `docs/ROUTE.md` 的 W0-W6。新对话不要按旧批次开工；本文件只用于查质量债/指标。
 
 ---
 
 ## 0. 一句话状态
 
-**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12，组 A + 组 B + 组 C + 组 D 全部修复）｜ P1 进行中（14/19，组 A / B / C1 / C2 / D1 完成；剩 D2 / D3 / P1-18）。**
+**批次 0（文档体系重构）完成 ｜ P0 已完成（12/12，组 A + 组 B + 组 C + 组 D 全部修复）｜ P1 进行中（14/19，组 A / B / C1 / C2 / D1 完成；剩 D2 / D3 / P1-18）｜ 文档已按新路线重构（2026-11-19）｜ 下一步 W0/W1（见 `docs/ROUTE.md`）。**
 
 ---
 
 ## 1. 批次状态机
 
 > 批次定义见 `ARCHITECTURE.md` §8。**批次内未完成，不进入下一批次。**
+
+### 路线 W0-W6（2026-11-19，当前主线）
+
+> 权威定义见 `docs/ROUTE.md`。旧 P0/P1/P2 是质量债，不是当前主线。
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| W0 | 文档 / 清理 / 三份真实 profile | 🚧 文档完成；profiles 残留已删；真实 profile/安全点待做 |
+| W1 | D8013 Qt/Linux 闭环（kit/build/run/deploy/gdbserver/core） | ⬜ |
+| W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | ⬜（IAR 7.3 build 已实测 0 errors） |
+| W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ⬜（UV4/JLink 已实测） |
+| W4 | Profile v2 / adapter 契约 / capability / fallback | ⬜ |
+| W5 | evidence 模式 / 10 工具 / session ledger | ⬜ |
+| W6 | collect / env diff / 其他公司（可选） | ⬜ |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -32,7 +48,7 @@
 | D-12 | 合并 `docs/adding-*.md` 为 `docs/extending.md` | ✅ | 三份合并为一份 |
 | D-13 | 合并 `docs/multi-system.md` + `docs/env-and-testing.md` 为 `docs/environment.md` | ✅ | 两份合并为一份 |
 | D-14 | `docs/DEEPSEEK_API_NOTES.md` 局部更新 | ✅ | 补实现状态列、P1-1 偏差说明 |
-| D-15 | 新增 `docs/ROADMAP.md`（发展路线） | ✅ | 完善路线 vs 发展路线区分 + 4 阶段 MVT + 4 层扩展模型 + hook 3 条边界 |
+| D-15 | 新增 `docs/archive/ROADMAP.md`（发展路线） | ✅ | 完善路线 vs 发展路线区分 + 4 阶段 MVT + 4 层扩展模型 + hook 3 条边界 |
 | D-16 | `CONVERSATION_RULES.md` R1.4 从"5 处清单"重写为"矩阵 + 扫描驱动协议 + 不改清单" | ✅ | `grep -rn "<P 编号>"` 覆盖所有散落标注 |
 
 ### 批次 P0：安全与正确性（✅ 已完成 12/12）
@@ -84,9 +100,9 @@
 
 **20 条，见 `ARCHITECTURE.md` §8 批次 P2 表。本文件不重复。**
 
-### 批次 2 之后：发展路线（见 `docs/ROADMAP.md`）
+### 批次 2 之后：发展路线（见 `docs/archive/ROADMAP.md`）
 
-**P2 修完后不结束。** 发展路线（阶段 B / C / D / E，泛化 / 增强 / 组合 / 进化）见 `docs/ROADMAP.md`。当前 P0 阶段不读 ROADMAP，P2 快完成时才开始规划。**不要因为 ROADMAP 存在就"顺手多做"**。
+**P2 修完后不结束。** 发展路线（阶段 B / C / D / E，泛化 / 增强 / 组合 / 进化）见 `docs/archive/ROADMAP.md`。当前 P0 阶段不读 ROADMAP，P2 快完成时才开始规划。**不要因为 ROADMAP 存在就"顺手多做"**。
 
 ---
 
@@ -99,8 +115,10 @@
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
 | 测试通过数 | 842 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准 |
-| MCP 工具数 | 33 | 分组后可能减少 | 以 `aiflow serve --check` 为准 |
+| MCP 工具数 | 33 | ≤10 | W5 收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 23 | 随功能增长 | 以 `aiflow --help` 为准 |
+| 真实 profile | 0 / 3 | 3 | W0：D8013 / D500 / HC32 |
+| 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **5** | **0** | P0 完成后清零 |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
@@ -128,16 +146,18 @@
 
 **结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **5 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
+**2026-11-19 更新**：当前主线改为 `docs/ROUTE.md` 的 W0-W6（D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。P0/P1/P2 是质量债，不阻塞真实闭环；修 P 编号不改变 W 路线。
+
 ---
 
 ## 4. 环境状态（这台机器）
 
 | 项 | 值 |
 |---|---|
-| 主开发环境 | Ubuntu 22.04（Python 3.10） |
-| 目标板 | RK3568（IP: 192.168.31.220），HC32L110（通过 JLink 连 Windows） |
-| Windows 侧 | `E:\aiflow\aiflow-git`（Python 3.12），已配置华为云镜像、ModelScope 模型库、UTF-8 终端环境 |
-| 环境避坑 | 更新工具前必须先退出 CC，防止 `WinError 32` 占用；PowerShell 必须 `chcp 65001` 防乱码。详见 `docs/environment.md` §5。 |
+| 主开发环境 | Ubuntu 22.04（Python 3.10），192.168.31.220 |
+| 目标板 | RK3568 `192.168.31.172`（`main_application.service`，gdbserver 9.2）；HC32L110（Keil/JLink，Windows）；LPC1765（IAR/JLink，Windows） |
+| Windows 侧 | `192.168.31.56`（DESKTOP-EHH195D，用户 PC）；旧 aiflow `E:\aiflow\aiflow-git`；Keil 工程 `E:\aiflow\test\wirelessLed`；IAR 工程 `E:\Temp_MJ\D500\main\V218`；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80 |
+| 环境避坑 | D500 用 IAR 7.3（9.2 缺 `core_cmFunc.h`）；RK3568 core=apport/`LimitCORE=infinity`；Windows 优先 SSH key（凭据不落盘）；更新工具前退出 CC 防 `WinError 32`；PowerShell `chcp 65001` 防乱码。详见 `docs/environment.md` §0。 |
 
 ---
 
@@ -158,7 +178,7 @@
 
 ## 6. 已知缺口：全部对接 AUDIT 编号，不另起一套
 
-> **本文件不再维护"技术债清单"和"待验证清单"的独立版本**——它们已全部转化为 AUDIT 的 P0/P1/P2 编号，见 `AUDIT.md` 和 `ARCHITECTURE.md` §8。
+> **本文件不再维护"技术债清单"和"待验证清单"的独立版本**——它们已全部转化为 AUDIT 的 P0/P1/P2 编号，见 `docs/archive/AUDIT.md` 和 `ARCHITECTURE.md` §8。
 >
 > 旧版 `PROGRESS.md` §3 的"技术债"和"待验证"内容，已映射如下：
 > - `runner.py` 吞异常 → P1-11（A / R3-4）
@@ -181,4 +201,4 @@
 
 ---
 
-_最后更新：2026-11-18｜P1-14 完成（组 D1 第 3 条，组 D1 收尾）：§1 P1-14 行 ⬜→✅、§1 P1 批次标题 13/19→14/19、§2 P1 未修 6→5、测试通过数 833→842（新增 `test_failure_recoverable_hints.py` 9 条）、§3 结尾 6→5。上一版（P1-16 完成）：§1 P1-16 ✅、标题 12/19→13/19、§2 P1 未修 7→6、测试数 829→833、§3 结尾 7→6。历史：P1-15 完成（组 D1 第 1 条）；P1-12 完成；P1-4 完成；P1-5 完成；P1-10 §1 ✅（组 B 收尾）；P1-9 §1 ✅；P1-8 §1 ✅；P1-3 §1 ✅。_
+_最后更新：2026-11-19｜按新路线更新：§0/§1 新增 W0-W6 主线（权威见 `docs/ROUTE.md`）；§2 MCP 工具目标 ≤10、新增真实 profile/核心文档数；§3 说明 P0/P1/P2 降为质量债；§4 环境表修正 RK3568 IP 与 Windows IAR/Keil/JLink 真实路径。上一版（2026-11-18）：P1-14 完成。_

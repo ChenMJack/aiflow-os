@@ -1,13 +1,13 @@
-> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
+> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
-> **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROADMAP.md`（P2 之后的发展路线）。
+> **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROUTE.md`（当前 W0-W6 路线）、`docs/OPERATING_MODEL.md`（项目接管）、`docs/PROFILES.md`（Profile v2）、`docs/WORKFLOWS.md`（真实闭环）、`docs/EVIDENCE_AND_RAG.md`（证据/数据）、`docs/archive/ROADMAP.md`（长期扩展愿景）。
 
 # aiflow 架构（v5.0 - 感知-执行层 + 架构红线）
 
 > 本文定义 aiflow 的**核心架构、架构红线、设计原则与演进路线**。
 > **一句话定位**：aiflow 是给 AI 在嵌入式世界装上"眼睛"和"手"的感知-执行层。见 `docs/WHAT_IT_IS.md`。
 > **核心底线**：外挂式增强工具，可随时插拔，零侵入。有它，排错体验质变；删它，用户原有的 VSCode+CC+DS 环境毫发无伤。
-> **路线分工**：本文 §8 是**完善路线**（P0/P1/P2，修已知缺陷，做完即止，不改）；**发展路线**（P2 之后往哪走，阶段 B/C/D/E）见 `docs/ROADMAP.md`。
+> **路线分工**：**当前路线**见 `docs/ROUTE.md`（W0-W6：D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）；本文 §8 的 P0/P1/P2 是**质量债**；**长期扩展愿景**（P2 之后往哪走，阶段 B/C/D/E）见 `docs/archive/ROADMAP.md`。
 
 ---
 
@@ -32,6 +32,27 @@
 ```
 
 **分层原则**：上层依赖下层，下层不感知上层。交互层不直接调执行层；执行层不感知工作流的存在。
+
+### 1.1 运行模型（2026-11-19 重构）
+
+**核心稳定，项目差异外置。**
+
+```text
+CC / AI
+  ↕ MCP（10 个高层工具）/ CLI
+aiflow
+  ├─ Recon：brief / doctor（项目侦察 + 能力清单）
+  ├─ Act：build / run / deploy / flash / serial / debug / logs
+  ├─ Evidence：压缩摘要 + artifact + evidence_id + case file
+  ├─ Guard：policy / 无痕 / 公司数据隔离 / redact
+  └─ Adapters：QtKit / IAR / Keil / JLink / gdbserver / ssh / systemd
+```
+
+**三条原则**：
+
+1. **项目差异用 Profile v2 + Adapter + Capability 描述**，核心不写死任何公司/芯片/工具链知识（见 `docs/PROFILES.md`、`docs/extending.md`）。
+2. **默认 evidence 模式**：MCP 工具只返回证据，CC 负责推理；`start_workflow` 的 autonomous 模式仅用于 CLI/daemon/明确需要（见 `docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`）。
+3. **没有 adapter 也能用**：brief + 原语（ssh/serial/run/collect）+ CC 自己分析，是永久 fallback。
 
 ---
 
@@ -169,6 +190,8 @@
 
 ## 4. 核心工作流：基于实际证据的动态调节
 
+> **2026-11-19 更新**：当前真实闭环以 `docs/WORKFLOWS.md` 为准（D8013 Qt/Linux、D500 IAR/LPC、HC32 Keil）。下面的两条链是历史/autonomous 模式示意；tool-first 的 evidence 模式不强制走完整链。
+
 不要用大炮打蚊子，也不要让用户来"适应工具"。由 CC 理解意图后，aiflow 进行动态调度：
 - **Fast Track（快轨）**：简单编译报错、语法错误 → 直接 `build` 抓错 → 轻量 LLM 生成 Patch。
 - **Deep Track（深链）**：多线程冲突、无响应、实机死机 → 走完整闭环（代码检索 → 多源硬件证据采集 → 分析 → 烧写 → 验证）。
@@ -235,6 +258,22 @@
 
 ## 7. 关键数据流
 
+> 两种模式：**evidence（默认，CC 主导）** 与 **autonomous（可选，workflow 主导）**。
+
+**evidence 模式（默认）**：
+
+```text
+项目目录
+  → brief（已验证 / 推断 / 未知）
+  → doctor（can_run / missing / unknown）
+  → 用户补未知 → profile（Profile v2）
+  → tool-first：build / run / deploy / logs / debug
+  → 结构化证据（evidence_id / artifact）
+  → CC 分析、决策、提问
+```
+
+**autonomous 模式（可选，CLI/daemon/明确需要时）**：下面的历史链路。
+
 ```text
 用户："板子跑一会儿就闪退，报 139"（甚至更口语化）
   ↓
@@ -261,6 +300,8 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 ## 8. 演进路线：按批次推进，不再用"阶段"叙事
 
 > **旧版用"阶段 11.5-16"叙事，导致新对话把"已规划"当"已完成"。新版按批次推进，每批次完成才进入下一批。**
+>
+> **2026-11-19 更新**：当前开发路线以 `docs/ROUTE.md` 为准（W0-W6：D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。本节 P0/P1/P2 是**质量债/历史路线**，不是下一轮的主线；修 P 编号不改变 W 路线。`docs/archive/ROADMAP.md` 是长期扩展愿景。
 
 ### 批次 P0：安全与正确性（✅ 已完成 12/12）
 
@@ -334,13 +375,13 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 **批次内顺序**：P0 全部完成后进入 P1；P1 全部完成后进入 P2。**不要跳批次**——P2 的问题虽然不紧急，但在 P0/P1 未完成时动它们，会掩盖真正的优先级。
 
-### P2 之后：发展路线见 `docs/ROADMAP.md`
+### P2 之后：发展路线见 `docs/archive/ROADMAP.md`
 
 **P2 不是终点。** 本章（§8）只覆盖**完善路线**（修已知缺陷，做完即止）。P2 全部完成后，进入**发展路线**——让工具"好用、能组合、能进化"。
 
-**P2 之后的发展路线（阶段 B / C / D / E）不在本文定义**，见 `docs/ROADMAP.md`。关键边界：
+**P2 之后的发展路线（阶段 B / C / D / E）不在本文定义**，见 `docs/archive/ROADMAP.md`。关键边界：
 
-- **本文是"完善路线"，改它需要理由**；`docs/ROADMAP.md` 是"发展路线"，可调但四条原想不变。
+- **本文是"完善路线"，改它需要理由**；`docs/archive/ROADMAP.md` 是"发展路线"，可调但四条原想不变。
 - **P0/P1/P2 修完前，不要读 ROADMAP**——它只在 P2 快完成、开始规划下一阶段时才需要。**不要因为 ROADMAP 存在就"顺手多做"**（R-Meta-1 无痕 / R1.3 对话边界的精神：做完该做的就停，不加戏）。
 - **如果 P0/P1/P2 修复过程中发现某个问题"其实属于发展路线"**（例如"需要 hook 机制才能修好"），先报告指挥官，确认是否调整批次归属，不要顺手把发展路线的活混进完善路线。
 
@@ -356,7 +397,12 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 - **不做多 Agent 拆分**（集中式编排是已选择的牺牲，见 `WHAT_IT_IS.md` §5）。
 - **不做"更智能的意图推断"**（aiflow 只做被动机执行，CC 是大脑）。
 - **不做"永不犯错"的承诺**——只承诺"犯错了能被发现"（可观测、可验证、可回滚）。
+- **不做通用 workflow DSL / 通用 workflow engine 扩写**——只保留薄模板（autonomous 可选）。
+- **不在默认 MCP 模式调用内部 DS**——evidence-first；autonomous 仅 CLI/daemon/明确需要。
+- **不保留 33 个平铺 MCP 工具**——目标 10 个高层工具 + CLI（见 `docs/ROUTE.md` W5）。
+- **不把通用代码 RAG 作为默认路径**——先 brief / 符号索引 / case / datasheet（见 `docs/EVIDENCE_AND_RAG.md`）。
+- **不复制公司项目进 aiflow；不改公司 `.ewp`/`.uvprojx`/`.gitignore`**——Profile 指向原路径，无痕。
 
 ---
 
-_最后更新：2026-11-18｜文档体系 CC 原生化：§2 红线 1 澄清"`~/.aiflow/` 是 aiflow 自己的全局资产，不属于用户全局配置"；头尾日期统一（本文架构内容未变）。上一版（2026-11-16，P1-12 完成）：§8 P1-12 表项 ✅。历史：P1-4 §8 ✅；P1-5 §8 ✅；P1-10/P1-9/P1-8 §8 ✅；P1-3/P1-2/P1-1 §8 ✅；P0 12/12；新增 §2 红线 + §3 设计原则；删除 detect_gaps；路线图改批次。_
+_最后更新：2026-11-19｜按真实项目重构运行模型：新增 §1.1（brief/doctor + Profile v2 + adapter/capability + evidence/autonomous + fallback）；§4 指向 `docs/WORKFLOWS.md`；§7 新增 evidence 数据流；§8 指向 `docs/ROUTE.md`（W0-W6），P0/P1/P2 降为质量债；§9 增加"不做通用 workflow DSL / 默认内部 DS / 33 工具 / 通用代码 RAG / 项目复制"。上一版（2026-11-18）：文档体系 CC 原生化 + §2 红线 1 澄清。_

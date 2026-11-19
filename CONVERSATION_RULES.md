@@ -1,4 +1,4 @@
-> 📋 层级：L1 宪法｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
+> 📋 层级：L1 宪法｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 > **适用对象**：Claude Code（CC，能执行命令、读写文件的 agent）。
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）、`ARCHITECTURE.md`（架构红线与设计原则）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 > **版本说明**：本文件已从"网页对话式开发规则"重写为 **CC 原生规则**。旧版（要求用户复制粘贴、给用户执行命令、四反引号包裹等）见 git 历史（2026-11-18 之前的 commit）。旧规则编号映射见 §七。
@@ -142,18 +142,23 @@
 | 文档 | 接手读法 | 说明 |
 |---|---|---|
 | `docs/WHAT_IT_IS.md` | **全文** | L0 锚点，115 行 |
-| `RESUME.md` | **顶部（当前任务/状态/阻塞）+ §下一轮操作** | 历史在 `docs/HISTORY.md`，不读 |
+| `RESUME.md` | **顶部（当前任务/状态/阻塞）+ §下一轮操作** | 历史在 `docs/archive/HISTORY.md`，不读 |
 | `ARCHITECTURE.md` | **§2 + §3 + §8**；其余定位读 | 红线、设计原则、批次 |
-| `CONVERSATION_RULES.md` | **§零 + §一 + §三 + §四**；其余按需 | 本文件 |
+| `CONVERSATION_RULES.md` | **§零 + §一 + §三 + §四 + §八**；其余按需 | 本文件 |
 | `CLAUDE.md` | **全文** | 入口 |
 | `docs/PROGRESS.md` | §1 + §2 + §3 | 批次状态与真实数字 |
 | `README.md` | §5 + §6 + §7 | 接口契约 |
 | `TESTING.md` | §7 + 相关类别 | 断言映射 |
 | `DECISIONS.md` | 按 ADR 编号查 | 不全文读 |
-| `AUDIT.md` | **禁止全文**；按结论编号检索 | 2400+ 行，按需 |
-| `docs/ROADMAP.md` | **P2 前不读** | 发展路线 |
+| `docs/archive/AUDIT.md` | **禁止全文**；按结论编号检索 | 2400+ 行，按需 |
+| `docs/ROUTE.md` | **全文** | 当前 W0-W6 路线；权威 |
+| `docs/OPERATING_MODEL.md` | **全文** | 工具优先 / 问用户 / 自己查 / profile 闭环 |
+| `docs/PROFILES.md` | 接手新项目时读 | Profile v2 + 真实例子 |
+| `docs/WORKFLOWS.md` | 做 W1-W3 时读 | 三条真实闭环 |
+| `docs/EVIDENCE_AND_RAG.md` | 做证据/RAG 时读 | 证据 / case / 数据 |
+| `docs/archive/ROADMAP.md` | **长期愿景；不是当前路线** | 扩展性四层 / 阶段 B-E |
 | `docs/extending.md` / `environment.md` / `DEEPSEEK_API_NOTES.md` | 按任务查 | 参考 |
-| `docs/HISTORY.md` | **只在回溯时查** | 历史归档 |
+| `docs/archive/HISTORY.md` | **只在回溯时查** | 历史归档 |
 
 **"定位读"**：用 `rg -n` 找到位置后，读完整上下文（`sed -n` 区间或 `Read` 的 `offset`/`limit`），不是只看一行就动手。
 
@@ -176,7 +181,7 @@
 
 1. **全文读 `docs/WHAT_IT_IS.md`**（1 分钟）：知道"它为什么存在、绝不做哪些、已选择哪些牺牲"。
 2. **读 `RESUME.md` 顶部 + §下一轮操作**（1 分钟）：知道"现在在做什么、做到哪了、下一步是什么"。**环境状态见 `docs/PROGRESS.md` §4**（主开发环境 Ubuntu，代码、测试、git；Windows 只在 MCU 调试时用）。
-3. **读 `ARCHITECTURE.md` §2 + §3**（3 分钟），以及本文件 §零 / §一 / §三 / §四：知道"什么不能碰、什么不要重构掉、怎么执行"。
+3. **读 `ARCHITECTURE.md` §2 + §3**（3 分钟），以及本文件 §零 / §一 / §三 / §四、`docs/OPERATING_MODEL.md`、`docs/ROUTE.md`：知道"什么不能碰、当前路线是什么、怎么执行"。
 4. **做 sanity check**（5 分钟，CC 自己执行）：
    - `RESUME.md` 提到的关键文件是否存在？
    - `ARCHITECTURE.md` 提到的关键模块是否在代码里？（`rg` 定位）
@@ -196,7 +201,7 @@
 >
 > 或者你说'一次一条'，我按顺序做。等你确认后再开工。"
 
-**具体分组以 `RESUME.md` / `docs/PROGRESS.md` 当前批次为准**，不在本规则里写死（历史分组表见 `docs/HISTORY.md`）。
+**具体分组以 `RESUME.md` / `docs/PROGRESS.md` 当前批次为准**，不在本规则里写死（历史分组表见 `docs/archive/HISTORY.md`）。
 
 **为什么必须问**：`RESUME.md` 的"下一轮操作"可能写得模糊（如"继续 P0"），不能直接开工。`ARCHITECTURE.md` 的批次表是**批次**的边界，不是**对话**的边界。用户说"一个阶段一个对话"，这个"阶段"需要 AI 主动收敛成"具体做哪几条"。不主动问，就会出现"AI 做到 P0-6 不知道停还是继续"的情况。
 
@@ -296,8 +301,8 @@ rg -n "<P 编号>" --glob "*.md" --glob "*.yaml" .
 - 若标注 `【待修复】` → 已修复，删除该标注（保留真实的当前状态描述）
 - 若标注 `见 <P 编号>` 或 `对应 <P 编号>` → 确认描述是否还准确，若不准确则更新
 - 若是 `TESTING.md` 状态列 → 已在步骤 1 处理，跳过
-- 若是 `AUDIT.md` 审计记录 → **不动**（历史记录，只追加）
-- 若是 `docs/ROADMAP.md` → **不动**（发展路线，P0/P1/P2 修复不涉及）
+- 若是 `docs/archive/AUDIT.md` 审计记录 → **不动**（历史记录，只追加）
+- 若是 `docs/archive/ROADMAP.md` → **不动**（发展路线，P0/P1/P2 修复不涉及）
 - 若"描述已准确、本轮不需要改" → **记为"保留"**（在提交说明里逐条列出，见 R1.4.4）
 
 **步骤 2.1：合并描述（减负，允许但不强制）**
@@ -336,8 +341,8 @@ rg -n "<P 编号>" --glob "*.md" --glob "*.yaml" .
 
 - `docs/WHAT_IT_IS.md`（L0 锚点，极少改）
 - `DECISIONS.md`（只有做新决策时追加 ADR，修 bug 不追加；但 P 编号属于"重大决策"时例外，见 R8.1 提交前检查）
-- `AUDIT.md`（只追加，不修改历史）
-- `docs/ROADMAP.md`（发展路线，P0/P1/P2 修复不涉及）
+- `docs/archive/AUDIT.md`（只追加，不修改历史）
+- `docs/archive/ROADMAP.md`（发展路线，P0/P1/P2 修复不涉及）
 
 如果发现以上文档有"待修复"的内容需要跟着改，说明该 P 编号**不应属于 P0/P1/P2 范围**，需要先报告指挥官，确认是否要调整批次定义。
 
@@ -681,4 +686,76 @@ EOF
 
 ---
 
-_最后更新：2026-11-18｜CC 原生化重写：删除网页对话式机制（复制粘贴、给用户命令、整文件覆盖、写文件三步法、四反引号强制、每步等批准、每轮 push），保留全部安全/证据/文档同步精神；新增命令三档、外部副作用、接手读法、自主刹车、最小改动、P 编号原子单元。旧版全文见 git 历史；映射见 §七。_
+## 八、工具优先与项目接管（CC 使用 aiflow 的规则）
+
+> 开发 aiflow 时按 §一~§七；**用 aiflow 接手一个真实项目时**，按本节执行。详细操作见 `docs/OPERATING_MODEL.md`。
+
+### R37. 工具优先（tool-first）
+
+接手/排错/构建/烧写时，顺序固定：
+
+1. `brief`（只读侦察）+ `doctor`（能力清单）
+2. 工具高层命令：`build → run → deploy/flash → logs → debug`
+3. 测试 / 最小命令
+4. 最后才自己 `rg` / 读文件 / 搜索
+
+禁止：一上来读整个仓库、凭文件名猜构建命令、绕过工具直接改工程配置。
+
+### R38. 项目接管（brief/doctor/profile）
+
+- `brief` 必须输出 **已验证 / 推断 / 未知** 三栏；未知项显式列出。
+- `doctor` 必须输出 `can_run` / `missing` / `unknown`。
+- 新项目先建 profile（`docs/PROFILES.md`），再开工；不要先改核心代码。
+- 没有 adapter 时允许 fallback：brief + 原语 + CC 自己分析；但要记录缺口。
+
+### R39. 问用户 vs 自己查
+
+**该问**：物理事实（IP / 串口 / 探针 / 供电 / 接线 / 仪器读数 / 照片）、权限/合规/NDA、选择项（kit/config/target/service）、不可逆动作、凭据。
+
+**该自己查**：文件 / 构建系统 / 日志位置 / 工具版本 / 端口 / `git status` / 代码检索。
+
+**一次问清**：把未知项一次性列出，给默认建议 + 影响；不要边做边问、不要重复问。
+
+### R40. Profile 完善闭环
+
+`brief/doctor 发现未知 → 问用户 → 写回 profile → 再跑 doctor → 下次复用`。
+
+- 不把公司项目复制进 aiflow；profile 指向原路径。
+- 不把密码/密钥写进 profile；用环境变量 / SSH key。
+- 新公司 = 新 profile + 可选薄 adapter；核心不改。
+
+### R41. 证据引用与矛盾检测
+
+- 每个结论引用 `evidence_id` / artifact（build log / 栈 / 寄存器 / 串口 / dmesg / 图片）。
+- 证据不足 → 说"未验证"，不用"应该/可能"下结论。
+- 用户描述与证据冲突 → 两边都列，标 `conflict`，不站队。
+- 硬件不在 / 权限不够 / 不安全 → 返回 `blocked` + next_actions，不硬跑。
+
+### R42. Token 纪律
+
+- 先 brief（1-2k），再定向读；不全仓库 dump。
+- 日志/串口/构建输出只取摘要 + 关键行 + 尾部；完整内容落 artifact。
+- MCP 只保留 10 个高层工具；低层原语走 CLI。
+- 默认 evidence 模式；只有 CLI/daemon/明确需要时才用 autonomous workflow。
+- 记录 session ledger（输出字节 / 内部 LLM token / 重试次数），验证是否真的省。
+
+### R43. 数据与 RAG
+
+- 项目知识存 `data/workspaces/<name>_<hash>/`（profile/brief/case/artifacts/index）；项目目录零写入。
+- 优先 brief / 符号索引 / case / datasheet；通用代码 RAG 不是默认第一步。
+- datasheet / 扫描版 PDF 需 OCR；未做前标注。
+- 换公司 purge / per-company root；不跨公司 RAG；不把密钥/客户数据入库。
+
+### 新对话接手清单（照着做）
+
+- [ ] 读 `WHAT_IT_IS` / `RESUME` / `ARCHITECTURE §2/§3` / `OPERATING_MODEL` / `ROUTE`
+- [ ] `brief` + `doctor`
+- [ ] 列出未知项，一次问用户
+- [ ] tool-first：build → run → deploy → logs → debug
+- [ ] 工具失败：errors/next_actions → 自己查 → 回填 profile
+- [ ] 证据引用；不可逆动作确认
+- [ ] 更新 RESUME/brief/case；不写公司仓库
+
+---
+
+_最后更新：2026-11-19｜新增 §八「工具优先与项目接管」：R37 tool-first、R38 brief/doctor/profile、R39 问用户 vs 自己查、R40 profile 完善闭环、R41 证据引用、R42 Token 纪律、R43 数据/RAG；R-Meta-12 读法表接入 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG。上一版（2026-11-18）：CC 原生化重写。_

@@ -110,6 +110,28 @@ CC 是大脑，aiflow 是神经系统。aiflow 不做意图推断，不做选链
 - **冲突时的仲裁**：当 `ARCHITECTURE.md`、`CONVERSATION_RULES.md` 与本文件冲突时，**以本文件为准**，因为它是 L0 锚点。
 - **修改权限**：只有指挥官明确批准才能改。AI 可以提建议，但不能自己改。
 
+## 八、工具与 CC 的分工（2026-11-19）
+
+**aiflow 不是第二个大脑。**
+
+1. CC 先 `brief` / `doctor` 看清项目。
+2. **tool-first**：build → run → deploy → logs → debug。
+3. 测试 / 最小命令。
+4. 最后才自己 `rg` / 读文件 / 搜索。
+5. 未知项一次问用户；工具没有的能力，记录并完善 profile/adapter。
+
+- 默认 **evidence 模式**：工具返回结构化证据，CC 推理。
+- **autonomous workflow** 可选，用于 CLI/daemon/明确需要。
+- **没有 adapter 也能用**：brief + 原语 + CC 分析，是永久 fallback。
+
+## 九、通用性与可移植性
+
+- **目标**：换公司 / 换项目 / 换工具链，只改 profile，不改核心。
+- **项目差异**：Profile v2 + Adapter + Capability（见 `docs/PROFILES.md`、`docs/extending.md`）。
+- **没有适配器**：fallback（brief + 原语 + CC 分析），不硬编。
+- **数据**：工具侧 `data/workspaces/`；不写公司仓库；可 purge。
+- **新公司/新项目**：先 brief/doctor/profile，再开工；不要复制项目、不要写 `.mcp.json`/`.aiflow/`/`CLAUDE.md`。
+
 ---
 
-_最后更新：2026-11-12_
+_最后更新：2026-11-19｜新增 §八 工具/CC 分工（brief/doctor → tool-first → 测试 → 自己查；evidence/autonomous；fallback）与 §九 通用性/可移植性（Profile v2 + Adapter + Capability；数据工具侧）。上一版（2026-11-12）：L0 锚点初版。_

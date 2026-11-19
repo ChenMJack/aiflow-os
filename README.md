@@ -1,4 +1,4 @@
-> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 
 # README：aiflow 使用与契约参考（v5.0）
 
@@ -6,6 +6,8 @@
 >
 > **阅读约定**：本文件描述**目标契约**。当前实现与目标的差距见 `docs/PROGRESS.md` 的批次表（P0/P1/P2）。
 > **核心承诺**（无痕、签名、安全底线）的偏差处标有 **【待修复】**，附 P0/P1 编号，便于快速定位。其余实现偏差不在此逐条标注，一律以 `docs/PROGRESS.md` 为准。
+>
+> **2026-11-19 路线更新**：当前开发路线见 `docs/ROUTE.md`（W0-W6）；项目接管见 `docs/OPERATING_MODEL.md`；Profile v2 见 `docs/PROFILES.md`；三条真实闭环见 `docs/WORKFLOWS.md`；证据/RAG 见 `docs/EVIDENCE_AND_RAG.md`。本文 §5/§6 仍是接口契约；工具面 W5 会从 33 收敛到 10。
 
 ---
 
@@ -318,26 +320,32 @@ deploy:
 
 ## 7. 参考文件索引
 
-> **接手必读按此顺序**：`docs/WHAT_IT_IS.md`（全文）→ `RESUME.md` 顶部 + §下一轮操作 → `ARCHITECTURE.md` §2/§3/§8 → `CONVERSATION_RULES.md` §零/§一/§三/§四。`docs/HISTORY.md` 接手不读。
+> **接手必读按此顺序**：`docs/WHAT_IT_IS.md`（全文）→ `RESUME.md` 顶部 + §下一轮操作 → `ARCHITECTURE.md` §2/§3 → `CONVERSATION_RULES.md` §零/§一/§三/§四/§八 → `docs/OPERATING_MODEL.md` → `docs/ROUTE.md`。`docs/PROFILES.md` / `docs/WORKFLOWS.md` / `docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/HISTORY.md` 接手不读；`docs/archive/ROADMAP.md` 是长期愿景。
+>
+> **最小必读（6 份）**：`WHAT_IT_IS` → `RESUME` → `ARCHITECTURE §2/§3` → `CONVERSATION_RULES §零/§一/§三/§四/§八` → `OPERATING_MODEL` → `ROUTE`。其余按任务读，Archive 不读。
 
 | 文件 | 层级 | 用途 |
 |---|---|---|
 | `docs/WHAT_IT_IS.md` | L0 锚点 | **宪法性定义**：它是什么、四个必须、四个不做、三组牺牲 |
 | `docs/VISION.md` | L0 终局 | 终局场景、G1-G8 可测判据、愿景 vs 现状对齐表 |
-| `ARCHITECTURE.md` | L1 架构 | **架构红线**（四大病根）、**设计原则**（10 条不重构）、五层架构、批次路线图 P0/P1/P2。**P2 之后的发展路线见 `docs/ROADMAP.md`** |
-| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动 + 语义扫描 + P 编号总数变化检查 R1.4.5）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度**，R-Meta-1 ~ R-Meta-13 是元规则（CC 原生版） |
-| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、未决问题。每轮必更；历史已移入 `docs/HISTORY.md` |
+| `ARCHITECTURE.md` | L1 架构 | **架构红线**（四大病根）、**设计原则**（10 条不重构）、五层架构、批次路线图 P0/P1/P2。**P2 之后的发展路线见 `docs/archive/ROADMAP.md`** |
+| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动 + 语义扫描 + P 编号总数变化检查 R1.4.5）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度 / §八 R37-R43 工具优先**，R-Meta-1 ~ R-Meta-13 是元规则（CC 原生版） |
+| `docs/OPERATING_MODEL.md` | L1 操作 | **项目接管 7 步 / tool-first / 问用户 vs 自己查 / profile 完善闭环 / 证据 / Token / RAG** |
+| `docs/ROUTE.md` | L1 路线 | **当前唯一路线 W0-W6**；旧 P0/P1/P2 是质量债 |
+| `docs/PROFILES.md` | L2 契约 | **Profile v2 规范 + D8013/D500/HC32 真实例子 + 新项目模板** |
+| `docs/WORKFLOWS.md` | L1 操作 | **三条真实闭环**（Qt/Linux、IAR/LPC、Keil/HC32）+ 验收/失败处理 |
+| `docs/EVIDENCE_AND_RAG.md` | L1 数据 | **证据模型 / case file / 数据布局 / RAG / Token** |
+| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、未决问题。每轮必更；历史已移入 `docs/archive/HISTORY.md` |
 | `docs/PROGRESS.md` | L2 状态 | **整体批次状态**：D/P0/P1/P2 的完成度、真实数字、叙事完成 vs 工程完成对照 |
-| `docs/HISTORY.md` | L3 记录 | **RESUME 历史归档**：已完成批次、P0/P1 详细记录、旧分组表、旧轮次修改文件。接手不读，只在回溯时查 |
-| `AUDIT.md` | L3 记录 | 九轮审计的完整记录（只追加，不修改） |
 | `DECISIONS.md` | L3 记录 | ADR 集合：为什么集中式编排、为什么 SQLite、为什么 Explicit Deny、为什么知识外置、为什么无痕（只追加） |
 | `TESTING.md` | L3 记录 | 6 类验收标准、38 条测试断言（34 已实现、4 待新增；只追加） |
-| **`docs/ROADMAP.md`** | **L3 发展** | **P2 之后的发展路线**：阶段 B/C/D/E（泛化 / 增强 / 组合 / 进化）+ 扩展性四层模型（L1 配置 / L2 数据 / L3 hook / L4 原语）。完善路线（P0/P1/P2）修完才读，不是当前任务 |
-| `CLAUDE.md` | CC 约束 | 给 CC 的行为约束，含 `start_workflow` 签名和接手第一步 |
+| `CLAUDE.md` | CC 入口 | **A 开发 aiflow + B 使用 aiflow**；含接手读法、工具优先工作流、`start_workflow` 签名、无痕边界 |
 | `docs/extending.md` | 扩展指南 | 加新工具 / 新工作流 / 新 adapter 的统一指南（合并自 `adding-*.md` 三份） |
 | `docs/environment.md` | 参考 | 多系统布局（Windows / Ubuntu 双系统、多项目）、跨平台开发与测试避坑（合并自 `multi-system.md` + `env-and-testing.md`） |
 | `docs/DEEPSEEK_API_NOTES.md` | 参考 | DeepSeek API 快照（模型名、端点、实测能力、实现状态） |
 
+**Archive（不读）**：`docs/archive/AUDIT.md`（历史审计）、`docs/archive/HISTORY.md`（历史归档）、`docs/archive/ROADMAP.md`（长期愿景）。这些不是当前路线，只在回溯时查。
+
 ---
 
-_最后更新：2026-11-18｜文档体系 CC 原生化：§7 参考索引 `CONVERSATION_RULES.md` 行更新为 R-Meta-1 ~ R-Meta-13；`TESTING.md` 计数修正为 38 条（34 已实现、4 待新增）；§6.2 补"`~/.aiflow/` 是 aiflow 自己的全局资产，不属于用户全局配置"说明；头部日期与尾部统一。上一版（2026-11-16）：§5.5 P1-9 待修复标注改为已修复。_
+_最后更新：2026-11-19｜按新路线更新 README：顶部指向 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；§7 索引新增 5 份核心文档，ROADMAP 改为"长期愿景"，AUDIT 标注"历史审计"；接手必读顺序更新。上一版（2026-11-18）：文档 CC 原生化。_

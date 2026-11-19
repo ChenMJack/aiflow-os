@@ -1,0 +1,202 @@
+# 当前开发路线：W0-W6
+
+> 📋 层级：L1 路线｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
+> **本文是当前开发的唯一路线。** 旧的 P0/P1/P2 是"质量债"（修已知缺陷）；`docs/archive/ROADMAP.md` 是长期扩展愿景。新对话不要拿旧 P 编号当主线。
+> **上位文件**：`docs/WHAT_IT_IS.md`、`ARCHITECTURE.md`、`docs/OPERATING_MODEL.md`。
+
+---
+
+## 0. 当前状态（2026-11-19）
+
+- **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
+- **质量债**：P0 12/12 完成；P1 14/19 完成（剩 P1-6/7/11/18/19）。它们不阻塞新路线，按需穿插。
+- **真实环境已验证**：
+  - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
+  - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
+  - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 烧写 `Erase/Program/Verify OK`。
+- **代码**：842 tests passed；架构方向正确；真实缺口见 §2。
+
+### 0.1 命令状态（目标 vs 当前）
+
+> `docs/OPERATING_MODEL.md`/`WORKFLOWS.md` 里的 `brief/run/flash/debug/serial/collect` 是**目标命令**，W1-W6 实现。新对话不要假设它们已存在；当前可用命令如下。
+
+| 目标命令 | 当前可用 | 实现阶段 |
+|---|---|---|
+| `aiflow brief` | `aiflow init` + `aiflow doctor` + 读 `profile.md` | W0/W1 |
+| `aiflow doctor --deep` | `aiflow doctor [--target]` | W0/W1 |
+| `aiflow build --host/--target` | `aiflow build --profile <p>`（单套 build） | W1 |
+| `aiflow run` | 手动执行 / `systemctl restart` | W1 |
+| `aiflow deploy` | `aiflow deploy --profile <p>`（scp+mv，无 service 语义） | W1 |
+| `aiflow flash` | JLink Commander / `UV4 -f`（手动） | W2/W3 |
+| `aiflow debug` | `gdb_attach` / `debug_jlink`（受限） | W1/W2 |
+| `aiflow serial` | 无 CLI；内部 `serial_read` / pyserial | W2/W3 |
+| `aiflow collect` | 手动打包 | W6 |
+
+---
+
+## 1. 路线原则（不可违背）
+
+1. **真实闭环优先**：先把 D8013 / D500 / HC32 三条真实路径跑通，再抽象通用层。
+2. **通用性靠 Profile + Adapter + Capability**：新公司/新项目只加配置/薄适配器，不改核心。
+3. **工具优先、证据优先**：见 `docs/OPERATING_MODEL.md`；默认 MCP 是 evidence 模式。
+4. **无痕**：项目知识在工具侧 `data/`；不写公司仓库；不复制项目；不改全局配置。
+5. **不扩通用框架**：不扩 workflow engine、不做多 Agent、不默认通用代码 RAG、不保留 33 个平铺工具。
+6. **没有 adapter 也能用**：`brief` + 原语（ssh/serial/run/collect）+ CC 自己分析，是永久退路。
+
+---
+
+## 2. 代码与真实环境的硬缺口（路线要解决的）
+
+| # | 缺口 | 证据 | 对应 |
+|---|---|---|---|
+| 1 | QMakeAdapter 不读 Qt kit | `build_qmake.py` 只跑 `qmake <pro>`，缺 `-spec`/`DEFINES`/kit 路径 | W1 |
+| 2 | Profile 只有一套 build | `profile.py` 无 host/target | W1/W4 |
+| 3 | 没有 `run`/service 运行 | `build_x86` 只编译；`ssh_run` 不带 service env | W1 |
+| 4 | Linux 调试不是 gdbserver | `debug_gdb.py` 用目标板 `gdb -p` | W1 |
+| 5 | 部署无 service 语义 | `deploy_ssh.py` 无 is-active/settle | W1 |
+| 6 | core dump 不匹配 apport | `core_dump.py` 查 `ulimit -c`/`core.*` | W1 |
+| 7 | IAR 构建未实现 | `init.py` 的 `iar` 是 TODO；workflow 只允许 Keil | W2 |
+| 8 | MCU 无 JLink flash / 完整栈 | 只有 Keil `UV4 -f` / Commander `regs` | W2/W3 |
+| 9 | 33 工具 + 默认内部 DS | `mcp_server.py`；AUDIT 量化 schema 开销 | W5 |
+| 10 | 安全/无痕绕过 | `deploy_keil` 无 policy、`debug_jlink` ask 不阻断、`telemetry.service` 未 quote、`measurement.py` CWD `.aiflow` | W0 |
+
+---
+
+## 3. W0-W6
+
+### W0（1-2 天）：文档 + 清理 + 真实 profile
+
+**目标**：让下一个对话能按本文档直接开工。
+
+**当前状态（2026-11-19）**：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；真实 profile 文件 / 安全点 / Windows 残留待做。
+
+- 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
+- 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
+- 修 4 个无痕/安全点（见 §2 #10）；删除仓库残留 `profiles/.aiflow`、`profiles/test-upload.txt`。
+- 清理 `E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（旧测试残留，需用户批准）。
+- 更新 `RESUME.md`/`PROGRESS.md`，旧 P 编号标"质量债"。
+
+**验收**：
+- 新对话读 `CLAUDE.md` + 本文 + OPERATING_MODEL，能说出"先 brief/doctor，再 tool-first，W1 先做 D8013"。
+- `profiles/D8013.yaml` 能通过 `aiflow doctor`（或明确列出 missing）。
+- 仓库 `git status` 除预期文档/配置外无残留。
+
+### W1（1 周）：D8013 Qt/Linux 闭环
+
+**目标**：用 aiflow 复现 Qt Creator 的构建/部署/运行/调试，不需要打开 GUI。
+
+- `QtKitAdapter`：绝对 qmake、`-spec`、`DEFINES`、build dir、host/target 两套。
+- `run`：host（x86，带 Qt Creator 参数）与 target（systemd service）。
+- `deploy`：scp/rsync 到 `/userdata/D8013/Firmware`，`systemctl restart main_application`，settle 2s，`is-active`，`journalctl`。
+- `debug`：gdbserver + 交叉 gdb（`aarch64-embedsky-linux-gnu-gdb`）+ sysroot，返回 `bt`/`info threads`/`info registers`。
+- `core`：apport `/var/crash` + gdbserver 回退。
+- `logs`/`dmesg`。
+
+**验收**：
+- `build --host` / `--target` 产出的 `D8013.bin` 与 Qt Creator 一致（命令/defines/spec）。
+- `run --host` 用 `-i DEFINES+=X86 -i -v101b -GGPIO0_B1 GPIO0_B1` 跑通。
+- `deploy` 后服务 active，`journalctl -u main_application` 有本次启动日志。
+- `debug` 能 attach PID、抓全线程栈；`core` 能找到 apport crash 或用 gdbserver 抓栈。
+- 记录工具调用次数/token，与手动 Qt Creator 对比。
+
+### W2（1 周）：D500 IAR/LPC 闭环
+
+**目标**：IAR 工程 headless 构建 + JLink 烧写 + MCU 调试。
+
+- `IarBuildAdapter`：`IarBuild.exe` 7.3（profile 显式 exe）、`D500.ewp -build Flash`；返回 0 errors/N warnings/artifact。
+- `doctor` 检测 IAR 版本 + CMSIS 头；9.2 缺 `core_cmFunc.h` 时提示"用 7.3"。
+- `JLinkFlashAdapter`：`loadfile Flash/Exe/D500-firmware_V218.bin` + reset + go；device `LPC1765` 或 `Cortex-M3`。
+- `McuGdbAdapter`：JLinkGDBServer + gdb/arm-none-eabi-gdb；返回栈/寄存器/变量/断点。
+- 串口 reset/read。
+
+**验收**：
+- `build` 0 errors；artifact 路径正确。
+- JLink 烧写 `Verify OK`；复位后串口有启动输出。
+- `debug` 能 halt/读 PC/LR/SP/栈；至少能抓一次崩溃现场。
+- 不需要改 `.ewp`；不写公司仓库。
+
+### W3（3-5 天）：HC32 Keil/JLink 闭环
+
+**目标**：Keil 工程构建/烧写/串口/寄存器。
+
+- 保留 `build_keil`（UV4 `-b`）；补 JLink 烧写替代 `UV4 -f`。
+- 修 `deploy_keil` 旧 flash log / policy / `is-active`。
+- `debug_mcu` 支持 JLink Commander `regs`（首版）+ JLinkGDBServer（可选）。
+- 串口 reset/read。
+
+**验收**：
+- `build --target Gateway` 0 errors；JLink 烧写 `Verify OK`。
+- 串口有启动日志；`debug` 能读 PC/LR/SP。
+- `deploy` 前有 policy/确认，不再直接烧写。
+
+### W4（3-5 天）：泛化
+
+**目标**：把三条真实闭环抽象成"换公司只换 profile"。
+
+- `Profile v2`：host/target build、run、debug、probe、deploy.service、telemetry、capabilities/unknowns。
+- Adapter 契约：`detect/validate/build/run/deploy/debug/collect` + capability descriptor。
+- `brief` 扩展：模块图、入口、命令、版本、未知项。
+- Fallback：没有 adapter 时仍能 brief + 原语 + CC 分析。
+- 契约测试：每个 `init` 类型必须映射到 adapter/workflow，或明确"无闭环"。
+
+**验收**：
+- D8013/D500/HC32 三份 profile 能用同一 schema 表达。
+- 新增一个"假项目"（不同路径/类型）只改 profile 就能 brief/doctor，不改核心。
+- `init` 类型与 workflow `requires` 不再互相拒绝。
+
+### W5（3-5 天）：证据模式 + Token
+
+**目标**：默认不重复烧 token，工具面可控。
+
+- MCP 33 → 10：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；其余 CLI。
+- evidence 模式默认；autonomous 模式仅 CLI/daemon。
+- session ledger：工具输出字节、内部 LLM token、重试次数。
+- 修安全/无痕剩余项。
+
+**验收**：
+- `aiflow serve --check` 工具数 ≤10。
+- 默认 MCP 工具不调用内部 DS（测试断言）。
+- 一个 D8013 闭环的 token/调用次数有记录，并与 W1 基线对比。
+
+### W6（可选）：现场证据包 / 其他公司
+
+- `collect`：journalctl/dmesg/core/配置/版本打包；dev vs target 环境 diff。
+- OpenOCD/ST-Link/PlatformIO 薄适配器。
+- datasheet RAG、行业故障集、case 复用。
+- 公司数据隔离（per-company data root / purge / 加密）。
+
+---
+
+## 4. 冻结/后置（不要现在做）
+
+- 扩 workflow engine / 通用 workflow DSL。
+- 多 Agent。
+- 通用代码 RAG 默认路径（保留 datasheet RAG 可选）。
+- 33 个平铺 MCP 工具。
+- 大而全的 adapter zoo（只做 IAR/Keil/CMake/qmake/ssh/JLink/OpenOCD 的最小集）。
+- 复杂 token 预算引擎（先做 evidence 模式 + 10 工具）。
+- 任何"改公司仓库/全局配置"的便利功能。
+
+---
+
+## 5. 状态更新规则
+
+- **每个 W 完成时**：更新 `RESUME.md`（当前/下一步/阻塞）、`PROGRESS.md`（W 状态）、`TESTING.md`（验收）。
+- **路线变更**：先报告指挥官，批准后改本文；不要擅自扩 W 或跳 W。
+- **P 编号**：旧 P0/P1/P2 只作质量债；修 P 编号不改变 W 路线。
+- **新项目**：先建 profile/brief，不急着改核心；确需新 adapter 时按 `docs/extending.md`。
+
+---
+
+## 6. 参考
+
+- 操作方式：`docs/OPERATING_MODEL.md`
+- 架构：`ARCHITECTURE.md`
+- 真实 profile：`docs/PROFILES.md`
+- 真实闭环：`docs/WORKFLOWS.md`
+- 证据/RAG：`docs/EVIDENCE_AND_RAG.md`
+- 长期愿景：`docs/archive/ROADMAP.md`
+
+---
+
+_最后更新：2026-11-19｜按真实环境（D8013 Qt/Linux、D500 IAR/LPC、HC32 Keil）重写路线：W0 文档/清理/真实 profile → W1 D8013 → W2 D500 → W3 HC32 → W4 泛化 → W5 证据/Token → W6 可选。旧 P0/P1/P2 降为质量债；`ROADMAP.md` 降为长期愿景。_

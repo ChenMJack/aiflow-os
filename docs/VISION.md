@@ -1,4 +1,4 @@
-> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-18
+> 📋 层级：L0 终局｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 
 # VISION：终局场景与验收哲学
@@ -34,7 +34,17 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 | **G5** | **token 可控** | ① 只送相关代码（`retrieve_context` 返回片段而非全项目）；② 分块送；③ **超预算自动挂起 + gate**（`tasks.token_used` 有真实累加） | 🟡 数据接线已完成（P1-1，2026-11-14：4 个 LLM 节点全部累加）；`g-token-budget` gate 的集成触发测试待补（T-3.2） |
 | **G6** | **动态信息闭环** | AI 缺什么现场信息就主动问（gate），答完持久化到 `data/`，**用户项目目录零写入** | 🟡 部分（gate 存在，且 `init` 已不再改 `.gitignore`（P0-6）；`collect_physical` / `user_execute_script` 的 gate 已语义化为 `gap_answer`（P1-9）） |
 | **G7** | **确定性优先** | 编译看 exit code，测试看脚本——**模型只做建议，不作判定依据** | ✅ 已接线（`debug_jlink` returncode 检查 P1-13 ✅；`vision.evidence_quality` 后置校验 P1-17 ✅，均 2026-11-16） |
-| **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🟡 部分（P0 全部已修复：`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 执行 `pip config set` / `scp_put` 前缀绕过 / `gdb_attach` 命令注入——均已在 2026-11-14 清零；剩余 `ssh_run` 的 `always_ask` 批准语义待 P1 阶段统一设计） |
+| **G8** | **绝对安全无痕** | 危险动作永远 deny；工具随时可拔插，**原项目零污染**（含 `.gitignore` 不被修改、全局 `pip.conf` 不被修改） | 🟡 部分（P0 全部已修复：`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 执行 `pip config set` / `scp_put` 前缀绕过 / `gdb_attach` 命令注入——均已在 2026-11-14 清零；剩余 `ssh_run` 的 `always_ask` 批准语义待 P1 阶段统一设计；W0 修 deploy/debug/telemetry 绕过点） |
+| **G9** | **项目接管舒适度** | 新项目：`brief` ≤5 分钟 + `doctor` 明确 `can/missing/unknown`；首次 build/run/deploy/debug 可执行；不需要读全仓库 | 🟡 文档/真实环境已就绪（D8013/D500/HC32）；工具 adapter 待 W1-W3 |
+| **G10** | **跨公司可移植** | 换公司/项目只改 profile；不写公司仓库；数据可 purge；没有 adapter 时 fallback（brief + 原语 + CC 分析）可用 | 🟡 Profile v2/无痕已定义；fallback 待 W4 |
+
+### 1.3 工具与 CC 的分工（2026-11-19）
+
+- **CC/AI 是大脑**：理解需求、决定路线、判断证据、向用户提问。
+- **aiflow 是眼睛/手/护栏**：brief/doctor、确定性执行、证据采集、policy/无痕。
+- **顺序固定**：brief/doctor → tool-first → 测试 → 自己查；未知项一次问用户。
+- **默认 evidence 模式**：工具返回证据，不替 CC 推理；autonomous workflow 可选。
+- **没有 adapter 也能用**：brief + 原语 + CC 分析，是永久 fallback。
 
 **状态图例**：✅ 已实现且有测试 · 🟡 部分实现或未验证 · 🔴 未实现或已知违背。
 
@@ -148,4 +158,4 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 
 ---
 
-_最后更新：2026-11-18｜§5 对齐表「语义分类」行修正：P1-4 已完成 schema 校验 + validate-repair-retry，差距改为 P1-18（评估集与负面样本）；头尾日期统一。上一版（2026-11-17，P1-16 完成）：§5「交叉编译」行差距 P1 → 无。历史：P1-4 §3.1 补 ✅；P1-10 §1.2 G3/§5；P1-9 G3/G6/§5；P1-5 §3.1。_
+_最后更新：2026-11-19｜新增 G9（项目接管舒适度）、G10（跨公司可移植）与 §1.3 工具/CC 分工；按新路线（`docs/ROUTE.md` W0-W6）更新状态。上一版（2026-11-18）：§5 语义分类行修正。历史：P1-4/P1-5/P1-9/P1-10。_

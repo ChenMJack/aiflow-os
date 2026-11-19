@@ -1,6 +1,8 @@
 # RESUME 历史归档
 
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：否（只在回溯时查）｜最后更新：2026-11-18
+> **ARCHIVED**：本文件已归档到 `docs/archive/`，不是当前状态；当前断点见 `RESUME.md`，当前路线见 `docs/ROUTE.md`。
+>
+> 📋 层级：L3 记录｜状态：✅ 历史归档｜必读：否（只在回溯时查）｜最后更新：2026-11-18
 > **用途**：保存 2026-11-18 之前 `RESUME.md` 的历史内容（已完成批次、P0/P1 记录、旧分组表、旧轮次修改文件）。
 > **规则**：接手时不读本文件；只在需要回溯"某轮做了什么 / 某 P 编号怎么修的"时按关键词检索。
 > **来源**：由 2026-11-18 的 `RESUME.md` 瘦身拆分而来，内容原样保留，仅加本标题。
@@ -309,3 +311,16 @@ aiflow/
 ---
 
 _归档自 2026-11-18 的 `RESUME.md`。新 `RESUME.md` 只保留当前态与下一轮操作。_
+
+---
+
+## 2026-11-19 文档体系重构（新路线）
+
+- 新增 `docs/OPERATING_MODEL.md`（项目接管 7 步 / tool-first / 问用户 vs 自己查 / profile 闭环 / 证据 / Token / RAG）。
+- 新增 `docs/ROUTE.md`（当前 W0-W6，唯一路线）。
+- 新增 `docs/PROFILES.md`（Profile v2 + D8013/D500/HC32 真实例子）。
+- 新增 `docs/WORKFLOWS.md`（三条真实闭环 + 验收 + 失败处理）。
+- 新增 `docs/EVIDENCE_AND_RAG.md`（证据模型 / case / 数据 / RAG / Token）。
+- 重构 `ARCHITECTURE.md` §1.1/§4/§7/§8/§9；增补 `CONVERSATION_RULES.md` §八 R37-R43；更新 `CLAUDE.md`/`README.md`/`RESUME.md`/`PROGRESS.md`/`TESTING.md`/`DECISIONS.md` ADR-011~017/`environment.md` §0/`extending.md` §7/`VISION.md` G9-G10/`WHAT_IT_IS.md` §八-§九。
+- 真实环境验证：D8013 Qt/Linux（kit/service/gdbserver/core）、RK3568、D500 IAR 7.3 headless（0 errors）、HC32 Keil UV4（0 errors）+ JLink（Verify OK）。
+- 旧 P0/P1/P2 降为质量债；`ROADMAP.md` 改为长期愿景；`AUDIT.md` 标注历史审计。

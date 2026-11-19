@@ -1,91 +1,102 @@
 # RESUME：中断恢复点
 
-> 层级：L2 状态｜状态：🚧 当前有效｜必读：是｜最后更新：2026-11-18
+> 层级：L2 状态｜状态：🚧 当前有效｜必读：是｜最后更新：2026-11-19
 > 用途：让下一个对话 5 分钟内知道"现在做到哪、下一步、有什么阻塞"。
-> 格式固定，不要省字段，不要写成叙事。
-> **历史归档**：已完成批次、P0/P1 详细记录、旧分组表、旧轮次修改文件 → `docs/HISTORY.md`。**接手时不要读历史文件。**
+> **历史归档**：旧轮次、P0/P1 记录、旧分组表 → `docs/archive/HISTORY.md`。接手时不要读历史。
 
 ---
 
 ## 最后更新
-2026-11-18
+2026-11-19
 
 ## 当前任务
-**P1 组 D1（P1-15 / P1-16 / P1-14，3 条）已全部完成，2026-11-18。组 D1 收尾。**
+**文档体系已按新路线重构完成（2026-11-19）。W0 进行中：文档完成；`profiles/` 残留已删、demo 模板移到 `profiles/templates/`；剩余真实 profile 文件、安全点、Windows 残留。下一步 W1（D8013 Qt/Linux 闭环）。**
 
-- P1-15 ✅：`CMakeAdapter.command` 去掉 `shell=True`，改 `shlex.split` + argv；含 `;` / `&` / `|` / `` ` `` / `$(` / `>` / `<` 直接拒绝（2026-11-17，7 条测试 `test_build_command_injection.py`）
-- P1-16 ✅：`KeilAdapter` 构建前删除旧日志，UV4 未写新日志时 `has_zero_errors=False`（2026-11-17，4 条测试 `test_keil_success_detection.py`）
-- P1-14 ✅：`make_failure` 加 `next_actions`；`build` 6 处 / `build_keil` 9 处失败点；`start_workflow` 前置检查 workflow 存在性（2026-11-18，9 条测试 `test_failure_recoverable_hints.py`，全量 842 passed）
+本次新增/重构：
+- 新增 `docs/OPERATING_MODEL.md`（项目接管 7 步 / tool-first / 问用户 vs 自己查 / profile 闭环 / 证据 / Token / RAG）
+- 新增 `docs/ROUTE.md`（当前 W0-W6，唯一路线）
+- 新增 `docs/PROFILES.md`（Profile v2 + D8013/D500/HC32 真实例子）
+- 新增 `docs/WORKFLOWS.md`（三条真实闭环 + 验收 + 失败处理）
+- 新增 `docs/EVIDENCE_AND_RAG.md`（证据模型 / case / 数据 / RAG / Token）
+- 重构 `ARCHITECTURE.md`（brief/doctor + Profile v2 + adapter/capability + evidence/autonomous）
+- 增补 `CONVERSATION_RULES.md` §八（R37-R43 工具优先/项目接管/问用户/证据/Token/数据）
+- 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 批次 0 ｜ ✅ P0（12/12）｜ ✅ P1 组 A / 组 B / 组 C1 / 组 C2 / 组 D1 ｜ ⬜ P1 组 D2 / D3 / P1-18
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（文档/清理部分完成） ｜ ⬜ W1/W2/W3/W4/W5
 
 ## 环境状态
-主开发 Ubuntu 22.04（Python 3.10）；MCU 调试切 Windows（`E:\aiflow\aiflow-git`，Python 3.12）。详见 `docs/PROGRESS.md` §4 和 `docs/environment.md`。
+- **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
+- **RK3568**：192.168.31.172，root 免密；`main_application.service`；gdb/gdbserver 9.2；core=apport/`LimitCORE=infinity`。
+- **Windows**：192.168.31.56（DESKTOP-EHH195D，用户 PC）；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80；项目 `E:\Temp_MJ\D500\main\V218`、`E:\aiflow\test\wirelessLed`。**凭据不落盘**；后续优先 SSH key。
+- 详见 `docs/environment.md` 和 `docs/PROFILES.md`。
 
 ## 阻塞点
 无。
 
-## 未决问题
-0. **`gdb_attach` 的 `always_ask` 批准语义**：P0-10 只修了 `ask_once_then_allow` 的阻断，`always_ask` 的"批准后放行"未设计；`attach_gdb` 默认 `always_ask`，改后永远无法批准。建议 P1 阶段统一处理。
-0.1 **`default_project_policy_path` 旧路径迁移**：P0-12 把路径从 `project_root/.aiflow/policy.yaml` 改到 `data/workspaces/<name>_<hash>/policy.yaml`。旧路径 policy 会被忽略（退回默认档），当前未做迁移。
-0.2 **`default_workspace_dir` hash 规则复用**：`init.py` 仍自己算 hash，未统一调 `paths.default_workspace_dir`；P2 级一致性问题。
+## 未决问题（按优先级）
+0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
+0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
+0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` 待修。
+0.3 **质量债**：P1-6/7/11/18/19（RAG 分块/embedder 缓存/daemon 吞异常/评估集/user_execute warnings）；不阻塞 W 路线。
+0.4 **工具面/内部 DS**：MCP 33 个工具、默认 workflow 调 DS；W5 收敛到 10 个 + evidence 模式。
 
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
 
 按 `CONVERSATION_RULES.md` R1 六步。重点读：
-1. `docs/WHAT_IT_IS.md`（全文，L0 锚点）
-2. `RESUME.md` 顶部 + §下一轮操作（不要读 `docs/HISTORY.md`）
-3. `ARCHITECTURE.md` §2（红线）+ §3（设计原则）+ §8（批次）
-4. `CONVERSATION_RULES.md` §零（元规则）/ §一（R1）/ §三（R12.2）/ §四（输出与证据）
-5. CC 自己跑 sanity check（文件存在、`git status`、P 编号总数、分组求和）
+1. `docs/WHAT_IT_IS.md`（全文）
+2. `RESUME.md` 顶部 + §下一轮操作
+3. `ARCHITECTURE.md` §2/§3；`CONVERSATION_RULES.md` §零/§一/§三/§四
+4. `docs/OPERATING_MODEL.md` + `docs/ROUTE.md`（全文）
+5. `docs/PROFILES.md` / `docs/WORKFLOWS.md` / `docs/EVIDENCE_AND_RAG.md`（按任务）
 
-读完一句话总结"读懂了什么"。
+读完一句话总结"这个项目是什么、当前路线是什么、下一步做什么"。
 
 ### 第 2 步：sanity check（只报告，不修改）
 
-- 16 份文档是否都存在（见 `README.md` §7；含新增的 `docs/HISTORY.md`）
-- P0 12/12、P1 14/19 在 `ARCHITECTURE.md` §8 / `PROGRESS.md` §1 / §2 / 本文件是否一致
-- 分组条数之和是否等于当前批次 P 编号总数
-- 本文件"下一轮操作"是否指向本轮任务
+- 文档是否存在（`README.md` §7 索引）。
+- `docs/ROUTE.md` 的 W0-W6 与 `PROGRESS.md` 是否一致。
+- 三份真实 profile（D8013/D500/HC32）是否存在、路径是否可达。
+- 当前 `git status` 是否干净（文档改动除外）。
 
 报告完停下。
 
-### 第 3 步：确认本轮做哪组（R1.6）
+### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**组 D1（P1-15 / P1-16 / P1-14）已完成。** 下一步开新对话做 **组 D2（P1-6 / P1-7，2 条）** 或 **组 D3（P1-11 / P1-19，2 条）**：
-- **D2** = RAG 分块 / embedder 缓存（P1-6 涉及是否引 tree-sitter，需先拍板）
-- **D3** = daemon 吞异常 / user_execute warnings（P1-11 撞「严禁吞错」，P1-19 与 P1-12 warnings 模式同构）
+**建议顺序：W0（1-2 天）→ W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
 
-P1-18（评估集）留待后续单独做——它是评估集，依赖 P1-4/5 行为稳定。组 D2/D3 边界由指挥官在下一个对话按 R1.6 最终确认。
+- W0：清理无痕/安全点、建三份真实 profile、删除仓库残留、更新 PROGRESS。
+- W1：QtKitAdapter + run + deploy service + gdbserver + core。
+- W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
+- W3：Keil + JLink + serial + policy/旧日志。
+- W4/W5 见 `docs/ROUTE.md`。
 
-### 第 4 步：TDD 三轮开工（R12.2）
+### 第 4 步：执行（tool-first）
 
-对组内**每一条** P 编号：
-- **红阶段**：只写测试（`tests/contract/` 或 `tests/unit/`），不碰业务代码。跑，确认因**断言失败**而红，贴完整失败输出。红的形式符合预期 → **直接进绿**；形式不对、或发现要改文件清单外的东西 → 停下报告。
-- **绿阶段**：改业务文件（按 R5 分批），跑相关测试，贴完整 `collected N items` + `N passed`。通过 → **直接进文档+提交**；不通过自己排错，但不得删测试或放宽断言。
-- **文档同步+提交**：按 R1.4.2 全仓 `rg` 扫描 + 步骤 2.5 语义扫描，逐条处理所有命中；按 R8.1 准备提交，commit message 必须含"文档同步核对"段（rg 输出 N 行 + 处理 M 处 + 保留 K 处 + M+K=N + 语义扫描，见 R1.4.4）；更新 `RESUME.md`。**提交前按 R-Meta-9 征求确认。**
-- **P 编号边界停下报告**，等指挥官确认再开下一条（R-Meta-10）。
+- 先 `brief`/`doctor`；再 build/run/deploy/logs/debug；再测试；最后才自己查。
+- 未知项一次问用户；工具没有的能力，自己查后回填 profile。
+- 证据引用；不可逆动作确认；不写公司仓库。
+- 每个 W 完成时更新 `RESUME.md`/`PROGRESS.md`/`TESTING.md`。
 
-### 约束（每轮都适用）
+### 约束
 
-- 同一个 P 编号的红→绿→文档+提交连续走，不切对话（R12.2.1）
-- 本组做完就停，开新对话做下一组（R1.3 / R-Meta-13）
-- 发现文档与代码冲突先报告，不擅自改（R-Meta-6）
-- 不确定就问，不猜（R-Meta-3）
-- **不 push**，除非指挥官明确批准（R-Meta-9）
+- 旧 P0/P1/P2 是质量债，不是主线；不要用旧 P 编号替代 W 路线。
+- 不复制公司项目进 aiflow；profile 指向原路径。
+- 不把密码/密钥写进 profile/docs；Windows 后续优先 SSH key。
+- 不改公司 `.ewp`/`.uvprojx`/`.gitignore`；需要时先问。
+- 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
-- **2026-11-18 第二十六轮**：P1-14 完成（组 D1 收尾）；同批修 `README.md` 错误类型枚举补 `workflow`、`DEEPSEEK_API_NOTES.md` 的 P1-17 引用、`TESTING.md` 新增 T-5.10；全量 842 passed。
-- **2026-11-17 第二十五轮**：P1-16 完成（Keil 旧日志误判）；全量 833 passed。
+- **2026-11-19 文档重构**：新增 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；重构 ARCHITECTURE；增补 CONVERSATION_RULES §八；更新 CLAUDE 入口。
+- **2026-11-18/19 真实环境验证**：D8013 Qt/Linux 路径/Qt kit/服务/gdbserver/core 已确认；D500 IAR 7.3 headless 0 errors；HC32 Keil UV4 0 errors + JLink Verify OK。
 
 ## 历史
-→ `docs/HISTORY.md`（旧轮次、P0/P1 记录、分组表；接手不读）
+→ `docs/archive/HISTORY.md`（旧轮次、P0/P1 记录、分组表；接手不读）
 
 ---
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-18｜CC 原生化：RESUME 瘦身，历史移入 `docs/HISTORY.md`；"下一轮操作"按 CC 连续 TDD（红→绿→P 边界停）改写；未决问题只保留 3 条未解决项。_
+_最后更新：2026-11-19｜文档按新路线重构完成；当前任务改为 W0/W1；环境/IAR/Keil/D8013 实测事实入 RESUME；旧 P1 质量债保留。_

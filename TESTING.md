@@ -112,4 +112,78 @@
 
 ---
 
-_最后更新：2026-11-18｜P1-14 完成（组 D1 第 3 条，组 D1 收尾）：新增 §5 T-5.10（`test_failure_recoverable_hints.py` 9 条：make_failure 签名 + build/build_keil/start_workflow 接线）、§7 契约已有测试补 T-5.10、待新增缺口不变（T-5.5、T-5.7 共 2 条）、总计 37→38 条、34 已实现、4 待新增。上一版（P1-16 完成）：§5 T-5.6 状态 ⬜→✅（4 条）、§7 契约补 T-5.6、缺口 3→2、33 已实现、4 待新增。历史：P1-15 完成（T-4.8，7 条）；P1-17 完成（T-5.3）；P1-13 完成（T-5.4）；P1-12 完成（T-6.3）；P1-4 完成（T-6.1/T-6.2）；P1-5 完成（T-6.5）；P1-10 完成（T-5.2）；P1-9 完成（T-5.9）；P1-8 完成（T-5.1）。_
+## 9. 新路线验收（W0-W5）
+
+> 对应 `docs/ROUTE.md`。外部硬件相关验收用 mock/录制输出；真实硬件验收由指挥官在实验室完成，CI 不依赖硬件。
+
+### W0：文档 + 清理 + 真实 profile
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-0.1 | `docs/OPERATING_MODEL.md` / `ROUTE.md` / `PROFILES.md` / `WORKFLOWS.md` / `EVIDENCE_AND_RAG.md` 存在且被 README/CLAUDE 引用 | ✅ |
+| W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | ⬜ |
+| W-0.3 | `profiles/.aiflow/`、`profiles/test-upload.txt` 不再存在；`measurement.py` 无 db 时不写 CWD `.aiflow/` | 🟡 profiles 残留已删；measurement.py 待修 |
+| W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ⬜ |
+
+### W1：D8013 Qt/Linux
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-1.1 | `build --host` 使用 Qt5.14.2 qmake + `-spec linux-g++` + `DEFINES+=X86` | ⬜ |
+| W-1.2 | `build --target` 使用 TQ3568 qmake + `-spec linux-arm-gnueabi-g++` + `DEFINES+=OLD_ARM` | ⬜ |
+| W-1.3 | `run --host` 参数与 Qt Creator 一致 | ⬜ |
+| W-1.4 | `deploy` 复制到 `/userdata/D8013/Firmware`、重启 `main_application`、`is-active`、抓 journal | ⬜ |
+| W-1.5 | `debug` 用 gdbserver + 交叉 gdb 返回 `bt`/`info threads`/`info registers` | ⬜ |
+| W-1.6 | `core` 支持 apport `/var/crash` 或 gdbserver 回退 | ⬜ |
+
+### W2：D500 IAR/LPC
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-2.1 | `build` 用 IAR 7.3 `IarBuild.exe D500.ewp -build Flash`，0 errors | ✅ 已实测 |
+| W-2.2 | `doctor` 检测 IAR 版本/CMSIS；IAR 9.2 缺 `core_cmFunc.h` 时提示用 7.3 | ⬜ |
+| W-2.3 | `flash` 用 JLink `loadfile + r + g`，`Verify OK` | ⬜ |
+| W-2.4 | `debug` 能读 PC/LR/SP；可选 JLinkGDBServer + gdb | ⬜ |
+| W-2.5 | 不修改 `.ewp`；不写公司仓库 | ⬜ |
+
+### W3：HC32 Keil
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-3.1 | `build --target Gateway` UV4 0 errors | ✅ 已实测 |
+| W-3.2 | `flash` JLink `Erase Done/Programming Done/Verify OK` | ✅ 已实测 |
+| W-3.3 | `deploy_keil` 有 policy 确认、烧写前删旧 flash log | ⬜ |
+| W-3.4 | 串口 reset/read 可用 | ⬜ |
+
+### W4：泛化
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-4.1 | `init` 的每个 project_type 映射到 adapter/workflow，或明确"无闭环" | ⬜ |
+| W-4.2 | 新项目只改 profile 即可 brief/doctor，不改核心 | ⬜ |
+| W-4.3 | 没有 adapter 时 fallback brief + 原语可用 | ⬜ |
+
+### W5：证据/Token
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-5.1 | `aiflow serve --check` 工具数 ≤ 10 | ⬜ |
+| W-5.2 | 默认 MCP 工具不调用内部 DS（测试断言） | ⬜ |
+| W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ⬜ |
+| W-5.4 | D8013 闭环 token/调用次数与 W1 基线对比 | ⬜ |
+
+---
+
+## 10. 文档契约
+
+- `README.md` §7 必须列出 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG。
+- `CLAUDE.md` 接手读法必须包含 OPERATING_MODEL + ROUTE。
+- `CONVERSATION_RULES.md` §八 R37-R43 必须存在。
+- `RESUME.md` 当前任务必须指向 `docs/ROUTE.md` 的 W 编号。
+- `ARCHITECTURE.md` §1.1/§7/§8 必须指向新运行模型/数据流/路线。
+- `docs/archive/AUDIT.md` 顶部必须标注"历史审计，不是当前路线"。
+- 任何文档不得把旧 P0/P1/P2 写成"当前主线"。
+
+---
+
+_最后更新：2026-11-19｜新增 §9 新路线验收（W0-W5，含 W2 IAR 7.3/W3 Keil 已实测项）与 §10 文档契约；旧 T-1~T-6 保留。上一版（2026-11-18）：P1-14/T-5.10。_

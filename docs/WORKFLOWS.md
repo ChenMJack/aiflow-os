@@ -1,0 +1,305 @@
+# 真实闭环：工具应该怎样接手、构建、运行、调试
+
+> 📋 层级：L1 操作｜状态：✅ 当前有效｜必读：做 W1-W3 时读｜最后更新：2026-11-19
+> **用途**：把三条真实项目路径写成可执行的闭环；新对话照着做，不需要重新摸索。
+> **上位文件**：`docs/OPERATING_MODEL.md`（先工具后测试再自己查）、`docs/PROFILES.md`（配置）、`docs/ROUTE.md`（W1-W3）。
+
+---
+
+## 0. 两种模式
+
+- **evidence（默认）**：工具只做 brief/doctor/build/run/deploy/serial/debug/logs，返回结构化证据；CC 负责分析/决策。
+- **autonomous（可选）**：CLI/daemon 用 `start_workflow` 跑闭环；只在无人值守/明确需要时用，避免和 CC 重复烧 token。
+
+**所有闭环的共同原则**：
+1. 先 `brief`/`doctor`，再动手。
+2. 每条命令来自 profile，不猜。
+3. 不可逆动作（flash/deploy/restart）前确认。
+4. 每个结论带证据；证据不足说"未验证"。
+5. 工具失败先看 `errors`/`raw_tail`/`next_actions`，再自己查。
+6. 不写公司仓库。
+
+> **命令状态**：本文的 `aiflow brief / build --host/--target / run / flash / debug / serial` 是 W1-W3 的**目标命令**；当前可用命令见 `docs/ROUTE.md` §0.1，不要假设它们已存在。
+
+---
+
+## 1. D8013：Qt/Linux + RK3568
+
+### 1.1 接手
+
+```bash
+aiflow brief /opt/App/Temp/V025/FIRMWARE
+aiflow doctor --profile <data>/D8013/profile.yaml --deep
+```
+
+**brief 应输出**：
+- 项目类型：`linux-qmake`；`.pro` 路径；`CONFIG -= qt`（C+SDL2+uC-GUI）。
+- host kit：Qt 5.14.2，`-spec linux-g++`，`DEFINES+=X86`。
+- target kit：TQ3568，Qt 5.15.4，`-spec linux-arm-gnueabi-g++`，`DEFINES+=OLD_ARM`，sysroot。
+- 目标：`192.168.31.172`，root，`/userdata/D8013/Firmware`。
+- 服务：`main_application`，env（DISPLAY/XAUTHORITY/LD_LIBRARY_PATH/QT_QPA_PLATFORM）。
+- 调试：gdbserver `/usr/bin/gdbserver`，主机交叉 gdb 11.2，sysroot。
+- core：apport + `LimitCORE=infinity`；`coredumpctl` 缺失。
+- 未知：无（或串口/权限）。
+
+### 1.2 构建
+
+```bash
+aiflow build --profile <p> --host      # 产出 build-host/D8013.bin
+aiflow build --profile <p> --target    # 产出 build-target/D8013.bin
+```
+
+**必须与 Qt Creator 一致**：
+- host：`<Qt5.14.2>/qmake ../D8013/D8013.pro -spec linux-g++ CONFIG+=debug CONFIG+=qml_debug DEFINES+=X86`
+- target：`<TQ3568>/qmake ../D8013/D8013.pro -spec linux-arm-gnueabi-g++ CONFIG+=debug CONFIG+=qml_debug DEFINES+=OLD_ARM`
+- `make -j`
+
+**证据**：退出码、错误摘要、完整 log artifact、defines/spec/qmake 版本。
+
+### 1.3 运行 x86
+
+```bash
+aiflow run --profile <p> --host
+```
+
+参数来自 Qt Creator `RunConfiguration.Arguments`：
+`-i "DEFINES+=X86" -i -v101b -GGPIO0_B1 GPIO0_B1`
+工作目录：`build-host`。
+**证据**：exit code、stdout/stderr、artifact。
+
+### 1.4 部署 + 重启服务
+
+```bash
+aiflow deploy --profile <p>
+```
+
+流程：
+1. 校验 artifact（`D8013.bin`）。
+2. scp 到 `/userdata/D8013/Firmware/.D8013.bin.aiflow-<uuid>.tmp`。
+3. `ssh mv -f` 原子替换。
+4. `systemctl restart main_application`（policy 检查）。
+5. 等待 `settle_seconds`。
+6. `systemctl is-active main_application`。
+7. `journalctl -u main_application --since <board_time>` 抓本次日志。
+8. 失败返回 `deploy` + next_actions，不假装成功。
+
+**证据**：remote_path、is-active、journal 尾部、board completed_at。
+
+### 1.5 日志 / 内核
+
+```bash
+aiflow logs --profile <p> --service main_application
+aiflow dmesg --profile <p>
+```
+
+**证据**：压缩摘要（错误/警告/首尾）+ 完整 artifact。
+
+### 1.6 远程调试
+
+```bash
+aiflow debug --profile <p> --attach <pid>
+```
+
+流程：
+1. 目标板：`gdbserver --attach :10000 <pid>`（或 `gdbserver :10000 ./D8013.bin`）。
+2. 主机：`aarch64-embedsky-linux-gnu-gdb build-target/D8013.bin`。
+3. `set sysroot <sysroot>`；`target remote 192.168.31.172:10000`。
+4. `info threads` / `thread apply all bt` / `info registers`。
+5. `detach`（不杀进程）。
+
+**证据**：线程列表、全线程栈、寄存器、符号化函数名；artifact。
+
+### 1.7 core / 崩溃
+
+- 优先：`/var/crash/*.crash`（apport）+ `apport-retrace`（若可用）。
+- 回退：gdbserver attach 抓栈。
+- 不改公司设备的 `ulimit`/`core_pattern`，除非用户批准。
+- **证据**：崩溃信号、栈、fault address、版本。
+
+### 1.8 验收
+
+- [ ] host/target build 命令与 Qt Creator 一致，产物正确。
+- [ ] x86 run 参数一致。
+- [ ] deploy 后服务 active，日志有本次启动。
+- [ ] gdbserver debug 能抓全线程栈。
+- [ ] core 能找到 apport crash 或 gdbserver 抓栈。
+- [ ] 全程不写公司仓库；profile/日志在工具侧。
+
+---
+
+## 2. D500：IAR/LPC1765
+
+### 2.1 接手
+
+```bash
+aiflow brief E:/Temp_MJ/D500/main/V218
+aiflow doctor --profile <data>/D500/profile.yaml --deep
+```
+
+**brief 应输出**：
+- 类型 `mcu-iar`；`.ewp` = `V218/PRJ/D500.ewp`；chip LPC1765。
+- 配置 `Flash`（Release，`D500-firmware_V218.bin`）/ `Debuf_Flash`（Debug，V100）。
+- IAR 版本：**7.3**（9.2 缺 `core_cmFunc.h`）；`IarBuild.exe` 路径。
+- 产物：`Flash/Exe/D500.out`、`D500-firmware_V218.bin`、`D500.map`。
+- JLink：`E:/soltware/j-link/self/JLink_V980/JLink.exe`；device `LPC1765`（或 Cortex-M3）。
+- 串口：未知（问用户）。
+
+### 2.2 构建
+
+```bash
+aiflow build --profile <p> --target
+```
+
+实际命令：
+```
+E:/soltware/Iar_v7/self/common/bin/IarBuild.exe D500.ewp -build Flash
+```
+
+**证据**：0 errors / N warnings / artifact / log tail。
+**注意**：不要用 IAR 9.2 打开该工程；`doctor` 应检测 `core_cmFunc.h` 并提示用 7.3。
+
+### 2.3 烧写
+
+```bash
+aiflow flash --profile <p>
+```
+
+JLink Commander 脚本：
+```
+device LPC1765      # 若失败改 Cortex-M3
+si SWD
+speed 4000
+connect
+halt
+loadfile Flash/Exe/D500-firmware_V218.bin
+r
+g
+exit
+```
+
+**证据**：`Erase Done` / `Programming Done` / `Verify OK` / 复位后串口启动。
+**注意**：烧写前确认板子/探针；不可逆动作按 R-Meta-9 先问。
+
+### 2.4 串口
+
+```bash
+aiflow serial --profile <p> --reset --capture 5s
+```
+
+- 需要串口号/波特率（问用户）。
+- 复位后抓启动日志；返回异常行 + 尾部。
+
+### 2.5 调试
+
+```bash
+aiflow debug --profile <p>
+```
+
+首版：
+- JLink Commander `connect; halt; regs` → PC/LR/SP。
+- 可选：JLinkGDBServer + `arm-none-eabi-gdb`（或 IAR 自带 gdb）→ `bt`/`info registers`/变量/断点。
+
+**证据**：PC/LR/SP、栈、外设寄存器；artifact。
+**注意**：JLinkGDBServer 的 elf 用 `D500.out`（带符号）。
+
+### 2.6 验收
+
+- [ ] `build` 0 errors，artifact 正确。
+- [ ] JLink 烧写 `Verify OK`，复位后串口有输出。
+- [ ] `debug` 能读 PC/LR/SP；至少能抓一次崩溃现场。
+- [ ] 不需要改 `.ewp`；不写公司仓库。
+
+---
+
+## 3. HC32：Keil/HC32L110
+
+### 3.1 接手
+
+```bash
+aiflow brief E:/aiflow/test/wirelessLed
+aiflow doctor --profile <data>/HC32/profile.yaml --deep
+```
+
+**brief 应输出**：
+- 类型 `mcu-keil`；`.uvprojx`；targets `Gateway`/`Node`；device HC32L110C4UA。
+- UV4 5.41；ARMCC 5.06；输出 `Objects/wirelessLed.axf`。
+- JLink V9.80；device `Cortex-M0`；烧写脚本已验证。
+- 串口：未知（问用户）。
+
+### 3.2 构建
+
+```bash
+aiflow build --profile <p> --target Gateway
+```
+
+实际命令：
+```
+UV4.exe -b wirelessLed.uvprojx -t Gateway -j0 -o Objects/build_Gateway.log
+```
+
+**证据**：0 Error(s) / N Warning(s) / axf / log。
+**注意**：构建前删旧日志（P1-16）；烧写前也删旧 flash log（待修）。
+
+### 3.3 烧写
+
+```bash
+aiflow flash --profile <p>
+```
+
+JLink Commander：
+```
+device Cortex-M0
+si SWD
+speed 4000
+connect
+halt
+loadfile Objects/wirelessLed.axf
+r
+g
+exit
+```
+
+**证据**：`Erase Done` / `Programming Done` / `Verify OK`。
+（现有 `UV4 -f` 也可用；JLink 作为替代/解耦 Keil 许可。）
+
+### 3.4 串口 / 调试
+
+- 串口 reset/read（问用户端口/波特率）。
+- 调试首版：JLink Commander `regs`；可选 JLinkGDBServer + gdb。
+
+### 3.5 验收
+
+- [ ] `build --target Gateway` 0 errors。
+- [ ] JLink 烧写 `Verify OK`。
+- [ ] 串口有启动日志。
+- [ ] `deploy` 前有 policy/确认。
+- [ ] 清理工程里的 `.mcp.json`/`CLAUDE.md` 旧残留（需批准）。
+
+---
+
+## 4. 新增一个项目/闭环
+
+1. **先 brief/doctor**：看现有 adapter 能否表达。
+2. **能表达**：只写 profile；用 `docs/PROFILES.md` 模板；跑 doctor 验证。
+3. **不能表达**：写薄 adapter（见 `docs/extending.md`）；不改核心。
+4. **加测试**：`tests/contract` 用 mock 命令断言；不要依赖真实硬件。
+5. **更新文档**：`docs/PROFILES.md` 加例子；`docs/WORKFLOWS.md` 加闭环；`docs/ROUTE.md` 记录状态。
+6. **不要**：复制项目、写 `.mcp.json`/`.aiflow`、改工程文件、把密码写进 profile。
+
+---
+
+## 5. 失败处理
+
+| 现象 | 先做什么 | 再做什么 |
+|---|---|---|
+| build 失败 | 看 `errors`/`raw_tail`，定位第一条错误 | 检查 profile 命令/kit/版本；必要时自己跑最小命令 |
+| flash 失败 | 看 JLink 输出（未连接/device 不对/电压） | 问用户板子/探针/供电；改 `device`/`speed` |
+| deploy 失败 | 看 scp/mv/restart 哪一步 | 检查目标目录/服务/policy；不要反复重试 |
+| 服务不 active | `systemctl status`/`journalctl` | 看应用日志/依赖库/env；必要时回滚 |
+| debug 连不上 | gdbserver 端口/进程/权限 | 换端口；确认 gdbserver 已启动；问用户 |
+| 栈不符号化 | sysroot/elf/符号路径 | 用带 `-g` 的构建；确认 `D8013.bin`/`D500.out` 是符号文件 |
+| core 找不到 | `/var/crash`/apport/LimitCORE | 用 gdbserver attach；不要改生产设备配置 |
+
+---
+
+_最后更新：2026-11-19｜新增 D8013 / D500 IAR / HC32 Keil 三条真实闭环，含命令、证据、验收、失败处理；新增项目/闭环扩展流程。_

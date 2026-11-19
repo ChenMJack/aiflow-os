@@ -13,15 +13,28 @@
 按 `CONVERSATION_RULES.md` R1 六步接手：
 
 1. **全文读 `docs/WHAT_IT_IS.md`**（L0 锚点：它为什么存在、绝不做哪些、已选择哪些牺牲）
-2. **读 `RESUME.md` 顶部 + §下一轮操作**（当前断点：现在做到哪、下一步是什么；历史在 `docs/HISTORY.md`，不要读）
-3. **读 `ARCHITECTURE.md` §2（架构红线）+ §3（设计原则）+ §8（批次）**，以及 `CONVERSATION_RULES.md` §零 / §一 / §三 / §四
+2. **读 `RESUME.md` 顶部 + §下一轮操作**（当前断点：现在做到哪、下一步是什么；历史在 `docs/archive/HISTORY.md`，不要读）
+3. **读 `ARCHITECTURE.md` §2（架构红线）+ §3（设计原则）**，以及 `CONVERSATION_RULES.md` §零 / §一 / §三 / §四 / §八、`docs/OPERATING_MODEL.md`（工具优先/问用户/自己查/profile 闭环）、`docs/ROUTE.md`（当前 W0-W6）
 4. **CC 自己跑 sanity check**：关键文件是否存在、`git status --porcelain` 是否干净、P 编号总数四处是否一致、分组条数之和是否等于总数
 5. **发现不一致 → 先报告，不擅自改**（R-Meta-6）
 6. **写 `RESUME.md` 草稿，然后按 R1.6 问指挥官本轮做哪组**
 
 **读完一句话总结"读懂了什么"，再动手。**
 
-**接手读法**：L0 和本文件全文读；`RESUME.md` 只读顶部 + 下一轮操作；`ARCHITECTURE.md` 读 §2/§3/§8；`CONVERSATION_RULES.md` 读 §零/§一/§三/§四；`AUDIT.md` 禁止全文（按结论编号检索）；`docs/ROADMAP.md` 在 P2 前不读。完整表见 `CONVERSATION_RULES.md` R-Meta-12。
+**接手读法**：L0 和本文件全文读；`RESUME.md` 只读顶部 + 下一轮操作；`ARCHITECTURE.md` 读 §2/§3；`CONVERSATION_RULES.md` 读 §零/§一/§三/§四/§八；`docs/OPERATING_MODEL.md` + `docs/ROUTE.md` 全文读；`docs/PROFILES.md`/`docs/WORKFLOWS.md`/`docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/AUDIT.md` 禁止全文（历史记录，按结论编号检索）；`docs/archive/ROADMAP.md` 是长期愿景，不是当前路线。完整表见 `CONVERSATION_RULES.md` R-Meta-12。
+
+## 工具优先工作流（详见 `docs/OPERATING_MODEL.md`）
+
+1. **先 brief/doctor**：项目类型、构建/运行/部署/调试、工具链、未知项；不要先读整个仓库。
+2. **再 tool-first**：`build → run → deploy/flash → logs → debug`；命令来自 profile，不猜。
+3. **再测试**：工具输出不够时跑测试/最小命令；最后才自己 `rg`/读文件/搜索。
+4. **未知项一次问用户**：板子 IP、串口、探针、服务、kit/config、权限、物理证据；工具能查的不问。
+5. **工具没有的能力**：自己查 → 回填 profile/brief → 再跑 doctor；不要硬编命令。
+6. **证据优先**：结论引用 `evidence_id`/artifact；证据不足说"未验证"。
+7. **不可逆动作先确认**：flash/deploy/restart/改工程文件/加依赖。
+8. **不写公司仓库**：profile/brief/case 在 `data/workspaces/`；不建 `.mcp.json`/`.aiflow`/`CLAUDE.md`。
+
+**命令状态**：`brief/run/flash/debug/serial/collect` 是 W1-W6 的**目标命令**；当前可用命令见 `docs/ROUTE.md` §0.1，不要假设它们已存在。
 
 ## 文档冲突时的仲裁顺序（越靠前越权威）
 
@@ -152,4 +165,4 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 
 ---
 
-_最后更新：2026-11-18｜CC 原生化：A 部分按 R1/CC 执行边界/自主刹车重写；B 部分保留旧版 aiflow 使用准则（角色边界、意图路由、`start_workflow` 签名、`rag_search_*`、无痕）。_
+_最后更新：2026-11-19｜按新路线更新入口：接手读法加入 `OPERATING_MODEL`/`ROUTE`/`PROFILES`/`WORKFLOWS`/`EVIDENCE_AND_RAG`；新增「工具优先工作流」8 条；`CONVERSATION_RULES` §八（R37-R43）；B 部分保留旧版 aiflow 使用准则。上一版（2026-11-18）：CC 原生化。_

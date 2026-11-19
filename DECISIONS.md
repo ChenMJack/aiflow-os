@@ -204,6 +204,111 @@
 
 ---
 
+## ADR-011：Profile v2（host/target/run/debug/probe/service）
+
+- **日期**：2026-11-19（按 D8013/D500/HC32 真实环境）
+- **背景**：旧 `Profile` 只有一个 `build` 块；真实项目有 host（Qt 5.14.2）与 target（TQ3568 Qt 5.15.4）两套 kit，还需要 run/deploy service/debug/probe/telemetry。
+- **选项**：
+  - A. 保持扁平 profile，用 `raw` 读任意字段；
+  - B. 显式 `build.host` / `build.target` + `run` + `deploy.service` + `debug` + `probe` + `telemetry`；
+  - C. 每个 adapter 自己定义配置，核心不统一。
+- **选择**：B
+- **理由**：真实项目需要 host/target 分离；统一 schema 让 `brief`/`doctor` 能检查；adapter 只读自己的字段。
+- **后果**：profile v2；v1 仍可读（向后兼容）；新增项目只改 profile。
+- **复评条件**：如果 schema 过于复杂，按 adapter 拆分配置文件。
+
+---
+
+## ADR-012：Evidence-first（默认 MCP 不调内部 DS）
+
+- **日期**：2026-11-19
+- **背景**：`start_workflow` 内部调 DS 做分类/分析/修复/JLink 脚本；用户用 CC+DS 时等于两个大脑，增加 token。
+- **选项**：
+  - A. 只保留 workflow 自主模式；
+  - B. evidence 模式（默认 MCP）返回结构化证据 + autonomous 模式（CLI/daemon 可选）；
+  - C. 完全移除内部 LLM。
+- **选择**：B
+- **理由**：符合 `WHAT_IT_IS` "CC 是大脑，aiflow 是神经系统"；保留无人值守能力；token 可控。
+- **后果**：MCP 工具默认不调 DS；`start_workflow` 仅 autonomous；需要 evidence_id/artifact。
+- **复评条件**：如果 autonomous 成为主用法，重新评估默认模式。
+
+---
+
+## ADR-013：MCP 工具面 33 → 10 + CLI
+
+- **日期**：2026-11-19
+- **背景**：33 个平铺工具 schema 常驻约 3.3k-8.9k tokens（AUDIT 结论 C）；CC 选择成本高。
+- **选项**：
+  - A. 保留 33；
+  - B. 10 个高层工具 + 低层走 CLI；
+  - C. progressive discovery。
+- **选择**：B（后续可加 C）
+- **理由**：高层工具覆盖 brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow；低层原语 CLI 足够。
+- **后果**：`mcp_server.py` 收缩；CLI 保留；README/serve 检查更新。
+- **复评条件**：如果某低层工具每天用，提升回 MCP。
+
+---
+
+## ADR-014：Adapter + Capability 契约（面向未来项目）
+
+- **日期**：2026-11-19
+- **背景**：换公司/换项目需要不同工具链；通用 workflow 框架会膨胀。
+- **选项**：
+  - A. 每接一个项目加临时 adapter；
+  - B. 薄 adapter 契约 + capability descriptor + fallback brief；
+  - C. 万能 workflow。
+- **选择**：B
+- **理由**：核心稳定；项目差异外置；没有 adapter 也能 brief + 原语 + CC 分析。
+- **后果**：`detect/validate/build/run/deploy/debug/collect` 契约；`doctor` 汇总 capabilities；`init` 类型必须映射。
+- **复评条件**：如果 adapter 数量爆炸，引入插件注册/hook（ROADMAP L3）。
+
+---
+
+## ADR-015：项目不复制，数据在工具侧，按公司隔离
+
+- **日期**：2026-11-19
+- **背景**：个人跨公司使用；无痕；NDA/合规。
+- **选项**：
+  - A. 把项目复制进 `data/`；
+  - B. profile 指向原路径；数据/证据在 `data/workspaces/`；per-company root/purge；
+  - C. 云同步。
+- **选择**：B
+- **理由**：无痕；不复制公司代码；现场只读 collect；可清理。
+- **后果**：profile/brief/case/artifacts 在工具侧；`clean --purge`；redact；不把 `data/` 提交 git。
+- **复评条件**：如果现场离线需要项目副本，用显式 `collect` bundle + 用户批准。
+
+---
+
+## ADR-016：RAG/数据策略（brief/符号/case/datasheet 优先）
+
+- **日期**：2026-11-19
+- **背景**：通用代码 RAG 有固定分块/模型重载/全量重建等问题；token 收益不确定。
+- **选项**：
+  - A. 通用代码 RAG 作为默认；
+  - B. brief + 符号索引 + case + datasheet/行业集；RAG 按需；
+  - C. 不做 RAG。
+- **选择**：B
+- **理由**：CC 的定向检索通常更准；embedded 更需要 datasheet/故障集；避免默认索引成本。
+- **后果**：RAG 可选 CLI；datasheet/行业集优先；先修 P1-6/7/9 再扩展。
+- **复评条件**：如果大项目/多项目复用证明通用 RAG 值得，再做默认。
+
+---
+
+## ADR-017：IAR 多版本（D500 用 7.3，不默认最新）
+
+- **日期**：2026-11-19
+- **背景**：D500 工程在 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。
+- **选项**：
+  - A. 默认用最新 IAR；
+  - B. profile 显式 `exe` + `doctor` 检查 CMSIS/版本；
+  - C. 自动探测并试错。
+- **选择**：B（后续可加 C）
+- **理由**：项目绑定特定工具链；自动选最新会误判；不改公司工程。
+- **后果**：profile `build.target.exe` 指定 IAR 7.3；`doctor` 提示 `core_cmFunc.h`；`build_iar` 失败给明确版本建议。
+- **复评条件**：如果 IAR 版本兼容性改善，可自动探测。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -214,4 +319,4 @@
 
 ---
 
-_最后更新：2026-11-14｜P1-3 完成，追加 ADR-010（节点超时用线程 + join(timeout) 包装）。历史：P1-2 完成时追加 ADR-009（心跳线程与 SQLite 连接隔离）；P0-3 完成时追加 ADR-008；P0-7 完成时追加 ADR-007。_
+_最后更新：2026-11-19｜按新路线追加 ADR-011~017：Profile v2、evidence-first、10 工具、adapter/capability、无痕数据隔离、RAG 策略、IAR 多版本。历史：ADR-010（P1-3）；ADR-009（P1-2）；ADR-008（P0-3）；ADR-007（P0-7）。_

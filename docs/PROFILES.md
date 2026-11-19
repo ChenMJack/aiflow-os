@@ -1,0 +1,396 @@
+# Profile v2：项目配置规范与真实例子
+
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-19
+> **用途**：把"一个项目怎么构建、怎么运行、怎么部署、怎么调试、用什么探针、日志在哪"写成声明式配置。换公司/换项目只换 profile，不改核心代码。
+> **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml`（工具侧），**不写公司仓库**。
+
+---
+
+## 1. 设计原则
+
+1. **声明式优先**：能用 profile 表达，就不写 adapter；能用现有 adapter，就不改核心。
+2. **host/target 分离**：同一项目常有"本机 x86 构建"和"目标板交叉构建"两套。
+3. **未知项显式**：profile 里不猜；不知道的写 `unknown`，由 `brief` 列出让 CC 问用户。
+4. **命令可验证**：每条 build/run/debug 命令都应能被 `doctor`/`brief` 验证（文件存在、版本可读、端口可达）。
+5. **无痕**：profile 只存工具侧；不复制项目；不写 `.mcp.json`/`.claude`/`.aiflow` 到项目。
+6. **多版本工具链**：同一工具可能有多个版本（如 IAR 7.3 / 9.2）；profile 显式指定 `exe`，不默认取最新。
+
+> **平台说明**：D8013 profile 在 **Linux 主机**使用；D500/HC32 profile 在 **Windows 侧 aiflow** 使用（`exe/project` 是 Windows 路径）。Linux → Windows 的远程执行不在 W0-W3 范围；需要时通过 SSH/共享目录另立 adapter，不要假装本地路径可用。
+>
+> **仓库里放什么**：`profiles/templates/` 只放**示例模板**；真实 profile 放 `data/workspaces/<name>_<hash>/profile.yaml`（工具侧）。不要把公司项目配置提交进仓库。
+
+---
+
+## 2. Schema（v2）
+
+```yaml
+version: 2
+
+project:
+  name: <str>            # 项目名
+  type: <str>            # linux-qmake / linux-cmake / linux-make / mcu-iar / mcu-keil / mcu-gcc / mcu-platformio
+  root: <path>           # 项目根（绝对路径或相对 profile 的路径）
+  board: <str>           # 板子/产品名
+  chip: <str>            # 芯片型号
+
+build:
+  host:                  # 可选：本机 x86 构建
+    adapter: qmake|cmake|make|command
+    qmake: <path>        # qmake 绝对路径（qmake adapter）
+    spec: <str>          # 例：linux-g++
+    defines: [<str>]     # 例：[X86]
+    steps: [{argv: [...]}]  # cmake/make adapter 的命令序列
+    command: <str>       # 单命令（会被 argv 化，禁止 shell 元字符）
+    build_dir: <path>
+    target: <str>        # 产物名
+    sysroot: <path>
+    toolchain_file: <path>
+  target:                # 目标板交叉构建 / MCU 构建
+    adapter: qmake|cmake|make|iar|keil|command
+    # qmake
+    qmake: <path>
+    spec: <str>
+    defines: [<str>]
+    build_dir: <path>
+    target: <str>
+    sysroot: <path>
+    # iar
+    exe: <path>          # IarBuild.exe 绝对路径（7.3/9.2 按项目选）
+    project: <path>      # .ewp
+    config: <str>        # Flash / Debuf_Flash
+    # keil
+    exe: <path>          # UV4.exe
+    project: <path>      # .uvprojx
+    target_name: <str>   # Gateway / Node
+    # 通用
+    artifact: <path>     # 产物（bin/hex/out/axf）
+
+run:
+  host:
+    command: <str>
+    cwd: <path>
+    args: [<str>]
+    env: {<k>: <v>}
+  target:
+    service: <str>       # systemd 服务名（优先）
+    restart_cmd: <str>
+    wait_seconds: <int>
+    command: <str>       # 无 service 时的直接命令
+    cwd: <path>
+    args: [<str>]
+    env: {<k>: <v>}
+
+deploy:
+  adapter: ssh|jlink|keil|openocd|scp
+  host: <ip>
+  user: <str>
+  port: <int>
+  target_dir: <path>
+  artifact: <path>
+  service: <str>
+  restart_cmd: <str>
+  settle_seconds: <int>
+  # jlink
+  device: <str>
+  interface: SWD|JTAG
+  speed: <int>
+
+debug:
+  target:
+    adapter: gdbserver|jlink|gdb|keil
+    host: <ip>
+    port: <int>
+    gdb: <path>          # 交叉 gdb
+    gdbserver: <path>    # 目标板 gdbserver
+    sysroot: <path>
+    device: <str>        # JLink 设备名
+    elf: <path>          # 带符号的 .out/.axf
+
+probe:
+  adapter: jlink|openocd|stlink|pyocd
+  exe: <path>
+  gdbserver: <path>
+  interface: SWD|JTAG
+  speed: <int>
+  device: <str>
+
+telemetry:
+  - {type: service_logs, service: <str>}
+  - {type: dmesg}
+  - {type: serial, port: <str>, baudrate: <int>}
+
+capabilities:            # 可选：显式覆盖/声明
+  can: [build, run, deploy, debug, serial, logs]
+  missing: [<str>]
+  unknown: [<str>]
+
+company:                 # 可选：跨公司数据隔离
+  name: <str>
+  data_root: <path>
+  purge_on_switch: true
+```
+
+**说明**：
+- 不同 adapter 只读自己需要的字段；未用字段可省略。
+- `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
+- **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
+
+---
+
+## 3. 真实例子
+
+### 3.1 D8013（Qt/Linux + RK3568）
+
+```yaml
+version: 2
+project:
+  name: D8013
+  type: linux-qmake
+  root: /opt/App/Temp/V025/FIRMWARE
+  board: TQ3568
+  chip: RK3568
+
+build:
+  host:
+    adapter: qmake
+    qmake: /opt/Qt5.14.2/5.14.2/gcc_64/bin/qmake
+    spec: linux-g++
+    defines: [X86]
+    build_dir: build-host
+    target: D8013.bin
+  target:
+    adapter: qmake
+    qmake: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/qt_env/Qt-5.15.4/bin/qmake
+    spec: linux-arm-gnueabi-g++
+    defines: [OLD_ARM]
+    build_dir: build-target
+    sysroot: /opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/aarch64-buildroot-linux-gnu/sysroot
+    target: D8013.bin
+
+run:
+  host:
+    command: ./D8013.bin
+    cwd: build-host
+    args: ['-i', 'DEFINES+=X86', '-i', '-v101b', '-GGPIO0_B1', 'GPIO0_B1']
+  target:
+    service: main_application
+    restart_cmd: systemctl restart main_application
+    wait_seconds: 2
+
+deploy:
+  adapter: ssh
+  host: 192.168.31.172
+  user: root
+  target_dir: /userdata/D8013/Firmware
+  artifact: D8013.bin
+  service: main_application
+  restart_cmd: systemctl restart main_application
+  settle_seconds: 2
+
+debug:
+  target:
+    adapter: gdbserver
+    host: 192.168.31.172
+    port: 10000
+    gdb: /opt/EmbedSky/TQ3568/tools/6arrch64-linux-gcc/bin/aarch64-embedsky-linux-gnu-gdb
+    sysroot: /opt/EmbedSky/TQ3568/tools/6arrch64-linux-gcc/aarch64-embedsky-linux-gnu/sysroot
+    elf: build-target/D8013.bin
+
+telemetry:
+  - {type: service_logs, service: main_application}
+  - {type: dmesg}
+```
+
+**已知事实**：
+- 目标服务 `main_application.service`，`WorkingDirectory=/userdata/D8013/Firmware`。
+- 运行需要 `DISPLAY=:0`、`XAUTHORITY`、`LD_LIBRARY_PATH=/usr/local/Qt-5.15.4/lib`、`QT_QPA_PLATFORM=xcb`——**通过 service 运行**，不要裸 ssh 跑。
+- core：`core_pattern=apport`，`LimitCORE=infinity`，`coredumpctl` 未安装；优先 `/var/crash` + gdbserver。
+- Qt Creator 设备：`TQ3568`，host 192.168.31.172，user root，gdbserver `/usr/bin/gdbserver`。
+
+### 3.2 D500（IAR/LPC1765）
+
+```yaml
+version: 2
+project:
+  name: D500
+  type: mcu-iar
+  root: E:/Temp_MJ/D500/main/V218
+  board: D500
+  chip: LPC1765
+
+build:
+  target:
+    adapter: iar
+    exe: E:/soltware/Iar_v7/self/common/bin/IarBuild.exe   # 7.3；9.2 缺 core_cmFunc.h
+    project: E:/Temp_MJ/D500/main/V218/PRJ/D500.ewp
+    config: Flash
+    artifact: Flash/Exe/D500-firmware_V218.bin
+
+deploy:
+  adapter: jlink
+  artifact: Flash/Exe/D500-firmware_V218.bin
+  device: LPC1765
+  interface: SWD
+  speed: 4000
+
+debug:
+  target:
+    adapter: jlink
+    device: LPC1765
+    elf: Flash/Exe/D500.out
+
+probe:
+  adapter: jlink
+  exe: E:/soltware/j-link/self/JLink_V980/JLink.exe
+  gdbserver: E:/soltware/j-link/self/JLink_V980/JLinkGDBServer.exe
+  interface: SWD
+  speed: 4000
+  device: LPC1765
+
+telemetry:
+  - {type: serial, port: COMx, baudrate: 115200}
+
+capabilities:
+  can: [build, flash, debug, serial]
+  unknown: [serial_port]
+```
+
+**已知事实**：
+- `IarBuild.exe` 7.3 headless：`D500.ewp -build Flash` → 0 errors，产物 `Flash/Exe/D500.out`、`D500-firmware_V218.bin`。
+- IAR 9.2 构建同一工程会报 `core_cmFunc.h` 缺失；`core_cmFunc.h` 在 IAR 7.3 的 `CMSIS\Include`。**profile 显式用 7.3，不要默认取最新。**
+- 配置 `Flash` 是 Release（V218），`Debuf_Flash` 是 Debug（V100）；默认用 `Flash`，调试可用 `Debuf_Flash`。
+- JLink 烧写设备名待验证：`LPC1765` 或 `Cortex-M3`；先用 `LPC1765`，失败再试 `Cortex-M3`。
+
+### 3.3 HC32（Keil）
+
+```yaml
+version: 2
+project:
+  name: wirelessLed
+  type: mcu-keil
+  root: E:/aiflow/test/wirelessLed
+  board: HC32L110
+  chip: HC32L110C4UA
+
+build:
+  target:
+    adapter: keil
+    exe: E:/soltware/Keil5/Self/CORE/UV4/UV4.exe
+    project: E:/aiflow/test/wirelessLed/wirelessLed.uvprojx
+    target_name: Gateway
+    artifact: Objects/wirelessLed.axf
+
+deploy:
+  adapter: jlink
+  artifact: Objects/wirelessLed.axf
+  device: Cortex-M0
+  interface: SWD
+  speed: 4000
+
+debug:
+  target:
+    adapter: jlink
+    device: Cortex-M0
+    elf: Objects/wirelessLed.axf
+
+probe:
+  adapter: jlink
+  exe: E:/soltware/j-link/self/JLink_V980/JLink.exe
+  gdbserver: E:/soltware/j-link/self/JLink_V980/JLinkGDBServer.exe
+  interface: SWD
+  speed: 4000
+  device: Cortex-M0
+
+telemetry:
+  - {type: serial, port: COMx, baudrate: 115200}
+
+capabilities:
+  can: [build, flash, debug, serial]
+  unknown: [serial_port]
+```
+
+**已知事实**：
+- targets：`Gateway` / `Node`；Device `HC32L110C4UA`；输出 `Objects/wirelessLed.axf`。
+- UV4 5.41.0.0，ARMCC 5.06 update 7；构建 0 errors。
+- JLink V9.80 烧写日志：`Erase Done. Programming Done. Verify OK.`；Commander 脚本 `device Cortex-M0; si SWD; speed 4000; connect; halt; regs; exit`。
+- 工程目录里有旧的 `.mcp.json`/`CLAUDE.md`（历史测试残留），应清理（需用户批准）。
+
+---
+
+## 4. 新项目模板
+
+```yaml
+version: 2
+project:
+  name: <name>
+  type: <type>
+  root: <abs path>
+  board: <board>
+  chip: <chip>
+
+build:
+  host:    {adapter: <...>, ...}
+  target:  {adapter: <...>, ...}
+
+run:
+  host:    {command: ..., cwd: ..., args: [...], env: {...}}
+  target:  {service: ..., restart_cmd: ..., wait_seconds: ...}
+
+deploy:
+  adapter: <ssh|jlink|keil|openocd|scp>
+  host: <ip>
+  user: <user>
+  target_dir: <path>
+  artifact: <path>
+  service: <service>
+  restart_cmd: <cmd>
+  settle_seconds: <n>
+
+debug:
+  target:
+    adapter: <gdbserver|jlink|gdb|keil>
+    ...
+
+probe:
+  adapter: <jlink|openocd|stlink|pyocd>
+  ...
+
+telemetry:
+  - {type: service_logs, service: <service>}
+  - {type: dmesg}
+
+capabilities:
+  can: []
+  missing: []
+  unknown: []
+```
+
+**填写顺序**：
+1. `project`：名称/类型/根/芯片。
+2. `build`：先照项目现有构建命令填；不确定就留空，让 `brief` 列 unknown。
+3. `run`/`deploy`：优先用 service；没有 service 才用 command。
+4. `debug`/`probe`：填 gdbserver/JLink 路径和 device。
+5. `telemetry`：日志服务/串口。
+6. 跑 `aiflow doctor`，把 `missing` 逐项补齐。
+
+---
+
+## 5. brief / doctor 如何使用 profile
+
+- `doctor`：检查 profile 字段是否可解析、路径是否存在、工具版本是否可读、目标是否可达、串口/探针是否存在；输出 `can_run`/`missing`/`unknown`。
+- `brief`：把 profile + 项目扫描合成"项目简报"；未知项显式列出，CC 只问这些。
+- `build`/`run`/`deploy`/`debug`：只读自己需要的字段；缺字段返回 `env` 错误 + `next_actions`，不猜。
+
+---
+
+## 6. 无痕与数据
+
+- profile 存 `data/workspaces/<name>_<hash>/profile.yaml`，不写项目。
+- `data/` 包含 profile/db/artifacts/cases/index；换公司 `aiflow clean --purge` 或 per-company `data_root`。
+- 不把公司项目复制进 aiflow；`root` 指向原路径。
+- 不把密码/密钥写进 profile；用环境变量/SSH key。
+- 旧路径兼容：`.aiflow/profile.yaml` 仍可读，但默认写工具侧。
+
+---
+
+_最后更新：2026-11-19｜新增 Profile v2 规范 + D8013/D500/HC32 真实示例 + 新项目模板；明确 host/target、run/deploy/service、debug/probe、IAR 多版本与无痕数据位置。_

@@ -1,8 +1,53 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-18
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-19
 > **用途**：多系统、多项目的使用场景参考 + 跨平台开发与测试避坑指南。合并自原 `multi-system.md` 和 `env-and-testing.md`。
 > **说明**：本文是**参考记录**，不是契约。契约见 `README.md`，架构约束见 `ARCHITECTURE.md` §2。
 
 # 环境与多系统参考
+
+---
+
+## 0. 当前开发环境（2026-11-19）
+
+> 这一节是"这台机器 / 这几块板"的真实快照。换公司时按新项目建 profile，**不要照搬**。
+
+### 0.1 Linux 主机
+
+- Ubuntu 22.04，`192.168.31.220`；`/opt/App` 有真实项目。
+- D8013：`/opt/App/Temp/V025/FIRMWARE/D8013/D8013.pro`（qmake，`CONFIG -= qt`，C + SDL2 + uC-GUI）。
+- Qt Creator kit：
+  - Desktop Qt 5.14.2：`/opt/Qt5.14.2/5.14.2/gcc_64/bin/qmake`，`-spec linux-g++`，`DEFINES+=X86`。
+  - TQ3568：`/opt/EmbedSky/TQ3568/tools/aarch64-linux-gcc-v9.3/qt_env/Qt-5.15.4/bin/qmake`，`-spec linux-arm-gnueabi-g++`，`DEFINES+=OLD_ARM`，sysroot `.../aarch64-buildroot-linux-gnu/sysroot`。
+  - 6TQ3568：sysroot qmake `.../6arrch64-linux-gcc/aarch64-embedsky-linux-gnu/sysroot/usr/local/Qt-5.15.4/bin/qmake`。
+- 交叉 gdb：`.../6arrch64-linux-gcc/bin/aarch64-embedsky-linux-gnu-gdb`（11.2）。
+
+### 0.2 RK3568
+
+- `192.168.31.172`，root 免密；Ubuntu 20.04，内核 4.19 RT。
+- 应用：`main_application.service` → `/userdata/D8013/Firmware/D8013.bin`；`WorkingDirectory` 和 env（`DISPLAY=:0`、`XAUTHORITY`、`LD_LIBRARY_PATH=/usr/local/Qt-5.15.4/lib`、`QT_QPA_PLATFORM=xcb`）。
+- `gdb` / `gdbserver` 9.2；`rsync` / `scp` / `tar`。
+- core：`core_pattern=apport`，`LimitCORE=infinity`，`coredumpctl` 未安装；优先 `/var/crash` + gdbserver。
+- Qt Creator 设备：`TQ3568`，host `192.168.31.172`，user root，`gdbserver=/usr/bin/gdbserver`，端口 `10000-10100`。
+
+### 0.3 Windows（MCU）
+
+- `192.168.31.56`，`DESKTOP-EHH195D`，用户 `PC`；SSH/SMB 开放。**凭据不落盘**；后续优先 SSH key。
+- IAR：
+  - 7.3：`E:\soltware\Iar_v7\self\common\bin\IarBuild.exe`
+  - 9.2：`E:\soltware\Iar\self\common\bin\iarbuild.exe`
+- D500：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash` / `Debuf_Flash`。
+  - IAR 7.3 headless：`D500.ewp -build Flash` → 0 errors，产物 `Flash/Exe/D500.out`、`D500-firmware_V218.bin`。
+  - IAR 9.2 缺 `core_cmFunc.h`，会失败；**用 7.3**。
+- Keil：`E:\soltware\Keil5\Self\CORE\UV4\UV4.exe`（5.41）；`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway` / `Node`。
+- JLink：`E:\soltware\j-link\self\JLink_V980\JLink.exe` / `JLinkGDBServer.exe`（V9.80）；HC32 脚本 `device Cortex-M0; si SWD; speed 4000; connect; halt; regs; exit`。
+- 无痕残留：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（历史测试残留，待批准清理）。
+
+### 0.4 换公司/换项目的检查顺序
+
+1. `brief` + `doctor`。
+2. 填 profile（见 `docs/PROFILES.md`）。
+3. 确认工具链版本（IAR 7.3 vs 9.2、Qt kit、Keil/UV4）。
+4. 确认目标 IP / 串口 / 探针 / 服务 / 部署目录。
+5. 不复制公司项目；不写 `.mcp.json` / `.aiflow/` / `CLAUDE.md`。
 
 ---
 
@@ -124,4 +169,4 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 
 ---
 
-_最后更新：2026-11-18｜§8「CC 的破坏欲」改为「CC 的执行边界」：CC 已能自主执行命令，开发时按 `CONVERSATION_RULES.md` R-Meta-9 三档表，使用 aiflow 时按 `CLAUDE.md` B 部分。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
+_最后更新：2026-11-19｜新增 §0 当前真实环境：Ubuntu/D8013 Qt kit、RK3568 服务/gdbserver/apport、Windows IAR 7.3/9.2 + Keil 5.41 + JLink 9.80、D500/HC32 路径与已知事实；换公司检查顺序。上一版（2026-11-18）：§8 CC 执行边界。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_

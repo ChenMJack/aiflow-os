@@ -1,0 +1,201 @@
+# 证据、Case File、RAG 与数据：让 CC 基于事实说话
+
+> 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-19
+> **用途**：定义工具如何采集、压缩、引用证据；如何沉淀项目知识（case/行业集）；如何用 RAG；如何省 token；如何做公司数据隔离。
+> **上位文件**：`docs/OPERATING_MODEL.md`、`ARCHITECTURE.md`、`docs/PROFILES.md`。
+
+---
+
+## 1. 为什么需要证据层
+
+嵌入式排错最大的浪费不是"模型不聪明"，而是：
+- CC 读了一堆代码，但没看到真实寄存器/日志；
+- 用户描述与现场不符；
+- 工具返回"成功"，但硬件没动；
+- 同一个问题反复查、反复问；
+- 把所有日志/代码塞进 context，token 爆炸。
+
+**证据层的目标**：让每个结论都有来源，让 CC 少读、少猜、少重复；让项目知识沉淀下来，下次直接复用。
+
+---
+
+## 2. 证据模型（ToolResult 扩展）
+
+每条工具结果至少包含：
+
+| 字段 | 含义 |
+|---|---|
+| `evidence_id` | 唯一 ID（可引用） |
+| `source` | build / serial / gdb / jlink / dmesg / core / vision / measurement / ssh / run |
+| `timestamp` | 采集时间（本机或目标板） |
+| `confidence` | `verified` / `inferred` / `unknown` |
+| `artifact` | 完整证据路径（日志/截图/core/ELF/寄存器 dump） |
+| `raw_tail` | 压缩后的关键片段（不是全文） |
+| `summary` | 结构化摘要（错误类型/首错/计数/异常行） |
+| `next_actions` | 失败时的可恢复建议 |
+
+**规则**：
+- CC 的结论必须引用 `evidence_id`；不能凭记忆复述。
+- `raw_tail` 有上限（默认 2000 字符）；完整内容在 `artifact`，需要时再读。
+- 证据不足 → `confidence=unknown`，不要伪装成 `verified`。
+- 用户描述 vs 证据冲突 → 两边都列，标 `conflict`，不站队。
+
+---
+
+## 3. 证据压缩（省 token 的核心）
+
+| 来源 | 压缩方式 | 保留 |
+|---|---|---|
+| 构建日志 | 首条错误 + 错误类型计数 + 相关行 + 尾部 | 完整 log 落 artifact |
+| 串口 | 异常/复位/启动关键字 + 前后文 + 尾部 | 原始文本落 artifact |
+| dmesg | 与时间窗/关键字相关的行 | 完整 dmesg 落 artifact |
+| gdb 栈 | 符号化栈 + 线程列表 + 寄存器 | 完整输出落 artifact |
+| JLink | 连接状态 + PC/LR/SP + 关键寄存器 | 完整输出落 artifact |
+| core | 信号 + fault address + 栈 | core 文件路径 |
+| 图片 | observation/interpretation/quality/next_steps | 原图路径 |
+| 测量 | instrument/target/expected/observed/unit | 记录文件 |
+
+**禁止**：把 10MB 日志/完整仓库直接塞进 context。
+
+---
+
+## 4. Case File（病历）
+
+每个真实问题沉淀成一份 case：
+
+```markdown
+# Case: <症状>
+- 项目/板子/版本：
+- 症状（用户原话）：
+- 证据：build log / serial / gdb / jlink / dmesg / photo（evidence_id）
+- 假设：
+- 实验：
+- 结论：
+- 修复/patch：
+- 验证：
+- 复现/回归：
+- 未知/后续：
+```
+
+**存放**：`data/workspaces/<name>_<hash>/cases/<case-id>.md`。
+
+**用途**：
+- 下次相似症状先检索 case，不从头开始。
+- 跨项目沉淀"症状→证据→根因"（脱敏后）。
+- 形成行业集（LPC/STM32/RK3568/Qt/SDL）的故障库。
+
+---
+
+## 5. 数据布局（无痕）
+
+```
+data/
+├── models/                         # 本地模型（bge-m3 等）
+├── workspaces/
+│   └── <project>_<hash>/
+│       ├── profile.yaml            # Profile v2
+│       ├── aiflow.db               # 任务/证据/决策
+│       ├── brief.md                # 项目简报（含未知项）
+│       ├── artifacts/<task>/       # 日志/栈/core/图片/patch
+│       ├── cases/                  # case file
+│       └── index/                  # 符号索引
+└── rag_db/                         # 可选：datasheet/行业集
+```
+
+**规则**：
+- 全部在工具侧；项目目录零写入。
+- 换公司：`aiflow clean --purge` 或 per-company `data_root`；不把 A 公司数据带进 B 公司。
+- 敏感信息：日志/截图/串口可能含密钥/客户数据；入库前 redact。
+- 备份/同步：`data/` 可能含公司代码/日志；不要默认同步到个人云盘。
+
+---
+
+## 6. RAG 策略（重要，但不是默认全量）
+
+### 6.1 优先级
+
+1. **brief + 符号索引 + 定向检索**：大多数代码问题够用；token 最省。
+2. **case file 检索**：相似症状/历史修复。
+3. **datasheet RAG**：寄存器/引脚/时序；扫描版 PDF 需 OCR，未做前标注。
+4. **行业故障集**：同类项目/芯片/工具链的已知问题。
+5. **通用代码语义 RAG**：最后考虑；CC 的定向检索通常更准。
+
+### 6.2 什么时候建索引
+
+- 代码库很大（>10k 文件）且反复问同类问题。
+- datasheet/手册需要频繁查寄存器。
+- case 数量足够，值得语义检索。
+- **不**为了"看起来智能"而全量索引。
+
+### 6.3 已知问题（先修再做）
+
+- 固定 50 行分块 → 函数边界/tree-sitter（P1-6）。
+- embedder 每次重载模型 → 模块级单例（P1-7）。
+- LanceDB `drop_table+create_table` 全量重建 → 增量/原子替换。
+- 索引目录用 `prof.name` → 改用 workspace hash，避免同名项目串数据。
+- 扫描版 PDF 无 OCR → 标注/后续。
+
+### 6.4 数据集/行业集
+
+- **项目集**：D8013 / D500 / HC32 的 profile + case + 常见故障。
+- **芯片集**：LPC1765 / HC32L110 / RK3568 的 datasheet 摘要、寄存器、外设坑。
+- **工具链集**：IAR 7.3 vs 9.2、Keil ARMCC、Qt kit、JLink device、OpenOCD。
+- **症状集**：口语症状 → 证据源 → 根因（脱敏）。
+- **不写死代码**：全部放 `data/`/`skills/`/`profiles/`，核心只加载。
+
+---
+
+## 7. Token 策略
+
+1. **先 brief（1-2k）**，再定向读文件；不全仓库 dump。
+2. **证据压缩**：摘要 + artifact，不贴全文。
+3. **工具面 10 个**：减少 schema 常驻开销（33 个约 3.3k-8.9k tokens）。
+4. **evidence 模式**：默认不调内部 DS；避免 CC+DS 双推理。
+5. **定向测试**：`pytest <file>` 而不是全量；不截断输出。
+6. **session ledger**：记录工具输出字节/内部 LLM token/重试次数，验证是否真的省。
+7. **必要时才 RAG**：不要把 RAG 当默认第一步。
+
+---
+
+## 8. 现场证据包（collect）与环境 diff
+
+适用："自己环境没问题，厂家/客户那边有问题，不好复现"。
+
+`aiflow collect --profile <p>` 收集（只读）：
+- 版本：OS/内核/Qt/库/工具链/应用版本。
+- 运行：`systemctl status`、`ps`、`journalctl`、`dmesg`、`/proc`、`/sys`。
+- 崩溃：core/apport、栈、fault address。
+- 配置：profile、服务 unit、启动参数、环境变量（redact）。
+- 打包：tar + manifest + redact；不包含密钥。
+
+`aiflow diff <dev-bundle> <field-bundle>`：
+- 版本差异、配置差异、库差异、启动参数差异。
+- 输出"最可能的环境差异" + 证据。
+
+**规则**：现场收集只读；不改对方设备；不上传外部；数据带回工具侧。
+
+---
+
+## 9. 安全与合规
+
+- 不采集/不打印密码、API key、token。
+- 日志/截图 redact；case 脱敏。
+- 不把公司代码/日志发给外部服务，除非用户明确同意。
+- 公司数据隔离：per-company root；换公司 purge；不跨公司 RAG。
+- 不把 `data/` 提交到 git。
+
+---
+
+## 10. 验收清单
+
+- [ ] 每个工具结果有 `evidence_id`/`source`/`confidence`/`artifact`。
+- [ ] 构建/日志/栈有压缩摘要 + 完整 artifact。
+- [ ] case file 可检索；相似症状能复用。
+- [ ] datasheet RAG 能回答寄存器/引脚问题；扫描版 PDF 标注。
+- [ ] `data/` 布局清晰；换公司可 purge；项目目录零写入。
+- [ ] session ledger 能证明 token/调用次数下降。
+- [ ] 不泄露密钥/客户数据。
+
+---
+
+_最后更新：2026-11-19｜新增证据模型、压缩规则、case file、数据布局、RAG 策略/已知问题、Token 策略、collect/env diff、安全合规。_
