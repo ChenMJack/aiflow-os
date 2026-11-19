@@ -245,7 +245,7 @@ aiflow doctor --profile <data>/HC32/profile.yaml --deep
 ### 3.2 构建
 
 ```bash
-aiflow build --profile <p> --target Gateway
+aiflow build --profile <p> --target   # profile.build.target_name = Gateway
 ```
 
 实际命令：
@@ -254,12 +254,12 @@ UV4.exe -b wirelessLed.uvprojx -t Gateway -j0 -o Objects/build_Gateway.log
 ```
 
 **证据**：0 Error(s) / N Warning(s) / axf / log。
-**注意**：构建前删旧日志（P1-16）；烧写前也删旧 flash log（待修）。
+**注意**：构建前删旧日志（P1-16）；烧写前也删旧 flash log（W3 已修）。
 
 ### 3.3 烧写
 
 ```bash
-aiflow flash --profile <p>
+aiflow deploy --profile <p>            # deploy.adapter = jlink（或 keil）
 ```
 
 JLink Commander：

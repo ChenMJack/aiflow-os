@@ -153,8 +153,8 @@
 |---|---|---|
 | W-3.1 | `build --target Gateway` UV4 0 errors | ✅ 已实测 |
 | W-3.2 | `flash` JLink `Erase Done/Programming Done/Verify OK` | ✅ 已实测 |
-| W-3.3 | `deploy_keil` 有 policy 确认、烧写前删旧 flash log | ⬜ |
-| W-3.4 | 串口 reset/read 可用 | ⬜ |
+| W-3.3 | `deploy_keil` 有 policy 确认、烧写前删旧 flash log | ✅ `test_deploy_keil.py`（policy ask/deny + 旧 log 删除） |
+| W-3.4 | 串口 reset/read 可用 | 🟡 `aiflow serial --list/--port` 已实现；`--reset` 与真机 COM 留 Windows |
 
 ### W4：泛化
 

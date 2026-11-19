@@ -136,6 +136,20 @@ class KeilDeployAdapter(DeployAdapter):
         # flash
         objects_dir = project.parent / "Objects"
         log_path = objects_dir / f"flash_{target}.log"
+        # W3：先删旧 flash log，避免失败时把上次的 "Verify OK" 当本次成功
+        objects_dir.mkdir(parents=True, exist_ok=True)
+        if log_path.exists():
+            try:
+                log_path.unlink()
+            except OSError as e:
+                return make_failure(
+                    tool_name,
+                    errors=[{
+                        "type": "env",
+                        "message": f"cannot remove old flash log {log_path}: {e}",
+                    }],
+                    duration_ms=int((time.monotonic() - t0) * 1000),
+                )
 
         try:
             returncode, log_text = self._invoke_uv4_flash(

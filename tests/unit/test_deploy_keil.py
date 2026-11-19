@@ -228,3 +228,21 @@ def test_explicit_target(tmp_path, proj, monkeypatch):
     r = dk.KeilDeployAdapter().deploy(_profile(tmp_path, target="Node"), rebuild=False)
     assert r.ok
     assert seen == ["Node"]
+
+
+# ---------- W3：烧写前必须删除旧 flash log ----------
+
+def test_old_flash_log_removed_before_flash(tmp_path, proj, monkeypatch):
+    old_log = tmp_path / "Objects" / "flash_Gateway.log"
+    old_log.write_text("Flash Load finished (old)\nVerify OK\n", encoding="utf-8")
+    seen = {}
+
+    def fake_flash(self, *, uv4, project, target, log_path, timeout):
+        seen["exists"] = Path(log_path).exists()
+        return 0, "Erase Done.Programming Done.Verify OK.\nFlash Load finished"
+
+    monkeypatch.setattr(dk.KeilDeployAdapter, "_invoke_uv4_flash", fake_flash)
+    r = dk.KeilDeployAdapter().deploy(_profile(tmp_path), rebuild=False)
+
+    assert r.ok, r.errors
+    assert seen["exists"] is False, "旧 flash log 必须在烧写前删除"

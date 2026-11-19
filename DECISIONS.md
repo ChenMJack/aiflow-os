@@ -399,6 +399,21 @@
 
 ---
 
+## ADR-024：Keil 烧写前删除旧 flash log
+
+- **日期**：2026-11-19
+- **背景**：`deploy_keil` 用 `UV4 -f -o Objects/flash_<target>.log` 判定成功；若本次未写出新日志，上次的 `Flash Load finished/Verify OK` 会被误读为本次成功。
+- **选项**：
+  - A. 只依赖 returncode；
+  - B. 烧写前删除旧 log，再读新 log；删除失败直接报错；
+  - C. 每次用唯一 log 名。
+- **选择**：B（C 可作为后续）
+- **理由**：与 `build_keil` 的 P1-16 修复一致；删除旧证据比信任 returncode 更可靠。日志在 `Objects/` 构建产物目录，不碰源码。
+- **后果**：`deploy_keil` 在调用 UV4 前 unlink 旧 log；失败时不会把旧 `Verify OK` 当成功。
+- **复评条件**：如果 Keil 强制固定 log 名且并发烧写，再改为唯一 log 名。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -409,4 +424,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W2 追加 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022（gdbserver/apport）；W1-3 ADR-021（deploy service）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_
+_最后更新：2026-11-19｜W3 追加 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

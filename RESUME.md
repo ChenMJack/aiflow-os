@@ -10,9 +10,13 @@
 2026-11-19
 
 ## 当前任务
-**W2 代码侧完成（2026-11-19）：新增 IarBuild adapter + JLink flash adapter，单测通过；真机 Windows 验证、doctor CMSIS 检测、serial 待 Windows 会话。下一步继续 W2 收尾或 W3。**
+**W2/W3 代码侧完成（2026-11-19）：IAR/JLink/Keil 的构建与烧写 adapter、doctor IAR 检查、serial CLI、deploy_keil policy + 旧 flash log 全部完成并单测。真机 Windows 验证（build/flash/COM/CMSIS）留 Windows 会话。下一步可做 W4/W5（Linux 侧）或 Windows 收尾。**
 
-本轮 W2：
+本轮 W3：
+- `deploy_keil` 烧写前删除 `Objects/flash_<target>.log`，避免失败时误读上次的 `Verify OK`。
+- W3 其余：`build_keil` 旧日志已修（P1-16）、JLink flash adapter（W2-2）、serial CLI、policy 阻断均已具备。
+
+上一轮 W2：
 - `aiflow/tools/build_iar.py`：`IarBuild.exe <ewp> -build <config>`；同时看 returncode + `Errors: N`，0 errors 才成功；artifact 多候选解析。
 - `aiflow/tools/deploy_jlink.py`：生成工具侧 `.jlink` 脚本（device/si/speed/connect/halt/loadfile/r/g/exit）；`Verify OK` 才算成功；policy ask/deny 阻断。
 - `doctor`：`mcu-iar` 检查 exe/project/config 路径，缺项进 missing。
@@ -64,7 +68,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2（IAR/JLink adapter 代码+单测；真机 Windows pending） ｜ ⬜ W3-W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ ✅ W1（D8013 闭环真机验证） ｜ 🟡 W2/W3 代码侧完成（真机 Windows pending） ｜ ⬜ W4/W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -133,6 +137,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W3 代码侧**：deploy_keil 烧写前删旧 flash log；W3 其余能力已具备；912 tests passed；真机 Windows pending。
 - **2026-11-19 W2 代码侧**：IarBuild（双判据）+ JLink flash（Verify OK）+ doctor IAR 路径检查 + serial CLI；911 tests passed；真机 Windows pending。
 - **2026-11-19 W1 收尾**：gdbserver debug + apport core + dmesg CLI；真机 19 线程/符号化栈/寄存器、apport `.crash` + LimitCORE=infinity；897 tests passed。
 - **2026-11-19 W1-3**：deploy service 语义（settle/is-active/journal）+ artifact build_dir 解析；真机部署 hash 一致、active；886 tests passed。
@@ -148,4 +153,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1 完成；W2 代码侧完成（IarBuild/JLink/doctor IAR/serial，911 tests），真机 Windows 验证 pending。_
+_最后更新：2026-11-19｜W1 完成；W2/W3 代码侧完成（IAR/JLink/Keil/serial，912 tests），真机 Windows 验证 pending。_
