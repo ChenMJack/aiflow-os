@@ -110,3 +110,32 @@ def test_scp_put_success(profile_file, mock_subprocess):
     assert "BatchMode=yes" in cmd
     assert str(local_file) in cmd
     assert "root@192.168.31.172:/opt/app/test.txt" in cmd
+
+
+# ---------------------------------------------------------------------------
+# W1-2：ssh_run 必须使用 profile.deploy.port
+# ---------------------------------------------------------------------------
+
+def test_ssh_run_uses_profile_port(tmp_path, mock_subprocess):
+    d = tmp_path / "proj" / ".aiflow"
+    d.mkdir(parents=True)
+    p = d / "profile.yaml"
+    p.write_text(f"""
+version: 1
+project:
+  name: port-test
+  root: {tmp_path}/proj
+deploy:
+  host: 192.168.31.172
+  user: root
+  port: 2222
+  target_dir: /opt/app
+""", encoding="utf-8")
+
+    with patch("aiflow.tools.ssh.policy.check", return_value=_allow()):
+        r = ssh.ssh_run(str(p), "ls")
+    assert r.ok
+
+    cmd = mock_subprocess.call_args[0][0]
+    assert "-p" in cmd
+    assert cmd[cmd.index("-p") + 1] == "2222"

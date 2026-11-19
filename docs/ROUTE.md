@@ -25,7 +25,7 @@
 | `aiflow brief` | `aiflow init` + `aiflow doctor` + 读 `profile.md` | W0/W1 |
 | `aiflow doctor --deep` | `aiflow doctor [--target]` | W0/W1 |
 | `aiflow build --host/--target` | `aiflow build --profile <p> --host/--target`（v2 双 kit） | ✅ W1-1 |
-| `aiflow run` | 手动执行 / `systemctl restart` | W1 |
+| `aiflow run` | `aiflow run --profile <p> --host/--target` | ✅ W1-2 |
 | `aiflow deploy` | `aiflow deploy --profile <p>`（scp+mv，无 service 语义） | W1 |
 | `aiflow flash` | JLink Commander / `UV4 -f`（手动） | W2/W3 |
 | `aiflow debug` | `gdb_attach` / `debug_jlink`（受限） | W1/W2 |

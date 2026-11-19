@@ -81,6 +81,7 @@ _DEFAULT_MODES: dict[str, str] = {
     "git_diff":            "allow",
     "git_list_conflicts":  "allow",
     "build":               "allow",
+    "run":                 "allow",  # W1-2：host 本地进程，argv 化且仍过危险命令底线
     "scp_put":             "allow",
     "service_logs":        "allow",
     "deploy":              "ask_once_then_allow",

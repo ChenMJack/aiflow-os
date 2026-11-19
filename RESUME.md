@@ -10,9 +10,15 @@
 2026-11-19
 
 ## 当前任务
-**W1-1 完成（2026-11-19）：`aiflow build --profile <p> --host/--target` 已实现并在 D8013 真实环境构建成功（host x86-64 / target aarch64，产物在工具侧 build-host/build-target）。下一步 W1-2（`run`）。**
+**W1-2 完成（2026-11-19）：`aiflow run --profile <p> --host/--target` 已实现。host 真实前台超时与后台 PID+日志均验证；target 走 restart_service policy + is-active + journal（真机重启待 W1-3 部署时确认）。下一步 W1-3（deploy service 语义）。**
 
-本轮 W1-1：
+本轮 W1-2：
+- 新增 `aiflow/tools/run.py`：host argv 化执行（前台超时 / `--background` 返回 pid+log）；target restart → settle → `systemctl is-active` → `journalctl`。
+- `ssh_run` 补 `deploy.port`；CLI 新增 `run --host/--target --timeout --background --lines`。
+- policy：`run=allow`（本地进程，仍过危险命令底线）；target 用 `restart_service`（ask/deny 阻断）。
+- 真实：`run --host` 前台 3s 超时（GUI 持续运行），后台返回 pid 并成功终止；全量 **880 passed**。
+
+上一轮 W1-1：
 - `Profile.select_build(side)` + `build(..., side=)` 双 kit 选择；v1 调用 side 明确报错。
 - `QMakeAdapter` 消费绝对 qmake、`-spec`、`qmake_args`、`DEFINES`、`build_dir`、`toolchain.path`；artifact 用 `build.target`。
 - CLI `build --host/--target` 互斥；MCP `build(..., side=None)`。
@@ -37,7 +43,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ 🟡 W1-1 build 完成 ｜ ⬜ W1 其余/W2/W3/W4/W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ 🟡 W1 build+run 完成 ｜ ⬜ W1 deploy/debug/core、W2-W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -85,7 +91,7 @@
 **建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
 
 - W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
-- W1：✅ build --host/--target + QMakeAdapter kit；下一步 run → deploy service → logs/dmesg → gdbserver → apport core。
+- W1：✅ build --host/--target；✅ run --host/--target；下一步 deploy service → logs/dmesg → gdbserver → apport core。
 - W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
 - W3：Keil + JLink + serial + policy/旧日志。
 - W4/W5 见 `docs/ROUTE.md`。
@@ -106,6 +112,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W1-2**：`run --host/--target`；host 真实前台/后台验证，target service 逻辑单测；ssh 端口支持；880 tests passed。
 - **2026-11-19 W1-1**：`build --host/--target` 双 kit + QMakeAdapter 参数；D8013 host/target 真实构建成功；865 tests passed。
 - **2026-11-19 W0 收尾**：Profile v2 兼容加载 + D8013 工具侧 profile/模板 + 4 个安全点 + `doctor` v2/unknown；856 tests passed。
 - **2026-11-19 文档重构**：新增 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；重构 ARCHITECTURE；增补 CONVERSATION_RULES §八；更新 CLAUDE 入口。
@@ -117,4 +124,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1-1 完成：build --host/--target 双 kit，D8013 host/target 真实构建成功；下一步 run。W0 剩余 D500/HC32 与 Windows 残留 pending。_
+_最后更新：2026-11-19｜W1-2 完成：run --host/--target；host 真实验证，target 待 W1-3 部署时真机确认。W0 剩余 D500/HC32 与 Windows 残留 pending。_

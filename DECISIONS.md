@@ -339,6 +339,21 @@
 
 ---
 
+## ADR-020：run 的 host/target 语义与 policy 档位
+
+- **日期**：2026-11-19
+- **背景**：D8013 是 GUI 程序，host 运行会长期驻留；target 运行本质是重启 systemd 服务，属于不可逆副作用。
+- **选项**：
+  - A. host 默认后台启动；
+  - B. host 默认前台 + 超时，另提供 `--background` 返回 pid+日志；target 走 `restart_service` policy + settle + is-active + journal；
+  - C. 只做 target service，不做 host。
+- **选择**：B
+- **理由**：前台+超时能拿到退出码/输出且不会留下孤儿进程；需要常驻时显式 `--background` 并落工具侧日志。target 重启必须有人确认，且要验证服务真的 active、抓本次 journal。
+- **后果**：`policy._DEFAULT_MODES` 增加 `run=allow`（本地 argv 执行，仍过危险命令底线）；`restart_service` 保持 `ask_once_then_allow`，ask/deny 都阻断；`ssh_run` 支持 `deploy.port`。
+- **复评条件**：如果 host 运行需要固定环境（DISPLAY/权限）或 W5 改为 evidence 模式，可把输出 artifact/ledger 接入。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -349,4 +364,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W1-1 追加 ADR-019（交叉 qmake sysroot 由 kit 注入，不传 `-sysroot`）；W0 追加 ADR-018（Profile v1/v2 兼容 + 真实 profile 工具侧）。_
+_最后更新：2026-11-19｜W1-2 追加 ADR-020（run host/target 语义与 policy）；W1-1 追加 ADR-019（qmake sysroot）；W0 追加 ADR-018（Profile v1/v2 兼容）。_

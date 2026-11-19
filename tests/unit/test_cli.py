@@ -145,3 +145,37 @@ def test_build_host_target_mutually_exclusive():
             ["build", "--profile", "p.yaml", "--host", "--target"]
         )
     assert exc.value.code == 2
+
+
+# ---------------------------------------------------------------------------
+# W1-2：run
+# ---------------------------------------------------------------------------
+
+def _parse_run(argv):
+    try:
+        return cli._build_parser().parse_args(argv)
+    except SystemExit as e:
+        pytest.fail(f"run 参数解析失败（W1-2 待修）: {e.code}")
+
+
+def test_run_defaults_to_host():
+    args = _parse_run(["run", "--profile", "p.yaml"])
+    assert args.side == "host"
+
+
+def test_run_target_flag():
+    args = _parse_run(["run", "--profile", "p.yaml", "--target"])
+    assert args.side == "target"
+
+
+def test_run_background_flag():
+    args = _parse_run(["run", "--profile", "p.yaml", "--host", "--background"])
+    assert args.background is True
+
+
+def test_run_host_target_mutually_exclusive():
+    with pytest.raises(SystemExit) as exc:
+        cli._build_parser().parse_args(
+            ["run", "--profile", "p.yaml", "--host", "--target"]
+        )
+    assert exc.value.code == 2

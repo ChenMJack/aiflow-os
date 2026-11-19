@@ -50,6 +50,20 @@ def _build_parser() -> argparse.ArgumentParser:
                       help="Profile v2: build build.target kit")
     sp_build.set_defaults(side=None)
 
+    sp_run = sub.add_parser("run", help="run host process or target systemd service")
+    sp_run.add_argument("--profile", required=True)
+    run_side = sp_run.add_mutually_exclusive_group()
+    run_side.add_argument("--host", dest="side", action="store_const", const="host",
+                          help="run profile.run.host command (default)")
+    run_side.add_argument("--target", dest="side", action="store_const", const="target",
+                          help="restart profile run.target/deploy service on board")
+    sp_run.add_argument("--timeout", type=int, default=30)
+    sp_run.add_argument("--background", action="store_true",
+                        help="host: start detached and return pid + log")
+    sp_run.add_argument("--lines", type=int, default=100,
+                        help="target: journal lines after restart")
+    sp_run.set_defaults(side="host")
+
     sp_deploy = sub.add_parser("deploy", help="deploy/flash via profile.deploy.adapter (keil/openocd/ssh)")
     sp_deploy.add_argument("--profile", required=True)
     sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
@@ -256,6 +270,18 @@ def _cmd_scp_put(profile: str, src: str, dst: str) -> int:
 def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     from aiflow.tools.build import build
     r = build(profile, timeout=timeout, side=side)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_run(
+    profile: str, side: str, timeout: int, background: bool, lines: int,
+) -> int:
+    from aiflow.tools.run import run
+    r = run(
+        profile, side=side, timeout=timeout,
+        background=background, lines=lines,
+    )
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -847,6 +873,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_scp_put(args.profile, args.src, args.dst)
     if args.cmd == "build":
         return _cmd_build(args.profile, args.timeout, args.side)
+    if args.cmd == "run":
+        return _cmd_run(
+            args.profile, args.side, args.timeout, args.background, args.lines,
+        )
     if args.cmd == "deploy":
         return _cmd_deploy(args.profile, not args.no_rebuild, args.timeout)
     if args.cmd == "measurement":

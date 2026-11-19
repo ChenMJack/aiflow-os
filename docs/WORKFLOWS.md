@@ -66,7 +66,9 @@ aiflow run --profile <p> --host
 参数来自 Qt Creator `RunConfiguration.Arguments`：
 `-i "DEFINES+=X86" -i -v101b -GGPIO0_B1 GPIO0_B1`
 工作目录：`build-host`。
-**证据**：exit code、stdout/stderr、artifact。
+- GUI 程序会长期驻留：默认前台执行并按 `--timeout` 超时（状态 `timeout` 是诚实结果）；需要常驻时用 `--background`，返回 pid + 工具侧日志路径。
+- target 运行等价于 `systemctl restart`，必须过 `restart_service` policy（ask/deny 阻断），随后 settle、`is-active`、`journalctl --since`。
+**证据**：exit code、stdout/stderr、pid/log、is-active、journal 尾部。
 
 ### 1.4 部署 + 重启服务
 

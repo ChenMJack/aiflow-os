@@ -85,7 +85,11 @@ def ssh_run(profile_path: str, command: str, timeout: int = 60) -> ToolResult:
 
     # 2. 执行 ssh
     # -o BatchMode=yes 确保如果免密没配好直接报错，不会卡住
-    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host_str, command]
+    port = int(prof.deploy.port or 22)
+    cmd = [
+        "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+        "-p", str(port), host_str, command,
+    ]
     rc, out, err = _run_cmd(cmd, timeout=timeout)
     
     duration_ms = int((time.monotonic() - t0) * 1000)
