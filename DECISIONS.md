@@ -474,6 +474,21 @@
 
 ---
 
+## ADR-029：MCP 10 工具面 + workflow 多路复用
+
+- **日期**：2026-11-19
+- **背景**：33 个平铺 MCP 工具的 schema 常驻开销大；workflow 的 gate/status/cancel/list/artifacts 仍需保留；RAG 与低层原语需要可用的 CLI 入口。
+- **选项**：
+  - A. 保留 33 个平铺工具；
+  - B. 10 个高层工具 + `workflow` 多路复用 + 低层能力走 CLI；
+  - C. 12 个工具（保留 `get_task`/`submit_gate`）。
+- **选择**：B（指挥官 2026-11-19 确认：严格 10、workflow 多路复用、RAG 移 CLI、collect 最小实现）
+- **理由**：减少 schema 开销；按动作聚合 workflow 操作；内部 `runner.start_workflow` / `submit_gate` 的契约校验不变，MCP 只是薄包装。低层能力已有 CLI（git/collect 本次补齐）。
+- **后果**：`mcp_server.py` 重写为 10 工具；`workflow(action=start|status|submit|cancel|list|artifacts)` 取代 6 个平铺工具；RAG/代码检索/ssh/scp/git/policy/init/analyze/retrieve 走 CLI；`collect` 写工具侧 bundle；`CLAUDE.md` B 部分与 README 同步；测试改为“面契约”而不是逐个工具断言。
+- **复评条件**：如果 CC 无法用 `workflow(action=...)` 驱动 gate（参数不够），再加专用 status/submit；如果 RAG 频繁使用且 CLI 切换成本高，W6 再评估单开 `knowledge` 工具。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -484,4 +499,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W4-4 追加 ADR-028（brief 只读三栏 + 永久 fallback）；W4-3 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-19｜W5-1 追加 ADR-029（MCP 10 工具面 + workflow 多路复用）；W4-4 ADR-028（brief 只读三栏 + 永久 fallback）；W4-3 ADR-027（adapter capability 契约与 doctor 消费）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验与类型映射边界）；W3 ADR-024（Keil 旧 flash log）；W2 ADR-023（IAR/JLink 双判据）；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

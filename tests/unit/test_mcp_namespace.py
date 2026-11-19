@@ -15,7 +15,7 @@ def _server_info(env_value):
         "print(json.dumps({"
         "'name': mcp_server.get_server_name(),"
         "'tool_count': len(mcp_server.list_tool_names()),"
-        "'has_ping': 'ping' in mcp_server.list_tool_names(),"
+        "'has_workflow': 'workflow' in mcp_server.list_tool_names(),"
         "}))"
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
@@ -38,8 +38,8 @@ def test_win_namespace_prefixes_server_name():
 def test_tool_names_unchanged_under_namespace():
     a = _server_info(None)
     b = _server_info("vm")
-    assert a["tool_count"] == b["tool_count"] == 33
-    assert a["has_ping"] and b["has_ping"]
+    assert a["tool_count"] == b["tool_count"] == 10
+    assert a["has_workflow"] and b["has_workflow"]
 
 
 def test_empty_namespace_treated_as_absent():

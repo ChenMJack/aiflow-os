@@ -70,7 +70,7 @@ cd ~/aiflow
 ```bash
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
-aiflow serve --check               # 33 tool(s) exposed
+aiflow serve --check               # 10 tool(s) exposed（W5-1）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）
@@ -110,7 +110,10 @@ aiflow doctor --profile <aiflow_data_path>/profile.yaml
 
 > **章节编号变更说明**：本版在 §5 开头新增了 `start_workflow` 签名（原版完全没写这个核心入口），因此原 §5.1~§5.5 顺延为 §5.2~§5.6。
 
-### 5.1 核心入口：`start_workflow`（务必逐字对齐）
+### 5.1 核心入口：`workflow` / `start_workflow`（务必逐字对齐）
+
+> **W5-1 起 MCP 入口是 `workflow(action="start", ...)`**；`status/submit/cancel/list/artifacts`
+> 用同一个工具的 `action`。内部调用签名仍是下面的 `start_workflow`，参数逐字一致。
 
 ```python
 start_workflow(
@@ -245,7 +248,7 @@ CREATE TABLE resource_locks (
 }
 ```
 
-**提交接口**：`submit_gate(task_id, gate_id, answer: dict, scope: str = "once") -> dict`
+**提交接口**：内部 `submit_gate(task_id, gate_id, answer: dict, scope: str = "once") -> dict`；MCP 侧用 `workflow(action="submit", task_id=..., gate_id=..., answer=...)`。
 
 **6 种 gate_type**：`review_diff` | `conflict_strategy` | `push_approval` | `gap_answer` | `hardware_anomaly` | `workspace_override`。每种有独立的 answer schema（见 `gate.py` 的 `validate_answer`）。
 

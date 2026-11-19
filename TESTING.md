@@ -174,10 +174,12 @@
 
 | # | 断言 | 验收 |
 |---|---|---|
-| W-5.1 | `aiflow serve --check` 工具数 ≤ 10 | ⬜ |
-| W-5.2 | 默认 MCP 工具不调用内部 DS（测试断言） | ⬜ |
-| W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ⬜ |
-| W-5.4 | D8013 闭环 token/调用次数与 W1 基线对比 | ⬜ |
+| W-5.1 | `aiflow serve --check` 工具数 ≤ 10 | ✅ `tests/contract/test_mcp_surface.py`；实际 10 |
+| W-5.2 | 默认 MCP 工具不调用内部 DS（测试断言） | ⬜（W5-2） |
+| W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ⬜（W5-2） |
+| W-5.4 | D8013 闭环 token/调用次数与 W1 基线对比 | ⬜（W5-2） |
+| W-5.5 | MCP 恰好 10 个高层工具；旧平铺工具不再暴露；低层能力在 CLI 有入口 | ✅ `tests/contract/test_mcp_surface.py`、`tests/unit/test_mcp_server.py` |
+| W-5.6 | `collect` 只写工具侧 bundle，含 summary/journal/dmesg/versions/profile_summary 与 evidence_id | ✅ `tests/contract/test_collect_bundle.py` |
 
 ---
 

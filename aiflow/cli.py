@@ -40,6 +40,29 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_scp.add_argument("src")
     sp_scp.add_argument("dst")
 
+    sp_git = sub.add_parser("git", help="git primitives (CLI; moved out of MCP)")
+    git_sub = sp_git.add_subparsers(dest="git_cmd", metavar="<subcommand>")
+    g_status = git_sub.add_parser("status", help="git status --porcelain")
+    g_status.add_argument("--profile", required=True)
+    g_diff = git_sub.add_parser("diff", help="git diff")
+    g_diff.add_argument("--profile", required=True)
+    g_diff.add_argument("--staged", action="store_true")
+    g_conf = git_sub.add_parser("conflicts", help="list unresolved conflict files")
+    g_conf.add_argument("--profile", required=True)
+    g_commit = git_sub.add_parser("commit", help="commit files (enforces write_paths)")
+    g_commit.add_argument("--profile", required=True)
+    g_commit.add_argument("--message", required=True)
+    g_commit.add_argument("files", nargs="*")
+    g_push = git_sub.add_parser("push", help="push to remote (force always denied)")
+    g_push.add_argument("--profile", required=True)
+    g_push.add_argument("--remote", default="origin")
+    g_push.add_argument("--branch", default="")
+    g_push.add_argument("--force", action="store_true")
+    g_apply = git_sub.add_parser("apply-strategy", help="apply ours/theirs to one file")
+    g_apply.add_argument("--profile", required=True)
+    g_apply.add_argument("--file", required=True)
+    g_apply.add_argument("--strategy", required=True, choices=["ours", "theirs"])
+
     sp_build = sub.add_parser("build", help="build the project locally")
     sp_build.add_argument("--profile", required=True)
     sp_build.add_argument("--timeout", type=int, default=600)
@@ -96,6 +119,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_measure.add_argument("--attachment", default="", help="local path to image/csv/log")
     sp_measure.add_argument("--task-id", default=None)
     sp_measure.add_argument("--db", default=None)
+
+    sp_collect = sub.add_parser("collect", help="collect a tool-side evidence bundle")
+    sp_collect.add_argument("--profile", required=True)
+    sp_collect.add_argument("--include", default=None,
+                            help="comma list: service_logs,dmesg,versions,profile")
+    sp_collect.add_argument("--lines", type=int, default=200)
 
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
@@ -293,6 +322,35 @@ def _cmd_scp_put(profile: str, src: str, dst: str) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_git(args) -> int:
+    from aiflow.tools import git as git_tool
+
+    cmd = getattr(args, "git_cmd", None)
+    if cmd == "status":
+        r = git_tool.git_status(args.profile)
+    elif cmd == "diff":
+        r = git_tool.git_diff(args.profile, staged=args.staged)
+    elif cmd == "conflicts":
+        r = git_tool.git_list_conflicts(args.profile)
+    elif cmd == "commit":
+        r = git_tool.git_commit(args.profile, args.message, args.files or None)
+    elif cmd == "push":
+        r = git_tool.git_push(
+            args.profile, remote=args.remote, branch=args.branch, force=args.force,
+        )
+    elif cmd == "apply-strategy":
+        r = git_tool.git_apply_strategy(args.profile, args.file, args.strategy)
+    else:
+        print(
+            "error: git subcommand required "
+            "(status/diff/conflicts/commit/push/apply-strategy)",
+            file=sys.stderr,
+        )
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     from aiflow.tools.build import build
     r = build(profile, timeout=timeout, side=side)
@@ -380,6 +438,13 @@ def _cmd_serial(
         }, ensure_ascii=False))
         return 2
     r = serial_read(port, baudrate=baudrate, timeout_sec=timeout, max_bytes=max_bytes)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_collect(profile: str, include: str | None, lines: int) -> int:
+    from aiflow.tools.collect import collect
+    r = collect(profile, include=include, lines=lines)
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -960,6 +1025,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_ssh_run(args.profile, args.command, args.timeout)
     if args.cmd == "scp-put":
         return _cmd_scp_put(args.profile, args.src, args.dst)
+    if args.cmd == "git":
+        return _cmd_git(args)
     if args.cmd == "build":
         return _cmd_build(args.profile, args.timeout, args.side)
     if args.cmd == "run":
@@ -976,6 +1043,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.cmd == "logs":
         return _cmd_logs(args.profile, args.service, args.lines)
+    if args.cmd == "collect":
+        return _cmd_collect(args.profile, args.include, args.lines)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
     if args.cmd == "serial":

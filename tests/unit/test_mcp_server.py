@@ -9,41 +9,16 @@ from mcp.server.mcpserver import MCPServer
 from aiflow import mcp_server
 
 EXPECTED_TOOLS = [
-    "ping",
-    "gdb_attach",
-    "debug_jlink",
-    "rag_search_code",
-    "rag_search_datasheet",
-    "ssh_run",
-    "scp_put",
-    "build",
-    "deploy",
-    "logs",
+    "brief",
     "doctor",
-    "init",
-    "analyze_project",
-    "retrieve_context",
-    "start_workflow",
-    "get_task",
-    "submit_gate",
-    "cancel_task",
-    "list_tasks",
-    "list_artifacts",
-    # 阶段 4 新增
-    "git_status",
-    "git_diff",
-    "git_list_conflicts",
-    "git_commit",
-    "git_push",
-    "git_apply_strategy",
-    "policy_show",
-    "policy_set",
-    "policy_revoke",
-    "policy_approve",
-    # 阶段 5 新增
-    "task_stats",
-    "task_summary",
-    "record_physical_measurement",
+    "build",
+    "run",
+    "deploy",
+    "serial",
+    "debug",
+    "logs",
+    "collect",
+    "workflow",
 ]
 
 
@@ -110,48 +85,24 @@ def test_get_version_fallback(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 6 个异步接口
+# W5-1：10 个高层工具 + workflow 多路复用
 # ---------------------------------------------------------------------------
 
-def test_start_workflow_tool_exists():
-    assert callable(mcp_server.start_workflow)
+@pytest.mark.parametrize("name", EXPECTED_TOOLS)
+def test_high_level_tool_exists(name):
+    assert callable(getattr(mcp_server, name))
 
-
-def test_get_task_tool_exists():
-    assert callable(mcp_server.get_task)
-
-
-def test_submit_gate_tool_exists():
-    assert callable(mcp_server.submit_gate)
-
-
-def test_cancel_task_tool_exists():
-    assert callable(mcp_server.cancel_task)
-
-
-def test_list_tasks_tool_exists():
-    assert callable(mcp_server.list_tasks)
-
-
-def test_list_artifacts_tool_exists():
-    assert callable(mcp_server.list_artifacts)
-
-
-# ---------------------------------------------------------------------------
-# 阶段 4 git 工具
-# ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", [
-    "git_status",
-    "git_diff",
-    "git_list_conflicts",
-    "git_commit",
-    "git_push",
-    "git_apply_strategy",
-    "policy_show",
-    "policy_set",
-    "policy_revoke",
-    "policy_approve",
+    "start_workflow", "get_task", "submit_gate", "cancel_task",
+    "list_tasks", "list_artifacts", "git_status", "policy_show",
+    "rag_search_code", "ssh_run",
 ])
-def test_git_tools_exist(name):
-    assert callable(getattr(mcp_server, name))
+def test_legacy_tools_absent(name):
+    assert not hasattr(mcp_server, name)
+
+
+def test_workflow_rejects_unknown_action():
+    r = mcp_server.workflow("nope")
+    assert r["ok"] is False
+    assert "unknown workflow action" in r["errors"][0]["message"]

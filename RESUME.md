@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W4 完成（2026-11-19）：W4-4 `aiflow brief` 三栏 + 无 profile/adapter fallback + 只读，全量 953 passed。W4-1 Profile v2 契约、W4-2 选链外置、W4-3 adapter capability 均已提交。下一步 W5（证据模式 + Token）。W3 HC32 Windows 真机已完成；W2 因 D500 无设备只完成代码侧。**
+**W5-1 完成（2026-11-19）：MCP 收敛到 10 个高层工具（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow），workflow 多路复用 start/status/submit/cancel/list/artifacts，collect 最小证据包，RAG/git/policy 等低层能力走 CLI；全量 965 passed。W4 已完成。下一步 W5-2（evidence/ledger）/W5-3（安全/无痕）。W3 HC32 Windows 真机已完成；W2 因 D500 无设备只完成代码侧。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4（W4-1 Profile v2 契约 + D500 模板；W4-2 选链外置；W4-3 adapter capability；W4-4 brief/fallback） ｜ ⬜ W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4（Profile v2 契约/选链外置/adapter capability/brief） ｜ 🟡 W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect）；W5-2/3 待做
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -88,13 +88,13 @@
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P1-6/7/11/18/19（RAG 分块/embedder 缓存/daemon 吞异常/评估集/user_execute warnings）；不阻塞 W 路线。
-0.4 **工具面/内部 DS**：MCP 33 个工具、默认 workflow 调 DS；W5 收敛到 10 个 + evidence 模式。
+0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 还要做 evidence 模式默认 + 内部 DS 不默认调用 + session ledger。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W4 完成后 **953 passed**；P0 12/12、P1 14/19、P2 0/20（质量债，不阻塞 W 路线）。
+- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W5-1 后 **965 passed**；P0 12/12、P1 14/19、P2 0/20（质量债，不阻塞 W 路线）。
 - **当前路线**：W0-W3 已完成（D8013 真机、HC32 真机；D500 无设备暂缓）；本轮 W4 泛化。
 - **勘察到的现状**：
   - `aiflow/core/profile.py` 已能加载 v1/v2；v2 解析 `build.host/target`，`run/debug/probe/telemetry/capabilities` 仍为原始 dict。
@@ -133,6 +133,19 @@
   - W4-1 报告过的 `mcu_debug_crash` requires 只认 v1 字段 / 不含 `mcu-iar`：**W4-2 已修复**。
 - **本轮组**：W4-4 完成，**W4 全部结束**；下一步 W5（新对话）。
 - **本轮修改的文件**：`aiflow/tools/brief.py`（新）、`aiflow/tools/init.py`（`scan_project`）、`aiflow/cli.py`、`tests/contract/test_brief_fallback.py`（新）、`docs/ROUTE.md`、`docs/OPERATING_MODEL.md`、`docs/PROFILES.md`、`docs/WORKFLOWS.md`、`docs/PROGRESS.md`、`TESTING.md`、`CLAUDE.md`、`DECISIONS.md`（ADR-028）、`RESUME.md`。
+
+## W5-1（2026-11-19，已完成）
+
+**决策**（指挥官确认）：MCP 严格 10 工具；workflow 多路复用；RAG 移 CLI；collect 最小实现。
+
+- **MCP**：`aiflow/mcp_server.py` 重写为 10 个工具；新增 `brief/run/serial/debug/collect/workflow`；移除 ping（保留非工具函数）、gdb_attach、debug_jlink、rag_*、ssh_run、scp_put、init、analyze、retrieve、start/get/submit/cancel/list/artifacts、git_*、policy_*、task_*、measurement。
+- **workflow 多路复用**：`action=start|status|submit|cancel|list|artifacts`，参数沿用 `start_workflow`。
+- **collect**：`aiflow/tools/collect.py`，工具侧 bundle（journal/dmesg/versions/profile_summary/summary）+ `evidence_id`；只读项目。
+- **CLI**：新增 `aiflow git`（status/diff/conflicts/commit/push/apply-strategy）与 `aiflow collect`；RAG 已有 CLI。
+- **测试**：`tests/contract/test_mcp_surface.py`（5 条）、`tests/contract/test_collect_bundle.py`（2 条）；更新 `test_mcp_server`/`test_mcp_namespace`/`test_ping_cli_mcp`。
+- **下一步**：W5-2 evidence 模式默认 + session ledger（输出字节/内部 LLM token/重试）+ D8013 token 对比；W5-3 安全/无痕。
+
+**本轮修改的文件**：`aiflow/mcp_server.py`、`aiflow/cli.py`、`aiflow/tools/collect.py`（新）、`tests/contract/test_mcp_surface.py`（新）、`tests/contract/test_collect_bundle.py`（新）、`tests/unit/test_mcp_server.py`、`tests/unit/test_mcp_namespace.py`、`tests/contract/test_ping_cli_mcp.py`、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/OPERATING_MODEL.md`、`docs/WORKFLOWS.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-029）、`RESUME.md`。
 
 ## 下一轮操作
 
@@ -219,6 +232,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-19 W5-1**：MCP 收敛到 10 工具；workflow 多路复用；collect 最小证据包；RAG/git/policy 移 CLI；965 tests passed。
 - **2026-11-19 W4-4**：`aiflow brief` 三栏（verified/inferred/unknown）+ 无 profile/adapter fallback + 只读；CLI `--json`；953 tests passed。**W4 完成。**
 - **2026-11-19 W4-3**：adapter `actions`/`required_fields`/`detect`/`validate` + capability descriptor；core 删除 adapter 字段表；doctor 输出 adapters；947 tests passed。
 - **2026-11-19 W4-2**：workflow `selection` 外置（删除 `_SELECT_RULES`）+ `profile_fields_any` 兼容 v1/v2 + init 类型→adapter/workflow 映射契约；939 tests passed。
@@ -240,4 +254,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W4 完成：brief/fallback（W4-4）+ adapter capability（W4-3）+ 选链外置（W4-2）+ Profile v2 契约（W4-1）；953 tests。下一步 W5（证据/Token）；W2 D500 无设备。_
+_最后更新：2026-11-19｜W5-1 完成：MCP 10 工具 + workflow 多路复用 + collect + CLI 低层能力；965 tests。下一步 W5-2（evidence/ledger）/W5-3（安全/无痕）；W2 D500 无设备。_

@@ -110,8 +110,19 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 - **禁止使用原生 `bash`**（如 `grep`、`cat`、`find`）去大范围检索项目源码，这会耗尽 context。
 - **禁止在没有确认上下文的情况下，直接调用编译器或烧写工具**。
-- 所有涉及复杂排错、代码修改、编译验证的动作，**必须强制**通过 aiflow 的 MCP 工具完成。
+- 高层动作（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）**必须通过 aiflow 的 MCP 工具**；低层原语（ssh/scp/git/policy/rag/init/analyze/retrieve）走 CLI。
 - **严禁为了节省 token 而跳过 aiflow**：自行探索源码所浪费的 token 是使用工具的数十倍。
+
+**MCP 工具面（W5-1 起只有 10 个）**：
+
+| 工具 | 用途 |
+|---|---|
+| `brief` | 只读项目简报（verified/inferred/unknown + fallback） |
+| `doctor` | 环境/能力检查（can_run/missing/unknown/adapters） |
+| `build` / `run` / `deploy` | 编译 / 运行 / 部署烧写 |
+| `serial` / `debug` / `logs` | 串口 / 调试 / 服务日志 |
+| `collect` | 最小现场证据包（工具侧 bundle + evidence_id） |
+| `workflow` | 工作流多路复用：action=start/status/submit/cancel/list/artifacts |
 
 ## 意图路由与强制工具调用（极其重要）
 
@@ -120,7 +131,8 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 当用户提出"帮我修 bug / 排错 / 查死机"时，直接调用：
 
 ```python
-start_workflow(
+workflow(
+    action="start",
     name="auto",
     intent="debug_crash",
     params={"symptom": "<用户原话>", "profile": "<绝对路径>"}
@@ -131,19 +143,22 @@ start_workflow(
 
 - **绝对禁止**：把用户的"板子跑一会儿就卡住了，ISPSoft连不上"提取成 `symptom="死机"` 或 `symptom="连接失败"`。
 - **必须做**：原封不动地把用户的长篇大论或口语化描述传给 `params.symptom`（哪怕 500 字）。aiflow 内部有专门的 LLM 语义解析模块，你只有传原话，工具才能发挥最大价值。
+- **后续操作**：`workflow(action="status", task_id=...)` 查状态；`workflow(action="submit", task_id=..., gate_id=..., answer=...)` 提交 gate；`workflow(action="cancel"/"list"/"artifacts", ...)` 对应取消/列表/产物。
 
 ### 2. 编译与部署
 
-- **"帮我编译 / 烧写"** → 必须调用：
+- **"帮我编译 / 烧写"** → 可直接调用 `build` / `deploy`，或走完整闭环：
 
 ```python
-start_workflow(name="auto", intent="deploy", params={"profile": "<绝对路径>"})
+workflow(action="start", name="auto", intent="deploy", params={"profile": "<绝对路径>"})
 ```
 
-### 3. 芯片手册与代码检索
+### 3. 芯片手册与代码检索（CLI）
 
-- **"查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设"** → 必须调用 `rag_search_datasheet(query="<用户问题的原话>")`。
-- **"找不到某段代码 / 查一下某个功能怎么写的"** → 如果 `retrieve_context` 没搜到，调用 `rag_search_code(query="<中文描述>")` 兜底。`profile` 由工具内部自动发现，不需要传。
+RAG 与代码检索已从 MCP 移到 CLI（W5-1）：
+
+- **"查一下这个芯片的某个寄存器是干嘛的 / 怎么配置外设"** → `aiflow rag search-datasheet "<用户原话>"`。
+- **"找不到某段代码 / 查一下某个功能怎么写的"** → 先 `aiflow retrieve --profile <p> "<中文描述>"`；不够再用 `aiflow rag search --profile <p> "<中文描述>"`。
 - **绝对禁止**使用任何原生 `bash` 命令（包括 `pdftotext`、`pdfinfo`、`strings`、`ln`、`cp`、`mv`、`ls` 等）去操作或解析 PDF 文件。aiflow 的工具已支持长中文名与自动解析，直接传 query 即可。
 
 ## 交互与无痕
@@ -165,4 +180,4 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 
 ---
 
-_最后更新：2026-11-19｜按新路线更新入口：接手读法加入 `OPERATING_MODEL`/`ROUTE`/`PROFILES`/`WORKFLOWS`/`EVIDENCE_AND_RAG`；新增「工具优先工作流」8 条；`CONVERSATION_RULES` §八（R37-R43）；B 部分保留旧版 aiflow 使用准则。上一版（2026-11-18）：CC 原生化。_
+_最后更新：2026-11-19｜W5-1：B 部分改为 MCP 10 工具 + workflow 多路复用；RAG/代码检索/低层原语走 CLI。上一版：接手读法 + 工具优先 8 条 + R37-R43。_

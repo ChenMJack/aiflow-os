@@ -112,8 +112,8 @@ def test_cli_serve_check_passes():
     assert cp.returncode == 0, f"serve --check failed: {cp.stderr}"
     out = cp.stdout.strip()
     assert "OK" in out
-    assert "33 tool(s)" in out
-    assert "ping" in out
+    assert "10 tool(s)" in out
+    assert "workflow" in out
 
 
 def test_cli_version_passes():
