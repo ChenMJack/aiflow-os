@@ -354,6 +354,21 @@
 
 ---
 
+## ADR-021：deploy 的 service 语义与 SIGTERM 事实
+
+- **日期**：2026-11-19
+- **背景**：D8013 是 systemd 服务；旧 deploy 只做 scp+mv+restart，不验证服务是否真的起来，也不抓本次启动日志。真机重启时发现旧 `D8013.bin` 忽略 SIGTERM，systemd 在 stop-sigterm 超时后 SIGKILL。
+- **选项**：
+  - A. 只 restart，不验证；
+  - B. restart → settle → `systemctl is-active` → `journalctl --since`，inactive 即失败；
+  - C. 重启前先 stop，再 start。
+- **选择**：B（C 留待应用支持优雅退出后再评估）
+- **理由**：部署成功的判据必须是服务真实 active，而不是 restart 命令返回 0；journal 用 restart 前的板子本地时间作为 `--since`，避免漏掉启动日志。
+- **后果**：`deploy.service/settle_seconds/artifact/port` 进入执行路径；artifact 先找 root，再找 build_target/build_host/build_dir；inactive 返回 failure + next_actions。应用忽略 SIGTERM 时，restart 会多等 ~10s 并被 SIGKILL，属既定行为，不擅自改公司服务配置。
+- **复评条件**：如果应用改为优雅退出，可缩短 settle/超时；如果 journald 仍不落新启动日志，再单独排查 unit 的 StandardOutput/rate limit。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -364,4 +379,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W1-2 追加 ADR-020（run host/target 语义与 policy）；W1-1 追加 ADR-019（qmake sysroot）；W0 追加 ADR-018（Profile v1/v2 兼容）。_
+_最后更新：2026-11-19｜W1-3 追加 ADR-021（deploy service 语义 + SIGTERM 事实）；W1-2 ADR-020（run）；W1-1 ADR-019（qmake sysroot）；W0 ADR-018（Profile v1/v2）。_

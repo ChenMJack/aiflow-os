@@ -86,7 +86,10 @@ aiflow deploy --profile <p>
 7. `journalctl -u main_application --since <board_time>` 抓本次日志。
 8. 失败返回 `deploy` + next_actions，不假装成功。
 
-**证据**：remote_path、is-active、journal 尾部、board completed_at。
+**证据**：remote_path、is-active、journal 尾部、board started_at/completed_at。
+- artifact 可相对 `project.root` 或 `build_target/build_host.build_dir`；先找存在的那一个。
+- `journalctl --since` 用 **restart 前**的板子本地时间，避免漏掉启动日志。
+- 实测：D8013 旧进程忽略 SIGTERM，systemd 会在 stop-sigterm 超时后 SIGKILL；新进程仍会正常启动，`is-active` 为判据。
 
 ### 1.5 日志 / 内核
 

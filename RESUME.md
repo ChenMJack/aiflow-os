@@ -10,9 +10,16 @@
 2026-11-19
 
 ## 当前任务
-**W1-2 完成（2026-11-19）：`aiflow run --profile <p> --host/--target` 已实现。host 真实前台超时与后台 PID+日志均验证；target 走 restart_service policy + is-active + journal（真机重启待 W1-3 部署时确认）。下一步 W1-3（deploy service 语义）。**
+**W1-3 完成（2026-11-19）：`deploy_ssh` 支持 service 语义（restart → settle → is-active → journal），并已真机部署到 192.168.31.172。远端 hash 与本地一致、服务 active、新 PID 已启动。下一步 W1-5（gdbserver debug + apport core）；W1-4 的 logs 已有，dmesg CLI 待补。**
 
-本轮 W1-2：
+本轮 W1-3：
+- `deploy_ssh` 读 `deploy.service/settle_seconds/artifact/port`；restart_cmd 缺失时派生 `systemctl restart <svc>`；失败返回 policy_denied。
+- artifact 解析：绝对路径 → root 相对 → build_target/build_host/扁平 build_dir 相对。
+- 部署后 settle → `systemctl is-active` → 本次 `journalctl --since`；inactive 返回 failure + next_actions。
+- **真机事实**：远端 sha256 与本地 `build-target/D8013.bin` 完全一致；`main_application` active，MainPID 102028，启动 12:12:46；旧进程忽略 SIGTERM，systemd 在 stop-sigterm 超时后 SIGKILL，新进程正常启动。
+- 全量 **886 passed**。
+
+上一轮 W1-2：
 - 新增 `aiflow/tools/run.py`：host argv 化执行（前台超时 / `--background` 返回 pid+log）；target restart → settle → `systemctl is-active` → `journalctl`。
 - `ssh_run` 补 `deploy.port`；CLI 新增 `run --host/--target --timeout --background --lines`。
 - policy：`run=allow`（本地进程，仍过危险命令底线）；target 用 `restart_service`（ask/deny 阻断）。
@@ -43,7 +50,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ 🟡 W1 build+run 完成 ｜ ⬜ W1 deploy/debug/core、W2-W5
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013 子集完成；D500/HC32 + Windows 残留 pending） ｜ 🟡 W1 build+run+deploy 完成 ｜ ⬜ W1 debug/core、W2-W5
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -91,7 +98,7 @@
 **建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
 
 - W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
-- W1：✅ build --host/--target；✅ run --host/--target；下一步 deploy service → logs/dmesg → gdbserver → apport core。
+- W1：✅ build --host/--target；✅ run --host/--target；✅ deploy service；下一步 dmesg CLI → gdbserver debug → apport core。
 - W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
 - W3：Keil + JLink + serial + policy/旧日志。
 - W4/W5 见 `docs/ROUTE.md`。
@@ -112,6 +119,7 @@
 - 不 push，除非指挥官明确批准。
 
 ## 最近两轮摘要
+- **2026-11-19 W1-3**：deploy service 语义（settle/is-active/journal）+ artifact build_dir 解析；真机部署 hash 一致、active；886 tests passed。
 - **2026-11-19 W1-2**：`run --host/--target`；host 真实前台/后台验证，target service 逻辑单测；ssh 端口支持；880 tests passed。
 - **2026-11-19 W1-1**：`build --host/--target` 双 kit + QMakeAdapter 参数；D8013 host/target 真实构建成功；865 tests passed。
 - **2026-11-19 W0 收尾**：Profile v2 兼容加载 + D8013 工具侧 profile/模板 + 4 个安全点 + `doctor` v2/unknown；856 tests passed。
@@ -124,4 +132,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W1-2 完成：run --host/--target；host 真实验证，target 待 W1-3 部署时真机确认。W0 剩余 D500/HC32 与 Windows 残留 pending。_
+_最后更新：2026-11-19｜W1-3 完成：deploy service 语义 + 真机部署验证（hash/active）；下一步 debug/core。W0 剩余 D500/HC32 与 Windows 残留 pending。_

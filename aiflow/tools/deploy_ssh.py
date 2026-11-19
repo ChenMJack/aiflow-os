@@ -13,6 +13,7 @@ rollback_cmd 本版不调：失败回滚策略（scp 失败还是 restart 失败
 from __future__ import annotations
 
 import importlib
+import re
 import shlex
 import subprocess
 import time
@@ -53,6 +54,65 @@ def _board_now(remote: str, port: int) -> str | None:
     return None
 
 
+_SERVICE_RE = re.compile(r"^[A-Za-z0-9_.@:\-]+$")
+
+
+def _resolve_artifact(profile: Any, artifact_cfg: str) -> Path:
+    """解析 artifact：绝对路径 → root 相对 → build_dir 相对（target/host/扁平）。"""
+    p = Path(artifact_cfg)
+    if p.is_absolute():
+        return p
+    candidates = [Path(profile.root) / p]
+    for cfg in (
+        getattr(profile, "build_target", None),
+        getattr(profile, "build_host", None),
+        getattr(profile, "build", None),
+    ):
+        bd = getattr(cfg, "build_dir", "") if cfg is not None else ""
+        if bd:
+            bd_path = Path(bd)
+            if not bd_path.is_absolute():
+                bd_path = Path(profile.root) / bd_path
+            candidates.append(bd_path / p)
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[0]
+
+
+def _service_active(remote: str, port: int, service: str, timeout: int = 15) -> tuple:
+    """返回 (is_active, raw)。模块级便于测试 patch。"""
+    cmd = f"systemctl is-active {shlex.quote(service)}"
+    try:
+        p = subprocess.run(
+            ["ssh", "-p", str(port), remote, cmd],
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except Exception as e:
+        return False, str(e)
+    out = (p.stdout or "").strip()
+    return (p.returncode == 0 and out == "active"), out or (p.stderr or "").strip()
+
+
+def _journal(
+    remote: str, port: int, service: str,
+    since: str | None, lines: int = 100, timeout: int = 30,
+) -> str:
+    """抓本次启动后的 journal 尾部。模块级便于测试 patch。"""
+    base = f"journalctl -u {shlex.quote(service)}"
+    if since:
+        base += f' --since "{since}"'
+    base += f" -n {int(lines)} --no-pager"
+    try:
+        p = subprocess.run(
+            ["ssh", "-p", str(port), remote, base],
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except Exception as e:
+        return str(e)
+    return (p.stdout or p.stderr or "").strip()
+
+
 @registry.register_adapter(
     "deploy", "ssh",
     description="SSH deploy: scp artifact to host:target_dir + optional restart_cmd",
@@ -74,7 +134,9 @@ class SshDeployAdapter(DeployAdapter):
         target_dir = (profile.deploy.target_dir or "").strip()
         restart_cmd = (profile.deploy.restart_cmd or "").strip()
         local_artifact_cfg = (d_raw.get("local_artifact") or "").strip()
-        port = int(d_raw.get("port", 22) or 22)
+        service = (profile.deploy.service or "").strip()
+        settle_seconds = int(profile.deploy.settle_seconds or 0)
+        port = int(profile.deploy.port or d_raw.get("port", 22) or 22)
 
         if not host:
             return make_failure(tool_name, errors=[{"type": "env", "message": "profile.deploy.host missing"}],
@@ -82,6 +144,15 @@ class SshDeployAdapter(DeployAdapter):
         if not target_dir:
             return make_failure(tool_name, errors=[{"type": "env", "message": "profile.deploy.target_dir missing"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
+        if service:
+            if not _SERVICE_RE.match(service):
+                return make_failure(
+                    tool_name,
+                    errors=[{"type": "env", "message": f"invalid service name: {service!r}"}],
+                    duration_ms=int((time.monotonic() - t0) * 1000),
+                )
+            if not restart_cmd:
+                restart_cmd = f"systemctl restart {service}"
 
         remote = f"{user}@{host}" if user else host
 
@@ -109,9 +180,9 @@ class SshDeployAdapter(DeployAdapter):
         if not artifact_path and artifact:
             artifact_path = artifact
 
-        if not artifact_path and local_artifact_cfg:
-            p = Path(local_artifact_cfg)
-            artifact_path = str(p if p.is_absolute() else (profile.root / p))
+        artifact_cfg = local_artifact_cfg or (profile.deploy.artifact or "").strip()
+        if not artifact_path and artifact_cfg:
+            artifact_path = str(_resolve_artifact(profile, artifact_cfg))
 
         if not artifact_path:
             return make_failure(
@@ -181,6 +252,8 @@ class SshDeployAdapter(DeployAdapter):
             )
 
         remote_path = final_remote_path
+        # 板子本地时间：restart 前取，作为 journalctl --since（本次启动）
+        started_at = _board_now(remote, port) if service else None
 
         # 5) restart_cmd（过 policy）
         restart_ran = False
@@ -221,6 +294,15 @@ class SshDeployAdapter(DeployAdapter):
                 )
             restart_ran = True
 
+        # 6) service 语义：settle → is-active → 本次 journal
+        service_active: bool | None = None
+        journal_tail = ""
+        if service:
+            if settle_seconds > 0:
+                time.sleep(settle_seconds)
+            service_active, _ = _service_active(remote, port, service)
+            journal_tail = _journal(remote, port, service, started_at)
+
         data: dict[str, Any] = {
             "adapter": "ssh",
             "host": host,
@@ -234,5 +316,29 @@ class SshDeployAdapter(DeployAdapter):
         }
         if build_info is not None:
             data["build"] = {"adapter": build_info.get("adapter"), "artifact": build_info.get("artifact")}
+
+        if service:
+            data.update({
+                "service": service,
+                "service_active": service_active,
+                "settle_seconds": settle_seconds,
+                "started_at": started_at,
+                "journal_tail": journal_tail,
+            })
+            if not service_active:
+                return make_failure(
+                    tool_name,
+                    errors=[{
+                        "type": "service",
+                        "message": f"service {service} is not active after restart",
+                    }],
+                    data=data,
+                    raw_tail=journal_tail,
+                    next_actions=[
+                        f"aiflow logs --profile <profile> --service {service}",
+                        f"ssh -p {port} {remote} systemctl status {service}",
+                    ],
+                    duration_ms=int((time.monotonic() - t0) * 1000),
+                )
 
         return make_success(tool_name, data=data, duration_ms=int((time.monotonic() - t0) * 1000))
