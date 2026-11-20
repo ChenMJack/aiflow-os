@@ -126,10 +126,12 @@ def test_start_daemon_refuses_when_running(db):
 
 def test_pid_alive_oserror_is_false(monkeypatch):
     """Windows 对不存在 PID 抛 OSError(WinError 87)，不能当成存活。"""
+    from aiflow.core import process as process_mod
+
     def bad_kill(pid, sig):
         raise OSError(87, "invalid parameter")
 
-    monkeypatch.setattr(daemon.os, "kill", bad_kill)
+    monkeypatch.setattr(process_mod.os, "kill", bad_kill)
     assert daemon._pid_alive(123456) is False
 
 

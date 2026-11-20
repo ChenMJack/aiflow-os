@@ -130,10 +130,12 @@ def status_is_stale(status: dict, current: str) -> bool:
 
 
 def pid_alive(pid: int | str | None) -> bool:
+    # 统一走 core.process：Windows 上 os.kill(pid, 0) 会 TerminateProcess。
+    from aiflow.core.process import pid_alive as _pid_alive
+
     try:
-        os.kill(int(pid), 0)
-        return True
-    except (TypeError, ValueError, OSError):
+        return _pid_alive(int(pid))
+    except (TypeError, ValueError):
         return False
 
 

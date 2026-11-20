@@ -609,6 +609,17 @@
 
 ---
 
+## ADR-038：Windows 进程探活统一走 `core.process.pid_alive`（2026-11-20）
+
+- **背景**：`os.kill(pid, 0)` 在 POSIX 是探活；在 Windows 是 `TerminateProcess`，会杀掉目标进程。`daemon.py` 曾修过并留下注释；G2 新增的 `mcp_server.pid_alive` 又写了一次 `os.kill(pid, 0)`，导致 Windows `pytest -q` 在 logging 处莫名 `KeyboardInterrupt`、MCP server 可能被杀。
+- **选择**：新增 `aiflow/core/process.py`；`daemon` 与 `mcp_server` 共用；Windows 走 `OpenProcess + GetExitCodeProcess`，仅 POSIX 使用 `os.kill(pid, 0)`。
+- **理由**：同一坑已复发两次；共享 helper + 单一入口比“记住不要用”可靠。
+- **后果**：新增任何进程探活代码只允许调用 `pid_alive()`；`rg "os\.kill\([^,]+, 0\)" aiflow/` 只应命中 `core/process.py` 的 POSIX 分支。
+- **测试**：`tests/unit/test_daemon.py::test_pid_alive_windows_branch_does_not_kill`；`tests/contract/test_mcp_stale_detection.py::test_pid_alive_delegates_to_safe_helper`。
+- **症状识别**：Linux 全绿、Windows 测试无故 `KeyboardInterrupt` / 进程消失 → 先查 `os.kill(pid, 0)`。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：

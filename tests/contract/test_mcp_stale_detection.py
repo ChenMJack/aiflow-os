@@ -70,6 +70,19 @@ def test_pid_alive_current_process():
     assert mcp_server.pid_alive("not-a-pid") is False
 
 
+def test_pid_alive_delegates_to_safe_helper(monkeypatch):
+    """回归：Windows 上 os.kill(pid,0) 是 TerminateProcess；必须走 core.process。"""
+    from aiflow.core import process
+
+    calls = []
+    monkeypatch.setattr(
+        process, "pid_alive", lambda pid: calls.append(pid) or (pid == 123)
+    )
+    assert mcp_server.pid_alive(123) is True
+    assert mcp_server.pid_alive("not-a-pid") is False
+    assert calls == [123]
+
+
 def test_serve_check_reports_fingerprint(capsys):
     from aiflow import cli
 

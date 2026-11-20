@@ -10,12 +10,12 @@
 2026-11-20
 
 ## 当前任务
-**Stage B 第 2 切片移交 Windows（2026-11-20）：首切片 `Check_Rk/TestTool` 已完成并停止（板端 TestTool inactive，D8013 保持停止）；第 2 个 Python 项目只在 Windows，交接步骤见 `RESUME.md` §Windows 交接（2026-11-20）。全量 **1148 passed + 1 skipped**；G2/G1/S4/W-5.4 均已记录。**
+**G3 完成（2026-11-20）：Windows 进程探活回归修复——`mcp_server.pid_alive` 又用了 `os.kill(pid,0)`（Windows 会 TerminateProcess），已统一到 `aiflow.core.process.pid_alive`；全量 **1149 passed + 1 skipped**，Windows 预期 **1146 passed + 4 skipped**。Stage B 第 2 切片（Python）移交 Windows，交接见 §Windows 交接（2026-11-20）。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140**；G1 后 **1141**；G2 后 **1148 passed, 1 skipped**。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140**；G1 后 **1141**；G2 后 **1148**；G3 后 **1149 passed, 1 skipped**。
 - **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4、W-5.4、G1、G2 完成；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
@@ -27,6 +27,7 @@
 - **G1（2026-11-20，已完成）**：gdb/gdbserver PID 解析正确性（systemd MainPID → safe pgrep）；修复 W-5.4 发现的“gdb 抓到 bash PID”。
 - **G2（2026-11-20，已完成）**：MCP server 代码指纹 + stale 检测；工具返回 stale warning/next_action，`serve --check` 显示运行中 server 状态；不自动热重载。
 - **Stage B 首切片（2026-11-20，已完成）**：`Check_Rk/TestTool` 只加工具侧 profile 完成 host/target build + deploy + GUI；踩坑沉淀为第一条真实 case。
+- **G3（2026-11-20，已完成）**：Windows 进程探活统一到 `core.process.pid_alive`；修复 `mcp_server` 重复使用 `os.kill(pid,0)` 导致的 Windows 莫名 KeyboardInterrupt/进程被杀。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -614,6 +615,16 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G3（2026-11-20，已完成）
+
+- **问题**：G2 的 `mcp_server.pid_alive` 使用 `os.kill(pid, 0)` 探活；Windows 上这是 `TerminateProcess`，会杀掉目标进程（包括 pytest / MCP server 自己），表现为“用户没操作却 KeyboardInterrupt / 进程消失”。`daemon.py` 此前已为同一坑做过 `OpenProcess + GetExitCodeProcess` 修复。
+- **修复**：新增 `aiflow/core/process.py`，`pid_alive` 统一入口（Windows 安全实现，POSIX 才用 os.kill(pid,0)）；`daemon` 与 `mcp_server` 共用；新增回归测试 `test_pid_alive_delegates_to_safe_helper`。
+- **文档**：`docs/environment.md` 增加跨平台探活避坑与排查命令；`DECISIONS.md` ADR-038；`TESTING.md` T-5.38。
+- **规则**：新增任何进程探活代码只调用 `aiflow.core.process.pid_alive`；`rg "os\.kill\([^,]+, 0\)" aiflow/` 只应命中 `core/process.py` 的 POSIX 分支。
+- **下一步**：Windows 重新 pull 后，预期 **1146 passed + 4 skipped**（无 bash），再开 Stage B Python 切片。
+
+**本轮修改的文件**：`aiflow/core/process.py`（新）、`aiflow/daemon.py`、`aiflow/mcp_server.py`、`tests/unit/test_daemon.py`、`tests/contract/test_mcp_stale_detection.py`、`docs/environment.md`、`DECISIONS.md`、`TESTING.md`、`docs/PROGRESS.md`、`RESUME.md`。
+
 ## G2（2026-11-20，已完成）
 
 - **问题**：长驻 `aiflow serve` 不会加载新代码（W-5.4 复验中 S4 未生效）。整包热重载不安全，不能假装能做到。
@@ -665,7 +676,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：Stage B 首切片（TestTool）完成；Stage B 第 2 个 Python 项目在 Windows，已写交接（见 §Windows 交接 2026-11-20）。板端 TestTool 已停，D8013 保持停止。G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
+**当前断点：G3 Windows 进程探活回归修复完成；Stage B 第 2 个 Python 项目在 Windows，交接见 §Windows 交接（2026-11-20）。板端 TestTool 已停，D8013 保持停止。G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -729,7 +740,7 @@
 **目标**：Stage B 第 2 个切片——Windows 上的 Python 项目，只加工具侧 profile，跑通 `brief → doctor → run`（build 视 adapter 支持）。
 **前置**：Linux 侧最近 commit 未 push；Windows `E:\aiflow\aiflow-git` 可能落后。Stage B 只加 profile，不依赖新核心代码；若要 G2/case，需先批准 push。
 
-1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（Linux 为 1148 passed + 1 skipped；Windows 无 `bash` 时 bash 相关 3 条自动 skip，应为 **1145 passed + 4 skipped**；有 Git Bash 则同 Linux）。
+1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（Linux 为 1149 passed + 1 skipped；Windows 无 `bash` 时 bash 相关 3 条自动 skip，应为 **1146 passed + 4 skipped**；有 Git Bash 则同 Linux）。
 2. 只读侦察：
    ```powershell
    aiflow brief <项目根目录> --json
@@ -750,7 +761,8 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case；1148 passed + 1 skipped。
+- **2026-11-20 G3**：Windows 进程探活统一 `core.process.pid_alive`（修复 os.kill(pid,0) 回归）；1 test；1149 passed + 1 skipped；Windows 预期 1146 + 4 skipped。
+- **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case。
 - **2026-11-20 G2**：MCP 代码指纹 + stale 检测（warning/next_action + serve --check 状态）；7 tests；1148 passed + 1 skipped。
 - **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate。
 - **2026-11-20 W-5.4**：D8013 autonomous 回放 10,113 tokens / +1 MCP call / 0 retries，到达 review gate（run#1 failed 7,488）；只读基线 4 calls/14,478B/0 tokens。
@@ -799,4 +811,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜Stage B 首切片 TestTool 完成；Stage B 第 2 个 Python 项目移交 Windows（见交接节）；板端 TestTool 已停；1148 passed + 1 skipped。_
+_最后更新：2026-11-20｜G3 Windows 进程探活统一（core.process.pid_alive）；1149 passed + 1 skipped；Windows 预期 1146 + 4 skipped；Stage B Python 交接 Windows。_

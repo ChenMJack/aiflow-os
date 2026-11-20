@@ -132,6 +132,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 | **pip 更新冲突** | 无特殊 | **如果在 CC 后台运行 aiflow 时执行 `pip install -e .`，会报 `WinError 32`（文件被占用）。必须先退出 CC 再更新。** |
 | 源码编码 | 通常 UTF-8 | Keil 工程常见 GBK。`core/textio.py` 已做严格回退，**禁止在代码里硬编码 `encoding="utf-8"`**。 |
 | 打补丁 | 默认依赖 `git apply` | 若工程非 Git，`apply_patch` 自动降级到 `core/text_patch.py`。**不要为了打补丁去强行 `git init`**。 |
+| **进程探活** | `os.kill(pid, 0)` 安全 | **Windows 上 `os.kill(pid, 0)` 是 `TerminateProcess`，会杀掉目标进程（包括 pytest / MCP server 自己）**。必须用 `aiflow.core.process.pid_alive`（`OpenProcess + GetExitCodeProcess`）；**禁止新代码写 `os.kill(pid, 0)`**。 |
 
 ### 6. 全新机器一键部署实战
 
@@ -140,7 +141,12 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 2. **bge-m3 大模型极速下载**：
    - 工具已内置 `modelscope`，优先从阿里云内网拉取模型，**严禁在 Windows 下依赖 HuggingFace 直连**。
    - 如果模型损坏（如缺少 `model_type` 字段），删除 `data/models/bge-m3` 目录重跑即可自动修复。
-3. **JLink 弹窗与 Device 强制匹配问题**：
+3. **Windows 测试“莫名 KeyboardInterrupt”**：
+   - 症状：Linux 全绿，Windows `pytest -q` 跑到某个测试突然 `KeyboardInterrupt`（常见 traceback 落在 `logging/__init__.py`），用户并未按 Ctrl+C；或 MCP server 忽然断开。
+   - 根因：某处用 `os.kill(pid, 0)` 探活；Windows 上它会 `TerminateProcess`，把 pytest 或 MCP server 自己杀掉。
+   - 排查：`rg -n "os\.kill\([^,]+, 0\)" aiflow/`；只允许 `aiflow/core/process.py` 的 POSIX 分支出现。
+   - 修复：调用 `aiflow.core.process.pid_alive`，不要自己写。
+4. **JLink 弹窗与 Device 强制匹配问题**：
    - Keil 工程里的芯片全名（如 `HC32L110C4UA`）JLink 独立版通常不认，会强制拉起 GUI 弹窗（即使加了 `-NoGui 1` 也会卡住内核等待输入）。
    - **终极解法**：在 `profile.yaml` 中明确配置 `debug.jlink_device: "Cortex-M0"`（或对应内核名）。`init.py` 也会在扫描出 Keil 工程时提示用户补填。
    - **注意**：`debug_jlink.get_default_script` 已不再静默回退到 `.uvprojx` 的 `<Device>`（P1-13 ✅，2026-11-16）；`jlink_device` 缺失时脚本不含 device 行，JLink 会通过 SWD 自动扫内核。
