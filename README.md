@@ -76,6 +76,7 @@ aiflow diff <dev-bundle> <field>   # collect bundle 环境对比（W6-1）
 aiflow company show --profile <p>  # per-company data root / workspace（W6-3）
 aiflow case save --profile <p> --title ... --symptom ...  # 工具侧病例（W6-4a）
 aiflow case list --profile <p> / case show --profile <p> <id>  # 病例检索（W6-4b）
+aiflow case search --profile <p> "<keyword>"  # 关键词检索病例（W6-4c）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）

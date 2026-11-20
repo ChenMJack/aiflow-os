@@ -205,6 +205,7 @@
 | W-6.6 | OpenOCD / ST-Link 烧写：argv/命令正确；`Verified OK`/校验标记 fail-closed；`.bin`/stlink 必须 `base_address`；policy 阻断；CLI 推断失败显式报错 | ✅ `tests/unit/test_deploy_openocd.py`（10）、`test_deploy_stlink.py`（10）；真机验证留后续 |
 | W-6.7 | `case save` 只写 `<workspace_dir>/cases/<id>.md`（项目目录零写入）；frontmatter 可机读；正文由 `skills/case_file/template.md` 填充；自由文本脱敏；原子写无残留；`--title`/`--symptom` 必填；模板缺失显式失败；CLI 可用 | ✅ `tests/contract/test_case_save.py`（6 条） |
 | W-6.8 | `case list` 按 created_at 倒序、支持 limit、坏文件进 warnings；`case show` 返回原文+metadata、拒绝路径穿越、缺失给 next_actions；list/show 只读；CLI `--json` 可用 | ✅ `tests/contract/test_case_list_show.py`（7 条） |
+| W-6.9 | `case search` 大小写不敏感匹配标题/症状/正文/标签；按命中次数倒序、limit 生效；空 query 失败、无命中空列表、坏文件 warnings；只读；CLI 可用 | ✅ `tests/contract/test_case_search.py`（6 条） |
 
 ---
 

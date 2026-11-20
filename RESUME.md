@@ -10,18 +10,18 @@
 2026-11-20
 
 ## 当前任务
-**W6-4b 完成（2026-11-20）：`aiflow case list/show` 只读检索工具侧病例（倒序、limit、坏文件 warnings、路径穿越拒绝）。全量 **1127 passed + 1 skipped**。P0 12/12、P1 19/19、P2 20/20 清零；W6-4c（case search）待做。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**W6-4c 完成（2026-11-20）：`aiflow case search` 关键词只读检索工具侧病例（大小写不敏感、命中次数排序、limit、warnings）。全量 **1133 passed + 1 skipped**。P0 12/12、P1 19/19、P2 20/20 清零；**W6-4 case 复用（save/list/show/search）组完成**。下一步由指挥官决定（datasheet RAG / 行业故障集，或发展路线）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4a/4b 完成；W6-4c 待做；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4（case save/list/show/search）完成；W2 D500 无设备；datasheet/行业集可选。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
 - **本轮组（2026-11-20 续，指挥官已确认）**：P2 最终组 **P2-7 ✅ → P2-8 ✅ → P2-11 ✅ → P2-16 ✅（组完成）**。
-- **下一组（2026-11-20，指挥官已确认）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
+- **本轮组（2026-11-20，指挥官已确认，组完成）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c ✅（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -88,7 +88,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4a ✅ case save、W6-4b ✅ list/show；W6-4c 待做 ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -523,6 +523,19 @@
 
 **本轮修改的文件**：`aiflow/tools/casefile.py`、`aiflow/cli.py`、`tests/contract/test_case_list_show.py`（新）、`README.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## W6-4c（2026-11-20，已完成）
+
+- **问题**：case 没有检索入口，“下次相似症状先检索 case file”无法执行。
+- **修复**：
+  - `search_cases`：只读扫描 `*.md`，大小写不敏感匹配标题/症状/正文/标签；按命中次数倒序（同分按 created_at 倒序）；`--limit`；无命中返回空列表；坏文件进 `warnings`；空 query 显式失败；
+  - 返回 `id/title/created_at/board/score/snippet`，snippet 截取命中前后文并压缩空白；
+  - CLI `aiflow case search "<keyword>" [--limit] [--json]`；人类输出 id/score/title + snippet。
+- **测试**：`tests/contract/test_case_search.py`（6 条：大小写/正文命中、limit 与排序、空 query、无命中+坏文件、项目零写入、CLI）。
+- **未做**：向量/语义检索（按“不默认通用 RAG”保持关键词；case 数量足够后再评估）。
+- **下一步**：W6-4 case 复用组完成；后续由指挥官决定（datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线）。
+
+**本轮修改的文件**：`aiflow/tools/casefile.py`、`aiflow/cli.py`、`tests/contract/test_case_search.py`（新）、`README.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -547,13 +560,13 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：W6-4a ✅（case save）、W6-4b ✅（case list/show）；P0 12/12、P1 19/19、P2 20/20 全部清零；W6-4c（case search）待做。**
+**当前断点：W6-4 case 复用组完成（a save / b list-show / c search）；P0 12/12、P1 19/19、P2 20/20 全部清零。下一步由指挥官决定（datasheet RAG / 行业故障集，或发展路线）。**
 
-**建议顺序：W6-4c（case search）；之后 W6-4 余项（datasheet RAG / 行业故障集）或 `docs/archive/ROADMAP.md` 发展路线；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：W6-4 case 复用已完成；候选下一步为 datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
-- W6-4：🟡 W6-4a ✅ case save、W6-4b ✅ list/show；W6-4c search 待做；datasheet RAG / 行业故障集可选。
+- W6-4：✅ case 复用（save/list/show/search）；datasheet RAG / 行业故障集可选。
 - 质量债：P0 12/12、P1 19/19、P2 20/20 全部清零。
 
 ### 第 4 步：执行（tool-first）
@@ -607,6 +620,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 W6-4c**：case search（关键词/命中排序/limit/warnings）；6 tests；1133 passed + 1 skipped。**W6-4 case 复用组完成。**
 - **2026-11-20 W6-4b**：case list/show（倒序/limit/warnings/路径穿越拒绝）；7 tests；1127 passed + 1 skipped。
 - **2026-11-20 W6-4a**：case save（模板外置/脱敏/原子写/项目零写入）；6 tests；1120 passed + 1 skipped。
 - **2026-11-20 P2-16**：install.sh 不再 export `PIP_INDEX_URL`，改 `pip install -i` + 提示；2 tests；1114 passed + 1 skipped。**P2 20/20 完成，质量债清零。**
@@ -647,4 +661,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜W6-4b 完成：case list/show（1127 passed + 1 skipped）；P2 20/20、质量债清零；下一步 W6-4c；W2 D500 无设备。_
+_最后更新：2026-11-20｜W6-4c 完成：case search（1133 passed + 1 skipped）；W6-4 case 复用组完成；P2 20/20；下一步由指挥官决定；W2 D500 无设备。_

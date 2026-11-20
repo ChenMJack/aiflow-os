@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4a case save、W6-4b case list/show 完成 ｜ 质量债清零，下一步 W6-4c ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4 case 复用完成 ｜ 质量债清零，datasheet/行业集可选 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -28,7 +28,7 @@
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
 | W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
-| W6 | collect / env diff / 其他公司 / case 复用（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）、case save（W6-4a）、case list/show（W6-4b）完成；case search、datasheet/行业集待定 |
+| W6 | collect / env diff / 其他公司 / case 复用（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）、case 复用（W6-4：save/list/show/search）完成；datasheet RAG/行业集可选 |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -114,7 +114,7 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 1127（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-19 +4、P2-17 +4、P2-9 +4、P2-1 +3（删除 test_locks.py 2 条）、P2-4 +4、P2-18 +2、P2-10 +3、P2-15 +1、P2-13 +1、P2-2 +3、P2-3 +5、P2-7 +2、P2-8 +5、P2-11 +2、P2-16 +2、W6-4a +6、W6-4b +7 |
+| 测试通过数 | 1133（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-19 +4、P2-17 +4、P2-9 +4、P2-1 +3（删除 test_locks.py 2 条）、P2-4 +4、P2-18 +2、P2-10 +3、P2-15 +1、P2-13 +1、P2-2 +3、P2-3 +5、P2-7 +2、P2-8 +5、P2-11 +2、P2-16 +2、W6-4a +6、W6-4b +7、W6-4c +6 |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 36 | 随功能增长 | 以 `aiflow --help` 为准（W6-3 新增 `company`；W6-4a 新增 `case`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-4b case list/show（1127 passed + 1 skipped）；P2 20/20、质量债清零；下一步 W6-4c。上一版：W6-4a。_
+_最后更新：2026-11-20｜W6-4c case search（1133 passed + 1 skipped）；P2 20/20、W6-4 case 复用完成。上一版：W6-4b。_

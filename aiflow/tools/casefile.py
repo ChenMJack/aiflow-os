@@ -316,6 +316,88 @@ def _case_path(cases_dir: Path, case_id: str) -> Path | None:
     return path
 
 
+def _snippet(text: str, q: str, before: int = 80, after: int = 120) -> str:
+    idx = text.lower().find(q)
+    if idx < 0:
+        return ""
+    start = max(0, idx - before)
+    end = min(len(text), idx + len(q) + after)
+    frag = re.sub(r"\s+", " ", text[start:end]).strip()
+    if start > 0:
+        frag = "…" + frag
+    if end < len(text):
+        frag += "…"
+    return frag
+
+
+def search_cases(profile_path: str, query: str, limit: int = 20) -> Any:
+    """只读关键词检索 case（标题/症状/正文/标签），按命中次数倒序。"""
+    t0 = time.monotonic()
+    query = (query or "").strip()
+    if not query:
+        return make_failure(
+            "case_search",
+            errors=[{"type": "env", "message": "query is required"}],
+            next_actions=["pass a keyword, e.g. `aiflow case search --profile <p> uart`"],
+            duration_ms=_ms(t0),
+        )
+    try:
+        prof = load_profile(profile_path)
+    except Exception as e:
+        return make_failure(
+            "case_search",
+            errors=[{"type": "env", "message": str(e)}],
+            next_actions=["check the profile path and YAML syntax"],
+            duration_ms=_ms(t0),
+        )
+
+    cases_dir = prof.workspace_dir / "cases"
+    q = query.lower()
+    matches: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    if cases_dir.is_dir():
+        for path in sorted(cases_dir.glob("*.md")):
+            try:
+                meta, text = _load_meta(path)
+            except Exception as e:
+                warnings.append(f"{path.name}: {e}")
+                continue
+            score = text.lower().count(q)
+            if score <= 0:
+                continue
+            matches.append({
+                "id": str(meta.get("id") or path.stem),
+                "title": str(meta.get("title") or ""),
+                "created_at": str(meta.get("created_at") or ""),
+                "board": str(meta.get("board") or ""),
+                "score": score,
+                "snippet": _snippet(text, q),
+            })
+
+    matches.sort(key=lambda m: (m["created_at"], m["id"]), reverse=True)
+    matches.sort(key=lambda m: m["score"], reverse=True)
+    total = len(matches)
+    try:
+        keep = max(0, int(limit))
+    except (TypeError, ValueError):
+        keep = 20
+    shown = matches[:keep]
+
+    return make_success(
+        "case_search",
+        data={
+            "query": query,
+            "matches": shown,
+            "count": len(shown),
+            "total_matched": total,
+            "cases_dir": str(cases_dir),
+            "warnings": warnings,
+        },
+        raw_tail=f"case matches: {len(shown)}/{total} for {query!r}",
+        duration_ms=_ms(t0),
+    )
+
+
 def show_case(profile_path: str, case_id: str) -> Any:
     """只读返回一份 case 的原文与 frontmatter。"""
     t0 = time.monotonic()
