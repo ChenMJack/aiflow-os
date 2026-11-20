@@ -150,6 +150,12 @@ company:                 # 可选：跨公司数据隔离（W6-3 已实现）
   name: <str>
   data_root: <path>      # 绝对路径或相对 profile 目录；workspace 落 <data_root>/workspaces/
   purge_on_switch: true  # 仅声明，不自动删除；purge 走 aiflow company purge
+
+scan_hints:              # 可选：覆盖 init/brief 的默认扫描启发式（P2-3）
+  project_type: <type>   # 强制项目类型（覆盖文件特征检测）
+  write_dirs: [<str>]    # 覆盖默认可写目录集合（替代默认，不是追加）
+  readonly_dirs: [<str>]
+  skip_dirs: [<str>]     # 额外/替换扫描时跳过的目录（含递归构建标记探测）
 ```
 
 **说明**：
@@ -159,6 +165,7 @@ company:                 # 可选：跨公司数据隔离（W6-3 已实现）
 - `debug.target.sysroot_mode` 默认 `target`（gdb 从板端读库，符号最准）；需要离线/本地库时设 `local`（ADR-022）。
 - `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
 - **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
+- `scan_hints` 只覆盖“扫描建议”，不改 adapter 行为；`init --force` 会复用已有 profile 的 `scan_hints` 并写回新 profile。
 
 ---
 

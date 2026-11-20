@@ -21,6 +21,9 @@ import time
 import pathlib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 from aiflow.core.result import ToolResult, make_failure, make_success
 
@@ -120,9 +123,22 @@ def _find_toolchain_cmake(root: Path) -> list[Path]:
     return hits[:3]
 
 
-def _find_build_markers(root: Path, max_depth: int = 2) -> list[tuple[int, Path]]:
-    """在 root 下 1..max_depth 层找通用构建文件，返回 [(depth, path)]。跳过 _SKIP_DIRS。"""
+def _hint_names(
+    hints: dict[str, Any], key: str, default: set[str]
+) -> set[str]:
+    """P2-3：scan_hints 中的目录集合覆盖默认启发式；未提供则用默认。"""
+    raw = hints.get(key)
+    if isinstance(raw, (list, tuple, set)):
+        return {str(x) for x in raw if str(x).strip()}
+    return set(default)
+
+
+def _find_build_markers(
+    root: Path, max_depth: int = 2, skip_dirs: set[str] | None = None
+) -> list[tuple[int, Path]]:
+    """在 root 下 1..max_depth 层找通用构建文件，返回 [(depth, path)]。跳过 skip_dirs。"""
     out: list[tuple[int, Path]] = []
+    skip = _SKIP_DIRS if skip_dirs is None else skip_dirs
 
     def walk(d: Path, depth: int) -> None:
         if depth > max_depth:
@@ -135,7 +151,7 @@ def _find_build_markers(root: Path, max_depth: int = 2) -> list[tuple[int, Path]
             if e.is_file():
                 if any(e.match(pat) for pat in _BUILD_MARKERS):
                     out.append((depth, e))
-            elif e.is_dir() and e.name not in _SKIP_DIRS:
+            elif e.is_dir() and e.name not in skip:
                 walk(e, depth + 1)
 
     walk(root, 1)
@@ -228,19 +244,25 @@ def _detect_project_type(root: Path) -> tuple[str, dict[str, str], list[str]]:
 # 扫描
 # ---------------------------------------------------------------------------
 
-def _scan(project_dir: Path) -> ScanResult:
+def _scan(
+    project_dir: Path, scan_hints: dict[str, Any] | None = None
+) -> ScanResult:
     r = ScanResult()
+    hints = scan_hints if isinstance(scan_hints, dict) else {}
+    write_hints = _hint_names(hints, "write_dirs", _WRITE_HINTS)
+    readonly_hints = _hint_names(hints, "readonly_dirs", _READONLY_HINTS)
+    skip_dirs = _hint_names(hints, "skip_dirs", _SKIP_DIRS)
 
     # 顶层目录
     for entry in sorted(project_dir.iterdir()):
         if not entry.is_dir():
             continue
-        if entry.name in _SKIP_DIRS:
+        if entry.name in skip_dirs:
             continue
         r.top_dirs.append(entry.name)
-        if entry.name in _WRITE_HINTS:
+        if entry.name in write_hints:
             r.write_paths.append(f"{entry.name}/")
-        elif entry.name in _READONLY_HINTS:
+        elif entry.name in readonly_hints:
             r.readonly_paths.append(f"{entry.name}/")
 
     # git
@@ -259,9 +281,15 @@ def _scan(project_dir: Path) -> ScanResult:
     # 阶段 8：项目类型识别
     r.project_type, r.toolchain_hints, r.detected_files = _detect_project_type(project_dir)
 
+    # P2-3：profile.scan_hints 可强制项目类型，覆盖默认启发式。
+    forced_type = str(hints.get("project_type") or "").strip()
+    if forced_type:
+        r.project_type = forced_type
+        r.gaps.append(f"project_type forced by scan_hints: {forced_type}")
+
     # 根目录识别不出时：有限深度递归找构建标记，处理分层项目布局（通用，不写死路径）
     if r.project_type == "unknown":
-        markers = _find_build_markers(project_dir, max_depth=3)
+        markers = _find_build_markers(project_dir, max_depth=3, skip_dirs=skip_dirs)
         if markers:
             by_type: dict[str, list[Path]] = {}
             for _depth, mpath in markers:
@@ -331,9 +359,16 @@ def _scan(project_dir: Path) -> ScanResult:
     return r
 
 
-def scan_project(project_dir: str | Path) -> ScanResult:
-    """只读扫描项目目录（brief 使用）；不写任何文件。"""
-    return _scan(Path(project_dir).resolve())
+def scan_project(
+    project_dir: str | Path,
+    scan_hints: dict[str, Any] | None = None,
+) -> ScanResult:
+    """只读扫描项目目录（brief 使用）；不写任何文件。
+
+    P2-3：scan_hints 覆盖方向（write_dirs/readonly_dirs/skip_dirs/project_type），
+    未提供时沿用默认启发式。
+    """
+    return _scan(Path(project_dir).resolve(), scan_hints)
 
 
 # ---------------------------------------------------------------------------
@@ -445,7 +480,12 @@ def _deploy_block(scan: ScanResult) -> str:
     )
 
 
-def _render_yaml(project_name: str, scan: ScanResult, abs_root: str = "..") -> str:
+def _render_yaml(
+    project_name: str,
+    scan: ScanResult,
+    abs_root: str = "..",
+    scan_hints: dict[str, Any] | None = None,
+) -> str:
     wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
     ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
     build_block = _build_block(scan)
@@ -459,7 +499,7 @@ def _render_yaml(project_name: str, scan: ScanResult, abs_root: str = "..") -> s
         "telemetry: []        # MCU project: add serial / RTT if needed\n"
     )
 
-    return f"""version: 1
+    text = f"""version: 1
 
 project:
   name: {project_name}
@@ -479,6 +519,11 @@ workspace:
 {telemetry}
 gaps: []
 """
+    if isinstance(scan_hints, dict) and scan_hints:
+        text += "\n" + yaml.safe_dump(
+            {"scan_hints": scan_hints}, allow_unicode=True, sort_keys=False
+        )
+    return text
 
 
 def _render_md(project_name: str, scan: ScanResult) -> str:
@@ -518,6 +563,7 @@ def init_project(
     project_dir: str,
     output_dir: str | None = None,
     force: bool = False,
+    scan_hints: dict[str, Any] | None = None,
 ) -> ToolResult:
     """扫描项目目录，生成 profile.yaml 草稿。"""
     t0 = time.monotonic()
@@ -555,11 +601,26 @@ def init_project(
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    scan = _scan(proj)
+    # P2-3：已有 profile 的 scan_hints 在 --force 重扫时继续生效并保留。
+    effective_hints = scan_hints
+    hint_error = ""
+    if effective_hints is None and yaml_path.exists():
+        try:
+            from aiflow.core.profile import load_profile
+            effective_hints = (load_profile(str(yaml_path)).raw or {}).get("scan_hints")
+        except (ValueError, OSError, yaml.YAMLError) as e:
+            hint_error = f"existing profile scan_hints ignored: {e}"
+
+    scan = _scan(proj, effective_hints)
+    if hint_error:
+        scan.gaps.append(hint_error)
     out.mkdir(parents=True, exist_ok=True)
 
     project_name = proj.name or "unnamed"
-    yaml_text = _render_yaml(project_name, scan, abs_root=proj.resolve().as_posix())
+    yaml_text = _render_yaml(
+        project_name, scan, abs_root=proj.resolve().as_posix(),
+        scan_hints=effective_hints,
+    )
     md_text = _render_md(project_name, scan)
 
     yaml_path.write_text(yaml_text, encoding="utf-8")

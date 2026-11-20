@@ -236,7 +236,8 @@ def brief(
         scan = ScanResult()
         scan.gaps.append(f"project.root not found on this host: {root}")
     else:
-        scan = scan_project(root)
+        scan_hints = (prof.raw.get("scan_hints") if prof is not None else None)
+        scan = scan_project(root, scan_hints=scan_hints)
     project_type = prof.type if prof is not None else scan.project_type
     adapter = build_adapter_for_type(project_type)
     workflow = select_workflow(project_type, "debug_crash")
