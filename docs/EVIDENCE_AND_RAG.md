@@ -84,6 +84,21 @@
 - 跨项目沉淀"症状→证据→根因"（脱敏后）。
 - 形成行业集（LPC/STM32/RK3568/Qt/SDL）的故障库。
 
+**CLI（W6-4a）**：
+
+```bash
+aiflow case save --profile <p> \
+  --title "UART 无输出" --symptom "<用户原话>" \
+  [--board HC32L110] [--evidence <evidence_id>]... \
+  [--hypothesis ...] [--experiment ...] [--conclusion ...] \
+  [--fix ...] [--verification ...] [--regression ...] [--unknown ...] \
+  [--tag uart]...
+```
+
+- 模板外置在 `skills/case_file/template.md`；代码只加载/填充。
+- 写入 `<workspace_dir>/cases/case-<UTC>.md`；自由文本先经 `redact()`；原子写。
+- `--title` / `--symptom` 必填；`--symptom` 传用户原话，不要提炼。
+
 ---
 
 ## 5. 数据布局（无痕）

@@ -151,6 +151,23 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_company_purge.add_argument("--yes", action="store_true")
     sp_company_purge.add_argument("--json", action="store_true")
 
+    sp_case = sub.add_parser("case", help="case file save/list/show/search")
+    case_sub = sp_case.add_subparsers(dest="case_cmd", metavar="<subcommand>")
+    sp_case_save = case_sub.add_parser("save", help="save a redacted case file (tool-side)")
+    sp_case_save.add_argument("--profile", required=True)
+    sp_case_save.add_argument("--title", required=True)
+    sp_case_save.add_argument("--symptom", required=True, help="the user's original words")
+    sp_case_save.add_argument("--board", default="")
+    sp_case_save.add_argument("--evidence", action="append", default=[])
+    sp_case_save.add_argument("--hypothesis", default="")
+    sp_case_save.add_argument("--experiment", default="")
+    sp_case_save.add_argument("--conclusion", default="")
+    sp_case_save.add_argument("--fix", default="")
+    sp_case_save.add_argument("--verification", default="")
+    sp_case_save.add_argument("--regression", default="")
+    sp_case_save.add_argument("--unknown", default="")
+    sp_case_save.add_argument("--tag", action="append", dest="tags", default=[])
+
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
@@ -536,6 +553,34 @@ def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
     else:
         print(render_diff(r.data))
     return 0 if r.ok else 1
+
+
+def _cmd_case(args) -> int:
+    from aiflow.tools.casefile import save_case
+
+    t0 = time.monotonic()
+    cmd = getattr(args, "case_cmd", None)
+    if cmd == "save":
+        r = save_case(
+            args.profile,
+            title=args.title,
+            symptom=args.symptom,
+            board=args.board,
+            evidence=args.evidence,
+            hypothesis=args.hypothesis,
+            experiment=args.experiment,
+            conclusion=args.conclusion,
+            fix=args.fix,
+            verification=args.verification,
+            regression=args.regression,
+            unknown=args.unknown,
+            tags=args.tags,
+        )
+        _record_cli("case", r, t0, profile=args.profile, action="save")
+        print(r.to_json())
+        return 0 if r.ok else 1
+    print("error: case subcommand required (save)", file=sys.stderr)
+    return 2
 
 
 def _cmd_company(args) -> int:
@@ -1201,6 +1246,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_diff(args.dev_bundle, args.field_bundle, args.json)
     if args.cmd == "company":
         return _cmd_company(args)
+    if args.cmd == "case":
+        return _cmd_case(args)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
     if args.cmd == "serial":

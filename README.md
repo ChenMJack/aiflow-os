@@ -74,6 +74,7 @@ aiflow serve --check               # 10 tool(s) exposed（W5-1）
 aiflow ledger --json               # session ledger：输出字节 / LLM token / 重试（W5-2）
 aiflow diff <dev-bundle> <field>   # collect bundle 环境对比（W6-1）
 aiflow company show --profile <p>  # per-company data root / workspace（W6-3）
+aiflow case save --profile <p> --title ... --symptom ...  # 工具侧病例（W6-4a）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）

@@ -9,12 +9,12 @@
 ## 0. 当前状态（2026-11-19）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。下一步由指挥官决定（W6-4 或发展路线）。
+- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4a case save 完成；下一步 W6-4b/4c。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：1114 passed + 1 skipped（P2-16 后）；架构方向正确；真实缺口见 §2。
+- **代码**：1120 passed + 1 skipped（W6-4a 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -166,12 +166,13 @@
 
 ### W6（可选）：现场证据包 / 其他公司
 
-**当前状态（2026-11-20）**：W6-1 ✅ `aiflow diff`；W6-2 ✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock 测试，真机后续）；W6-3 ✅ 公司数据隔离（`Profile.company`、`workspace_dir`、`aiflow company show/purge`）。`collect` 最小包已在 W5-1 完成。其余项待定。
+**当前状态（2026-11-20）**：W6-1 ✅ `aiflow diff`；W6-2 ✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock 测试，真机后续）；W6-3 ✅ 公司数据隔离（`Profile.company`、`workspace_dir`、`aiflow company show/purge`）；W6-4a ✅ case save（模板外置、脱敏、原子写、工具侧）；W6-4b/4c（list/show/search）待做。`collect` 最小包已在 W5-1 完成。
 
 - ✅ `collect`（W5-1）：journal/dmesg/versions/profile 最小包。
 - ✅ dev vs field 环境 diff（W6-1）：`aiflow diff <dev-bundle> <field-bundle>`。
 - ✅ OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2）：`deploy_openocd`（program+verify）、`deploy_stlink`（st-flash / ST-LINK_CLI）、`build_platformio` / `deploy_platformio`（pio run / upload）；真机验证留后续。
-- datasheet RAG、行业故障集、case 复用。
+- case 复用（W6-4）：✅ W6-4a `aiflow case save`（`<workspace>/cases/`、模板 `skills/case_file/template.md`、脱敏、原子写）；W6-4b list/show、W6-4c search 待做。
+- datasheet RAG、行业故障集（W6-4 余项）。
 - ✅ 公司数据隔离（W6-3）：per-company data root；`company purge` 只删 `<data-root>/workspaces`，默认 dry-run；加密未做。
 
 ---
@@ -208,4 +209,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P2-16 install.sh pip 源仅作用于本次安装（1114 passed + 1 skipped；P2 20/20）；质量债清零。上一版：P2-11。_
+_最后更新：2026-11-20｜W6-4a case save（1120 passed + 1 skipped；P2 20/20、质量债清零）；W6-4b/c 待做。上一版：P2-16。_
