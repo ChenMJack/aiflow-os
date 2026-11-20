@@ -93,6 +93,7 @@
 | T-5.26 | `doctor` 的 `env_*` 用 `info` 状态；`ok` 只受 `warn`/`fail` 影响，`info` 不计入；渲染用 `[i]` 符号且环境正常时汇总为 `OK` | P2-8 | `tests/unit/test_doctor_info_status.py`（5 条） | ✅ |
 | T-5.27 | `collect_evidence` 串口自动救场时，`service_logs.txt` 只含硬件日志（无"自动救场"标记）；救场事实写入 `collect.serial_fallback`（configured_port/active_port/reason）；未发生切换时为 `None` | P2-11 | `tests/unit/test_collect_serial_fallback.py`（2 条） | ✅ |
 | T-5.28 | `install.sh` 不 export `PIP_INDEX_URL`；未设置时把华为云镜像经 `pip install -i` 传参并打印提示；用户已设置时沿用用户源；脚本 `bash -n` 通过 | P2-16 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ |
+| T-5.32 | verify 串口救场时 `verify_logs.txt` 只含硬件日志；救场事实写入 `verify.serial_fallback`；service 标记 auto-detected | 小缺陷 S1 | `tests/unit/test_verify_serial_fallback.py`（1 条） | ✅ |
 
 ---
 

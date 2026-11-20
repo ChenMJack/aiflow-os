@@ -114,7 +114,7 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 1133（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-19 +4、P2-17 +4、P2-9 +4、P2-1 +3（删除 test_locks.py 2 条）、P2-4 +4、P2-18 +2、P2-10 +3、P2-15 +1、P2-13 +1、P2-2 +3、P2-3 +5、P2-7 +2、P2-8 +5、P2-11 +2、P2-16 +2、W6-4a +6、W6-4b +7、W6-4c +6 |
+| 测试通过数 | 1134（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-19 +4、P2-17 +4、P2-9 +4、P2-1 +3（删除 test_locks.py 2 条）、P2-4 +4、P2-18 +2、P2-10 +3、P2-15 +1、P2-13 +1、P2-2 +3、P2-3 +5、P2-7 +2、P2-8 +5、P2-11 +2、P2-16 +2、W6-4a +6、W6-4b +7、W6-4c +6、S1 +1 |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 36 | 随功能增长 | 以 `aiflow --help` 为准（W6-3 新增 `company`；W6-4a 新增 `case`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-4c case search（1133 passed + 1 skipped）；P2 20/20、W6-4 case 复用完成。上一版：W6-4b。_
+_最后更新：2026-11-20｜小缺陷收尾 S1：verify 串口救场结构化（1134 passed + 1 skipped）；S2/S3 待做。上一版：W6-4c。_

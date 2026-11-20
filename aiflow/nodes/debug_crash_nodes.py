@@ -535,7 +535,8 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
             pass
 
     text = ""
-    
+    serial_fallback: dict[str, Any] | None = None
+
     if serial_port:
         # 走串口读取分支
         from aiflow.tools.serial import serial_read
@@ -571,8 +572,13 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
                 auto_port = sniff_r.data["active_port"]
                 auto_text = sniff_r.data.get("text", "")
                 if auto_text.strip():
-                    text = auto_text + f"\n[Aiflow 自动救场: 你的配置口无数据，已自动切换到有数据的 {auto_port}]"
+                    text = auto_text
                     service = f"serial:{auto_port} (auto-detected)"
+                    serial_fallback = {
+                        "configured_port": serial_port,
+                        "active_port": auto_port,
+                        "reason": "configured port returned no data",
+                    }
 
         if not text.strip():
             # 串口读到空数据，阻断假成功
@@ -648,6 +654,7 @@ def node_verify(state_dict: dict[str, Any]) -> dict[str, Any]:
         "symptom_ascii_hit": ascii_hit,
         "symptom_cn_hit": cn_hit,
         "soft_hits": soft_hits,
+        "serial_fallback": serial_fallback,
     }
 
     if db_path:
