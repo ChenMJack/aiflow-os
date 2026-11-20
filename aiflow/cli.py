@@ -168,6 +168,16 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case_save.add_argument("--unknown", default="")
     sp_case_save.add_argument("--tag", action="append", dest="tags", default=[])
 
+    sp_case_list = case_sub.add_parser("list", help="list saved cases (newest first)")
+    sp_case_list.add_argument("--profile", required=True)
+    sp_case_list.add_argument("--limit", type=int, default=50)
+    sp_case_list.add_argument("--json", action="store_true")
+
+    sp_case_show = case_sub.add_parser("show", help="show one case file")
+    sp_case_show.add_argument("--profile", required=True)
+    sp_case_show.add_argument("case_id")
+    sp_case_show.add_argument("--json", action="store_true")
+
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
@@ -556,10 +566,31 @@ def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
 
 
 def _cmd_case(args) -> int:
-    from aiflow.tools.casefile import save_case
+    from aiflow.tools.casefile import list_cases, save_case, show_case
 
     t0 = time.monotonic()
     cmd = getattr(args, "case_cmd", None)
+    if cmd == "list":
+        r = list_cases(args.profile, limit=args.limit)
+        _record_cli("case", r, t0, profile=args.profile, action="list")
+        if args.json or not r.ok:
+            print(r.to_json())
+        elif not r.data["cases"]:
+            print("(no cases)")
+        else:
+            for case in r.data["cases"]:
+                print(f"{case['id']}  {case['created_at']}  {case['title']}")
+        return 0 if r.ok else 1
+    if cmd == "show":
+        r = show_case(args.profile, args.case_id)
+        _record_cli("case", r, t0, profile=args.profile, action="show")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            print(r.data["content"], end="")
+            if not r.data["content"].endswith("\n"):
+                print()
+        return 0 if r.ok else 1
     if cmd == "save":
         r = save_case(
             args.profile,
@@ -579,7 +610,7 @@ def _cmd_case(args) -> int:
         _record_cli("case", r, t0, profile=args.profile, action="save")
         print(r.to_json())
         return 0 if r.ok else 1
-    print("error: case subcommand required (save)", file=sys.stderr)
+    print("error: case subcommand required (save|list|show)", file=sys.stderr)
     return 2
 
 

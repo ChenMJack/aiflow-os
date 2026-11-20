@@ -84,7 +84,7 @@
 - 跨项目沉淀"症状→证据→根因"（脱敏后）。
 - 形成行业集（LPC/STM32/RK3568/Qt/SDL）的故障库。
 
-**CLI（W6-4a）**：
+**CLI（W6-4a/b）**：
 
 ```bash
 aiflow case save --profile <p> \
@@ -93,11 +93,15 @@ aiflow case save --profile <p> \
   [--hypothesis ...] [--experiment ...] [--conclusion ...] \
   [--fix ...] [--verification ...] [--regression ...] [--unknown ...] \
   [--tag uart]...
+
+aiflow case list --profile <p> [--limit 50] [--json]
+aiflow case show --profile <p> <case_id> [--json]
 ```
 
 - 模板外置在 `skills/case_file/template.md`；代码只加载/填充。
 - 写入 `<workspace_dir>/cases/case-<UTC>.md`；自由文本先经 `redact()`；原子写。
 - `--title` / `--symptom` 必填；`--symptom` 传用户原话，不要提炼。
+- `list` 按 `created_at` 倒序；坏文件跳过并进 `warnings`；`show` 拒绝路径穿越。
 
 ---
 

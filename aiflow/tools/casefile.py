@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from aiflow.core.profile import load_profile
 from aiflow.core.redact import redact
 from aiflow.core.result import make_failure, make_success
@@ -228,5 +230,142 @@ def save_case(
             "workspace_dir": str(prof.workspace_dir),
         },
         raw_tail=f"case saved: {path}",
+        duration_ms=_ms(t0),
+    )
+
+
+def _load_meta(path: Path) -> tuple[dict[str, Any], str]:
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        raise ValueError("missing frontmatter")
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        raise ValueError("unterminated frontmatter")
+    meta = yaml.safe_load(text[4:end])
+    if not isinstance(meta, dict):
+        raise ValueError("frontmatter is not a mapping")
+    return meta, text
+
+
+def list_cases(profile_path: str, limit: int = 50) -> Any:
+    """只读列出 workspace 下的 case，按 created_at 倒序。"""
+    t0 = time.monotonic()
+    try:
+        prof = load_profile(profile_path)
+    except Exception as e:
+        return make_failure(
+            "case_list",
+            errors=[{"type": "env", "message": str(e)}],
+            next_actions=["check the profile path and YAML syntax"],
+            duration_ms=_ms(t0),
+        )
+
+    cases_dir = prof.workspace_dir / "cases"
+    entries: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    if cases_dir.is_dir():
+        for path in sorted(cases_dir.glob("*.md")):
+            try:
+                meta, _text = _load_meta(path)
+            except Exception as e:
+                warnings.append(f"{path.name}: {e}")
+                continue
+            entries.append({
+                "id": str(meta.get("id") or path.stem),
+                "title": str(meta.get("title") or ""),
+                "created_at": str(meta.get("created_at") or ""),
+                "board": str(meta.get("board") or ""),
+                "tags": list(meta.get("tags") or []),
+                "path": str(path),
+            })
+
+    entries.sort(key=lambda c: (c["created_at"], c["id"]), reverse=True)
+    total = len(entries)
+    try:
+        keep = max(0, int(limit))
+    except (TypeError, ValueError):
+        keep = 50
+    shown = entries[:keep]
+
+    return make_success(
+        "case_list",
+        data={
+            "cases": shown,
+            "count": len(shown),
+            "total": total,
+            "cases_dir": str(cases_dir),
+            "warnings": warnings,
+        },
+        raw_tail=f"cases: {len(shown)}/{total} in {cases_dir}",
+        duration_ms=_ms(t0),
+    )
+
+
+_CASE_ID_RE = re.compile(r"[A-Za-z0-9._-]+")
+
+
+def _case_path(cases_dir: Path, case_id: str) -> Path | None:
+    if not case_id or not _CASE_ID_RE.fullmatch(case_id):
+        return None
+    stem = case_id[:-3] if case_id.endswith(".md") else case_id
+    if stem in {"", ".", ".."}:
+        return None
+    path = (cases_dir / f"{stem}.md").resolve()
+    if path.parent != cases_dir.resolve():
+        return None
+    return path
+
+
+def show_case(profile_path: str, case_id: str) -> Any:
+    """只读返回一份 case 的原文与 frontmatter。"""
+    t0 = time.monotonic()
+    try:
+        prof = load_profile(profile_path)
+    except Exception as e:
+        return make_failure(
+            "case_show",
+            errors=[{"type": "env", "message": str(e)}],
+            next_actions=["check the profile path and YAML syntax"],
+            duration_ms=_ms(t0),
+        )
+
+    cases_dir = prof.workspace_dir / "cases"
+    path = _case_path(cases_dir, case_id or "")
+    if path is None:
+        return make_failure(
+            "case_show",
+            errors=[{"type": "env", "message": f"invalid case id: {case_id!r}"}],
+            next_actions=["use an id from `aiflow case list`"],
+            duration_ms=_ms(t0),
+        )
+    if not path.is_file():
+        return make_failure(
+            "case_show",
+            errors=[{"type": "env", "message": f"case not found: {case_id}"}],
+            next_actions=[
+                f"run `aiflow case list --profile {profile_path}` to see available cases"
+            ],
+            duration_ms=_ms(t0),
+        )
+
+    try:
+        meta, text = _load_meta(path)
+    except Exception as e:
+        return make_failure(
+            "case_show",
+            errors=[{"type": "env", "message": f"malformed case file: {e}"}],
+            next_actions=["fix the frontmatter or remove the file"],
+            duration_ms=_ms(t0),
+        )
+
+    return make_success(
+        "case_show",
+        data={
+            "case_id": str(meta.get("id") or path.stem),
+            "path": str(path),
+            "metadata": meta,
+            "content": text,
+        },
+        raw_tail=f"case: {path}",
         duration_ms=_ms(t0),
     )

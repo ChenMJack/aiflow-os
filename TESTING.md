@@ -204,6 +204,7 @@
 | W-6.5 | PlatformIO：`pio run` 构建 / `pio run -t upload` 烧写；只认 `SUCCESS` 标记；policy ask/deny 阻断；`init` 把 `mcu-platformio` 映射到 `platformio` | ✅ `tests/unit/test_build_platformio.py`（7）、`test_deploy_platformio.py`（9）、`tests/contract/test_w6_2_adapters.py`（6） |
 | W-6.6 | OpenOCD / ST-Link 烧写：argv/命令正确；`Verified OK`/校验标记 fail-closed；`.bin`/stlink 必须 `base_address`；policy 阻断；CLI 推断失败显式报错 | ✅ `tests/unit/test_deploy_openocd.py`（10）、`test_deploy_stlink.py`（10）；真机验证留后续 |
 | W-6.7 | `case save` 只写 `<workspace_dir>/cases/<id>.md`（项目目录零写入）；frontmatter 可机读；正文由 `skills/case_file/template.md` 填充；自由文本脱敏；原子写无残留；`--title`/`--symptom` 必填；模板缺失显式失败；CLI 可用 | ✅ `tests/contract/test_case_save.py`（6 条） |
+| W-6.8 | `case list` 按 created_at 倒序、支持 limit、坏文件进 warnings；`case show` 返回原文+metadata、拒绝路径穿越、缺失给 next_actions；list/show 只读；CLI `--json` 可用 | ✅ `tests/contract/test_case_list_show.py`（7 条） |
 
 ---
 
