@@ -124,7 +124,7 @@
 | **P2 未修条数** | **0** | **0** | P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10/P2-5/P2-14/P2-15/P2-13/P2-2/P2-3/P2-7/P2-8/P2-11/P2-16 全部完成 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
-| **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；D8013 只读基线 4 calls/14,478B/0 tokens；W-5.4 autonomous 回放 10,113 tokens / +1 MCP call / +334B / 0 retries（到达 review gate）；W1 历史对比仍不可数值化 |
+| **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；D8013 只读基线 4 calls/14,478B/0 tokens；W-5.4 autonomous 回放 10,113 tokens / +1 MCP call / +334B / 0 retries（到达 review gate）；S4 离线回放 6,361 tokens / sources=[] / retrieved 10；W1 历史对比仍不可数值化 |
 
 ---
 
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-20｜G1 gdb/gdbserver PID 解析修复（1141 passed + 1 skipped）；W-5.4 基线已记录。上一版：W-5.4。_
+_最后更新：2026-11-20｜G1 板端复验（PID 102028）+ S4 端到端（6,361 tokens，sources=[]）；1141 passed + 1 skipped。上一版：G1。_

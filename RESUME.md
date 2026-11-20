@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**G1 完成（2026-11-20）：gdb/gdbserver 进程名解析改为先 `systemctl MainPID`，fallback `pgrep` 排除 `$$`/`$PPID`，不再抓到 bash 包装进程。全量 **1141 passed + 1 skipped**。W-5.4 基线已记录（10,113 tokens 到达 review gate；只读基线 4 calls/14,478B/0 tokens）。P0/P1/P2 清零；W6-4 完成。**
+**G1 + S4 板端/端到端复验完成（2026-11-20）：G1 板端 `debug --process main_application` → PID 102028（MainPID），栈 `winMain/app_init/main`，不再抓 bash；S4 离线回放（CLI 新进程）→ 6,361 tokens / evidence sources=[] / retrieved 10 / propose 3,055 / review gate。全量 **1141 passed + 1 skipped**。W-5.4 基线：10,113 tokens（MCP 旧进程，live evidence）；只读基线 4 calls/14,478B/0 tokens。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -594,7 +594,8 @@
 - **Caveat（必须保留）**：
   - 正在运行的 MCP server 启动于 14:46（S4 提交前），重跑仍加载旧代码 → live `gdb`/`journalctl` 再次被触发（只读、已 detach）；S4 已单测，端到端需重启 server 后验证。
   - gdb 抓到的是 `bash` PID（1120846），不是 `main_application`；**已由 G1 修复**（先 systemd MainPID，fallback pgrep 排除 `$$`/`$PPID`）。
-- **下一步**：真机验证（W2/W6-2）或 datasheet/行业集；如需 S4 端到端验证，重启 MCP server 后重跑（会再耗 tokens）。
+- **S4 端到端复验（2026-11-20，CLI 新进程）**：task `20261120-154728-209d38` → `awaiting_input` at `review_diff`，`evidence_package.sources=[]`，warning `local_log_path replay: live evidence sources skipped`；6,361 tokens（propose 3,055）、retrieved 10；未 accept/apply。
+- **下一步**：真机验证（W2/W6-2）或 datasheet/行业集。
 
 **本轮修改的文件**：`TESTING.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`RESUME.md`、`IDEAS.md`。
 
@@ -605,7 +606,8 @@
   - 进程名解析顺序：数字 PID 直用 → `systemctl show -p MainPID --value` → `pgrep -f -- <name> | grep -vx "$$" | grep -vx "$PPID" | head -1`；
   - `debug_gdb` 与 `debug_gdbserver` 同步修复；参数仍经 `shlex.quote`，注入测试保持通过。
 - **测试**：`tests/unit/test_debug_gdb.py`、`test_debug_gdbserver.py`、`test_gdb_attach_injection.py`（16 条）。
-- **未做**：真实板端复验（需 D8013/SSH；重启 MCP server 后可用一次只读 attach 验证）。
+- **板端复验（2026-11-20）**：`aiflow debug --profile ... --process main_application` → `pid=102028`（MainPID），栈 `winMain/app_init/main`，`[Inferior 1 (process 102028) detached]`；artifact `artifacts/gdbserver-20261120-154714.log`。证明不再 attach 到 bash。
+- **未做**：MCP 路径需下次 CC 重启后加载 G1（当前 MCP server 仍是旧进程）。
 - **下一步**：由指挥官决定（真机验证 / datasheet / 行业集）。
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
@@ -634,7 +636,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：W-5.4 完成；G1 gdb/gdbserver PID 解析修复完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
+**当前断点：G1 板端复验 + S4 端到端复验完成；W-5.4 基线完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
 
 **建议顺序：G1 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
 
@@ -694,7 +696,7 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-20 G1**：gdb/gdbserver PID 解析先 systemd MainPID、fallback 排除自身；16 tests；1141 passed + 1 skipped。
+- **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate；1141 passed + 1 skipped。
 - **2026-11-20 W-5.4**：D8013 autonomous 回放 10,113 tokens / +1 MCP call / 0 retries，到达 review gate（run#1 failed 7,488）；只读基线 4 calls/14,478B/0 tokens。
 - **2026-11-20 S4**：local_log_path 回放跳过 live evidence；1 test；1140 passed + 1 skipped。
 - **2026-11-20 S3**：sniff_serial_ports 精确 deadline/timeout；2 tests；1139 passed + 1 skipped。**小缺陷收尾组完成。**
@@ -741,4 +743,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G1 完成：gdb/gdbserver PID 解析（systemd MainPID → safe pgrep）；1141 passed + 1 skipped；W2 D500 无设备。_
+_最后更新：2026-11-20｜G1 板端复验（PID 102028）+ S4 端到端（6,361 tokens，sources=[]）；1141 passed + 1 skipped；W2 D500 无设备。_
