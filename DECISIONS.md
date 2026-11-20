@@ -620,6 +620,19 @@
 
 ---
 
+## ADR-039：Windows 测试可移植性规则（2026-11-20）
+
+- **背景**：Windows 首次跑全量时 6 条测试失败：`test_jlink_process_group` 用 `monkeypatch.setattr(os, "name", "posix")` 模拟平台（Windows 无 `os.getpgid`，`pathlib` 仍生成 `WindowsPath`）；`test_profile_company` 硬编码 `/tmp/...` 与 `/` 分隔符。Linux 全绿、Windows 红。
+- **选择**：
+  1. POSIX-only 语义测试用 `@pytest.mark.skipif(os.name != "posix", ...)`，不模拟平台；
+  2. 路径断言用 `tmp_path`/`Path`/`resolve()`，不硬编码 `/tmp` 或分隔符；
+  3. 平台相关断言分支（如 `start_new_session` 仅 POSIX 检查）。
+- **理由**：测试必须反映真实运行平台；`os.name` monkeypatch 不会改变 `pathlib` 的类选择，只会制造假象。
+- **后果**：Windows 无 bash 时预期 **1144 passed + 6 skipped**（3 条 install + 2 条 POSIX-only + 1 条 LLM）；有 Git Bash 时 **1147 passed + 3 skipped**（POSIX-only + LLM）。新增测试必须按此规则写。
+- **检查**：Windows `pytest -q` 与 Linux 同等通过；出现“Linux 绿、Windows 红”先查硬编码路径与平台模拟。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：

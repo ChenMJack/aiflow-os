@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import os
 import signal
 import subprocess
 from unittest.mock import MagicMock
@@ -80,10 +81,10 @@ class _OkPopen:
         raise AssertionError("正常结束不应 kill")
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process-group semantics")
 def test_timeout_starts_new_session_and_kills_group(tmp_path, monkeypatch):
     _TimeoutPopen.instances.clear()
     script = _install(monkeypatch, tmp_path, _TimeoutPopen)
-    monkeypatch.setattr(dj.os, "name", "posix")
     monkeypatch.setattr(dj.os, "getpgid", lambda pid: 999)
     killed: list = []
     monkeypatch.setattr(dj.os, "killpg", lambda pgid, sig: killed.append((pgid, sig)))
@@ -97,10 +98,10 @@ def test_timeout_starts_new_session_and_kills_group(tmp_path, monkeypatch):
     assert r.errors[0].type == "timeout"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process-group semantics")
 def test_timeout_falls_back_to_kill_when_killpg_fails(tmp_path, monkeypatch):
     _TimeoutPopen.instances.clear()
     script = _install(monkeypatch, tmp_path, _TimeoutPopen)
-    monkeypatch.setattr(dj.os, "name", "posix")
     monkeypatch.setattr(dj.os, "getpgid", lambda pid: 999)
 
     def _bad_killpg(pgid, sig):
@@ -117,12 +118,12 @@ def test_timeout_falls_back_to_kill_when_killpg_fails(tmp_path, monkeypatch):
 def test_success_uses_popen_and_parses_regs(tmp_path, monkeypatch):
     _OkPopen.instances.clear()
     script = _install(monkeypatch, tmp_path, _OkPopen)
-    monkeypatch.setattr(dj.os, "name", "posix")
 
     r = dj.run_jlink_script("p.yaml", script, timeout=5)
 
     assert r.ok, r.errors
-    assert _OkPopen.instances[0].kwargs.get("start_new_session") is True
+    if os.name == "posix":
+        assert _OkPopen.instances[0].kwargs.get("start_new_session") is True
     assert r.data["parsed"] == {
         "PC": "0x08001234", "LR": "0x08005678", "SP": "0x20001000",
     }

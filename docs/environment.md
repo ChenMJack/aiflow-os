@@ -150,6 +150,11 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - Keil 工程里的芯片全名（如 `HC32L110C4UA`）JLink 独立版通常不认，会强制拉起 GUI 弹窗（即使加了 `-NoGui 1` 也会卡住内核等待输入）。
    - **终极解法**：在 `profile.yaml` 中明确配置 `debug.jlink_device: "Cortex-M0"`（或对应内核名）。`init.py` 也会在扫描出 Keil 工程时提示用户补填。
    - **注意**：`debug_jlink.get_default_script` 已不再静默回退到 `.uvprojx` 的 `<Device>`（P1-13 ✅，2026-11-16）；`jlink_device` 缺失时脚本不含 device 行，JLink 会通过 SWD 自动扫内核。
+5. **测试可移植性（Linux 绿、Windows 红）**：
+   - 不要硬编码 POSIX 路径/分隔符（`/tmp`、`/`）；用 `tmp_path` + `Path` 比较。
+   - 不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台：`pathlib.Path` 仍按真实平台选 `WindowsPath`，且 Windows 没有 `os.getpgid/killpg`。POSIX-only 测试用 `@pytest.mark.skipif(os.name != "posix", ...)`。
+   - 成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
+   - 验收：Windows `pytest -q` 应与 Linux 同等通过（无 bash 时 3 条 install 测试 skip）；不能出现“Linux 全绿、Windows 6 条失败”。
 
 ### 7. 硬件与测试原则（严禁瞎猜）
 

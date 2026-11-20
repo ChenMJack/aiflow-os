@@ -203,4 +203,4 @@
 
 ---
 
-_最后更新：2026-11-20｜G3 Windows 进程探活统一（core.process.pid_alive）；1149 passed + 1 skipped；Windows 预期 1146 passed + 4 skipped。上一版：Stage B 首切片。_
+_最后更新：2026-11-20｜G4 Windows 测试可移植性（POSIX-only skip + tmp_path/Path）；1149 passed + 1 skipped；Windows 预期 1144 passed + 6 skipped。上一版：G3。_

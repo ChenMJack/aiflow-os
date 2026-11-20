@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**G3 完成（2026-11-20）：Windows 进程探活回归修复——`mcp_server.pid_alive` 又用了 `os.kill(pid,0)`（Windows 会 TerminateProcess），已统一到 `aiflow.core.process.pid_alive`；全量 **1149 passed + 1 skipped**，Windows 预期 **1146 passed + 4 skipped**。Stage B 第 2 切片（Python）移交 Windows，交接见 §Windows 交接（2026-11-20）。**
+**G4 完成（2026-11-20）：Windows 测试可移植性修复——6 条“Linux 绿、Windows 红”测试改为 POSIX-only skip / `tmp_path`+`Path` / 平台分支断言；全量 **1149 passed + 1 skipped**，Windows 预期 **1144 passed + 6 skipped**（3 install + 2 POSIX-only + 1 LLM）。G3 已修复 `os.kill(pid,0)` 探活回归。Stage B Python 交接见 §Windows 交接。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -28,6 +28,7 @@
 - **G2（2026-11-20，已完成）**：MCP server 代码指纹 + stale 检测；工具返回 stale warning/next_action，`serve --check` 显示运行中 server 状态；不自动热重载。
 - **Stage B 首切片（2026-11-20，已完成）**：`Check_Rk/TestTool` 只加工具侧 profile 完成 host/target build + deploy + GUI；踩坑沉淀为第一条真实 case。
 - **G3（2026-11-20，已完成）**：Windows 进程探活统一到 `core.process.pid_alive`；修复 `mcp_server` 重复使用 `os.kill(pid,0)` 导致的 Windows 莫名 KeyboardInterrupt/进程被杀。
+- **G4（2026-11-20，已完成）**：Windows 测试可移植性；POSIX-only 测试 skipif，路径断言用 `tmp_path`/`Path`，平台相关断言分支；6 条失败清零。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -615,13 +616,26 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G4（2026-11-20，已完成）
+
+- **问题**：Windows 首次全量 6 条失败（Linux 全绿）：`test_jlink_process_group` 用 `monkeypatch.setattr(os, "name", "posix")` 模拟平台，Windows 无 `os.getpgid` 且 `pathlib` 仍生成 `WindowsPath`；`test_profile_company` 硬编码 `/tmp/...` 与 `/` 分隔符。
+- **修复**：
+  - POSIX-only 两个超时测试加 `@pytest.mark.skipif(os.name != "posix", ...)`；
+  - 成功路径去掉平台模拟，`start_new_session` 断言按 `os.name` 分支；
+  - company 测试改用 `tmp_path`/`Path`/`resolve()`，不再硬编码 `/tmp` 或分隔符。
+- **文档**：`docs/environment.md` 第 5 条“测试可移植性”；`DECISIONS.md` ADR-039；`TESTING.md` T-5.39。
+- **验收**：Linux 8 条相关测试通过；Windows 全量应为 **1144 passed + 6 skipped**（无 bash；3 install + 2 POSIX-only + 1 LLM）。
+- **下一步**：Windows 重新 pull，基线绿后开 Stage B Python。
+
+**本轮修改的文件**：`tests/unit/test_jlink_process_group.py`、`tests/unit/test_profile_company.py`、`docs/environment.md`、`DECISIONS.md`、`TESTING.md`、`docs/PROGRESS.md`、`RESUME.md`。
+
 ## G3（2026-11-20，已完成）
 
 - **问题**：G2 的 `mcp_server.pid_alive` 使用 `os.kill(pid, 0)` 探活；Windows 上这是 `TerminateProcess`，会杀掉目标进程（包括 pytest / MCP server 自己），表现为“用户没操作却 KeyboardInterrupt / 进程消失”。`daemon.py` 此前已为同一坑做过 `OpenProcess + GetExitCodeProcess` 修复。
 - **修复**：新增 `aiflow/core/process.py`，`pid_alive` 统一入口（Windows 安全实现，POSIX 才用 os.kill(pid,0)）；`daemon` 与 `mcp_server` 共用；新增回归测试 `test_pid_alive_delegates_to_safe_helper`。
 - **文档**：`docs/environment.md` 增加跨平台探活避坑与排查命令；`DECISIONS.md` ADR-038；`TESTING.md` T-5.38。
 - **规则**：新增任何进程探活代码只调用 `aiflow.core.process.pid_alive`；`rg "os\.kill\([^,]+, 0\)" aiflow/` 只应命中 `core/process.py` 的 POSIX 分支。
-- **下一步**：Windows 重新 pull 后，预期 **1146 passed + 4 skipped**（无 bash），再开 Stage B Python 切片。
+- **下一步**：Windows 重新 pull 后，预期 **1144 passed + 6 skipped**（无 bash），再开 Stage B Python 切片。
 
 **本轮修改的文件**：`aiflow/core/process.py`（新）、`aiflow/daemon.py`、`aiflow/mcp_server.py`、`tests/unit/test_daemon.py`、`tests/contract/test_mcp_stale_detection.py`、`docs/environment.md`、`DECISIONS.md`、`TESTING.md`、`docs/PROGRESS.md`、`RESUME.md`。
 
@@ -676,7 +690,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：G3 Windows 进程探活回归修复完成；Stage B 第 2 个 Python 项目在 Windows，交接见 §Windows 交接（2026-11-20）。板端 TestTool 已停，D8013 保持停止。G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
+**当前断点：G4 Windows 测试可移植性修复完成；Stage B 第 2 个 Python 项目在 Windows，交接见 §Windows 交接（2026-11-20）。板端 TestTool 已停，D8013 保持停止。G3/G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -740,7 +754,7 @@
 **目标**：Stage B 第 2 个切片——Windows 上的 Python 项目，只加工具侧 profile，跑通 `brief → doctor → run`（build 视 adapter 支持）。
 **前置**：Linux 侧最近 commit 未 push；Windows `E:\aiflow\aiflow-git` 可能落后。Stage B 只加 profile，不依赖新核心代码；若要 G2/case，需先批准 push。
 
-1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（Linux 为 1149 passed + 1 skipped；Windows 无 `bash` 时 bash 相关 3 条自动 skip，应为 **1146 passed + 4 skipped**；有 Git Bash 则同 Linux）。
+1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（Linux 为 1149 passed + 1 skipped；Windows 无 `bash` 时 3 条 install + 2 条 POSIX-only + 1 条 LLM 自动 skip，应为 **1144 passed + 6 skipped**；有 Git Bash 则为 1147 passed + 3 skipped）。
 2. 只读侦察：
    ```powershell
    aiflow brief <项目根目录> --json
@@ -761,7 +775,8 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-20 G3**：Windows 进程探活统一 `core.process.pid_alive`（修复 os.kill(pid,0) 回归）；1 test；1149 passed + 1 skipped；Windows 预期 1146 + 4 skipped。
+- **2026-11-20 G4**：Windows 测试可移植性（POSIX-only skip、tmp_path/Path、平台分支）；6 条失败清零；1149 passed + 1 skipped。
+- **2026-11-20 G3**：Windows 进程探活统一 `core.process.pid_alive`（修复 os.kill(pid,0) 回归）；1149 passed + 1 skipped。
 - **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case。
 - **2026-11-20 G2**：MCP 代码指纹 + stale 检测（warning/next_action + serve --check 状态）；7 tests；1148 passed + 1 skipped。
 - **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate。
@@ -811,4 +826,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G3 Windows 进程探活统一（core.process.pid_alive）；1149 passed + 1 skipped；Windows 预期 1146 + 4 skipped；Stage B Python 交接 Windows。_
+_最后更新：2026-11-20｜G4 Windows 测试可移植性修复；1149 passed + 1 skipped；Windows 预期 1144 + 6 skipped；Stage B Python 交接 Windows。_

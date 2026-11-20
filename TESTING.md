@@ -100,6 +100,7 @@
 | T-5.36 | gdb/gdbserver 的进程名解析先 `systemctl MainPID`，fallback `pgrep` 排除 `$$`/`$PPID`；数字 PID 直用；注入测试仍通过（不抓到 bash 包装进程） | 小缺陷 G1 | `tests/unit/test_debug_gdb.py`、`test_debug_gdbserver.py`、`test_gdb_attach_injection.py`（16 条） | ✅ 板端 2026-11-20：`debug --process main_application` → PID **102028**（MainPID），栈 `winMain/app_init/main`，gdbserver detach；不再抓 bash |
 | T-5.37 | MCP server 启动时记录 `.py` 代码指纹；工具返回时指纹变化则加 stale warning + restart next_action；运行状态文件记录 pid/fingerprint；`serve --check` 报告运行中 server 的 stale 状态；指纹能检测文件变化 | 小缺陷 G2 | `tests/contract/test_mcp_stale_detection.py`（7 条） | ✅ |
 | T-5.38 | 进程探活统一走 `aiflow.core.process.pid_alive`；Windows 用 `OpenProcess + GetExitCodeProcess`，不调用 `os.kill(pid, 0)`；daemon/mcp_server 共用 | 小缺陷 G3 | `tests/unit/test_daemon.py`、`tests/contract/test_mcp_stale_detection.py`（20 条相关） | ✅ |
+| T-5.39 | Windows 测试可移植性：POSIX-only 测试 skipif；路径用 tmp_path/Path，不硬编码 `/tmp`/分隔符；平台相关断言分支；Windows 全量不应出现 Linux 绿、Windows 红 | 小缺陷 G4 | `tests/unit/test_jlink_process_group.py`、`tests/unit/test_profile_company.py` | ✅ |
 
 ---
 
