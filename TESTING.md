@@ -101,6 +101,7 @@
 | T-5.37 | MCP server 启动时记录 `.py` 代码指纹；工具返回时指纹变化则加 stale warning + restart next_action；运行状态文件记录 pid/fingerprint；`serve --check` 报告运行中 server 的 stale 状态；指纹能检测文件变化 | 小缺陷 G2 | `tests/contract/test_mcp_stale_detection.py`（7 条） | ✅ |
 | T-5.38 | 进程探活统一走 `aiflow.core.process.pid_alive`；Windows 用 `OpenProcess + GetExitCodeProcess`，不调用 `os.kill(pid, 0)`；daemon/mcp_server 共用 | 小缺陷 G3 | `tests/unit/test_daemon.py`、`tests/contract/test_mcp_stale_detection.py`（20 条相关） | ✅ |
 | T-5.39 | Windows 测试可移植性：POSIX-only 测试 skipif；路径用 tmp_path/Path，不硬编码 `/tmp`/分隔符；平台相关断言分支；Windows 全量不应出现 Linux 绿、Windows 红 | 小缺陷 G4 | `tests/unit/test_jlink_process_group.py`、`tests/unit/test_profile_company.py` | ✅ |
+| T-5.40 | 测试脚手架 `subprocess.run(..., text=True)` 显式 `encoding="utf-8"`；`install.sh` 的 UTF-8 中文输出在 Windows GBK 默认下可断言（不出现 `UnicodeDecodeError` / `stdout=None`） | 小缺陷 G5 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ Windows 全量 1147 passed + 3 skipped（2026-11-20） |
 
 ---
 

@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**G4 完成（2026-11-20）：Windows 测试可移植性修复——6 条“Linux 绿、Windows 红”测试改为 POSIX-only skip / `tmp_path`+`Path` / 平台分支断言；全量 **1149 passed + 1 skipped**，Windows 预期 **1144 passed + 6 skipped**（3 install + 2 POSIX-only + 1 LLM）。G3 已修复 `os.kill(pid,0)` 探活回归。Stage B Python 交接见 §Windows 交接。**
+**G5 完成（2026-11-20，Windows）：`test_install_pip_index` 脚手架 `subprocess.run(text=True)` 未指定 `encoding`，Windows GBK 解码 `install.sh` 的 UTF-8 中文 → reader 线程 `UnicodeDecodeError` → `stdout=None` → `TypeError`。修复为显式 `encoding="utf-8", errors="replace"`；Windows 全量 **1147 passed + 3 skipped**（修复前 1146 + 3 skipped + 1 failed）。G4 已完成 6 条可移植性；G3 已修复 `os.kill(pid,0)` 回归。Stage B Python 交接见 §Windows 交接。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -34,6 +34,18 @@
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
   3. P2-1 ✅：删除 `locks.py` 死存根 + `graphs/git_merge.py` 死代码 + `test_locks.py`（过时存根测试）。
 - **节奏**：每条按红 → 绿 → 文档同步，提交前确认；P 编号边界停下报告。
+
+## 接手草稿（2026-11-20 Windows 会话，G5 完成）
+
+- **身份**：A（在本仓库开发 aiflow）；平台 Windows，`E:\aiflow\aiflow-git`，master，接手 HEAD `d440c9b`（G4）。
+- **接手 sanity**：关键文档齐全；P0 12/12、P1 19/19、P2 20/20 在 ARCHITECTURE §8 / PROGRESS §1-§2 / RESUME 一致；`git status --porcelain` 为空。
+- **接手基线证据**：`pytest -q` → **1146 passed, 3 skipped, 1 failed**（93.41s）。
+- **G5（指挥官确认，本轮组）**：修 `tests/contract/test_install_pip_index.py::test_default_mirror_is_passed_with_dash_i_not_exported`。
+  - 根因：`_run()` 的 `subprocess.run(..., text=True)` 未指定 `encoding`，Windows 以 GBK 解码 `install.sh` 的 UTF-8 中文 → reader 线程 `UnicodeDecodeError` → `stdout=None` → `TypeError`。属 G4 同类残留（第 7 条）。
+  - 红：先只加 `errors="replace"` → `AssertionError`（输出乱码），不是 `TypeError`；绿：加 `encoding="utf-8"` → 2 passed。
+  - 全量：**1147 passed, 3 skipped**（94.30s）。
+  - 文档：`docs/environment.md` 测试可移植性规则、`TESTING.md` T-5.40、`RESUME.md`、`docs/ROUTE.md` 测试数字对齐（1148 → 1149/Windows 1147）。
+- **未做**：生产代码 `aiflow/**` 仍有多处 `subprocess.run(text=True)` 未显式 `encoding`（Windows 中文环境可能同样解码失败）；已记 `IDEAS.md`，不在本轮范围。
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -775,6 +787,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 G5**：install 测试脚手架显式 `encoding="utf-8"`（Windows GBK 解码崩溃）；Windows 1147 passed + 3 skipped。
 - **2026-11-20 G4**：Windows 测试可移植性（POSIX-only skip、tmp_path/Path、平台分支）；6 条失败清零；1149 passed + 1 skipped。
 - **2026-11-20 G3**：Windows 进程探活统一 `core.process.pid_alive`（修复 os.kill(pid,0) 回归）；1149 passed + 1 skipped。
 - **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case。
@@ -826,4 +839,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G4 Windows 测试可移植性修复；1149 passed + 1 skipped；Windows 预期 1144 + 6 skipped；Stage B Python 交接 Windows。_
+_最后更新：2026-11-20｜G5 修 install 测试脚手架 Windows GBK 解码；Windows 1147 passed + 3 skipped；Linux 1149 + 1 skipped；Stage B Python 交接 Windows。_

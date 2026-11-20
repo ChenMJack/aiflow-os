@@ -65,7 +65,7 @@ def _run(repo: Path, fakebin: Path, pip_index: str | None) -> tuple[int, str, st
         env["PIP_INDEX_URL"] = pip_index
     r = subprocess.run(
         ["bash", "install.sh"], cwd=repo, env=env,
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     return r.returncode, r.stdout, r.stderr
 

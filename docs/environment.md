@@ -154,6 +154,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - 不要硬编码 POSIX 路径/分隔符（`/tmp`、`/`）；用 `tmp_path` + `Path` 比较。
    - 不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台：`pathlib.Path` 仍按真实平台选 `WindowsPath`，且 Windows 没有 `os.getpgid/killpg`。POSIX-only 测试用 `@pytest.mark.skipif(os.name != "posix", ...)`。
    - 成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
+   - `subprocess.run(..., text=True)` 必须显式 `encoding="utf-8"`（可加 `errors="replace"`）：Windows 默认用 GBK 解码，脚本输出的 UTF-8 中文会让 reader 线程抛 `UnicodeDecodeError`，`stdout` 变成 `None`。
    - 验收：Windows `pytest -q` 应与 Linux 同等通过（无 bash 时 3 条 install 测试 skip）；不能出现“Linux 全绿、Windows 6 条失败”。
 
 ### 7. 硬件与测试原则（严禁瞎猜）

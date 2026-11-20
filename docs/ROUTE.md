@@ -15,7 +15,7 @@
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
-- **代码**：1148 passed + 1 skipped（G2 后）；架构方向正确；真实缺口见 §2。
+- **代码**：Linux 1149 passed + 1 skipped（G4 后）；Windows 1147 passed + 3 skipped（G5 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -210,4 +210,4 @@
 
 ---
 
-_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；W-5.4/S1-S4/G1/G2 完成；1148 passed + 1 skipped。上一版：G2。_
+_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；W-5.4/S1-S4/G1/G2/G3/G4/G5 完成；Linux 1149 + 1 skipped、Windows 1147 + 3 skipped。上一版：G4。_
