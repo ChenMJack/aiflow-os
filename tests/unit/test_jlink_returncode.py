@@ -4,13 +4,27 @@
 """
 from __future__ import annotations
 
-import subprocess
 from unittest.mock import MagicMock
 
 import pytest
 
 from aiflow.core.result import Status
 from aiflow.tools import debug_jlink
+
+
+class _Proc:
+    """P2-20 后 run_jlink_script 用 Popen + communicate，不再是 subprocess.run。"""
+
+    def __init__(self, returncode: int, stdout: str = "", stderr: str = ""):
+        self.returncode = returncode
+        self._stdout = stdout
+        self._stderr = stderr
+
+    def communicate(self, timeout=None):
+        return self._stdout, self._stderr
+
+    def kill(self):
+        pass
 
 
 def _make_profile_mock(project_path=None, jlink_device=None):
@@ -48,13 +62,10 @@ class TestJlinkReturncode:
         monkeypatch.setattr(debug_jlink, "_find_jlink_exe", lambda prof: "/fake/JLink.exe")
         monkeypatch.setattr(debug_jlink.policy, "check", lambda ctx: _fake_decision())
 
-        def fake_run(*args, **kwargs):
-            return subprocess.CompletedProcess(
-                args=["JLink.exe"], returncode=1,
-                stdout="Cannot connect to target.", stderr="",
-            )
-
-        monkeypatch.setattr(debug_jlink.subprocess, "run", fake_run)
+        monkeypatch.setattr(
+            debug_jlink.subprocess, "Popen",
+            lambda cmd, **kwargs: _Proc(1, "Cannot connect to target.", ""),
+        )
 
         r = debug_jlink.run_jlink_script(
             profile_path="/fake/profile.yaml",
@@ -86,13 +97,10 @@ class TestJlinkReturncode:
         monkeypatch.setattr(debug_jlink, "_find_jlink_exe", lambda prof: "/fake/JLink.exe")
         monkeypatch.setattr(debug_jlink.policy, "check", lambda ctx: _fake_decision())
 
-        def fake_run(*args, **kwargs):
-            return subprocess.CompletedProcess(
-                args=["JLink.exe"], returncode=0,
-                stdout="PC = 0x08001234\n", stderr="",
-            )
-
-        monkeypatch.setattr(debug_jlink.subprocess, "run", fake_run)
+        monkeypatch.setattr(
+            debug_jlink.subprocess, "Popen",
+            lambda cmd, **kwargs: _Proc(0, "PC = 0x08001234\n", ""),
+        )
 
         r = debug_jlink.run_jlink_script(
             profile_path="/fake/profile.yaml",
@@ -120,7 +128,7 @@ class TestJlinkPolicyAsk:
             debug_jlink.policy, "check", lambda ctx: _fake_decision("ask")
         )
         monkeypatch.setattr(
-            debug_jlink.subprocess, "run",
+            debug_jlink.subprocess, "Popen",
             lambda *a, **k: pytest.fail("ask 必须阻断，不能执行 JLink"),
         )
 

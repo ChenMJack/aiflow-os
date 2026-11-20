@@ -371,7 +371,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-17 | `resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`），避免每次 MCP 工具调用触发线性扫描 | M |
 | P2-18 | `build_qmake` 多个 `.pro` 时返回 `make_failure`，要求用户显式配置 | AC |
 | P2-19 | `serial_read` 用 reader thread + `queue.Queue` 替代主线程轮询，让 `timeout_sec` 语义精确 | AH |
-| P2-20 | `debug_jlink.run_jlink_script` 增加 `start_new_session=True` + 超时 `os.killpg` 清理子进程组 | AI |
+| P2-20 ✅ | `debug_jlink.run_jlink_script` 增加 `start_new_session=True` + 超时 `os.killpg` 清理子进程组 | AI |
 
 **批次内顺序**：P0 全部完成后进入 P1；P1 全部完成后进入 P2。**不要跳批次**——P2 的问题虽然不紧急，但在 P0/P1 未完成时动它们，会掩盖真正的优先级。
 

@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 2/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离完成 ｜ 下一步 P2-20 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 3/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离完成 ｜ 下一步 P2-19 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -114,14 +114,14 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 1067（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-6 +7 |
+| 测试通过数 | 1071（+1 skipped） | 随功能增长 | 以 `pytest -q` 为准；skipped 为 opt-in 真实 LLM 评估（P1-18）；P2-20 +4 |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 35 | 随功能增长 | 以 `aiflow --help` 为准（W6-3 新增 `company`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
 | **P1 未修条数** | **0** | **0** | ✅ P1 全部清零 |
-| **P2 未修条数** | **18** | **0** | P2-12/P2-6 已完成；按组推进 |
+| **P2 未修条数** | **17** | **0** | P2-12/P2-6/P2-20 已完成；按组推进 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
 | **session ledger** | ✅ `ledger.jsonl` | 工具侧 | W5-2：tool/output_bytes/llm_tokens/retries；D8013 只读基线 4 calls/14,478B/0 tokens；W1 对比缺历史记账 |
@@ -145,7 +145,7 @@
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | ✅ 无 P1 阻塞 | `classify_symptom` schema/重试/评估集均已补（P1-4/5/18 ✅） |
 | 阶段 14（全平台通用化生态） | 🟡 部分开始 | 🟡 mock 完成 | IAR ✅；OpenOCD/ST-Link/PlatformIO 薄适配器 ✅（mock，真机后续）；pyocd 未做 |
 
-**结论**：阶段 0~16 全部是"叙事完成"，工程上 **P0 12/12、P1 19/19 均已清零**，剩 **18 条 P2**（P2-12/P2-6 已完成）。**新对话不得因为"阶段 16 已完成"就跳过 P2。**
+**结论**：阶段 0~16 全部是"叙事完成"，工程上 **P0 12/12、P1 19/19 均已清零**，剩 **17 条 P2**（P2-12/P2-6/P2-20 已完成）。**新对话不得因为"阶段 16 已完成"就跳过 P2。**
 
 **2026-11-19 更新**：当前主线改为 `docs/ROUTE.md` 的 W0-W6（D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。P0/P1/P2 是质量债，不阻塞真实闭环；修 P 编号不改变 W 路线。
 
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P2-6 API key 只读 DEEPSEEK_API_KEY 完成（1067 passed + 1 skipped）；P2 2/20。上一版：P2-12 脱敏安全优先。_
+_最后更新：2026-11-20｜P2-20 JLink 超时进程组清理完成（1071 passed + 1 skipped）；P2 3/20。上一版：P2-6 API key。_

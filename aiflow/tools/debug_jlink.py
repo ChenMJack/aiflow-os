@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import signal
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -127,6 +128,24 @@ def _find_jlink_exe(profile) -> str | None:
         
     return None
 
+def _kill_process_tree(proc: subprocess.Popen) -> None:
+    """超时后清理 JLink 及其派生子进程（P2-20）。
+
+    POSIX：子进程以 start_new_session=True 启动，killpg 杀整个进程组；
+    其他平台或 killpg 失败（进程已退出）时回退到 proc.kill()。
+    """
+    if hasattr(os, "killpg"):
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            return
+        except OSError:
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
 def run_jlink_script(
     profile_path: str,
     script_path: str,
@@ -162,39 +181,55 @@ def run_jlink_script(
     # 使用 -CommanderScript 和 -ExitOnError 保证它可以静默跑完退出
     cmd = [jlink_exe, "-CommanderScript", str(script_p.resolve()), "-ExitOnError", "1", "-NoGui", "1"]
     
+    popen_kwargs = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "cwd": str(script_p.parent),
+    }
+    if os.name == "posix":
+        # P2-20：独立进程组，超时可整组清理
+        popen_kwargs["start_new_session"] = True
+
     try:
-        p = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            cwd=str(script_p.parent),
-        )
+        proc = subprocess.Popen(cmd, **popen_kwargs)
+    except Exception as e:
+        return make_failure(TOOL_NAME, errors=[{"type": "unknown", "message": f"Exec error: {e}"}])
+
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
+        _kill_process_tree(proc)
+        try:
+            stdout, stderr = proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            stdout, stderr = "", ""
         return make_failure(
             TOOL_NAME,
             errors=[{"type": "timeout", "message": f"JLink script timed out after {timeout}s"}],
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
     except Exception as e:
+        _kill_process_tree(proc)
         return make_failure(TOOL_NAME, errors=[{"type": "unknown", "message": f"Exec error: {e}"}])
 
-    output = p.stdout + "\n" + p.stderr
+    output = (stdout or "") + "\n" + (stderr or "")
+    returncode = proc.returncode
 
     # P1-13：returncode 非零 = 失败。JLink 连不上 / 脚本错误时 returncode != 0，
     # 必须返回 failure，不能把"成功但无输出"当证据交给上层。
-    if p.returncode != 0:
-        err_summary = (p.stderr or p.stdout or "").strip()[:500]
+    if returncode != 0:
+        err_summary = (stderr or stdout or "").strip()[:500]
         return make_failure(
             TOOL_NAME,
             status=Status.FAILED,
-            exit_code=p.returncode,
+            exit_code=returncode,
             errors=[{
                 "type": "exec_failed",
-                "message": f"JLink exited with returncode {p.returncode}: {err_summary}",
+                "message": f"JLink exited with returncode {returncode}: {err_summary}",
             }],
             data={
-                "exit_code": p.returncode,
+                "exit_code": returncode,
                 "output": output.strip(),
                 "parsed": parse_jlink_regs(output),
             },
@@ -205,7 +240,7 @@ def run_jlink_script(
     return make_success(
         TOOL_NAME,
         data={
-            "exit_code": p.returncode,
+            "exit_code": returncode,
             "output": output.strip(),
             "parsed": parse_jlink_regs(output),
         },
