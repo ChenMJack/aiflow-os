@@ -89,10 +89,10 @@
 | T-5.22 | `conflict_strategy` gate 不再接受 `ai_suggest`；strategy gate 只提供 ours/theirs/manual 三个可执行选项；`apply_strategy` 仅对 manual 走人工路径 | P2-13 | `tests/unit/test_gate.py`（参数化）、`tests/unit/test_git_merge_nodes.py`（1 条） | ✅ |
 | T-5.23 | 摘要渲染器由 workflow YAML 的 `summary` 字段选择：已知 workflow 必须声明；任意 workflow 名只要声明即可使用对应渲染器；未知键回退 generic | P2-2 | `tests/unit/test_summary_externalized.py`（3 条） | ✅ |
 | T-5.24 | `scan_hints` 覆盖 init 启发式：write_dirs/readonly_dirs 替换默认分类；project_type 强制类型并记 gap；skip_dirs 阻止递归构建标记探测；`init --force` 复用已有 profile 的 hints 并写回 | P2-3 | `tests/unit/test_init_scan_hints.py`（5 条） | ✅ |
-| T-5.25 | `install.sh` 默认只装 `core,dev`（不含 rag），`--with-rag` 显式启用；脚本 `bash -n` 语法通过 | P2-7 | `tests/contract/test_install_defaults.py`（2 条） | ✅ |
+| T-5.25 | `install.sh` 默认只装 `core,dev`（不含 rag），`--with-rag` 显式启用；脚本 `bash -n` 语法通过（无 bash 环境自动 skip） | P2-7 | `tests/contract/test_install_defaults.py`（2 条） | ✅ |
 | T-5.26 | `doctor` 的 `env_*` 用 `info` 状态；`ok` 只受 `warn`/`fail` 影响，`info` 不计入；渲染用 `[i]` 符号且环境正常时汇总为 `OK` | P2-8 | `tests/unit/test_doctor_info_status.py`（5 条） | ✅ |
 | T-5.27 | `collect_evidence` 串口自动救场时，`service_logs.txt` 只含硬件日志（无"自动救场"标记）；救场事实写入 `collect.serial_fallback`（configured_port/active_port/reason）；未发生切换时为 `None` | P2-11 | `tests/unit/test_collect_serial_fallback.py`（2 条） | ✅ |
-| T-5.28 | `install.sh` 不 export `PIP_INDEX_URL`；未设置时把华为云镜像经 `pip install -i` 传参并打印提示；用户已设置时沿用用户源；脚本 `bash -n` 通过 | P2-16 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ |
+| T-5.28 | `install.sh` 不 export `PIP_INDEX_URL`；未设置时把华为云镜像经 `pip install -i` 传参并打印提示；用户已设置时沿用用户源；脚本 `bash -n` 通过（无 bash 环境自动 skip） | P2-16 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ |
 | T-5.32 | verify 串口救场时 `verify_logs.txt` 只含硬件日志；救场事实写入 `verify.serial_fallback`；service 标记 auto-detected | 小缺陷 S1 | `tests/unit/test_verify_serial_fallback.py`（1 条） | ✅ |
 | T-5.33 | `install.ps1` 不覆盖 `$env:PIP_INDEX_URL`/`$env:PIP_TRUSTED_HOST`；默认 `core,dev`，`-WithRag` 显式启用；镜像/用户源经 `pip install -i/--trusted-host` 并提示 | 小缺陷 S2 | `tests/contract/test_install_ps1.py`（3 条） | ✅ |
 | T-5.34 | `sniff_serial_ports` 的每次 read timeout 不超过剩余预算（短 timeout 不被 0.1s 阻塞拖长）；仍能返回 active_port/text | 小缺陷 S3 | `tests/unit/test_sniff_serial_timeout.py`（2 条） | ✅ |

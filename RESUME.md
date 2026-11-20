@@ -729,7 +729,7 @@
 **目标**：Stage B 第 2 个切片——Windows 上的 Python 项目，只加工具侧 profile，跑通 `brief → doctor → run`（build 视 adapter 支持）。
 **前置**：Linux 侧最近 commit 未 push；Windows `E:\aiflow\aiflow-git` 可能落后。Stage B 只加 profile，不依赖新核心代码；若要 G2/case，需先批准 push。
 
-1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（已同步应为 1148 passed + 1 skipped；未同步以本地为准）。
+1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（Linux 为 1148 passed + 1 skipped；Windows 无 `bash` 时 bash 相关 3 条自动 skip，应为 **1145 passed + 4 skipped**；有 Git Bash 则同 Linux）。
 2. 只读侦察：
    ```powershell
    aiflow brief <项目根目录> --json

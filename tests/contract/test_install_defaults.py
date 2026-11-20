@@ -6,8 +6,11 @@
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "install.sh"
@@ -20,6 +23,7 @@ def test_default_extras_is_core_dev():
     assert "--with-rag" in TEXT
 
 
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
 def test_install_script_syntax_is_valid():
     r = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
