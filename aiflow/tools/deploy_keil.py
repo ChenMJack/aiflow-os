@@ -40,15 +40,19 @@ _VERIFY_OK_RE = re.compile(r"Verify OK")
 )
 class KeilDeployAdapter(DeployAdapter):
     name = "keil"
+    # 烧写对象来自 build.keil / build.target 工程配置，不能接受任意 artifact 覆盖。
+    artifact_supported = False
 
     def deploy(
         self, profile: Any, *,
         rebuild: bool = True, timeout: int = 600,
         artifact: str | None = None,
     ) -> ToolResult:
-        # artifact 参数为统一接口而存在；keil 烧写用 build.keil 配置的工程，不需要它。
         t0 = time.monotonic()
         tool_name = "deploy_keil"
+        err = self.artifact_override_error(artifact, tool_name)
+        if err is not None:
+            return err
 
         raw_build = (getattr(profile, "raw", {}) or {}).get("build", {}) or {}
         keil = raw_build.get("keil") or {}

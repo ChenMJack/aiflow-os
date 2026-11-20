@@ -10,14 +10,15 @@
 2026-11-20
 
 ## 当前任务
-**P2-1 完成（2026-11-20）：删除 `aiflow/core/locks.py`（`not_implemented` 死存根）与 `aiflow/graphs/git_merge.py`（未注册旧 shim），并删除只测存根的 `tests/unit/test_locks.py`；新增死代码不回流契约测试。全量 **1084 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 7/20，性能组（P2-17/9/1）收尾。下一步 P2 其余 13 条。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**P2-4 完成（2026-11-20）：`DeployAdapter.artifact` 语义统一——基类声明 `artifact_supported`；Keil/PlatformIO 声明不支持并对显式 artifact 明确失败（不再静默忽略）；MCP `deploy` 与 CLI `deploy --artifact` 暴露并透传。全量 **1088 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 8/20，组 B 进行中（P2-4 ✅）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1084 passed, 1 skipped**（P2-1 后，collected 1085）。
-- **断点**：P2 7/20（P2-12/6/20/19/17/9/1 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
-- **本轮组（指挥官已确认，已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1088 passed, 1 skipped**（P2-4 后，collected 1089）。
+- **断点**：P2 8/20（P2-12/6/20/19/17/9/1/4 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
+- **本轮组（2026-11-20 续，指挥官已确认）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 → P2-10**。
+- **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
   3. P2-1 ✅：删除 `locks.py` 死存根 + `graphs/git_merge.py` 死代码 + `test_locks.py`（过时存根测试）。
@@ -83,7 +84,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 7/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组完成）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 8/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4 ✅ 组 B 1/3）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -98,7 +99,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 7/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1 已完成），剩 13 条一致性与可维护性；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 8/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4 已完成），剩 12 条一致性与可维护性；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -346,6 +347,19 @@
 
 **本轮修改的文件**：`aiflow/core/locks.py`（删）、`aiflow/graphs/git_merge.py`（删）、`tests/unit/test_locks.py`（删）、`tests/contract/test_dead_code_removed.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## P2-4（2026-11-20，已完成）
+
+- **问题**：`DeployAdapter` 基类有 `artifact` 参数，SSH/JLink/OpenOCD/StLink 使用，Keil/PlatformIO 静默忽略；MCP/CLI 不暴露该参数，用户无法通过统一接口指定部署源。
+- **修复**：
+  - 基类新增 `artifact_supported: bool = True` 与 `artifact_override_error()`；
+  - Keil/PlatformIO 声明 `artifact_supported = False`，收到显式 artifact 时返回明确 env 失败（不再静默忽略）；
+  - MCP `deploy(..., artifact=None)` 与 CLI `deploy --artifact` 暴露并透传。
+- **测试**：`tests/unit/test_deploy_artifact_contract.py`（4 条：标志声明、Keil 拒绝、PlatformIO 拒绝、MCP 透传）。
+- **未做**：SSH 的部署源优先级仍为 build 产物 > 显式 artifact > profile（未改变既有行为）。
+- **下一步**：P2-18（`build_qmake` 多 `.pro` 明确失败）。
+
+**本轮修改的文件**：`aiflow/tools/deploy.py`、`aiflow/tools/deploy_keil.py`、`aiflow/tools/deploy_platformio.py`、`aiflow/mcp_server.py`、`aiflow/cli.py`、`tests/unit/test_deploy_artifact_contract.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -370,14 +384,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P2 性能组（P2-17/P2-9/P2-1）已完成；P2 7/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2 其余 13 条。**
+**当前断点：P2 组 B 进行中，P2-4 ✅；P2 8/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2-18。**
 
-**建议顺序：P2 其余 13 条尚无完整分组表，需指挥官确认下一组（建议 3-5 条一致性与可维护性）；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：P2 组 B 余下 P2-18 → P2-10；之后剩 10 条 P2 需指挥官再分组；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P0/P1 清零；P2 7/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1 ✅），剩 13 条。
+- 质量债：P0/P1 清零；P2 8/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4 ✅），剩 12 条。
 
 ### 第 4 步：执行（tool-first）
 
@@ -464,4 +478,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P2-1 完成：死代码清理（1084 passed + 1 skipped；P2 7/20；性能组收尾）；P0/P1 清零；下一步 P2 其余 13 条；W2 D500 无设备。_
+_最后更新：2026-11-20｜P2-4 完成：deploy artifact 语义统一（1088 passed + 1 skipped；P2 8/20；组 B 1/3）；P0/P1 清零；下一步 P2-18；W2 D500 无设备。_

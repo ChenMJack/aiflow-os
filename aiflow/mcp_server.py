@@ -131,9 +131,16 @@ _TOOL_NAMES.append("run")
 
 
 @server.tool(description="部署/烧写（deploy.adapter=ssh/jlink/keil）。不可逆动作，先过 policy。")
-def deploy(profile: str, rebuild: bool = True, timeout: int = 600) -> dict:
+def deploy(
+    profile: str,
+    rebuild: bool = True,
+    timeout: int = 600,
+    artifact: str | None = None,
+) -> dict:
     t0 = time.monotonic()
-    result = deploy_tool(profile, rebuild=rebuild, timeout=timeout).to_dict()
+    result = deploy_tool(
+        profile, rebuild=rebuild, timeout=timeout, artifact=artifact
+    ).to_dict()
     return _finish("deploy", result, t0, profile=profile)
 
 

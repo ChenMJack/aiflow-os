@@ -355,7 +355,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-1 ✅ | 删除 `locks.py` 死存根；删除 `graphs/git_merge.py` 死代码 | N / AV |
 | P2-2 | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML | J |
 | P2-3 | `init` 的硬编码启发式保留为默认，允许 `profile.scan_hints` 覆盖 | AW |
-| P2-4 | `DeployAdapter.artifact` 语义统一 | AB |
+| P2-4 ✅ | `DeployAdapter.artifact` 语义统一 | AB |
 | P2-5 | MCP 工具按 namespace 分组 | C |
 | P2-6 ✅ | `_get_api_key` 只读 `DEEPSEEK_API_KEY` | U |
 | P2-7 | `install.sh` 默认 `EXTRAS="core,dev"` | AZ |

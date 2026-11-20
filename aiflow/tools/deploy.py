@@ -42,6 +42,29 @@ class DeployAdapter(ABC):
     name: str = "abstract"
     actions: tuple[str, ...] = ("detect", "validate", "deploy")
     required_fields: dict[str, tuple[str, ...]] = {}
+    # P2-4：artifact 语义统一。支持的 adapter 把显式 artifact 当作部署源覆盖；
+    # 不支持的 adapter 必须明确失败，不能静默忽略。
+    artifact_supported: bool = True
+
+    def artifact_override_error(
+        self, artifact: str | None, tool_name: str
+    ) -> ToolResult | None:
+        if not artifact or self.artifact_supported:
+            return None
+        return make_failure(
+            tool_name,
+            errors=[{
+                "type": "env",
+                "message": (
+                    f"deploy adapter '{self.name}' does not support "
+                    "artifact override"
+                ),
+            }],
+            next_actions=[
+                "omit artifact (use the adapter's profile/build settings), "
+                "or choose an adapter that accepts an artifact path",
+            ],
+        )
 
     @classmethod
     def detect(cls, profile: Any) -> bool:

@@ -101,6 +101,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_deploy.add_argument("--profile", required=True)
     sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
     sp_deploy.add_argument("--timeout", type=int, default=600)
+    sp_deploy.add_argument(
+        "--artifact",
+        default=None,
+        help="explicit local artifact override (adapters that don't support it fail clearly)",
+    )
 
     sp_measure = sub.add_parser(
         "measurement",
@@ -420,10 +425,12 @@ def _cmd_run(
     return 0 if r.ok else 1
 
 
-def _cmd_deploy(profile: str, rebuild: bool, timeout: int) -> int:
+def _cmd_deploy(
+    profile: str, rebuild: bool, timeout: int, artifact: str | None = None
+) -> int:
     from aiflow.tools.deploy import deploy
     t0 = time.monotonic()
-    r = deploy(profile, rebuild=rebuild, timeout=timeout)
+    r = deploy(profile, rebuild=rebuild, timeout=timeout, artifact=artifact)
     _record_cli("deploy", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
@@ -1177,7 +1184,9 @@ def main(argv: list[str] | None = None) -> int:
             args.profile, args.side, args.timeout, args.background, args.lines,
         )
     if args.cmd == "deploy":
-        return _cmd_deploy(args.profile, not args.no_rebuild, args.timeout)
+        return _cmd_deploy(
+            args.profile, not args.no_rebuild, args.timeout, args.artifact
+        )
     if args.cmd == "measurement":
         return _cmd_measurement(
             args.instrument, args.target, args.observed,

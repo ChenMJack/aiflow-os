@@ -36,6 +36,8 @@ class PlatformIODeployAdapter(DeployAdapter):
     name = "platformio"
     # 本 adapter 的烧写参数来自 build 侧（pio 与 env），因此声明 build.exe。
     required_fields = {"build": ("exe",)}
+    # pio upload 使用自身构建产物，不能接受任意 artifact 覆盖。
+    artifact_supported = False
 
     @classmethod
     def validate(cls, profile: Any) -> list[str]:
@@ -49,8 +51,10 @@ class PlatformIODeployAdapter(DeployAdapter):
         rebuild: bool = True, timeout: int = 600,
         artifact: str | None = None,
     ):
-        # artifact 参数为统一接口存在；PlatformIO upload 使用自身构建产物。
         t0 = time.monotonic()
+        err = self.artifact_override_error(artifact, _TOOL)
+        if err is not None:
+            return err
         exe_raw = str(getattr(profile.build, "exe", "") or "").strip()
         if not exe_raw:
             return make_failure(
