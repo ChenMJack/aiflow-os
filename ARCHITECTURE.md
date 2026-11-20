@@ -356,7 +356,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-2 | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML | J |
 | P2-3 | `init` 的硬编码启发式保留为默认，允许 `profile.scan_hints` 覆盖 | AW |
 | P2-4 ✅ | `DeployAdapter.artifact` 语义统一 | AB |
-| P2-5 | MCP 工具按 namespace 分组 | C |
+| P2-5 ✅ | MCP 工具按 namespace 分组（W5-1 已消解：工具面 10 个，达到分组目标，不再拆子 server） | C |
 | P2-6 ✅ | `_get_api_key` 只读 `DEEPSEEK_API_KEY` | U |
 | P2-7 | `install.sh` 默认 `EXTRAS="core,dev"` | AZ |
 | P2-8 | `DoctorReport` 增加 `info` 状态 | AY |

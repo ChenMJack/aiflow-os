@@ -9,7 +9,7 @@
 ## 0. 当前状态（2026-11-19）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19 完成；P2 10/20（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence 已修），剩 10 条一致性与可维护性。
+- **质量债**：P0 12/12、P1 19/19 完成；P2 11/20（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面已修），剩 9 条一致性与可维护性。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
@@ -208,4 +208,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P2-10 snippets/evidence 接线完成（1093 passed + 1 skipped；P2 10/20）；组 B 收尾。上一版：P2-18。_
+_最后更新：2026-11-20｜P2-5 按 10 工具契约关闭（1093 passed + 1 skipped；P2 11/20）；组 D 进行中。上一版：P2-10。_

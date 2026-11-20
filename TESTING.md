@@ -83,6 +83,7 @@
 | T-5.16 | `DeployAdapter.artifact` 语义统一：支持覆盖的 adapter 声明 `artifact_supported=True`；Keil/PlatformIO 声明 `False` 并对显式 artifact 返回明确失败（不静默忽略）；MCP `deploy` 暴露并透传 `artifact` | P2-4 | `tests/unit/test_deploy_artifact_contract.py`（4 条） | ✅ |
 | T-5.17 | `build_qmake` 根目录多个 `.pro` 且未配置 `build.pro_file` 时返回失败（错误列出文件名、`next_actions` 指向 `build.pro_file`），不执行 qmake/make；显式配置后正常构建 | P2-18 | `tests/unit/test_build_qmake.py`（2 条） | ✅ |
 | T-5.18 | MCU 断点脚本生成使用 `retrieved["results"]` 拼接代码上下文；`analyze_crash_logs(evidence=...)` 独立脱敏并写入 `<untrusted_data source="hardware_evidence">` 块，不混入 symptom；`analyze_crash` 节点按此传参 | P2-10 | `tests/unit/test_mcu_nodes.py`（1 条）、`tests/unit/test_llm.py`（1 条）、`tests/unit/test_debug_crash_evidence.py`（1 条） | ✅ |
+| T-5.19 | MCP 工具面恰好 10 个、低层工具不再平铺暴露（namespace 分组目标由「10 工具」契约达成）；`AIFLOW_MCP_NAMESPACE` 只改 server 名前缀、不改工具名 | P2-5 | `tests/contract/test_mcp_surface.py`（5 条）、`tests/unit/test_mcp_namespace.py`（5 条） | ✅ |
 
 ---
 
@@ -108,10 +109,10 @@
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6）、`test_jlink_process_group.py`（T-2.7，P2-20）、`test_serial_reader_thread.py`（T-2.8，P2-19） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py`、`test_build_command_injection.py`、`test_redact_alias_secret_order.py`（T-5.11，P2-12）、`test_llm_api_key_source.py`（T-5.12，P2-6） | 无 | 0 条 |
-| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_user_execute_script_warnings.py`（T-5.7，W5-3）、`test_profile_index.py`（T-5.13，P2-17）、`test_rag_index_incremental.py`（T-5.14，P2-9）、`test_dead_code_removed.py`（T-5.15，P2-1）、`test_deploy_artifact_contract.py`（T-5.16，P2-4）、`test_build_qmake.py`（T-5.17，P2-18）、`test_mcu_nodes.py`/`test_llm.py`/`test_debug_crash_evidence.py`（T-5.18，P2-10） | T-5.5 | 1 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_user_execute_script_warnings.py`（T-5.7，W5-3）、`test_profile_index.py`（T-5.13，P2-17）、`test_rag_index_incremental.py`（T-5.14，P2-9）、`test_dead_code_removed.py`（T-5.15，P2-1）、`test_deploy_artifact_contract.py`（T-5.16，P2-4）、`test_build_qmake.py`（T-5.17，P2-18）、`test_mcu_nodes.py`/`test_llm.py`/`test_debug_crash_evidence.py`（T-5.18，P2-10）、`test_mcp_surface.py`/`test_mcp_namespace.py`（T-5.19，P2-5） | T-5.5 | 1 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3）、`test_rag_indexer_chunking.py`（T-6.6，P1-6）、`test_embedder_cache.py`（T-6.7，P1-7）、`test_symptom_classification.py`（T-6.4，P1-18） | 无 | 0 条 |
 
-**总计 51 条测试断言：49 条已实现，2 条待新增。**
+**总计 52 条测试断言：50 条已实现，2 条待新增。**
 
 ---
 
