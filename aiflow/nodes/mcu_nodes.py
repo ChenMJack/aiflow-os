@@ -18,6 +18,18 @@ def _artifact_dir(db_path: str, task_id: str) -> Path:
     return p
 
 
+def _snippets_from_retrieved(retrieved: dict[str, Any]) -> str:
+    """P2-10（AL）：把 retrieve_context 的 results 拼成 LLM 可用的代码上下文。"""
+    if not retrieved or not retrieved.get("ok"):
+        return ""
+    chunks: list[str] = []
+    for item in (retrieved.get("results") or [])[:10]:
+        body = str(item.get("snippet") or "").strip()
+        if body:
+            chunks.append(body)
+    return "\n\n".join(chunks)
+
+
 @register_node("generate_breakpoint_script")
 def node_generate_breakpoint_script(state_dict: dict[str, Any]) -> dict[str, Any]:
     """用 DS 根据症状 + 分析假设生成 JLink Commander 脚本，落 artifact。"""
@@ -29,7 +41,11 @@ def node_generate_breakpoint_script(state_dict: dict[str, Any]) -> dict[str, Any
 
     symptom = params.get("symptom", "")
     hypothesis = analyze.get("hypothesis", "")
-    snippets = retrieved.get("text") or retrieved.get("snippets_text") or ""
+    snippets = (
+        retrieved.get("text")
+        or retrieved.get("snippets_text")
+        or _snippets_from_retrieved(retrieved)
+    )
 
     # 前置防呆 1：拦截非 MCU 项目
     profile_path = params.get("profile")

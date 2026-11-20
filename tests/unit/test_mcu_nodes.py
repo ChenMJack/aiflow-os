@@ -48,6 +48,37 @@ def test_generate_success_with_mock_llm(db, monkeypatch):
     assert bps["tokens_used"] == 88
 
 
+def test_generate_uses_retrieved_snippets(db, monkeypatch):
+    """P2-10（AL）：retrieved['results'] 的代码片段必须传给 LLM。"""
+    tid = state.create_task(db, "mcu_debug_crash", "p").data["task_id"]
+    captured: dict = {}
+
+    def fake_generate(**kw):
+        captured.update(kw)
+        return {"ok": False, "script": "", "explanation": "",
+                "expected_observations": [], "tokens_used": 0, "error": "stop"}
+
+    monkeypatch.setattr(mcu_nodes.llm, "generate_jlink_script", fake_generate)
+    mcu_nodes.node_generate_breakpoint_script({
+        "db_path": db, "task_id": tid,
+        "params": {"symptom": "死机"},
+        "analyze": {"hypothesis": "空指针"},
+        "retrieved": {
+            "ok": True,
+            "results": [
+                {"file": "main.c", "line": 42,
+                 "snippet": "# main.c:42\nvoid HardFault_Handler(void) {}"},
+                {"file": "uart.c", "line": 7,
+                 "snippet": "# uart.c:7\nUART_Init();"},
+            ],
+        },
+    })
+
+    snippets = captured.get("code_snippets", "")
+    assert "HardFault_Handler" in snippets
+    assert "UART_Init" in snippets
+
+
 def test_generate_llm_failure(db, monkeypatch):
     tid = state.create_task(db, "mcu_debug_crash", "p").data["task_id"]
     fake = {"ok": False, "script": "", "explanation": "",

@@ -1,4 +1,5 @@
 """llm.py 单测：mock openai 客户端，验证脱敏、JSON 解析、token 统计。"""
+import inspect
 from unittest.mock import patch, MagicMock
 
 import pytest
@@ -41,6 +42,40 @@ def test_analyze_crash_logs_success(mock_openai_cls, monkeypatch):
     assert "192.168.1.50" not in user_content
     assert "<INTERNAL_IP>" in user_content
     assert "crash" in user_content
+
+
+@patch("aiflow.core.llm.OpenAI")
+def test_analyze_crash_logs_separates_evidence(mock_openai_cls, monkeypatch):
+    """P2-10（AN）：evidence 必须是独立参数，进入独立 untrusted 块，不拼进 symptom。"""
+    assert "evidence" in inspect.signature(llm.analyze_crash_logs).parameters
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-fake")
+    mock_client = MagicMock()
+    mock_openai_cls.return_value = mock_client
+    mock_resp = MagicMock()
+    mock_resp.choices = [MagicMock()]
+    mock_resp.choices[0].message.content = '{"hypothesis": "h"}'
+    mock_resp.usage.total_tokens = 10
+    mock_resp.model = "deepseek-chat"
+    mock_client.chat.completions.create.return_value = mock_resp
+
+    llm.analyze_crash_logs(
+        "boot ok", symptom="死机", evidence="=== [jlink] ===\nPC=0x08001234"
+    )
+
+    _, kwargs = mock_client.chat.completions.create.call_args
+    user_content = kwargs["messages"][1]["content"]
+    assert "Symptom reported by user: 死机" in user_content
+    assert "PC=0x08001234" in user_content
+    evidence_block = (
+        '<untrusted_data source="hardware_evidence">\n=== [jlink] ===\n'
+        "PC=0x08001234\n</untrusted_data>"
+    )
+    assert evidence_block in user_content
+    symptom_line = [
+        line for line in user_content.splitlines()
+        if line.startswith("Symptom reported by user:")
+    ][0]
+    assert "PC=0x08001234" not in symptom_line
 
 
 @patch("aiflow.core.llm.OpenAI")

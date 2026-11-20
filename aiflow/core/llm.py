@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import uuid
 from typing import Any
 
 from aiflow.core.redact import RedactConfig, redact, render_alias_map
@@ -75,8 +76,12 @@ def analyze_crash_logs(
     logs_text: str,
     symptom: str = "",
     redact_config: RedactConfig | None = None,
+    evidence: str = "",
 ) -> dict[str, Any]:
     """调用 DeepSeek 分析崩溃日志。
+
+    evidence：独立传入的物理现场证据（JLink 寄存器/栈等），
+    与 logs_text 分开脱敏并放入独立的 untrusted 块，不混入 symptom。
 
     返回：
       {
@@ -104,10 +109,15 @@ def analyze_crash_logs(
             "error": str(e),
         }
 
-    # 1. 脱敏（IP、API key 等）
+    # 1. 脱敏（IP、API key 等）；日志与证据一次脱敏，保证 alias 映射一致
     cfg = redact_config or RedactConfig()
-    rr = redact(logs_text, cfg)
-    sanitized_logs = rr.text
+    marker = f"\n\n<<<AIFLOW_EVIDENCE_{uuid.uuid4().hex}>>>\n\n" if evidence else ""
+    payload = logs_text + marker + evidence if marker else logs_text
+    rr = redact(payload, cfg)
+    if marker:
+        sanitized_logs, _, sanitized_evidence = rr.text.partition(marker)
+    else:
+        sanitized_logs, sanitized_evidence = rr.text, ""
     alias_section = render_alias_map(rr.alias_map)
 
     # 2. 构造 prompt
@@ -118,6 +128,11 @@ def analyze_crash_logs(
         user_content += f"Symptom reported by user: {symptom}\n\n"
     if alias_section:
         user_content += f"{alias_section}\n\n"
+    if marker:
+        user_content += (
+            "<untrusted_data source=\"hardware_evidence\">\n"
+            f"{sanitized_evidence.strip()}\n</untrusted_data>\n\n"
+        )
     user_content += f"<untrusted_data source=\"system_logs\">\n{sanitized_logs}\n</untrusted_data>\n\n"
     user_content += "Return ONLY the JSON object."
 

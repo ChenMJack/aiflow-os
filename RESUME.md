@@ -10,14 +10,14 @@
 2026-11-20
 
 ## 当前任务
-**P2-18 完成（2026-11-20）：`build_qmake` 根目录多个 `.pro` 且未配置 `build.pro_file` 时返回 `make_failure`（列出文件名 + next_actions），不再静默选第一个；显式配置后正常构建。全量 **1090 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 9/20，组 B 进行中（P2-4/P2-18 ✅）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**P2-10 完成（2026-11-20）：`generate_breakpoint_script` 从 `retrieved["results"]` 拼接代码上下文；`analyze_crash_logs` 新增独立 `evidence` 参数（与日志一次脱敏、独立 `<untrusted_data source="hardware_evidence">` 块，不混入 symptom）；`analyze_crash` 节点改为独立传参并删除死代码分支。全量 **1093 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 10/20，组 B（P2-4/18/10）完成。下一步 P2 其余 10 条。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1090 passed, 1 skipped**（P2-18 后，collected 1091）。
-- **断点**：P2 9/20（P2-12/6/20/19/17/9/1/4/18 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
-- **本轮组（2026-11-20 续，指挥官已确认）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10**。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1093 passed, 1 skipped**（P2-10 后，collected 1094）。
+- **断点**：P2 10/20（P2-12/6/20/19/17/9/1/4/18/10 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
+- **本轮组（2026-11-20 续，指挥官已确认，已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -84,7 +84,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 9/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18 ✅ 组 B 2/3）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 10/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B 完成）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -99,7 +99,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 9/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18 已完成），剩 11 条一致性与可维护性；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 10/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10 已完成），剩 10 条一致性与可维护性；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -369,6 +369,19 @@
 
 **本轮修改的文件**：`aiflow/tools/build_qmake.py`、`tests/unit/test_build_qmake.py`、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## P2-10（2026-11-20，已完成）
+
+- **问题（AL）**：`generate_breakpoint_script` 读 `retrieved["text"]` / `snippets_text`，但这两个键不存在，`snippets` 恒为空，LLM 生成 JLink 脚本时没有代码上下文。
+- **问题（AN）**：`analyze_crash` 把物理证据拼进 `symptom`，症状/证据边界丢失；`text.startswith("\n\n=== [jlink]")` 是永远为 False 的死代码。
+- **修复**：
+  - `mcu_nodes._snippets_from_retrieved`：从 `retrieved["results"]` 取前 10 条 `snippet` 拼接；
+  - `llm.analyze_crash_logs(..., evidence="")`：证据与日志一次脱敏（随机 marker 分隔，保证 alias 一致），证据进独立 `<untrusted_data source="hardware_evidence">` 块；
+  - `analyze_crash` 节点改为 `evidence=evidence_context`，删除死代码分支。
+- **测试**：`test_mcu_nodes.py`（1 条）、`test_llm.py`（1 条）、`test_debug_crash_evidence.py`（新，1 条）。
+- **下一步**：P2 其余 10 条（P2-2/3/5/7/8/11/13/14/15/16），需指挥官再分组。
+
+**本轮修改的文件**：`aiflow/nodes/mcu_nodes.py`、`aiflow/core/llm.py`、`aiflow/nodes/debug_crash_nodes.py`、`tests/unit/test_mcu_nodes.py`、`tests/unit/test_llm.py`、`tests/unit/test_debug_crash_evidence.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -393,14 +406,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P2 组 B 进行中，P2-4/P2-18 ✅；P2 9/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2-10。**
+**当前断点：P2 组 B（P2-4/P2-18/P2-10）已完成；P2 10/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2 其余 10 条。**
 
-**建议顺序：P2 组 B 最后一条 P2-10；之后剩 10 条 P2 需指挥官再分组；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：剩余 P2-2/3/5/7/8/11/13/14/15/16 需指挥官再分组（建议 3-5 条）；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P0/P1 清零；P2 9/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18 ✅），剩 11 条。
+- 质量债：P0/P1 清零；P2 10/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10 ✅），剩 10 条。
 
 ### 第 4 步：执行（tool-first）
 
@@ -487,4 +500,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P2-18 完成：多 .pro 明确失败（1090 passed + 1 skipped；P2 9/20；组 B 2/3）；P0/P1 清零；下一步 P2-10；W2 D500 无设备。_
+_最后更新：2026-11-20｜P2-10 完成：snippets/evidence 接线（1093 passed + 1 skipped；P2 10/20；组 B 完成）；P0/P1 清零；下一步 P2 其余 10 条；W2 D500 无设备。_
