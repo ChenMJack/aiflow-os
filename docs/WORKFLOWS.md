@@ -313,7 +313,7 @@ exit
   ```yaml
   selection:
     intents: [debug_crash]
-    project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio, mcu-generic]
+    project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio]
   ```
 
 - `requires.project_type` 必须覆盖 `selection.project_types`（契约测试 `tests/contract/test_project_type_mapping.py`）。

@@ -3,9 +3,10 @@ name: mcu_debug_crash
 display_name: "MCU 修 bug 闭环"
 selection:
   intents: [debug_crash]
-  project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio, mcu-generic]
+  project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio]
 requires:
-  project_type: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio, mcu-generic]
+  # mcu-generic 不由 init 产出；未识别 MCU 项目应显式配置 profile，不广告虚假类型。
+  project_type: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio]
   # 每组内任一路径存在即可（兼容 v1 build.keil.* / v2 build.target.*）
   profile_fields_any:
     - [build.target.exe, build.exe, build.keil.uv4_path, build.iar.exe]

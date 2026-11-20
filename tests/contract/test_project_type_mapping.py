@@ -20,6 +20,16 @@ from aiflow.core.profile import load_profile
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "profiles" / "templates"
 
+
+def test_mcu_generic_not_advertised_without_detector():
+    """P2-15：init 不产出 mcu-generic，workflow 不得在 selection/requires 里广告它。"""
+    data = workflow_engine.load_workflow_yaml("mcu_debug_crash")
+    selection_types = (data.get("selection") or {}).get("project_types") or []
+    requires_types = (data.get("requires") or {}).get("project_type") or []
+    assert "mcu-generic" not in selection_types
+    assert "mcu-generic" not in requires_types
+    assert workflow_engine.select_workflow("mcu-generic", "debug_crash") is None
+
 # 显式"无闭环"声明：新增 init 类型时，若不在此表且未映射，契约测试会失败。
 NO_WORKFLOW = {"generic-make", "python", "node", "rust", "unknown"}
 NO_BUILD_ADAPTER = {

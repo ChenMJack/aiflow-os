@@ -366,7 +366,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-12 ✅ | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
 | P2-13 | `git_merge` 的 `ai_suggest` 要么实现，要么移除 | AQ |
 | P2-14 ✅ | 补 `workflows/git_merge.yaml` 或从 `_SELECT_RULES` 移除 `git_merge`（W4-2 已补 YAML + selection；选链/runner 可跑通） | AV |
-| P2-15 | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除 | BA |
+| P2-15 ✅ | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除（选择移除：init 从不产出该类型） | BA |
 | P2-16 | `install.sh` 的 `PIP_INDEX_URL` 覆盖打印提示 | R9-7 |
 | P2-17 ✅ | `resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`），避免每次 MCP 工具调用触发线性扫描 | M |
 | P2-18 ✅ | `build_qmake` 多个 `.pro` 时返回 `make_failure`，要求用户显式配置 | AC |
