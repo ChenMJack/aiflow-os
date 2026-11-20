@@ -9,12 +9,12 @@
 ## 0. 当前状态（2026-11-19）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12 完成；P1 14/19 完成（剩 P1-6/7/11/18/19）。它们不阻塞新路线，按需穿插。
+- **质量债**：P0 12/12 完成；P1 17/19 完成（剩 P1-7/18）。它们不阻塞新路线，按需穿插。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：1036 tests passed（W6-2 后）；架构方向正确；真实缺口见 §2。
+- **代码**：1048 tests passed（P1-6 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -208,4 +208,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-2 OpenOCD/ST-Link/PlatformIO 薄适配器完成（mock，真机后续）；W6-3 公司数据隔离；W6-1 diff；测试数 1036。下一步 W6-4 或 P1-6/7/18。上一版：W6-3。_
+_最后更新：2026-11-20｜P1-6 RAG 函数边界分块完成（1048 tests，P1 17/19）；W6-2 薄适配器（mock）；W6-3 公司数据隔离；W6-1 diff。下一步 W6-4 或 P1-7/18。上一版：W6-2。_

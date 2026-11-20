@@ -4,6 +4,7 @@
 被依赖：aiflow/cli.py。
 """
 from __future__ import annotations
+import re
 import time
 import pathlib
 from pathlib import Path
@@ -11,20 +12,208 @@ from aiflow.core.result import ToolResult, make_success, make_failure
 
 _TABLE_NAME = "code_chunks"
 
+# P1-6：函数边界分块参数
+_WINDOW_LINES = 50          # 无边界可用的文件仍按 50 行切（旧行为）
+_MAX_CHUNK_LINES = 200      # 单个函数/代码块的软上限
+_SPLIT_WINDOW_LINES = 100   # 超限后按 100 行再切
+_BRACE_SUFFIXES = {
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".hxx",
+    ".m", ".mm", ".java", ".go", ".rs", ".js", ".jsx", ".ts", ".tsx", ".cs",
+}
+_PY_DEF_RE = re.compile(r"^(?:async\s+def|def|class)\s+\w+")
+
+
+def _scan_braces(line: str, in_block_comment: bool) -> tuple[int, int, bool]:
+    """统计一行里真实代码的 `{`/`}`，跳过注释与字符串字面量。
+
+    返回 (opens, closes, new_in_block_comment)。
+    """
+    i, n = 0, len(line)
+    opens = closes = 0
+    while i < n:
+        ch = line[i]
+        nxt = line[i + 1] if i + 1 < n else ""
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            break
+        if ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 2
+            continue
+        if ch in ('"', "'"):
+            quote = ch
+            i += 1
+            while i < n:
+                c = line[i]
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "{":
+            opens += 1
+        elif ch == "}":
+            closes += 1
+        i += 1
+    return opens, closes, in_block_comment
+
+
+def _trim_blanks(lines: list[str]) -> list[str]:
+    start, end = 0, len(lines)
+    while start < end and not lines[start].strip():
+        start += 1
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    return lines[start:end]
+
+
+def _fixed_windows(lines: list[str], size: int) -> list[str]:
+    """固定行窗口切分（旧行为；无边界文件与模块级 prolog 用）。"""
+    out: list[str] = []
+    for i in range(0, len(lines), size):
+        chunk = "\n".join(lines[i:i + size])
+        if chunk.strip():
+            out.append(chunk)
+    return out
+
+
+def _emit_block(lines: list[str]) -> list[str]:
+    """函数/代码块整块输出；超过软上限才按 100 行再切。"""
+    lines = _trim_blanks(lines)
+    if not lines:
+        return []
+    if len(lines) <= _MAX_CHUNK_LINES:
+        return ["\n".join(lines)]
+    return _fixed_windows(lines, _SPLIT_WINDOW_LINES)
+
+
+def _is_wrapper_start(stripped: str) -> bool:
+    """namespace / extern "C" 包装层：不计入函数嵌套，避免整文件并成一块。"""
+    if "{" not in stripped:
+        return False
+    return stripped.startswith("namespace ") or stripped.startswith('extern "C"')
+
+
+def _only_closers(lines: list[str]) -> bool:
+    return all(line.strip() in ("", "}", "};") for line in lines)
+
+
+def _brace_chunks(lines: list[str]) -> list[str]:
+    """按大括号边界分块：函数签名（含多行）与函数体保持同一块。"""
+    chunks: list[str] = []
+    gap: list[str] = []      # 顶层未成块的行（include/typedef/签名前缀）
+    buf: list[str] = []      # 当前块
+    depth = 0                # 函数/代码块嵌套深度
+    wrapper = 0              # namespace / extern "C" 层数
+    in_comment = False
+
+    for line in lines:
+        stripped = line.strip()
+        if depth == 0:
+            if _is_wrapper_start(stripped):
+                wrapper += 1
+                gap.append(line)
+                continue
+            if wrapper > 0 and stripped in ("}", "};"):
+                wrapper -= 1
+                gap.append(line)
+                continue
+            if stripped.startswith("#"):
+                gap.append(line)
+                continue
+
+        opens, closes, in_comment = _scan_braces(line, in_comment)
+
+        if depth == 0 and opens == 0:
+            gap.append(line)
+            continue
+        if depth == 0 and opens > 0:
+            if len(gap) > _MAX_CHUNK_LINES:
+                chunks.extend(_fixed_windows(gap, _WINDOW_LINES))
+                gap = []
+            buf = gap + [line]
+            gap = []
+            depth = opens - closes
+            if depth <= 0:
+                depth = 0
+                chunks.extend(_emit_block(buf))
+                buf = []
+            continue
+
+        # 块内部
+        buf.append(line)
+        depth += opens - closes
+        if depth <= 0:
+            depth = 0
+            chunks.extend(_emit_block(buf))
+            buf = []
+
+    if buf:
+        chunks.extend(_emit_block(buf))
+    if gap and not _only_closers(gap):
+        chunks.extend(_fixed_windows(gap, _WINDOW_LINES))
+    return chunks
+
+
+def _python_chunks(lines: list[str]) -> list[str]:
+    """Python：按顶层 def/class 边界；装饰器跟随下一个 def。"""
+    chunks: list[str] = []
+    gap: list[str] = []
+    current: list[str] | None = None
+
+    for line in lines:
+        stripped = line.strip()
+        top_level = bool(line) and not line[0].isspace()
+        if top_level and stripped.startswith("@") and current is not None:
+            chunks.extend(_emit_block(current))
+            current = None
+            gap.append(line)
+            continue
+        if top_level and _PY_DEF_RE.match(line):
+            if current is not None:
+                chunks.extend(_emit_block(current))
+            current = gap + [line]
+            gap = []
+            continue
+        if current is not None:
+            current.append(line)
+        else:
+            gap.append(line)
+
+    if current is not None:
+        chunks.extend(_emit_block(current))
+    if gap:
+        chunks.extend(_fixed_windows(gap, _WINDOW_LINES))
+    return chunks
+
+
 def _chunk_code_file(path: Path) -> list[str]:
-    """极简代码分块：目前按 50 行切分，后续可替换为 Tree-sitter。"""
+    """按语言选择分块策略（P1-6）。
+
+    - C/C++ 等大括号语言：函数/块边界，签名与函数体不拆开；
+    - Python：顶层 def/class 边界，装饰器跟随；
+    - 其他文件：回退到固定 50 行窗口（旧行为）。
+    """
     try:
         content = path.read_text(encoding="utf-8", errors="replace")
-        lines = content.splitlines()
-        chunks = []
-        chunk_size = 50
-        for i in range(0, len(lines), chunk_size):
-            chunk = "\n".join(lines[i:i+chunk_size])
-            if chunk.strip():
-                chunks.append(chunk)
-        return chunks
     except Exception:
         return []
+    lines = content.splitlines()
+    suffix = path.suffix.lower()
+    if suffix == ".py":
+        return _python_chunks(lines)
+    if suffix in _BRACE_SUFFIXES:
+        return _brace_chunks(lines)
+    return _fixed_windows(lines, _WINDOW_LINES)
 
 def build_index(profile_path: str, force: bool = False) -> ToolResult:
     t0 = time.monotonic()
