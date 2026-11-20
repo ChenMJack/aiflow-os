@@ -160,7 +160,7 @@ aiflow
 `policy.check` 的优先级是：硬编码底线（dangerous pattern、force push、protected branch）→ workspace 越界 → project policy → global policy → 默认档。**硬编码底线在 store 加载之前返回 deny，项目/全局规则无法覆盖。** 这与 AWS IAM 的 Explicit Deny 模型一致。**模型本身不动**。`source_path` 校验（结论 O → P0-9）和 `ssh_run` 的 `ask` 阻断（结论 AG → P0-10）已在组 A 修复。
 
 ### 原则 2：SQLite + WAL + busy_timeout 的状态层
-`state._connect` 设置了 `PRAGMA journal_mode=WAL`、`PRAGMA busy_timeout=5000`，`acquire_lock` / `claim_task` 用 `BEGIN IMMEDIATE` 做原子 SELECT-then-write。**这一层是扎实的**，不要为了"更高级的锁"而推翻它。要改的是"心跳线程"（红线 3）和"两套锁系统并存"（`locks.py` 是死存根，删掉或合并）。
+`state._connect` 设置了 `PRAGMA journal_mode=WAL`、`PRAGMA busy_timeout=5000`，`acquire_lock` / `claim_task` 用 `BEGIN IMMEDIATE` 做原子 SELECT-then-write。**这一层是扎实的**，不要为了"更高级的锁"而推翻它。心跳线程已在 P1-2 修复；"两套锁系统并存"已在 P2-1 处理（删除 `not_implemented` 存根 `locks.py`，`state.py` 是唯一真实实现）。
 
 ### 原则 3：统一的 `ToolResult` 返回结构
 `result.py` 的 `ToolResult` 包含 `status` / `errors` / `policy_decision` / `next_actions` / `raw_tail`，与 MCP 的错误恢复语义对齐。**这是好的契约**，只需补齐 `workflow` 错误类型（结论 R3-5）。
@@ -352,7 +352,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 | # | 动作 | 对应审计结论 |
 |---|---|---|
-| P2-1 | 删除 `locks.py` 死存根；删除 `graphs/git_merge.py` 死代码 | N / AV |
+| P2-1 ✅ | 删除 `locks.py` 死存根；删除 `graphs/git_merge.py` 死代码 | N / AV |
 | P2-2 | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML | J |
 | P2-3 | `init` 的硬编码启发式保留为默认，允许 `profile.scan_hints` 覆盖 | AW |
 | P2-4 | `DeployAdapter.artifact` 语义统一 | AB |
