@@ -10,19 +10,19 @@
 2026-11-20
 
 ## 当前任务
-**小缺陷收尾进行中（2026-11-20）：S1 ✅ verify 串口救场信息结构化（`verify.serial_fallback`，日志纯净）；S2 install.ps1、S3 sniff 待做。全量 **1134 passed + 1 skipped**。P0 12/12、P1 19/19、P2 20/20 清零；W6-4 case 复用完成。W2 D500 无设备。**
+**小缺陷收尾进行中（2026-11-20）：S1 ✅ verify 串口救场结构化；S2 ✅ install.ps1 对齐（默认 core,dev、`-WithRag`、pip 源不覆盖全局）；S3 sniff 待做。全量 **1137 passed + 1 skipped**。P0/P1/P2 清零；W6-4 case 复用完成。W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4 完成；小缺陷 S1 ✅，S2/S3 待做；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4 完成；小缺陷 S1/S2 ✅，S3 待做；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
 - **本轮组（2026-11-20 续，指挥官已确认）**：P2 最终组 **P2-7 ✅ → P2-8 ✅ → P2-11 ✅ → P2-16 ✅（组完成）**。
 - **本轮组（2026-11-20，指挥官已确认）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c ✅（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
-- **当前组（2026-11-20，指挥官已确认）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2（install.ps1 对齐）→ S3（sniff 精确超时）**。
+- **当前组（2026-11-20，指挥官已确认）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3（sniff 精确超时）**。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -547,6 +547,19 @@
 
 **本轮修改的文件**：`aiflow/nodes/debug_crash_nodes.py`、`tests/unit/test_verify_serial_fallback.py`（新）、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## S2（2026-11-20，已完成）
+
+- **问题**：`install.ps1` 全局设置 `$env:PIP_INDEX_URL`/`$env:PIP_TRUSTED_HOST`，且默认安装 `[core,dev,rag]`（rag ~2GB），与 P2-7 后的 `install.sh`/README 不一致。
+- **修复**：
+  - 改为读取 `$env:PIP_INDEX_URL`（未设置时本次用华为云镜像）并打印提示；通过 `pip install -i/--trusted-host` 传参，不覆盖全局环境；
+  - 默认 `core,dev`；新增 `-WithRag` 显式启用 rag；
+  - 同步 README 安装段与 `docs/environment.md` 说明。
+- **测试**：`tests/contract/test_install_ps1.py`（3 条静态契约：无全局 env 覆盖、默认 extras + switch、`-i/--trusted-host` + 提示）；本机无 `pwsh`，未做语法执行。
+- **未做**：S3 `sniff_serial_ports`。
+- **下一步**：S3（sniff 精确超时）。
+
+**本轮修改的文件**：`install.ps1`、`tests/contract/test_install_ps1.py`（新）、`IDEAS.md`、`README.md`、`docs/environment.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -571,9 +584,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：小缺陷收尾 S1 ✅（verify 串口救场结构化）；S2（install.ps1）→ S3（sniff）待做。P0/P1/P2 全清零；W6-4 完成。**
+**当前断点：小缺陷收尾 S1 ✅、S2 ✅；S3（sniff 精确超时）待做。P0/P1/P2 全清零；W6-4 完成。**
 
-**建议顺序：小缺陷收尾 S1 ✅ → S2（install.ps1）→ S3（sniff）；之后候选为 datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：小缺陷收尾 S1 ✅ → S2 ✅ → S3（sniff）；之后候选为 datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -631,6 +644,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 S2**：install.ps1 默认 core,dev / `-WithRag` / pip 源不覆盖全局；3 tests；1137 passed + 1 skipped。
 - **2026-11-20 S1**：verify 串口救场结构化（日志纯净 + `verify.serial_fallback`）；1 test；1134 passed + 1 skipped。
 - **2026-11-20 W6-4c**：case search（关键词/命中排序/limit/warnings）；6 tests；1133 passed + 1 skipped。**W6-4 case 复用组完成。**
 - **2026-11-20 W6-4b**：case list/show（倒序/limit/warnings/路径穿越拒绝）；7 tests；1127 passed + 1 skipped。
@@ -673,4 +687,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜S1 完成：verify 串口救场结构化（1134 passed + 1 skipped）；下一步 S2/S3；W2 D500 无设备。_
+_最后更新：2026-11-20｜S2 完成：install.ps1 对齐（1137 passed + 1 skipped）；下一步 S3；W2 D500 无设备。_

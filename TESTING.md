@@ -94,6 +94,7 @@
 | T-5.27 | `collect_evidence` 串口自动救场时，`service_logs.txt` 只含硬件日志（无"自动救场"标记）；救场事实写入 `collect.serial_fallback`（configured_port/active_port/reason）；未发生切换时为 `None` | P2-11 | `tests/unit/test_collect_serial_fallback.py`（2 条） | ✅ |
 | T-5.28 | `install.sh` 不 export `PIP_INDEX_URL`；未设置时把华为云镜像经 `pip install -i` 传参并打印提示；用户已设置时沿用用户源；脚本 `bash -n` 通过 | P2-16 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ |
 | T-5.32 | verify 串口救场时 `verify_logs.txt` 只含硬件日志；救场事实写入 `verify.serial_fallback`；service 标记 auto-detected | 小缺陷 S1 | `tests/unit/test_verify_serial_fallback.py`（1 条） | ✅ |
+| T-5.33 | `install.ps1` 不覆盖 `$env:PIP_INDEX_URL`/`$env:PIP_TRUSTED_HOST`；默认 `core,dev`，`-WithRag` 显式启用；镜像/用户源经 `pip install -i/--trusted-host` 并提示 | 小缺陷 S2 | `tests/contract/test_install_ps1.py`（3 条） | ✅ |
 
 ---
 

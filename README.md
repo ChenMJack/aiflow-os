@@ -59,11 +59,17 @@
 ```bash
 git clone <aiflow 仓库> ~/aiflow
 cd ~/aiflow
-./install.sh                       # 默认安装 core,dev
+./install.sh                       # Linux/macOS：默认安装 core,dev
 # 如需 RAG：./install.sh --with-rag
 ```
 
-**说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` 显式启用，不默认装。
+```powershell
+cd aiflow
+.\install.ps1                      # Windows：默认安装 core,dev
+# 如需 RAG：.\install.ps1 -WithRag
+```
+
+**说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
 
 ### 4.2 自检
 

@@ -1,13 +1,32 @@
 # aiflow Windows One-Click Installer
+param(
+    [switch]$WithRag
+)
 $ErrorActionPreference = "Stop"
 
 Write-Host "=== aiflow Initialization Started ===" -ForegroundColor Cyan
 
-# 配置镜像加速与无缓冲输出
-$env:PIP_INDEX_URL="https://repo.huaweicloud.com/repository/pypi/simple"
-$env:PIP_TRUSTED_HOST="repo.huaweicloud.com"
-$env:HF_ENDPOINT="https://hf-mirror.com"
-$env:PYTHONUNBUFFERED="1"
+# 无缓冲输出 / HF 镜像（与 pip 源无关）
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+$env:PYTHONUNBUFFERED = "1"
+
+# 只把镜像/用户源传给本次 pip 调用，不覆盖全局环境
+if ($env:PIP_INDEX_URL) {
+    $pipIndex = $env:PIP_INDEX_URL
+    Write-Host "[install] Using PIP_INDEX_URL=$pipIndex" -ForegroundColor Cyan
+} else {
+    $pipIndex = "https://repo.huaweicloud.com/repository/pypi/simple"
+    Write-Host "[install] PIP_INDEX_URL 未设置，本次安装使用华为云镜像加速；如需默认/私有源，请先设置 `$env:PIP_INDEX_URL" -ForegroundColor Cyan
+}
+$pipIndexArgs = @("-i", $pipIndex)
+try {
+    $pipHost = ([System.Uri]$pipIndex).Host
+    if ($pipHost) {
+        $pipIndexArgs += @("--trusted-host", $pipHost)
+    }
+} catch {
+    # 非标准 URL 时只传 -i，不阻断安装
+}
 
 # 1. 检查 Python
 if (!(Get-Command python -ErrorAction SilentlyContinue)) {
@@ -27,11 +46,15 @@ $pythonExe = ".\.venv\Scripts\python.exe"
 
 # 3. 升级构建工具
 Write-Host "[2/4] Upgrading build tools..." -ForegroundColor Yellow
-& $pythonExe -m pip install --upgrade pip setuptools wheel --progress-bar on
+& $pythonExe -m pip install --upgrade pip setuptools wheel @pipIndexArgs --progress-bar on
 
-# 4. 安装依赖 (核心！强制显示进度条)
-Write-Host "[3/4] Installing core and RAG dependencies (watch the progress bars)..." -ForegroundColor Yellow
-& $pythonExe -m pip install -e ".[core,dev,rag]" --progress-bar on
+# 4. 安装依赖（默认 core,dev；rag 需 -WithRag 显式启用）
+$extras = "core,dev"
+if ($WithRag) {
+    $extras = "$extras,rag"
+}
+Write-Host "[3/4] Installing [$extras] dependencies (watch the progress bars)..." -ForegroundColor Yellow
+& $pythonExe -m pip install -e ".[$extras]" @pipIndexArgs --progress-bar on
 
 # 5. 验证
 Write-Host "[4/4] Verifying installation..." -ForegroundColor Yellow
