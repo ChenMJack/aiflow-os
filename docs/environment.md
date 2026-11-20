@@ -156,6 +156,11 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - 成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
    - `subprocess.run(..., text=True)` 必须显式 `encoding="utf-8"`（可加 `errors="replace"`）：Windows 默认用 GBK 解码，脚本输出的 UTF-8 中文会让 reader 线程抛 `UnicodeDecodeError`，`stdout` 变成 `None`。
    - 验收：Windows `pytest -q` 应与 Linux 同等通过（无 bash 时 3 条 install 测试 skip）；不能出现“Linux 全绿、Windows 6 条失败”。
+6. **生产代码子进程输出解码（G6）**：
+   - 禁止新代码写 `subprocess.run(..., text=True)`：解码会跟随平台默认编码（Windows GBK），Git Bash / Linux 工具的 UTF-8 输出会抛 `UnicodeDecodeError`。
+   - 统一用 `aiflow.core.proc.run_capture`（bytes 捕获 + `decode_output` 按 UTF-8 → GBK → Latin-1 严格回退）；超时分支的输出用 `decode_output(e.stdout/e.stderr)`。
+   - 后台 `Popen` 写日志用二进制文件（原始字节），读取时走 `core/textio.read_text_fallback`。
+   - 测试替身返回 `str` 时 `decode_output` 原样透传；契约见 `tests/contract/test_proc_decode.py`（T-5.41）。
 
 ### 7. 硬件与测试原则（严禁瞎猜）
 

@@ -10,6 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy, registry
 from aiflow.core.result import make_failure, make_success
 from aiflow.tools.build import BuildAdapter
@@ -115,9 +116,9 @@ class QMakeAdapter(BuildAdapter):
         # 目标 sysroot 由 kit 的 mkspec/QT_SYSROOT 自动注入编译/链接参数；
         # profile.build.sysroot 仅用于 doctor 校验与 debug 的 set sysroot。
         try:
-            p = subprocess.run(
+            p = run_capture(
                 qmake_argv, cwd=str(build_dir), env=env,
-                capture_output=True, text=True, timeout=timeout, start_new_session=True,
+                capture_output=True, timeout=timeout, start_new_session=True,
             )
         except subprocess.TimeoutExpired:
             return make_failure(tool_name, errors=[{"type": "timeout", "message": f"qmake timed out after {timeout}s"}])
@@ -147,9 +148,9 @@ class QMakeAdapter(BuildAdapter):
         jobs = os.cpu_count() or 1
         make_argv = ["make", f"-j{jobs}"]
         try:
-            p = subprocess.run(
+            p = run_capture(
                 make_argv, cwd=str(build_dir), env=env,
-                capture_output=True, text=True, timeout=timeout, start_new_session=True,
+                capture_output=True, timeout=timeout, start_new_session=True,
             )
         except subprocess.TimeoutExpired:
             return make_failure(tool_name, errors=[{"type": "timeout", "message": f"make timed out after {timeout}s"}])

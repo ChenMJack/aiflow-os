@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**G5 完成（2026-11-20，Windows）：`test_install_pip_index` 脚手架 `subprocess.run(text=True)` 未指定 `encoding`，Windows GBK 解码 `install.sh` 的 UTF-8 中文 → reader 线程 `UnicodeDecodeError` → `stdout=None` → `TypeError`。修复为显式 `encoding="utf-8", errors="replace"`；Windows 全量 **1147 passed + 3 skipped**（修复前 1146 + 3 skipped + 1 failed）。G4 已完成 6 条可移植性；G3 已修复 `os.kill(pid,0)` 回归。Stage B Python 交接见 §Windows 交接。**
+**G6 完成（2026-11-20，Windows）：生产代码子进程解码统一——新增 `aiflow/core/proc.py`（`decode_output` UTF-8 → GBK → Latin-1 严格回退 + `run_capture`），19 个文件 35 处 `subprocess.run(text=True)` 迁移；超时输出与后台 `Popen` 日志同步处理。Windows 全量 **1155 passed + 3 skipped**（G5 后 1147 + 8 条新契约）。G5 已修 install 测试脚手架 GBK 解码；G4 已完成 6 条可移植性。Stage B Python 交接见 §Windows 交接。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -35,7 +35,7 @@
   3. P2-1 ✅：删除 `locks.py` 死存根 + `graphs/git_merge.py` 死代码 + `test_locks.py`（过时存根测试）。
 - **节奏**：每条按红 → 绿 → 文档同步，提交前确认；P 编号边界停下报告。
 
-## 接手草稿（2026-11-20 Windows 会话，G5 完成）
+## 接手草稿（2026-11-20 Windows 会话，G5/G6 完成）
 
 - **身份**：A（在本仓库开发 aiflow）；平台 Windows，`E:\aiflow\aiflow-git`，master，接手 HEAD `d440c9b`（G4）。
 - **接手 sanity**：关键文档齐全；P0 12/12、P1 19/19、P2 20/20 在 ARCHITECTURE §8 / PROGRESS §1-§2 / RESUME 一致；`git status --porcelain` 为空。
@@ -45,7 +45,7 @@
   - 红：先只加 `errors="replace"` → `AssertionError`（输出乱码），不是 `TypeError`；绿：加 `encoding="utf-8"` → 2 passed。
   - 全量：**1147 passed, 3 skipped**（94.30s）。
   - 文档：`docs/environment.md` 测试可移植性规则、`TESTING.md` T-5.40、`RESUME.md`、`docs/ROUTE.md` 测试数字对齐（1148 → 1149/Windows 1147）。
-- **未做**：生产代码 `aiflow/**` 仍有多处 `subprocess.run(text=True)` 未显式 `encoding`（Windows 中文环境可能同样解码失败）；已记 `IDEAS.md`，不在本轮范围。
+- **后续**：生产代码 `aiflow/**` 的 `subprocess.run(text=True)` 解码问题已由 **G6** 统一修复（`core/proc.py` + 19 文件 35 处迁移）。
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -628,6 +628,20 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G6（2026-11-20，已完成）
+
+- **问题**：生产代码 19 个文件、35 处 `subprocess.run(..., text=True)` 依赖平台默认编码。Windows GBK 环境下，工具输出 UTF-8（Git Bash / Linux 工具）会抛 `UnicodeDecodeError`；反过来硬编码 `encoding="utf-8"` 又会把 Keil/UV4/IAR 的 GBK 中文日志打成乱码。
+- **修复**：
+  - 新增 `aiflow/core/proc.py`：`decode_output`（bytes 按 UTF-8 → GBK → Latin-1 严格回退；`None`→""，`str` 原样透传）+ `run_capture`（bytes 捕获后替换为已解码文本，`input=<str>` 编码 UTF-8）。
+  - 19 个文件 35 处迁移到 `run_capture`；超时分支（`run.py`、`debug_gdbserver.py`）改用 `decode_output(e.stdout/e.stderr)`；后台 `Popen` 日志改为二进制写入（原始字节）。
+  - 现有 `monkeypatch.setattr(<模块>.subprocess, "run", ...)` 打桩继续生效（所有模块共享同一 `subprocess` 模块对象；替身返回 `str` 时原样透传）。
+- **测试**：新增 `tests/contract/test_proc_decode.py`（8 条：UTF-8/GBK 回退、None/str、坏字节不抛、`input` 编码、替身透传）。
+- **验收**：Windows 全量 **1155 passed + 3 skipped**（G5 后 1147 + 8）；真实 GBK 字节冒烟 `cmd /c echo 华为云` → 解码为 `华为云`（码点 0x534e/0x3a/0x91）。
+- **文档**：`docs/environment.md` 第二部分第 6 条“生产代码子进程输出解码”；`TESTING.md` T-5.41；`DECISIONS.md` ADR-040（并修正 ADR-039 的过期数字）；`docs/PROGRESS.md`；`IDEAS.md` 移除已修项。
+- **未做**：Windows 真机工具（UV4/IAR/JLink）的中文日志未逐一回归；逻辑上走同一回退链。
+
+**本轮修改的文件**：`aiflow/core/proc.py`、`aiflow/core/host.py`、`aiflow/doctor/checks.py`、`aiflow/nodes/qt_debug_nodes.py`、`aiflow/tools/{build,build_iar,build_keil,build_ninja,build_platformio,build_qmake,debug_gdbserver,deploy_jlink,deploy_keil,deploy_openocd,deploy_platformio,deploy_ssh,deploy_stlink,git,run,ssh}.py`、`tests/contract/test_proc_decode.py`、`docs/environment.md`、`TESTING.md`、`docs/PROGRESS.md`、`IDEAS.md`、`RESUME.md`。
+
 ## G4（2026-11-20，已完成）
 
 - **问题**：Windows 首次全量 6 条失败（Linux 全绿）：`test_jlink_process_group` 用 `monkeypatch.setattr(os, "name", "posix")` 模拟平台，Windows 无 `os.getpgid` 且 `pathlib` 仍生成 `WindowsPath`；`test_profile_company` 硬编码 `/tmp/...` 与 `/` 分隔符。
@@ -787,6 +801,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 G6**：生产代码子进程解码统一（`core/proc.py`：UTF-8→GBK→Latin-1 回退）；19 文件 35 处迁移；1155 passed + 3 skipped。
 - **2026-11-20 G5**：install 测试脚手架显式 `encoding="utf-8"`（Windows GBK 解码崩溃）；Windows 1147 passed + 3 skipped。
 - **2026-11-20 G4**：Windows 测试可移植性（POSIX-only skip、tmp_path/Path、平台分支）；6 条失败清零；1149 passed + 1 skipped。
 - **2026-11-20 G3**：Windows 进程探活统一 `core.process.pid_alive`（修复 os.kill(pid,0) 回归）；1149 passed + 1 skipped。
@@ -839,4 +854,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G5 修 install 测试脚手架 Windows GBK 解码；Windows 1147 passed + 3 skipped；Linux 1149 + 1 skipped；Stage B Python 交接 Windows。_
+_最后更新：2026-11-20｜G6 生产代码子进程解码统一（core/proc.py，19 文件 35 处）；Windows 1155 passed + 3 skipped；Linux 预计 1157 + 1 skipped；Stage B Python 交接 Windows。_

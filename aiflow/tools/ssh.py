@@ -11,6 +11,7 @@ import subprocess
 import time
 from pathlib import Path, PurePosixPath
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
@@ -19,10 +20,9 @@ from aiflow.core.result import ToolResult, make_denied, make_failure, make_succe
 def _run_cmd(cmd_list: list[str], timeout: int = 60) -> tuple[int, str, str]:
     """执行外部命令，返回 (exit_code, stdout, stderr)。"""
     try:
-        p = subprocess.run(
+        p = run_capture(
             cmd_list,
             capture_output=True,
-            text=True,
             timeout=timeout,
             start_new_session=True,
         )

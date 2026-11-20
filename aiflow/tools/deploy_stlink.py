@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy, registry
 from aiflow.core.result import make_denied, make_failure, make_success
 from aiflow.tools.deploy import DeployAdapter
@@ -190,9 +191,9 @@ class StLinkFlashAdapter(DeployAdapter):
             )
 
         try:
-            p = subprocess.run(
+            p = run_capture(
                 argv, cwd=str(profile.root),
-                capture_output=True, text=True, timeout=timeout,
+                capture_output=True, timeout=timeout,
             )
         except subprocess.TimeoutExpired:
             return make_failure(

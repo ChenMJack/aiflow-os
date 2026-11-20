@@ -21,6 +21,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy, registry
 from aiflow.core.result import make_failure, make_success
 from aiflow.tools.deploy import DeployAdapter
@@ -43,9 +44,9 @@ def _board_now(remote: str, port: int) -> str | None:
     模块级函数便于测试 patch（不打乱 subprocess.run 的 mock 序列）。
     """
     try:
-        p = subprocess.run(
+        p = run_capture(
             ["ssh", "-p", str(port), remote, 'date "+%Y-%m-%d %H:%M:%S"'],
-            capture_output=True, text=True, timeout=15,
+            capture_output=True, timeout=15,
         )
         if p.returncode == 0:
             return p.stdout.strip()
@@ -84,9 +85,9 @@ def _service_active(remote: str, port: int, service: str, timeout: int = 15) -> 
     """返回 (is_active, raw)。模块级便于测试 patch。"""
     cmd = f"systemctl is-active {shlex.quote(service)}"
     try:
-        p = subprocess.run(
+        p = run_capture(
             ["ssh", "-p", str(port), remote, cmd],
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, timeout=timeout,
         )
     except Exception as e:
         return False, str(e)
@@ -104,9 +105,9 @@ def _journal(
         base += f' --since "{since}"'
     base += f" -n {int(lines)} --no-pager"
     try:
-        p = subprocess.run(
+        p = run_capture(
             ["ssh", "-p", str(port), remote, base],
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, timeout=timeout,
         )
     except Exception as e:
         return str(e)
@@ -203,7 +204,7 @@ class SshDeployAdapter(DeployAdapter):
         # 2) ssh mkdir -p target_dir（P0-11：shlex.quote 防远程命令注入）
         mkdir_argv = ["ssh", "-p", str(port), remote, f"mkdir -p {shlex.quote(target_dir)}"]
         try:
-            p = subprocess.run(mkdir_argv, capture_output=True, text=True, timeout=timeout)
+            p = run_capture(mkdir_argv, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return make_failure(tool_name, errors=[{"type": "timeout", "message": "ssh mkdir timed out"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
@@ -223,7 +224,7 @@ class SshDeployAdapter(DeployAdapter):
         remote_dst = f"{remote}:{shlex.quote(target_dir_norm)}/{shlex.quote(tmp_name)}"
         scp_argv = ["scp", "-P", str(port), str(local_artifact), remote_dst]
         try:
-            p = subprocess.run(scp_argv, capture_output=True, text=True, timeout=timeout)
+            p = run_capture(scp_argv, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return make_failure(tool_name, errors=[{"type": "timeout", "message": "scp timed out"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
@@ -236,8 +237,8 @@ class SshDeployAdapter(DeployAdapter):
         final_remote_path = f"{target_dir_norm}/{local_artifact.name}"
         mv_cmd = f"mv -f -- {shlex.quote(tmp_remote_path)} {shlex.quote(final_remote_path)}"
         try:
-            p = subprocess.run(["ssh", "-p", str(port), remote, mv_cmd],
-                               capture_output=True, text=True, timeout=timeout)
+            p = run_capture(["ssh", "-p", str(port), remote, mv_cmd],
+                               capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return make_failure(tool_name, errors=[{"type": "timeout", "message": "ssh mv timed out"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
@@ -280,8 +281,8 @@ class SshDeployAdapter(DeployAdapter):
                     duration_ms=int((time.monotonic() - t0) * 1000),
                 )
             try:
-                p = subprocess.run(["ssh", "-p", str(port), remote, restart_cmd],
-                                   capture_output=True, text=True, timeout=timeout)
+                p = run_capture(["ssh", "-p", str(port), remote, restart_cmd],
+                                   capture_output=True, timeout=timeout)
             except subprocess.TimeoutExpired:
                 return make_failure(tool_name, errors=[{"type": "timeout", "message": "restart_cmd timed out"}],
                                     duration_ms=int((time.monotonic() - t0) * 1000))

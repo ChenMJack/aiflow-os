@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
@@ -18,11 +19,10 @@ from aiflow.core.result import ToolResult, make_denied, make_failure, make_succe
 
 def _run_git(argv: list[str], cwd: str, timeout: int = 60) -> tuple[int, str, str]:
     try:
-        p = subprocess.run(
+        p = run_capture(
             ["git", *argv],
             cwd=cwd,
             capture_output=True,
-            text=True,
             timeout=timeout,
         )
         return p.returncode, p.stdout.strip(), p.stderr.strip()

@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import registry
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.tools.build import BuildAdapter
@@ -231,10 +232,10 @@ class KeilAdapter(BuildAdapter):
                 before_mtime[axf] = axf.stat().st_mtime
 
         argv = [str(uv4), "-b", str(project), "-t", target, "-j0", "-o", str(log_path)]
-        p = subprocess.run(
+        p = run_capture(
             argv,
             cwd=str(project.parent),
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, timeout=timeout,
             start_new_session=True,
         )
 

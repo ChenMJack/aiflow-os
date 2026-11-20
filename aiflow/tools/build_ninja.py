@@ -16,6 +16,7 @@ import subprocess
 import time
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import registry
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.tools.build import BuildAdapter
@@ -46,9 +47,9 @@ class NinjaAdapter(BuildAdapter):
                     argv = step.get("argv")
                     if not argv:
                         continue
-                    p = subprocess.run(
+                    p = run_capture(
                         argv, cwd=str(profile.root), env=env,
-                        capture_output=True, text=True, timeout=timeout,
+                        capture_output=True, timeout=timeout,
                         start_new_session=True,
                     )
                     raw_logs.append(f"$ {' '.join(argv)}\n{p.stdout}\n{p.stderr}")
@@ -58,9 +59,9 @@ class NinjaAdapter(BuildAdapter):
             else:
                 # 默认：ninja -C build
                 argv = ["ninja", "-C", "build"]
-                p = subprocess.run(
+                p = run_capture(
                     argv, cwd=str(profile.root), env=env,
-                    capture_output=True, text=True, timeout=timeout,
+                    capture_output=True, timeout=timeout,
                     start_new_session=True,
                 )
                 raw_logs.append(f"$ {' '.join(argv)}\n{p.stdout}\n{p.stderr}")

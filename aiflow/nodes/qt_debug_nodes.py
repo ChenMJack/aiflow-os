@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
 from aiflow.core import llm, policy, state
 from aiflow.core.text_patch import apply_unified_diff
@@ -203,9 +204,9 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     if use_git:
         # git apply --check 预验（不通过就不动文件）
         try:
-            chk = subprocess.run(
+            chk = run_capture(
                 ["git", "apply", "--recount", "--check", str(patch_path)],
-                cwd=str(root), capture_output=True, text=True, timeout=60,
+                cwd=str(root), capture_output=True, timeout=60,
             )
         except subprocess.TimeoutExpired:
             return _fail("git apply --check timed out", started=False)
@@ -215,9 +216,9 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
 
         # 真应用
         try:
-            ap = subprocess.run(
+            ap = run_capture(
                 ["git", "apply", "--recount", str(patch_path)],
-                cwd=str(root), capture_output=True, text=True, timeout=60,
+                cwd=str(root), capture_output=True, timeout=60,
             )
         except subprocess.TimeoutExpired:
             return _fail("git apply timed out", started=True)
@@ -263,7 +264,7 @@ def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
             if not argv:
                 return {"ok": False, "reason": f"invalid native step: {step!r}"}
             try:
-                pr = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=timeout)
+                pr = run_capture(argv, cwd=root, capture_output=True, timeout=timeout)
             except subprocess.TimeoutExpired:
                 return {"ok": False, "reason": f"native step timed out: {argv}"}
             if pr.returncode != 0:
@@ -275,7 +276,7 @@ def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
     if policy.check(ctx).action == "deny":
         return {"ok": False, "reason": "policy denied native build command"}
     try:
-        pr = subprocess.run(command, cwd=root, shell=True, capture_output=True, text=True, timeout=timeout)
+        pr = run_capture(command, cwd=root, shell=True, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"ok": False, "reason": "native command timed out"}
     if pr.returncode != 0:

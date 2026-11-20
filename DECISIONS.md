@@ -628,8 +628,21 @@
   2. 路径断言用 `tmp_path`/`Path`/`resolve()`，不硬编码 `/tmp` 或分隔符；
   3. 平台相关断言分支（如 `start_new_session` 仅 POSIX 检查）。
 - **理由**：测试必须反映真实运行平台；`os.name` monkeypatch 不会改变 `pathlib` 的类选择，只会制造假象。
-- **后果**：Windows 无 bash 时预期 **1144 passed + 6 skipped**（3 条 install + 2 条 POSIX-only + 1 条 LLM）；有 Git Bash 时 **1147 passed + 3 skipped**（POSIX-only + LLM）。新增测试必须按此规则写。
+- **后果**：Windows 全量应与 Linux 同等通过，差异只来自平台 skip（无 bash 时 3 条 install；POSIX-only 2 条；LLM 1 条）；当前基线以 `RESUME.md` 为准。新增测试必须按此规则写。
 - **检查**：Windows `pytest -q` 与 Linux 同等通过；出现“Linux 绿、Windows 红”先查硬编码路径与平台模拟。
+
+---
+
+## ADR-040：子进程输出解码统一走 core/proc.py（2026-11-20）
+
+- **背景**：G5 发现测试脚手架在中文 Windows 用 GBK 解码 UTF-8 输出直接崩溃；生产代码 19 个文件、35 处 `subprocess.run(..., text=True)` 同样依赖平台默认编码。Linux / Git Bash 工具输出 UTF-8，Keil/UV4/IAR 在中文 Windows 输出 GBK——任何单一 `encoding` 都顾此失彼。
+- **选择**：
+  1. 新增 `aiflow/core/proc.py`：`run_capture` 以 bytes 捕获，`decode_output` 按 **UTF-8 → GBK → Latin-1** 严格回退；
+  2. 超时分支用 `decode_output(e.stdout/e.stderr)`；后台 `Popen` 日志写原始字节，读取走 `core/textio.read_text_fallback`；
+  3. 测试替身返回 `str` 时原样透传，现有 `monkeypatch.setattr(<模块>.subprocess, "run", ...)` 打桩继续生效。
+- **备选与否决**：① `text=True, encoding="utf-8"`——GBK 工具中文变乱码；② 平台默认编码——UTF-8 输出在 GBK 环境抛 `UnicodeDecodeError`；③ 每个调用单独 try 解码——重复且易漏。
+- **后果**：所有工具输出共享同一解码语义；新增子进程调用必须走 `run_capture`，禁止 `text=True`。
+- **检查**：`rg -n "text=True" aiflow/` 只应命中 `proc.py` 的说明文字；契约见 T-5.41（`tests/contract/test_proc_decode.py`）。
 
 ---
 

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core.profile import load_profile
 
 
@@ -120,7 +121,7 @@ def check_local(report: DoctorReport) -> None:
         # 3. 检查 Git SSH 配置 (避免 HOME 路径解析错误)
         if shutil.which("git"):
             try:
-                r = subprocess.run(["git", "config", "--global", "core.sshCommand"], capture_output=True, text=True, timeout=3)
+                r = run_capture(["git", "config", "--global", "core.sshCommand"], capture_output=True, timeout=3)
                 ssh_cmd = r.stdout.strip()
                 if "ssh.exe" not in ssh_cmd.lower():
                     report.add("win_git_ssh", "warn", '未配置 core.sshCommand，Git 内置 ssh 可能无法正确处理 HOME 路径。建议：`git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"`')
@@ -440,7 +441,7 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
 
 def _run_quick(cmd: list[str], timeout: int = 5) -> tuple[int, str, str]:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = run_capture(cmd, capture_output=True, timeout=timeout)
         return p.returncode, p.stdout.strip(), p.stderr.strip()
     except Exception as e:
         return -1, "", str(e)

@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import paths, policy, registry
 from aiflow.core.result import (
     Status,
@@ -105,9 +106,9 @@ def _resolve_verify_image(
 
     bin_path = script_dir / f"{local_artifact.stem}-verify.bin"
     try:
-        p = subprocess.run(
+        p = run_capture(
             [str(fromelf), "--bin", "--output", str(bin_path), str(local_artifact)],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True, timeout=120,
         )
     except (subprocess.TimeoutExpired, OSError) as e:
         return None, f"fromelf failed: {e}"
@@ -234,8 +235,8 @@ class JLinkFlashAdapter(DeployAdapter):
             "-ExitOnError", "1", "-NoGui", "1",
         ]
         try:
-            p = subprocess.run(
-                argv, capture_output=True, text=True,
+            p = run_capture(
+                argv, capture_output=True, 
                 timeout=timeout, cwd=str(script_dir),
             )
         except subprocess.TimeoutExpired:

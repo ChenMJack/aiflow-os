@@ -25,6 +25,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core.result import ToolResult, make_failure, make_success
 
 DEFAULT_TIMEOUT = 600
@@ -42,13 +43,12 @@ def _run_result(
     """执行命令并转成 ToolResult。shell=True 时 argv[0] 作为整条命令。"""
     t0 = time.monotonic()
     try:
-        proc = subprocess.run(
+        proc = run_capture(
             argv,
             shell=shell,
             cwd=cwd,
             env=env,
             capture_output=True,
-            text=True,
             timeout=timeout,
             input=stdin_text,
             start_new_session=True,

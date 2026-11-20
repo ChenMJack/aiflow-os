@@ -20,6 +20,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy, registry
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
@@ -126,9 +127,9 @@ class CMakeAdapter(BuildAdapter):
                     argv = step.get("argv")
                     if not argv:
                         continue
-                    p = subprocess.run(
+                    p = run_capture(
                         argv, cwd=str(profile.root), env=env,
-                        capture_output=True, text=True, timeout=timeout,
+                        capture_output=True, timeout=timeout,
                         start_new_session=True,
                     )
                     raw_logs.append(f"$ {' '.join(argv)}\n{p.stdout}\n{p.stderr}")
@@ -169,9 +170,9 @@ class CMakeAdapter(BuildAdapter):
                             "fix quoting in profile.build.command, or switch to profile.build.steps",
                         ],
                     )
-                p = subprocess.run(
+                p = run_capture(
                     argv, shell=False, cwd=str(profile.root), env=env,
-                    capture_output=True, text=True, timeout=timeout,
+                    capture_output=True, timeout=timeout,
                     start_new_session=True,
                 )
                 raw_logs.append(f"$ {' '.join(argv)}\n{p.stdout}\n{p.stderr}")

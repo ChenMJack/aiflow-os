@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiflow.core.proc import run_capture
 from aiflow.core import policy, registry
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
 from aiflow.tools.build_keil import KeilAdapter as _KeilBuildAdapter
@@ -230,10 +231,10 @@ class KeilDeployAdapter(DeployAdapter):
     ) -> tuple[int, str]:
         """抽出便于单测 mock。返回 (returncode, log_text)。"""
         argv = [str(uv4), "-f", str(project), "-t", target, "-j0", "-o", str(log_path)]
-        p = subprocess.run(
+        p = run_capture(
             argv,
             cwd=str(project.parent),
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, timeout=timeout,
             start_new_session=True,
         )
         log_text = ""

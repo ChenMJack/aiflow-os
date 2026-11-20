@@ -12,6 +12,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from aiflow.core.proc import decode_output, run_capture
 from aiflow.core import paths, policy
 from aiflow.core.profile import load_profile
 from aiflow.core.result import (
@@ -166,14 +167,14 @@ def gdbserver_attach(
     ]
     try:
         try:
-            p = subprocess.run(
-                gdb_argv, capture_output=True, text=True,
+            p = run_capture(
+                gdb_argv, capture_output=True, 
                 timeout=timeout, start_new_session=True,
             )
             output = (p.stdout or "") + (p.stderr or "")
             rc = p.returncode
         except subprocess.TimeoutExpired as e:
-            output = (e.stdout or "") + (e.stderr or "") if isinstance(e.stdout, str) else ""
+            output = decode_output(e.stdout) + decode_output(e.stderr)
             rc = -1
     finally:
         # 4) 清理 gdbserver（--once 正常会自行退出；kill 是兜底）

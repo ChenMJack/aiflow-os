@@ -14,6 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from aiflow.core.proc import decode_output, run_capture
 from aiflow.core import paths, policy
 from aiflow.core.profile import load_profile
 from aiflow.core.result import (
@@ -94,12 +95,12 @@ def run_host(
         log_dir = paths.default_workspace_dir(prof.root) / "artifacts"
         log_dir.mkdir(parents=True, exist_ok=True)
         log_path = log_dir / f"run-host-{time.strftime('%Y%m%d-%H%M%S')}.log"
-        with open(log_path, "w", encoding="utf-8") as log:
+        with open(log_path, "wb") as log:
             try:
                 p = subprocess.Popen(
                     argv, cwd=str(cwd), env=env,
                     stdout=log, stderr=subprocess.STDOUT,
-                    text=True, start_new_session=True,
+                    start_new_session=True,
                 )
             except FileNotFoundError as e:
                 return make_failure(
@@ -117,14 +118,14 @@ def run_host(
         )
 
     try:
-        p = subprocess.run(
+        p = run_capture(
             argv, cwd=str(cwd), env=env,
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, timeout=timeout,
             start_new_session=True,
         )
     except subprocess.TimeoutExpired as e:
-        out = (e.stdout or "") if isinstance(e.stdout, str) else ""
-        err = (e.stderr or "") if isinstance(e.stderr, str) else ""
+        out = decode_output(e.stdout)
+        err = decode_output(e.stderr)
         return make_failure(
             _TOOL,
             status=Status.TIMEOUT,
@@ -173,8 +174,8 @@ def _ssh_exec(remote: str, port: int, command: str, timeout: int = 30) -> tuple:
         "-p", str(port), remote, command,
     ]
     try:
-        p = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=timeout,
+        p = run_capture(
+            cmd, capture_output=True, timeout=timeout,
             start_new_session=True,
         )
         return p.returncode, p.stdout.strip(), p.stderr.strip()
