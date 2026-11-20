@@ -141,6 +141,7 @@ data/
 - **芯片集**：LPC1765 / HC32L110 / RK3568 的 datasheet 摘要、寄存器、外设坑。
 - **工具链集**：IAR 7.3 vs 9.2、Keil ARMCC、Qt kit、JLink device、OpenOCD。
 - **症状集**：口语症状 → 证据源 → 根因（脱敏）。
+- **症状分类评估集（P1-18）**：`tests/evaluation/cases/symptom_cases.yaml`（126 条：口语变体 / 多标签 / 负面）；默认跑关键词基线，真实 LLM 评估用 `AIFLOW_RUN_LLM_EVAL=1`（阈值 exact ≥0.85、负面 ≥0.90）。
 - **不写死代码**：全部放 `data/`/`skills/`/`profiles/`，核心只加载。
 
 ---

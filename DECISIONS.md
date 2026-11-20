@@ -564,6 +564,21 @@
 
 ---
 
+## ADR-035：症状分类评估采用双层（离线基线默认 + 真实 LLM opt-in）
+
+- **日期**：2026-11-20
+- **背景**：P1-18 要求 `classify_symptom` 有 ≥100 条口语变体 + 负面样本的评估集，并达到标签准确率阈值。但 `classify_symptom` 依赖外部 LLM，CI 不能依赖网络/API key，也不应把评估成本变成每次提交的固定开销。
+- **选项**：
+  - A. 每次 CI 调真实 LLM；
+  - B. 只用关键词基线；
+  - C. 双层：数据集契约 + 关键词基线默认执行；真实 LLM 评估 opt-in（`AIFLOW_RUN_LLM_EVAL=1`），阈值 exact ≥0.85、负面 ≥0.90。
+- **选择**：C。
+- **理由**：A 不稳定且有外发/成本；B 无法验证 LLM 本身。C 让 CI 有确定性回归下限，又把真实 LLM 验收保留为可重复的显式命令；没有测量就不声称达标。
+- **后果**：新增 `tests/evaluation/`（126 条数据 + 指标 harness + 4 条测试）；`skills/symptom_keywords/default.yaml` 补 `comm_failure` 词表；2026-11-20 实测 exact 0.873 / 负面 0.958（110/126）。模型或 prompt 变更后需重跑 opt-in 评估。
+- **复评条件**：若接入 CI 专用脱敏 LLM 端点，可把 opt-in 改为固定门禁；若阈值长期无余量，优先改 prompt/数据，不降阈值。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -574,4 +589,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-2 追加 ADR-034（OpenOCD/ST-Link/PlatformIO 薄适配器）；W6-3 ADR-033（per-company data root + workspaces-only purge）；W6-1 ADR-032（结构化 bundle diff）；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜P1-18 追加 ADR-035（症状分类双层评估：离线基线默认 + 真实 LLM opt-in）；W6-2 ADR-034；W6-3 ADR-033；W6-1 ADR-032；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

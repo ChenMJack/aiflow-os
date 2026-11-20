@@ -345,7 +345,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-15 ✅ | `CMakeAdapter.command` 分支去掉 `shell=True`，改 `shlex.split` + argv 列表；含 `;` / `&&` / `|` / `$(` / `` ` `` 等元字符直接拒绝（多命令改用 steps） | Y |
 | P1-16 ✅ | `KeilAdapter` 成功判定：构建前删除旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |
 | P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验（`oscilloscope` + 计数/毛刺问题强制降级为 `suggestive`） | R7-7 |
-| P1-18 | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本），标签准确率 ≥ 阈值 | R1-6 |
+| P1-18 ✅ | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本），标签准确率 ≥ 阈值 | R1-6 |
 | P1-19 ✅ | `user_execute_script` 降级到人工前，把自动执行失败的 `errors` 记录到 `state_dict["warnings"]` | AM |
 
 ### 批次 P2：一致性与可维护性（常规迭代）

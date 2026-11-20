@@ -77,7 +77,7 @@ aiflow 存在的唯一理由：**补上 AI 与物理世界之间缺的那一段�
 - **历史复用**：把过去成功的"症状 → 证据 → 根因"沉淀。遇到新问题，先查历史，有相似的就复用证据采集链路。
 - **配置驱动兜底**：所有词表、行业规则，都必须放在 `skills/` 或 `profile` 配置中，核心代码只负责加载。
 
-> ⚠️ **当前实现状态**：`classify_symptom` 已接 LLM，prompt 已含多标签/unknown 显式规则（P1-5 ✅），schema 校验 + validate-repair-retry 已接线（P1-4 ✅），但**无评估基准**（P1-18）；`evidence.py` 的标签名与 prompt 枚举**无契约绑定**（改动一边可能静默失效另一边）。
+> ⚠️ **当前实现状态**：`classify_symptom` 已接 LLM，prompt 已含多标签/unknown 显式规则（P1-5 ✅），schema 校验 + validate-repair-retry 已接线（P1-4 ✅），并已有 126 条评估集与真实 LLM 基线（P1-18 ✅：exact 0.873、负面 0.958，2026-11-20）；`evidence.py` 的标签名与 prompt 枚举**无契约绑定**（改动一边可能静默失效另一边）。
 
 ### 3.2 绝对无痕与零侵入（G8 的具体化）
 aiflow 必须是一个"外挂式幽灵工具"：
@@ -132,7 +132,7 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 | 交叉编译（Keil/CMake/qmake/ninja） | G3 | 🟡 能跑（Keil 成功判定已改为构建前删旧日志 + 读本次日志，P1-16 ✅） | 无（P1-16 已清零） |
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
 | 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10）；`debug_jlink` returncode 已检查（P1-13）；`vision.evidence_quality` 已 enforcement（P1-17） | G3 差距清零（端到端验证待做）；G5 T-3.2 待补 |
-| 语义分类（classify_symptom） | G2 | 🟡 已接 LLM；schema 校验 + validate-repair-retry 已接线（P1-4 ✅）；仍缺评估基准与负面样本（P1-18） | P1-18 |
+| 语义分类（classify_symptom） | G2 | ✅ 已接 LLM；schema/重试（P1-4 ✅）；126 条评估集 + 真实 LLM 基线（P1-18 ✅：exact 0.873、负面 0.958） | — |
 | 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 分块/embedder 缓存已修（P1-6/7 ✅） | — |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |
 | 多模态视觉分析 | D 类故障 | 🟡 能分析，`evidence_quality` enforcement 已接线（P1-17 ✅）；示波器问题已强制降级为 suggestive | 无（P1-17 已清零） |

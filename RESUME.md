@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**P1-7 完成（2026-11-20）：`embedder.get_model()` 模块级单例缓存（加载失败不缓存、并发只加载一次）；全量 **1052 passed**。P1-6 函数边界分块、W6-2 薄适配器（mock）、W6-1/W6-3 已完成；W5 已完成。P1 18/19（剩 P1-18）。下一步 P1-18 或 W6-4。W3 HC32 真机完成；W2 D500 无设备。**
+**P1-18 完成（2026-11-20）：`classify_symptom` 评估集 126 条（口语变体/多标签/负面）+ 指标 harness；离线关键词基线默认执行（micro-F1 0.768、负面 1.0）；真实 LLM 实测 exact 0.873、负面 0.958（≥0.85/0.90）。全量 **1055 passed + 1 skipped**。P0/P1 全部清零；下一步 W6-4（可选）或 P2。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 18/19（质量债；剩 P1-18） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -87,7 +87,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P1-18（症状分类评估集）；P1-6/7 已修（RAG 分块/embedder 缓存）；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 全部清零；剩 P2 20 条（一致性与可维护性）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -247,6 +247,21 @@
 
 **本轮修改的文件**：`aiflow/cognition/rag/embedder.py`、`tests/unit/test_embedder_cache.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/VISION.md`、`TESTING.md`、`RESUME.md`。
 
+## P1-18（2026-11-20，已完成）
+
+- **评估集**：`tests/evaluation/cases/symptom_cases.yaml`，126 条（6 标签各 14 + 24 负面 + 18 多标签）；字段 `id/kind/project_type/symptom/expected/why`。
+- **指标 harness**：`tests/evaluation/test_symptom_classification.py`
+  - 数据集契约（唯一 id、合法标签、覆盖、负面/多标签数量）；
+  - exact-match / micro-P/R/F1 / 负面准确率；
+  - 离线关键词基线（默认 CI，micro-F1 ≥0.55、负面 ≥0.85）；
+  - 真实 LLM 评估 opt-in（`AIFLOW_RUN_LLM_EVAL=1`，exact ≥0.85、负面 ≥0.90）。
+- **知识补充**：`skills/symptom_keywords/default.yaml` 增加 `comm_failure` 词表（原先缺失）。
+- **实测（2026-11-20）**：真实 LLM 126 条 → exact 0.873（110/126）、负面 0.958（23/24）、micro-F1 0.925；离线基线 exact 0.706、micro-F1 0.768、负面 1.0。
+- **未做/限制**：真实 LLM 评估不在 CI 常跑（网络/成本/外发）；模型或 prompt 变更后需手动重跑；16 条误分类多为多标签召回与单/多标签边界歧义。
+- **下一步**：W6-4（可选）或 P2。
+
+**本轮修改的文件**：`tests/evaluation/test_symptom_classification.py`（新）、`tests/evaluation/cases/symptom_cases.yaml`（新）、`skills/symptom_keywords/default.yaml`、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/VISION.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-035）、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -271,14 +286,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P1-7 已完成；P1-6、W6-2（mock）与 W0-W5/W6-1/3 完成。下一步 P1-18（症状分类评估集），或 W6-4（可选）。**
+**当前断点：P1-18 已完成，P0/P1 质量债全部清零；W0-W5、W6-1/2/3 完成。下一步 W6-4（可选）或 P2。**
 
-**建议顺序：P1-18 → W6-4（可选）；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：W6-4（可选）→ P2；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P1-18。
+- 质量债：P0/P1 清零；剩 P2。
 
 ### 第 4 步：执行（tool-first）
 
@@ -331,6 +346,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 P1-18**：classify_symptom 评估集 126 条 + harness；离线基线默认、真实 LLM opt-in（exact 0.873/负面 0.958）；1055 passed + 1 skipped。**P1 清零。**
 - **2026-11-20 P1-7**：embedder 模块级单例缓存（失败不缓存、并发只加载一次）；4 tests；1052 passed。
 - **2026-11-20 P1-6**：RAG 代码分块改为函数边界（C/C++ 大括号、Python def/class；回退窗口）；12 tests；1048 passed。
 - **2026-11-20 W6-2**：OpenOCD/ST-Link/PlatformIO 薄适配器（build/flash；fail-closed 校验；policy 门禁；init 映射 + 3 模板）；1036 tests passed。
@@ -360,4 +376,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P1-7 完成：embedder 单例缓存（1052 tests，P1 18/19）；P1-6 函数边界分块；W6-2 薄适配器（mock）；下一步 P1-18 或 W6-4；W2 D500 无设备。_
+_最后更新：2026-11-20｜P1-18 完成：classify_symptom 评估集（1055 passed + 1 skipped；真实 LLM exact 0.873/负面 0.958）；P0/P1 清零；下一步 W6-4 或 P2；W2 D500 无设备。_
