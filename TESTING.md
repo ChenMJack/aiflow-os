@@ -97,6 +97,7 @@
 | T-5.33 | `install.ps1` 不覆盖 `$env:PIP_INDEX_URL`/`$env:PIP_TRUSTED_HOST`；默认 `core,dev`，`-WithRag` 显式启用；镜像/用户源经 `pip install -i/--trusted-host` 并提示 | 小缺陷 S2 | `tests/contract/test_install_ps1.py`（3 条） | ✅ |
 | T-5.34 | `sniff_serial_ports` 的每次 read timeout 不超过剩余预算（短 timeout 不被 0.1s 阻塞拖长）；仍能返回 active_port/text | 小缺陷 S3 | `tests/unit/test_sniff_serial_timeout.py`（2 条） | ✅ |
 | T-5.35 | `params.local_log_path` 存在时，`analyze_crash` 不调用 `select_evidence`，不 attach gdb / 不拉 journalctl；仅分析给定日志并记 warning | 小缺陷 S4 | `tests/unit/test_analyze_local_replay.py`（1 条） | ✅ |
+| T-5.36 | gdb/gdbserver 的进程名解析先 `systemctl MainPID`，fallback `pgrep` 排除 `$$`/`$PPID`；数字 PID 直用；注入测试仍通过（不抓到 bash 包装进程） | 小缺陷 G1 | `tests/unit/test_debug_gdb.py`、`test_debug_gdbserver.py`、`test_gdb_attach_injection.py`（16 条） | ✅ |
 
 ---
 
@@ -220,7 +221,7 @@
 | W-5.1 | `aiflow serve --check` 工具数 ≤ 10 | ✅ `tests/contract/test_mcp_surface.py`；实际 10 |
 | W-5.2 | 默认 MCP 工具不调用内部 DS；`workflow(action="start")` 默认 evidence，autonomous 需 `mode="autonomous"` | ✅ `tests/contract/test_evidence_mode.py` |
 | W-5.3 | session ledger 记录输出字节/内部 LLM token/重试次数 | ✅ `tests/contract/test_session_ledger.py`；`aiflow ledger --json` |
-| W-5.4 | D8013 autonomous 回放基线（tool calls / output bytes / LLM tokens / retries）与 W5-2 只读 evidence 基线对比；W1 历史基线缺失不伪造 | ✅ 2026-11-20：gate-reaching run 10,113 tokens / +1 MCP call / +334B / 0 retries / 998-char patch（analyze 6,719 + propose 3,394；retrieved 10 / located 5）；只读基线 4 calls / 14,478B / 0 tokens；run#1 failed 7,488 tokens（无索引）。caveat：MCP server 为旧进程，live gdb/journalctl 仍被触发（S4 已单测，端到端待新进程）；gdb 抓到 bash PID 而非应用 |
+| W-5.4 | D8013 autonomous 回放基线（tool calls / output bytes / LLM tokens / retries）与 W5-2 只读 evidence 基线对比；W1 历史基线缺失不伪造 | ✅ 2026-11-20：gate-reaching run 10,113 tokens / +1 MCP call / +334B / 0 retries / 998-char patch（analyze 6,719 + propose 3,394；retrieved 10 / located 5）；只读基线 4 calls / 14,478B / 0 tokens；run#1 failed 7,488 tokens（无索引）。caveat：MCP server 为旧进程，live gdb/journalctl 仍被触发（S4 已单测，端到端待新进程）；gdb 抓到 bash PID 的问题已由 T-5.36 修复 |
 | W-5.5 | MCP 恰好 10 个高层工具；旧平铺工具不再暴露；低层能力在 CLI 有入口 | ✅ `tests/contract/test_mcp_surface.py`、`tests/unit/test_mcp_server.py` |
 | W-5.6 | `collect` 只写工具侧 bundle，含 summary/journal/dmesg/versions/profile_summary 与 evidence_id | ✅ `tests/contract/test_collect_bundle.py` |
 | W-5.7 | ledger 只写工具侧 workspace，不写项目目录；本机 DB token 累加自动落 ledger | ✅ `tests/contract/test_session_ledger.py` |

@@ -147,14 +147,16 @@ def test_invalid_pid_rejected(tmp_path, monkeypatch):
     assert "pid" in r.errors[0].message
 
 
-def test_process_name_uses_quoted_pgrep(tmp_path, monkeypatch):
+def test_process_name_falls_back_to_safe_pgrep(tmp_path, monkeypatch):
     profile = _mk_profile(tmp_path)
     ssh_calls = []
 
     def fake_ssh(profile_path, command, timeout=60):
         ssh_calls.append(command)
-        if command.startswith("pgrep"):
-            return _ok_ssh("777")
+        if "pgrep -f" in command:
+            return _ok_ssh("777")  # 模拟 systemctl=0 后的 fallback 结果
+        if "systemctl show" in command:
+            return _ok_ssh("0")
         if "gdbserver" in command:
             return _ok_ssh("888")
         return _ok_ssh("")
@@ -168,5 +170,32 @@ def test_process_name_uses_quoted_pgrep(tmp_path, monkeypatch):
 
     r = _fn("gdbserver_attach")(profile, process_name="main app; rm -rf /")
     assert r.ok, r.errors
-    assert any("pgrep -f" in c for c in ssh_calls)
+    assert any("systemctl show -p MainPID --value" in c for c in ssh_calls)
+    assert any("pgrep -f --" in c and 'grep -vx "$$"' in c for c in ssh_calls)
     assert r.data["pid"] == 777
+
+
+def test_process_name_prefers_systemd_mainpid(tmp_path, monkeypatch):
+    profile = _mk_profile(tmp_path)
+    ssh_calls = []
+
+    def fake_ssh(profile_path, command, timeout=60):
+        ssh_calls.append(command)
+        if "systemctl show" in command:
+            return _ok_ssh("4321")
+        if "gdbserver" in command:
+            return _ok_ssh("888")
+        return _ok_ssh("")
+
+    monkeypatch.setattr(dgs, "ssh_run", fake_ssh)
+    monkeypatch.setattr(dgs.policy, "check", lambda ctx: _allow())
+    monkeypatch.setattr(
+        dgs.subprocess, "run",
+        lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "", ""),
+    )
+
+    r = _fn("gdbserver_attach")(profile, process_name="main_application")
+    assert r.ok, r.errors
+    assert r.data["pid"] == 4321
+    resolve = next(c for c in ssh_calls if "systemctl show" in c)
+    assert 'if [ -z "$PID" ] || [ "$PID" = "0" ]' in resolve

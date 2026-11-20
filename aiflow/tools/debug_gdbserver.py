@@ -102,7 +102,15 @@ def gdbserver_attach(
         if target_pid is None:
             return make_failure(_TOOL, errors=[{"type": "env", "message": f"invalid pid: {pid!r}"}])
     elif process_name:
-        r = ssh_run(profile_path, f"pgrep -f {shlex.quote(process_name)} | head -n 1", timeout=15)
+        # 先 systemd MainPID；fallback pgrep 必须排除脚本自身与父 shell（避免抓到 bash）。
+        q = shlex.quote(process_name)
+        resolve_cmd = (
+            f"PID=$(systemctl show -p MainPID --value {q} 2>/dev/null); "
+            f"if [ -z \"$PID\" ] || [ \"$PID\" = \"0\" ]; then "
+            f"PID=$(pgrep -f -- {q} | grep -vx \"$$\" | grep -vx \"$PPID\" | head -n 1); "
+            f"fi; echo $PID"
+        )
+        r = ssh_run(profile_path, resolve_cmd, timeout=15)
         if not r.ok:
             return r
         target_pid = _parse_pid((r.data or {}).get("stdout", ""))

@@ -27,14 +27,21 @@ def gdb_attach(
         return make_denied(TOOL_NAME, message=decision.reason, policy_decision=decision)
 
     # 2) 构造 GDB 命令：寻找 PID -> attach -> 打印所有线程栈 -> detach
-    # 使用 bash 脚本处理 PID 查找逻辑，避免多次 SSH 往返
+    # 使用 bash 脚本处理 PID 查找逻辑，避免多次 SSH 往返。
+    # PID 解析顺序：数字直接用 → systemd MainPID → pgrep（排除脚本自身/父 shell）。
+    # 直接用 pgrep -f 会匹配到 bash -c "... <name> ..." 包装进程，曾抓到 bash 而不是应用。
     if process_name.isdigit():
-        pid_lookup = 'echo "$1"'
+        pid_block = 'PID="$1"'
     else:
-        pid_lookup = 'pgrep -f "$1" | head -n 1'
+        pid_block = (
+            'PID=$(systemctl show -p MainPID --value "$1" 2>/dev/null)\n'
+            '    if [ -z "$PID" ] || [ "$PID" = "0" ]; then\n'
+            '        PID=$(pgrep -f -- "$1" | grep -vx "$$" | grep -vx "$PPID" | head -n 1)\n'
+            '    fi'
+        )
 
     script = f"""
-    PID=$({pid_lookup})
+    {pid_block}
     if [ -z "$PID" ]; then
         echo "ERROR: Process $1 not found"
         exit 1

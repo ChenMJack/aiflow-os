@@ -10,13 +10,13 @@
 2026-11-20
 
 ## 当前任务
-**W-5.4 完成（2026-11-20）：D8013 autonomous 回放到达 `review_diff` gate → **10,113 LLM tokens**（analyze 6,719 + propose 3,394）、+1 MCP call、+334 output bytes、0 retries、998-char patch；检索 10 / 二次定位 5。只读基线 4 calls / 14,478B / 0 tokens。run#1 无索引 failed（7,488 tokens）。caveat：MCP server 为旧进程，live gdb/journalctl 仍触发（S4 已单测，端到端待新进程）；gdb 抓到 bash PID 而非应用。P0/P1/P2 清零；W6-4 完成。**
+**G1 完成（2026-11-20）：gdb/gdbserver 进程名解析改为先 `systemctl MainPID`，fallback `pgrep` 排除 `$$`/`$PPID`，不再抓到 bash 包装进程。全量 **1141 passed + 1 skipped**。W-5.4 基线已记录（10,113 tokens 到达 review gate；只读基线 4 calls/14,478B/0 tokens）。P0/P1/P2 清零；W6-4 完成。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4、W-5.4 完成；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140**；G1 后 **1141 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4、W-5.4、G1 完成；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
@@ -24,6 +24,7 @@
 - **本轮组（2026-11-20，指挥官已确认）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c ✅（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
 - **当前组（2026-11-20，指挥官已确认，组完成）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3 ✅（sniff 精确超时）**。
 - **W-5.4（2026-11-20，已完成）**：首次回放 failed（7,488 tokens）；S4 ✅（local_log_path 跳过 select_evidence）；重跑到达 review gate（10,113 tokens / +1 MCP call / 0 retries / 998-char patch）。
+- **G1（2026-11-20，已完成）**：gdb/gdbserver PID 解析正确性（systemd MainPID → safe pgrep）；修复 W-5.4 发现的“gdb 抓到 bash PID”。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -592,10 +593,22 @@
   - run#1（无索引）：failed，7,488 tokens，无 patch。
 - **Caveat（必须保留）**：
   - 正在运行的 MCP server 启动于 14:46（S4 提交前），重跑仍加载旧代码 → live `gdb`/`journalctl` 再次被触发（只读、已 detach）；S4 已单测，端到端需重启 server 后验证。
-  - gdb 抓到的是 `bash` PID（1120846），不是 `main_application`；LLM 在 hypothesis 中明确指出。已记 `IDEAS.md`。
+  - gdb 抓到的是 `bash` PID（1120846），不是 `main_application`；**已由 G1 修复**（先 systemd MainPID，fallback pgrep 排除 `$$`/`$PPID`）。
 - **下一步**：真机验证（W2/W6-2）或 datasheet/行业集；如需 S4 端到端验证，重启 MCP server 后重跑（会再耗 tokens）。
 
 **本轮修改的文件**：`TESTING.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`RESUME.md`、`IDEAS.md`。
+
+## G1（2026-11-20，已完成）
+
+- **问题**：`gdb_attach` / `gdbserver_attach --process` 用 `pgrep -f "<name>" | head -1`，会匹配到执行脚本的 `bash -c "... <name> ..."` 包装进程；W-5.4 回放中 gdb 实际 attach 到 `bash` PID（1120846），不是 `main_application`。
+- **修复**：
+  - 进程名解析顺序：数字 PID 直用 → `systemctl show -p MainPID --value` → `pgrep -f -- <name> | grep -vx "$$" | grep -vx "$PPID" | head -1`；
+  - `debug_gdb` 与 `debug_gdbserver` 同步修复；参数仍经 `shlex.quote`，注入测试保持通过。
+- **测试**：`tests/unit/test_debug_gdb.py`、`test_debug_gdbserver.py`、`test_gdb_attach_injection.py`（16 条）。
+- **未做**：真实板端复验（需 D8013/SSH；重启 MCP server 后可用一次只读 attach 验证）。
+- **下一步**：由指挥官决定（真机验证 / datasheet / 行业集）。
+
+**本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
 ## 下一轮操作
 
@@ -621,9 +634,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：W-5.4 完成（gate-reaching run 10,113 tokens；只读基线 4 calls/14,478B/0 tokens）；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
+**当前断点：W-5.4 完成；G1 gdb/gdbserver PID 解析修复完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
 
-**建议顺序：W-5.4 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
+**建议顺序：G1 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -681,6 +694,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 G1**：gdb/gdbserver PID 解析先 systemd MainPID、fallback 排除自身；16 tests；1141 passed + 1 skipped。
 - **2026-11-20 W-5.4**：D8013 autonomous 回放 10,113 tokens / +1 MCP call / 0 retries，到达 review gate（run#1 failed 7,488）；只读基线 4 calls/14,478B/0 tokens。
 - **2026-11-20 S4**：local_log_path 回放跳过 live evidence；1 test；1140 passed + 1 skipped。
 - **2026-11-20 S3**：sniff_serial_ports 精确 deadline/timeout；2 tests；1139 passed + 1 skipped。**小缺陷收尾组完成。**
@@ -727,4 +741,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜W-5.4 完成：autonomous 回放 10,113 tokens 到达 review gate（只读基线 4 calls/14,478B/0 tokens）；S4 已单测；W2 D500 无设备。_
+_最后更新：2026-11-20｜G1 完成：gdb/gdbserver PID 解析（systemd MainPID → safe pgrep）；1141 passed + 1 skipped；W2 D500 无设备。_

@@ -20,7 +20,7 @@ def test_pid_string_skips_pgrep(monkeypatch):
     assert "12345" in captured["cmd"]
 
 
-def test_process_name_uses_pgrep(monkeypatch):
+def test_process_name_prefers_systemd_then_safe_pgrep(monkeypatch):
     captured = {}
     def fake_ssh(profile_path, cmd, timeout=30):
         captured["cmd"] = cmd
@@ -29,8 +29,11 @@ def test_process_name_uses_pgrep(monkeypatch):
     monkeypatch.setattr(debug_gdb.policy, "check", lambda ctx: _allow())
     r = debug_gdb.gdb_attach("p.yaml", "myapp", timeout=10)
     assert r.ok
-    # P0-1 后：process_name 通过 -- 位置参数传入，脚本内用 $1
-    assert 'pgrep -f "$1"' in captured["cmd"]
+    # 先 systemd MainPID；fallback pgrep 必须排除自身与父 shell
+    assert "systemctl show -p MainPID --value" in captured["cmd"]
+    assert 'pgrep -f -- "$1"' in captured["cmd"]
+    assert 'grep -vx "$$"' in captured["cmd"]
+    assert 'grep -vx "$PPID"' in captured["cmd"]
     assert "-- myapp" in captured["cmd"]
 
 
