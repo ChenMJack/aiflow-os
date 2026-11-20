@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**Stage B 首切片完成（2026-11-20）：`Check_Rk/TestTool` 只加工具侧 profile + `ssh_run` policy，完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口“产线测试工具”；无核心代码改动。全量 **1148 passed + 1 skipped**。G2 MCP stale 检测、G1 PID 102028、S4 sources=[]、W-5.4 基线 10,113 tokens 均已记录。**
+**Stage B 第 2 切片移交 Windows（2026-11-20）：首切片 `Check_Rk/TestTool` 已完成并停止（板端 TestTool inactive，D8013 保持停止）；第 2 个 Python 项目只在 Windows，交接步骤见 `RESUME.md` §Windows 交接（2026-11-20）。全量 **1148 passed + 1 skipped**；G2/G1/S4/W-5.4 均已记录。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -665,7 +665,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：Stage B 首切片（TestTool）真机闭环完成；G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
+**当前断点：Stage B 首切片（TestTool）完成；Stage B 第 2 个 Python 项目在 Windows，已写交接（见 §Windows 交接 2026-11-20）。板端 TestTool 已停，D8013 保持停止。G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -724,6 +724,31 @@
 
 ---
 
+## Windows 交接（2026-11-20，Stage B Python）
+
+**目标**：Stage B 第 2 个切片——Windows 上的 Python 项目，只加工具侧 profile，跑通 `brief → doctor → run`（build 视 adapter 支持）。
+**前置**：Linux 侧最近 commit 未 push；Windows `E:\aiflow\aiflow-git` 可能落后。Stage B 只加 profile，不依赖新核心代码；若要 G2/case，需先批准 push。
+
+1. 打开 CC：`cd E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`pytest -q` 确认基线（已同步应为 1148 passed + 1 skipped；未同步以本地为准）。
+2. 只读侦察：
+   ```powershell
+   aiflow brief <项目根目录> --json
+   aiflow init <项目根目录>     # 生成工具侧 profile，不在项目目录建 .aiflow
+   ```
+3. 检查 profile：`project.type` 应为 `python`（或实际类型）；`build.adapter` 可能为空（W4-2：python/node/rust/make 无闭环，`adapter: ""`）。**不要为了“能 build”直接改核心**；先用 fallback：`run --host` / 原语 + CC 分析，记录缺口。
+4. 验证：
+   ```powershell
+   aiflow doctor --profile <p>          # missing/unknown 必须明确
+   aiflow run --profile <p> --host      # 或 profile run.host.command
+   ```
+   失败或无 adapter：按 `docs/OPERATING_MODEL.md` fallback，记录 `IDEAS.md`/case；确需 adapter 时按 `docs/extending.md` 提方案，先报告。
+5. 沉淀真实 case（若 Windows 仓库有 W6-4）：`aiflow case save --profile <p> ...`。
+6. Windows 注意：`chcp 65001` / `$env:PYTHONIOENCODING="utf-8"`；改依赖前退出 CC（WinError 32）；不写项目 `.gitignore`/`.mcp.json`/`.aiflow`；profile 在工具侧 `data/workspaces/`。
+
+**验收**：brief 三栏 + doctor 无未解释 missing + `run --host` 有真实输出；仅新增 profile/记录，不改核心代码。Stage B MVT 还差第 3 个项目。
+
+---
+
 ## 最近两轮摘要
 - **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case；1148 passed + 1 skipped。
 - **2026-11-20 G2**：MCP 代码指纹 + stale 检测（warning/next_action + serve --check 状态）；7 tests；1148 passed + 1 skipped。
@@ -774,4 +799,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；1148 passed + 1 skipped；W2 D500 无设备。_
+_最后更新：2026-11-20｜Stage B 首切片 TestTool 完成；Stage B 第 2 个 Python 项目移交 Windows（见交接节）；板端 TestTool 已停；1148 passed + 1 skipped。_
