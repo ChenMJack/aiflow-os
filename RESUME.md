@@ -10,19 +10,19 @@
 2026-11-20
 
 ## 当前任务
-**小缺陷收尾进行中（2026-11-20）：S1 ✅ verify 串口救场结构化；S2 ✅ install.ps1 对齐（默认 core,dev、`-WithRag`、pip 源不覆盖全局）；S3 sniff 待做。全量 **1137 passed + 1 skipped**。P0/P1/P2 清零；W6-4 case 复用完成。W2 D500 无设备。**
+**小缺陷收尾完成（2026-11-20）：S1 ✅ verify 串口救场结构化；S2 ✅ install.ps1 对齐；S3 ✅ sniff 精确超时。全量 **1139 passed + 1 skipped**。P0/P1/P2 清零；W6-4 case 复用完成。下一步由指挥官决定（真机验证 / token 基线 / 可选能力）。W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4 完成；小缺陷 S1/S2 ✅，S3 待做；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1/S2/S3 完成；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
 - **本轮组（2026-11-20 续，指挥官已确认）**：P2 最终组 **P2-7 ✅ → P2-8 ✅ → P2-11 ✅ → P2-16 ✅（组完成）**。
 - **本轮组（2026-11-20，指挥官已确认）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c ✅（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
-- **当前组（2026-11-20，指挥官已确认）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3（sniff 精确超时）**。
+- **当前组（2026-11-20，指挥官已确认，组完成）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3 ✅（sniff 精确超时）**。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -560,6 +560,16 @@
 
 **本轮修改的文件**：`install.ps1`、`tests/contract/test_install_ps1.py`（新）、`IDEAS.md`、`README.md`、`docs/environment.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## S3（2026-11-20，已完成）
+
+- **问题**：`sniff_serial_ports` 仍是固定 `timeout=0.1` 的轮询，短超时（如 0.02s）会被单次 read 拖长（P2-19 只修了 `serial_read`）。
+- **修复**：用单调 `deadline`；每次 read 前把 `ser.timeout` 设为 `min(0.1, remaining)`；空读的 sleep 也不超过剩余预算。
+- **测试**：`tests/unit/test_sniff_serial_timeout.py`（2 条：read timeout 不超过预算、active_port/text 行为不变）。
+- **未做**：无（P2-19 遗留的 sniff 轮询已收口）。
+- **下一步**：小缺陷收尾组完成；由指挥官决定（真机验证 / W-5.4 token 基线 / 可选能力）。
+
+**本轮修改的文件**：`aiflow/tools/serial.py`、`tests/unit/test_sniff_serial_timeout.py`（新）、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -584,9 +594,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：小缺陷收尾 S1 ✅、S2 ✅；S3（sniff 精确超时）待做。P0/P1/P2 全清零；W6-4 完成。**
+**当前断点：小缺陷收尾组完成（S1/S2/S3）；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定（真机验证 / W-5.4 token 基线 / 可选能力）。**
 
-**建议顺序：小缺陷收尾 S1 ✅ → S2 ✅ → S3（sniff）；之后候选为 datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：小缺陷收尾组完成；候选为真机验证（W2/W6-2）、W-5.4 token 基线、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -644,6 +654,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 S3**：sniff_serial_ports 精确 deadline/timeout；2 tests；1139 passed + 1 skipped。**小缺陷收尾组完成。**
 - **2026-11-20 S2**：install.ps1 默认 core,dev / `-WithRag` / pip 源不覆盖全局；3 tests；1137 passed + 1 skipped。
 - **2026-11-20 S1**：verify 串口救场结构化（日志纯净 + `verify.serial_fallback`）；1 test；1134 passed + 1 skipped。
 - **2026-11-20 W6-4c**：case search（关键词/命中排序/limit/warnings）；6 tests；1133 passed + 1 skipped。**W6-4 case 复用组完成。**
@@ -687,4 +698,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜S2 完成：install.ps1 对齐（1137 passed + 1 skipped）；下一步 S3；W2 D500 无设备。_
+_最后更新：2026-11-20｜S3 完成：sniff 精确超时（1139 passed + 1 skipped）；小缺陷收尾组完成；下一步由指挥官决定；W2 D500 无设备。_

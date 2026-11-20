@@ -95,6 +95,7 @@
 | T-5.28 | `install.sh` 不 export `PIP_INDEX_URL`；未设置时把华为云镜像经 `pip install -i` 传参并打印提示；用户已设置时沿用用户源；脚本 `bash -n` 通过 | P2-16 | `tests/contract/test_install_pip_index.py`（2 条） | ✅ |
 | T-5.32 | verify 串口救场时 `verify_logs.txt` 只含硬件日志；救场事实写入 `verify.serial_fallback`；service 标记 auto-detected | 小缺陷 S1 | `tests/unit/test_verify_serial_fallback.py`（1 条） | ✅ |
 | T-5.33 | `install.ps1` 不覆盖 `$env:PIP_INDEX_URL`/`$env:PIP_TRUSTED_HOST`；默认 `core,dev`，`-WithRag` 显式启用；镜像/用户源经 `pip install -i/--trusted-host` 并提示 | 小缺陷 S2 | `tests/contract/test_install_ps1.py`（3 条） | ✅ |
+| T-5.34 | `sniff_serial_ports` 的每次 read timeout 不超过剩余预算（短 timeout 不被 0.1s 阻塞拖长）；仍能返回 active_port/text | 小缺陷 S3 | `tests/unit/test_sniff_serial_timeout.py`（2 条） | ✅ |
 
 ---
 

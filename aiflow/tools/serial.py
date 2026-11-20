@@ -143,13 +143,20 @@ def sniff_serial_ports(
                 # 清空可能的历史缓冲区
                 ser.reset_input_buffer()
                 buf = bytearray()
-                start = time.time()
-                while time.time() - start < timeout_sec and len(buf) < 1024:
+                deadline = time.monotonic() + max(0.0, timeout_sec)
+                while time.monotonic() < deadline and len(buf) < 1024:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    # 单次 read 的阻塞时间不得超过剩余预算（P2-19 同类问题）
+                    ser.timeout = min(0.1, remaining)
                     chunk = ser.read(ser.in_waiting or 1)
                     if chunk:
                         buf.extend(chunk)
                     else:
-                        time.sleep(0.05)
+                        pause = min(0.05, max(0.0, deadline - time.monotonic()))
+                        if pause > 0:
+                            time.sleep(pause)
                 
                 if len(buf) > 0:
                     text = buf.decode("utf-8", errors="replace")
