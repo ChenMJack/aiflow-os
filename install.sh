@@ -25,6 +25,7 @@ Options:
 
 Environment:
   AIFLOW_PYTHON      python interpreter to use (default: python3)
+  PIP_INDEX_URL      pip index for this install (default: huaweicloud mirror)
 USAGE
 }
 
@@ -85,17 +86,20 @@ if [[ "$WITH_RAG" -eq 1 ]];       then EXTRAS="$EXTRAS,rag"; fi
 # 4) 安装（editable）
 export HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 
-if [[ "$OFFLINE" -eq 0 ]] && [[ -z "${PIP_INDEX_URL:-}" ]]; then
-    echo "[install] 正在尝试默认/镜像源..."
-    export PIP_INDEX_URL="https://repo.huaweicloud.com/repository/pypi/simple"
+# 只把镜像/用户源传给本次 pip install，不 export、不改用户环境。
+PIP_INDEX="${PIP_INDEX_URL:-https://repo.huaweicloud.com/repository/pypi/simple}"
+if [[ -z "${PIP_INDEX_URL:-}" ]]; then
+  echo "[install] PIP_INDEX_URL 未设置，本次安装使用华为云镜像加速；如需默认/私有源，请先 export PIP_INDEX_URL=<url>"
+else
+  echo "[install] 使用 PIP_INDEX_URL=$PIP_INDEX"
 fi
 
 if [[ "$OFFLINE" -eq 1 ]]; then
   echo "[install] pip install --no-index --find-links wheels/ -e \".[$EXTRAS]\""
   python -m pip install --no-index --find-links wheels/ -e ".[$EXTRAS]"
 else
-  echo "[install] pip install -e \".[$EXTRAS]\""
-  python -m pip install -e ".[$EXTRAS]"
+  echo "[install] pip install -i \"$PIP_INDEX\" -e \".[$EXTRAS]\""
+  python -m pip install -i "$PIP_INDEX" -e ".[$EXTRAS]"
 fi
 
 # 5) 自检
