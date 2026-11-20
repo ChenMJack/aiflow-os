@@ -37,10 +37,10 @@ def ledger_path_for_profile(profile_path: str | Path) -> Path:
     from aiflow.core.profile import load_profile
 
     try:
-        root = load_profile(profile_path).root
+        prof = load_profile(profile_path)
+        return prof.workspace_dir / "ledger.jsonl"
     except Exception:
-        root = Path.cwd()
-    return default_workspace_dir(root) / "ledger.jsonl"
+        return default_workspace_dir(Path.cwd()) / "ledger.jsonl"
 
 
 def workspace_for_project(project_dir: str | Path) -> Path:

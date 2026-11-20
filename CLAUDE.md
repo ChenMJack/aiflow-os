@@ -110,7 +110,7 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 - **禁止使用原生 `bash`**（如 `grep`、`cat`、`find`）去大范围检索项目源码，这会耗尽 context。
 - **禁止在没有确认上下文的情况下，直接调用编译器或烧写工具**。
-- 高层动作（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）**必须通过 aiflow 的 MCP 工具**；低层原语（ssh/scp/git/policy/rag/init/analyze/retrieve/ledger/diff）走 CLI。
+- 高层动作（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）**必须通过 aiflow 的 MCP 工具**；低层原语（ssh/scp/git/policy/rag/init/analyze/retrieve/ledger/diff/company）走 CLI。
 - **默认 evidence 模式**：日常排错用 `brief/doctor/build/run/deploy/serial/debug/logs/collect`；只有明确要跑 autonomous 工作流时，才用 `workflow(action="start", mode="autonomous", ...)`。
 - **严禁为了节省 token 而跳过 aiflow**：自行探索源码所浪费的 token 是使用工具的数十倍。
 

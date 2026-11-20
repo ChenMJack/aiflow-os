@@ -163,6 +163,7 @@ brief/doctor 发现未知
 - **不要**把公司项目复制进 aiflow 仓库；profile 指向原路径。
 - **不要**把凭据/密钥写进 profile；用环境变量/SSH key。
 - **数据位置**：`data/workspaces/<name>_<hash>/`；换公司时 `aiflow clean`/per-company root。
+- **公司隔离（W6-3）**：profile 可设 `company.data_root`，workspace 落该公司 root；`aiflow company show/purge` 查看与清理（purge 默认 dry-run，只删 workspaces）。
 
 ---
 

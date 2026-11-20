@@ -177,6 +177,8 @@
 |---|---|---|
 | W-6.1 | `aiflow diff <dev-bundle> <field-bundle>` 检测 versions / profile / evidence 差异并给 next_actions | ✅ `tests/contract/test_env_diff.py` |
 | W-6.2 | 相同 bundle → identical；缺 bundle → failure + next_actions；diff 只读；CLI `--json` 可用 | ✅ `tests/contract/test_env_diff.py` |
+| W-6.3 | `Profile.company` 解析；`workspace_dir` 使用 company.data_root；相对 root 按 profile 目录解析 | ✅ `tests/unit/test_profile_company.py` |
+| W-6.4 | ledger/collect 写 per-company root；company purge 只删 `<data-root>/workspaces`（默认 dry-run，危险路径拒绝）；CLI show/purge | ✅ `tests/contract/test_company_isolation.py` |
 
 ---
 

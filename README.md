@@ -73,6 +73,7 @@ aiflow --version                   # 0.1.0
 aiflow serve --check               # 10 tool(s) exposed（W5-1）
 aiflow ledger --json               # session ledger：输出字节 / LLM token / 重试（W5-2）
 aiflow diff <dev-bundle> <field>   # collect bundle 环境对比（W6-1）
+aiflow company show --profile <p>  # per-company data root / workspace（W6-3）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）

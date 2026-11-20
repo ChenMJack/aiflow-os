@@ -104,7 +104,7 @@ data/
 
 **规则**：
 - 全部在工具侧；项目目录零写入。
-- 换公司：`aiflow clean --purge` 或 per-company `data_root`；不把 A 公司数据带进 B 公司。
+- 换公司：`aiflow clean --purge` 或 per-company `data_root`（W6-3）；`aiflow company show/purge` 管理公司 root；不把 A 公司数据带进 B 公司。
 - 敏感信息：日志/截图/串口可能含密钥/客户数据；入库前 redact。
 - 备份/同步：`data/` 可能含公司代码/日志；不要默认同步到个人云盘。
 
@@ -184,7 +184,7 @@ data/
 - 不采集/不打印密码、API key、token。
 - 日志/截图 redact；case 脱敏。
 - 不把公司代码/日志发给外部服务，除非用户明确同意。
-- 公司数据隔离：per-company root；换公司 purge；不跨公司 RAG。
+- 公司数据隔离：per-company root（`company.data_root`）；`aiflow company purge` 默认 dry-run，只删 workspaces；不跨公司 RAG。
 - 不把 `data/` 提交到 git。
 
 ---

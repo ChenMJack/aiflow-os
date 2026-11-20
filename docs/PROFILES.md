@@ -135,10 +135,10 @@ capabilities:            # 可选：显式覆盖/声明
   missing: [<str>]
   unknown: [<str>]
 
-company:                 # 可选：跨公司数据隔离
+company:                 # 可选：跨公司数据隔离（W6-3 已实现）
   name: <str>
-  data_root: <path>
-  purge_on_switch: true
+  data_root: <path>      # 绝对路径或相对 profile 目录；workspace 落 <data_root>/workspaces/
+  purge_on_switch: true  # 仅声明，不自动删除；purge 走 aiflow company purge
 ```
 
 **说明**：
@@ -417,10 +417,11 @@ capabilities:
 
 - profile 存 `data/workspaces/<name>_<hash>/profile.yaml`，不写项目。
 - `data/` 包含 profile/db/artifacts/cases/index；换公司 `aiflow clean --purge` 或 per-company `data_root`。
+- **公司数据隔离（W6-3）**：`company.data_root` 存在时，ledger/collect 等写 `<data_root>/workspaces/<name>_<hash>/`；`aiflow company show --profile <p>` 查看解析结果；`aiflow company purge --data-root <p>` 默认 dry-run，只删 `<data-root>/workspaces`（危险路径拒绝），不删 models/其他资产。
 - 不把公司项目复制进 aiflow；`root` 指向原路径。
 - 不把密码/密钥写进 profile；用环境变量/SSH key。
 - 旧路径兼容：`.aiflow/profile.yaml` 仍可读，但默认写工具侧。
 
 ---
 
-_最后更新：2026-11-19｜W4-4：`aiflow brief` 三栏 + fallback；W4-3：adapter 特有字段校验移交 adapter validate/capability；W4-1：`validate_profile` 与 D500 IAR v2 模板。上一版（W0）：loader 兼容 v1/v2。_
+_最后更新：2026-11-20｜W6-3：`Profile.company` / per-company workspace / `aiflow company purge`。上一版：W4 brief/adapter/Profile v2。_

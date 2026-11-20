@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W6-1 完成（2026-11-20）：`aiflow diff <dev-bundle> <field-bundle>` 比较 collect bundle 的 versions/profile/evidence，输出差异 + next_actions（只读）；全量 985 passed。W5 已完成（MCP 10 工具、evidence 默认、session ledger、P1-11/P1-19）。下一步 W6-2/3/4 或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
+**W6-3 完成（2026-11-20）：公司数据隔离——`Profile.company`、per-company `workspace_dir`、`aiflow company show/purge`（purge 默认 dry-run，只删 `<data-root>/workspaces`）；全量 995 passed。W6-1 `diff` 已完成；W5 已完成。下一步 W6-2/4 或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5（MCP 10 工具 / evidence + ledger / P1-11/P1-19） ｜ 🟡 W6-1 ✅ `aiflow diff`；W6-2/3/4 待定
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-3 ✅ 公司数据隔离；W6-2/4 待定
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -94,7 +94,7 @@
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W6-1 后 **985 passed**；P0 12/12、P1 16/19（剩 P1-6/7/18）、P2 0/20（质量债，不阻塞 W 路线）。
+- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W6-3 后 **995 passed**；P0 12/12、P1 16/19（剩 P1-6/7/18）、P2 0/20（质量债，不阻塞 W 路线）。
 - **当前路线**：W0-W3 已完成（D8013 真机、HC32 真机；D500 无设备暂缓）；本轮 W4 泛化。
 - **勘察到的现状**：
   - `aiflow/core/profile.py` 已能加载 v1/v2；v2 解析 `build.host/target`，`run/debug/probe/telemetry/capabilities` 仍为原始 dict。
@@ -187,6 +187,18 @@
 
 **本轮修改的文件**：`aiflow/tools/envdiff.py`（新）、`aiflow/cli.py`、`tests/contract/test_env_diff.py`（新）、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-032）、`RESUME.md`。
 
+## W6-3（2026-11-20，已完成）
+
+- **`Profile.company`**：解析 `name` / `data_root` / `purge_on_switch`；相对 data_root 按 profile 目录解析。
+- **`workspace_dir`**：`paths.workspace_dir_for(root, data_root)`；`Profile.workspace_dir` 优先 company root，否则全局 `data/workspaces`。ledger/collect 已改用该方法。
+- **`aiflow/tools/company.py`**：`company_info()`、`purge_company_data()`；purge 默认 dry-run，只删 `<data-root>/workspaces`，拒绝 `/`、`$HOME`、cwd、工具根、全局 DATA_DIR、symlink。
+- **CLI**：`aiflow company show --profile <p> [--json]` / `aiflow company purge --data-root <p> [--yes]`；记入 ledger。
+- **测试**：`test_profile_company.py`（4）、`test_company_isolation.py`（6）。
+- **未做**：加密；`resolve_profile_path` 不扫描 company roots（公司 profile 需显式 `--profile`）。
+- **下一步**：W6-2/4 或 P1-6/7/18。
+
+**本轮修改的文件**：`aiflow/core/paths.py`、`aiflow/core/profile.py`、`aiflow/core/ledger.py`、`aiflow/tools/collect.py`、`aiflow/tools/company.py`（新）、`aiflow/cli.py`、`tests/unit/test_profile_company.py`（新）、`tests/contract/test_company_isolation.py`（新）、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PROFILES.md`、`docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-033）、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -272,6 +284,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 W6-3**：`Profile.company` + per-company workspace + `aiflow company show/purge`；995 tests passed。
 - **2026-11-20 W6-1**：`aiflow diff` collect bundle 环境对比（versions/profile/evidence + next_actions）；残留清理；985 tests passed。
 - **2026-11-20 W5-3**：P1-11 daemon 连续失败上限；P1-19 JLink 降级 warnings；init 生成文档无 `.aiflow` 指引；980 tests passed。**W5 完成。**
 - **2026-11-19 W5-2**：MCP workflow 默认 evidence（autonomous 显式）；session ledger + `aiflow ledger`；D8013 只读基线 4 calls/14,478B/0 tokens；974 tests passed。
@@ -297,4 +310,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜W6-1 完成：`aiflow diff` 环境对比；985 tests。下一步 W6-2/3/4 或 P1-6/7/18；W2 D500 无设备。_
+_最后更新：2026-11-20｜W6-3 完成：公司数据隔离 + `aiflow company`；995 tests。下一步 W6-2/4 或 P1-6/7/18；W2 D500 无设备。_

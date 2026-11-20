@@ -534,6 +534,21 @@
 
 ---
 
+## ADR-033：per-company data root 与 workspaces-only purge
+
+- **日期**：2026-11-20
+- **背景**：`PROFILES.md` 早就声明了 `company.data_root` / `purge_on_switch`，但 loader 不解析，所有公司数据混在全局 `data/workspaces/`；换公司时只能整体 purge 全局数据。
+- **选项**：
+  - A. 继续只用全局 data root；
+  - B. `Profile.company` + `workspace_dir` 覆盖 + `aiflow company purge` 只删 `<data-root>/workspaces`（默认 dry-run、危险路径拒绝）；
+  - C. per-company 全量加密。
+- **选择**：B（加密与自动发现暂缓）
+- **理由**：B 让"换公司只换 root"可落地，同时把 destructive 范围限制在 workspaces；dry-run 与路径 guard 防止误删 `$HOME`/工具根/全局数据。加密与 company root 自动发现会显著增加复杂度，留到有明确需求时再做。
+- **后果**：`paths.workspace_dir_for()`；`Profile.workspace_dir`；ledger/collect 写 company root；新增 `tools/company.py` 与 CLI `aiflow company show/purge`；`purge_on_switch` 仅声明，不自动执行。
+- **复评条件**：若需要从任意 cwd 自动发现 company profile，加 `AIFLOW_COMPANY_ROOT` 或注册表；若合规要求静态加密，再在 company root 层加加密/密钥管理。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -544,4 +559,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-1 追加 ADR-032（结构化 bundle diff）；W5-3 ADR-031（daemon/JLink/无痕）；W5-2 ADR-030（evidence + ledger）；W5-1 ADR-029（MCP 10 工具）；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜W6-3 追加 ADR-033（per-company data root + workspaces-only purge）；W6-1 ADR-032（结构化 bundle diff）；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

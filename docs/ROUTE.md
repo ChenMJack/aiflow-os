@@ -14,7 +14,7 @@
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：985 tests passed（W6-1 后）；架构方向正确；真实缺口见 §2。
+- **代码**：995 tests passed（W6-3 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -32,6 +32,7 @@
 | `aiflow serial` | `aiflow serial --port/--baudrate/--list`（或读 profile telemetry） | ✅ W3 HC32 COM17/9600 真机 |
 | `aiflow collect` | `aiflow collect --profile <p> [--include ...]`（工具侧 bundle + evidence_id） | ✅ W5-1 |
 | `aiflow diff` | `aiflow diff <dev-bundle> <field-bundle> [--json]`（versions/profile/evidence 差异 + next_actions） | ✅ W6-1 |
+| `aiflow company` | `aiflow company show --profile <p>` / `aiflow company purge --data-root <p> [--yes]`（per-company root；purge 默认 dry-run） | ✅ W6-3 |
 
 ---
 
@@ -69,7 +70,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens）；W5-3 完成，W5 完成；W6-1 `aiflow diff` 完成（collect bundle 环境对比）；W1 token 对比缺历史记账。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens）；W5-3 完成，W5 完成；W6-1 `aiflow diff`、W6-3 公司数据隔离（company data_root / purge）完成；W1 token 对比缺历史记账。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -165,13 +166,13 @@
 
 ### W6（可选）：现场证据包 / 其他公司
 
-**当前状态（2026-11-20）**：W6-1 ✅ `aiflow diff`（比较 collect bundle 的 versions/profile/evidence，输出差异 + next_actions；只读）；`collect` 最小包已在 W5-1 完成。其余项待定。
+**当前状态（2026-11-20）**：W6-1 ✅ `aiflow diff`；W6-3 ✅ 公司数据隔离（`Profile.company`、`workspace_dir`、`aiflow company show/purge`）。`collect` 最小包已在 W5-1 完成。其余项待定。
 
 - ✅ `collect`（W5-1）：journal/dmesg/versions/profile 最小包。
 - ✅ dev vs field 环境 diff（W6-1）：`aiflow diff <dev-bundle> <field-bundle>`。
 - OpenOCD/ST-Link/PlatformIO 薄适配器。
 - datasheet RAG、行业故障集、case 复用。
-- 公司数据隔离（per-company data root / purge / 加密）。
+- ✅ 公司数据隔离（W6-3）：per-company data root；`company purge` 只删 `<data-root>/workspaces`，默认 dry-run；加密未做。
 
 ---
 
@@ -207,4 +208,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-1 `aiflow diff` 完成（collect bundle 环境对比）；W5 完成；测试数 985。下一步 W6-2/3/4 或 P1-6/7/18。上一版：W5-3（daemon/JLink/无痕）。_
+_最后更新：2026-11-20｜W6-3 公司数据隔离完成（company data_root / purge）；W6-1 diff；测试数 995。下一步 W6-2/4 或 P1-6/7/18。上一版：W5 完成。_

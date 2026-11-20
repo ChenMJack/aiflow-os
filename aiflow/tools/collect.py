@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any
 
 from aiflow.core import registry
-from aiflow.core.paths import default_workspace_dir
 from aiflow.core.profile import load_profile
 from aiflow.core.result import make_failure, make_success
 from aiflow.tools.adapters import load_adapters
@@ -118,7 +117,7 @@ def collect(
     include_list = _normalize_include(include)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     evidence_id = f"collect_{stamp}"
-    bundle = default_workspace_dir(prof.root) / "collect" / stamp
+    bundle = prof.workspace_dir / "collect" / stamp
     bundle.mkdir(parents=True, exist_ok=True)
 
     entries: list[dict[str, Any]] = []

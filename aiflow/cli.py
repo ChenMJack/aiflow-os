@@ -131,6 +131,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_diff.add_argument("field_bundle")
     sp_diff.add_argument("--json", action="store_true")
 
+    sp_company = sub.add_parser("company", help="company data isolation (show/purge)")
+    company_sub = sp_company.add_subparsers(dest="company_cmd", metavar="<subcommand>")
+    sp_company_show = company_sub.add_parser("show", help="show company config + workspace dir")
+    sp_company_show.add_argument("--profile", required=True)
+    sp_company_show.add_argument("--json", action="store_true")
+    sp_company_purge = company_sub.add_parser(
+        "purge", help="delete <data-root>/workspaces (dry-run by default)"
+    )
+    sp_company_purge.add_argument("--data-root", required=True)
+    sp_company_purge.add_argument("--yes", action="store_true")
+    sp_company_purge.add_argument("--json", action="store_true")
+
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
@@ -513,6 +525,32 @@ def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
         print(r.to_json())
     else:
         print(render_diff(r.data))
+    return 0 if r.ok else 1
+
+
+def _cmd_company(args) -> int:
+    from aiflow.tools.company import company_info, purge_company_data
+
+    t0 = time.monotonic()
+    cmd = getattr(args, "company_cmd", None)
+    if cmd == "show":
+        r = company_info(args.profile)
+        _record_cli("company", r, t0, profile=args.profile, action="show")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            data = r.data
+            print(f"company:        {data.get('name') or '(none)'}")
+            print(f"data_root:      {data.get('data_root') or '(global)'}")
+            print(f"workspace_dir:  {data.get('workspace_dir')}")
+            print(f"purge_on_switch:{data.get('purge_on_switch')}")
+    elif cmd == "purge":
+        r = purge_company_data(args.data_root, yes=args.yes)
+        _record_cli("company", r, t0, action="purge")
+        print(r.to_json())
+    else:
+        print("error: company subcommand required (show/purge)", file=sys.stderr)
+        return 2
     return 0 if r.ok else 1
 
 
@@ -1149,6 +1187,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_collect(args.profile, args.include, args.lines)
     if args.cmd == "diff":
         return _cmd_diff(args.dev_bundle, args.field_bundle, args.json)
+    if args.cmd == "company":
+        return _cmd_company(args)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
     if args.cmd == "serial":

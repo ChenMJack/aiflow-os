@@ -39,6 +39,15 @@ class ToolchainConfig:
 
 
 @dataclass
+class CompanyConfig:
+    """W6-3：公司数据隔离配置。data_root 为空时使用全局 data/workspaces。"""
+
+    name: str = ""
+    data_root: str = ""
+    purge_on_switch: bool = False
+
+
+@dataclass
 class BuildConfig:
     adapter: str = "cmake"
     steps: list[dict] = field(default_factory=list)
@@ -113,6 +122,14 @@ class Profile:
     probe: dict = field(default_factory=dict)
     telemetry: list = field(default_factory=list)
     capabilities: dict = field(default_factory=dict)
+    company: CompanyConfig = field(default_factory=CompanyConfig)
+
+    @property
+    def workspace_dir(self):
+        """项目资产目录：company.data_root 优先，否则全局 workspaces。"""
+        from aiflow.core.paths import workspace_dir_for
+
+        return workspace_dir_for(self.root, self.company.data_root or None)
 
     def get_target_host(self) -> str:
         if self.deploy.user:
@@ -524,6 +541,18 @@ def load_profile(path: str | Path) -> Profile:
         verify_bin=str(d_raw.get("verify_bin", "") or ""),
     )
 
+    c_raw = data.get("company") or {}
+    if not isinstance(c_raw, dict):
+        c_raw = {}
+    company_root = _expand(str(c_raw.get("data_root") or ""))
+    if company_root and not Path(company_root).is_absolute():
+        company_root = str((prof_dir / company_root).resolve())
+    company = CompanyConfig(
+        name=str(c_raw.get("name") or ""),
+        data_root=company_root,
+        purge_on_switch=bool(c_raw.get("purge_on_switch", False)),
+    )
+
     return Profile(
         version=version,
         name=proj["name"],
@@ -542,6 +571,7 @@ def load_profile(path: str | Path) -> Profile:
         probe=data.get("probe") or {},
         telemetry=data.get("telemetry") or [],
         capabilities=data.get("capabilities") or {},
+        company=company,
     )
 
 

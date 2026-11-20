@@ -27,15 +27,25 @@ def ensure_dirs():
     WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def workspace_dir_for(root: str | Path, data_root: str | Path | None = None) -> Path:
+    """工作区目录：<data_root>/workspaces/<name>_<hash>/ 或全局 WORKSPACES_DIR。
+
+    W6-3：company.data_root 存在时，项目资产落到公司自己的 data root，
+    与全局 workspace 隔离。
+    """
+    root_path = Path(root).resolve()
+    h = hashlib.md5(root_path.as_posix().encode("utf-8")).hexdigest()[:8]
+    base = (Path(data_root).resolve() / "workspaces") if data_root else WORKSPACES_DIR
+    return base / f"{root_path.name or 'unnamed'}_{h}"
+
+
 def default_workspace_dir(cwd: str | Path | None = None) -> Path:
     """无痕架构：项目工作区目录 data/workspaces/<name>_<hash>/。
 
     <hash> 规则与 init.py 的 workspace 目录规则一致：md5(项目绝对路径)[:8]。
     所有项目级资产（DB、policy、profile、索引）都应放在此目录下，不在项目目录。
     """
-    cwd_path = Path(cwd or os.getcwd()).resolve()
-    h = hashlib.md5(cwd_path.as_posix().encode("utf-8")).hexdigest()[:8]
-    return WORKSPACES_DIR / f"{cwd_path.name or 'unnamed'}_{h}"
+    return workspace_dir_for(cwd or os.getcwd())
 
 
 def default_db_path(cwd: str | Path | None = None) -> str:
