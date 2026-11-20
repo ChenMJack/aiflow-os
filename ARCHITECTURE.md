@@ -358,7 +358,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-4 ✅ | `DeployAdapter.artifact` 语义统一 | AB |
 | P2-5 ✅ | MCP 工具按 namespace 分组（W5-1 已消解：工具面 10 个，达到分组目标，不再拆子 server） | C |
 | P2-6 ✅ | `_get_api_key` 只读 `DEEPSEEK_API_KEY` | U |
-| P2-7 | `install.sh` 默认 `EXTRAS="core,dev"` | AZ |
+| P2-7 ✅ | `install.sh` 默认 `EXTRAS="core,dev"`（rag 需 `--with-rag`） | AZ |
 | P2-8 | `DoctorReport` 增加 `info` 状态 | AY |
 | P2-9 ✅ | LanceDB 改为 `merge_insert` 增量更新 | V |
 | P2-10 ✅ | `generate_breakpoint_script` 的 `snippets` 从 `retrieved["results"]` 拼接；`analyze_crash_logs` 增加独立 `evidence` 参数 | AL / AN |

@@ -5,7 +5,8 @@
 set -euo pipefail
 
 PY="${AIFLOW_PYTHON:-python3}"
-EXTRAS="core,dev,rag"
+# 默认只装 core + dev；rag 依赖极重（sentence-transformers/PyTorch），需显式 --with-rag。
+EXTRAS="core,dev"
 WITH_RETRIEVAL=0
 WITH_GRAPH=0
 WITH_RAG=0
