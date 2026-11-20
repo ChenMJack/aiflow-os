@@ -1,16 +1,27 @@
 # RESUME：中断恢复点
 
-> 层级：L2 状态｜状态：🚧 当前有效｜必读：是｜最后更新：2026-11-19
+> 层级：L2 状态｜状态：🚧 当前有效｜必读：是｜最后更新：2026-11-20
 > 用途：让下一个对话 5 分钟内知道"现在做到哪、下一步、有什么阻塞"。
 > **历史归档**：旧轮次、P0/P1 记录、旧分组表 → `docs/archive/HISTORY.md`。接手时不要读历史。
 
 ---
 
 ## 最后更新
-2026-11-19
+2026-11-20
 
 ## 当前任务
-**P2-19 完成（2026-11-20）：`serial_read` 改为 reader thread + `queue.Queue`，`timeout_sec` 是主线程等待上限（底层 read 阻塞也不拖长），`max_bytes` 精确封顶；本组（P2-12/6/20/19 安全与副作用边界）四条全部完成。全量 **1075 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 4/20。下一步 P2 性能组（P2-17/P2-9/P2-1）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**P2-17 完成（2026-11-20）：`resolve_profile_path` 改为 `WORKSPACES_DIR/index.json` O(1) 索引；首次解析建立索引、命中不线性扫描、索引缺失/过期时回退扫描并原子重建；项目目录零写入。全量 **1079 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 5/20。下一步 P2 性能组（P2-9 → P2-1）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+
+## 接手草稿（2026-11-20，待指挥官确认）
+
+- **身份**：A（在本仓库开发 aiflow）。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1079 passed, 1 skipped**（P2-17 后，collected 1080）。
+- **断点**：P2 5/20（P2-12/6/20/19/17 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
+- **本轮组（指挥官已确认）**：P2 性能组，顺序 **P2-17 ✅ → P2-9 → P2-1**：
+  1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
+  2. P2-9：LanceDB 改为 `merge_insert` 增量更新。
+  3. P2-1：删除 `locks.py` 死存根 + `graphs/git_merge.py` 死代码。
+- **节奏**：每条按红 → 绿 → 文档同步，提交前确认；P 编号边界停下报告。
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +83,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 4/20（P2-12/P2-6/P2-20/P2-19 ✅，安全/副作用组完成）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 5/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17 ✅ 性能组第 1 条）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -87,7 +98,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 4/20（P2-12/P2-6/P2-20/P2-19 已完成），剩 16 条一致性与可维护性；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 5/20（P2-12/P2-6/P2-20/P2-19/P2-17 已完成），剩 15 条一致性与可维护性；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -301,6 +312,18 @@
 
 **本轮修改的文件**：`aiflow/tools/serial.py`、`tests/unit/test_serial_reader_thread.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## P2-17（2026-11-20，已完成）
+
+- **问题**：`resolve_profile_path` 每次调用都 `iterdir()` 全部 `WORKSPACES_DIR`，逐个读 `profile.yaml` 匹配 `project.root`；MCP 每次工具调用都可能触发线性扫描。
+- **修复**：新增 `WORKSPACES_DIR/index.json`（`{root_abs: workspace_dir_name}`）：
+  - 命中索引：只读目标 `profile.yaml` 校验 root（O(1)），不再扫描；
+  - 索引缺失/目录不存在/root 不匹配：回退一次线性扫描，并原子重建索引（`tmp` + `os.replace`）；
+  - 索引损坏或写失败：静默回退，不改变解析结果；索引只落工具侧，项目目录零写入。
+- **测试**：`tests/unit/test_profile_index.py`（4 条：首次建索引且二次不扫描、miss 回退重建、过期条目忽略并修复、项目目录零写入）。
+- **下一步**：P2-9（LanceDB `merge_insert` 增量更新）。
+
+**本轮修改的文件**：`aiflow/core/profile.py`、`tests/unit/test_profile_index.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -325,14 +348,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P2-19 已完成，本组（P2-12/6/20/19）收尾；P2 4/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2 性能组。**
+**当前断点：P2-17 已完成（性能组第 1 条）；P2 5/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2-9。**
 
-**建议顺序：P2-17 → P2-9 → P2-1（性能/死代码组），再 P2 其余；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：P2-9 → P2-1（性能/死代码组余下两条），再 P2 其余；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P0/P1 清零；P2 4/20（P2-12/P2-6/P2-20/P2-19 ✅），剩 16 条。
+- 质量债：P0/P1 清零；P2 5/20（P2-12/P2-6/P2-20/P2-19/P2-17 ✅），剩 15 条。
 
 ### 第 4 步：执行（tool-first）
 
@@ -419,4 +442,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P2-19 完成：serial reader thread + queue（1075 passed + 1 skipped；P2 4/20；安全/副作用组收尾）；P0/P1 清零；下一步 P2 性能组；W2 D500 无设备。_
+_最后更新：2026-11-20｜P2-17 完成：profile 工作区 O(1) 索引（1079 passed + 1 skipped；P2 5/20）；P0/P1 清零；下一步 P2-9；W2 D500 无设备。_

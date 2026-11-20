@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -575,32 +576,109 @@ def load_profile(path: str | Path) -> Profile:
     )
 
 
+_INDEX_FILENAME = "index.json"
+
+
+def _workspace_index_path(global_ws: Path) -> Path:
+    return global_ws / _INDEX_FILENAME
+
+
+def _load_workspace_index(global_ws: Path) -> dict[str, str]:
+    """读取 root → workspace 目录名索引；缺失或损坏时返回空表。"""
+    try:
+        with open(_workspace_index_path(global_ws), "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    projects = data.get("projects") if isinstance(data, dict) else None
+    if not isinstance(projects, dict):
+        return {}
+    return {
+        str(key): str(value)
+        for key, value in projects.items()
+        if isinstance(key, str) and isinstance(value, str)
+    }
+
+
+def _write_workspace_index(global_ws: Path, projects: dict[str, str]) -> None:
+    """原子写 index.json；写失败不影响解析结果（下次仍可回退扫描）。"""
+    target = _workspace_index_path(global_ws)
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(
+                {"version": 1, "projects": projects},
+                f,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+        os.replace(tmp, target)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def _profile_root(prof_file: Path) -> Path | None:
+    """读 profile.yaml 的 project.root；不可读或字段缺失返回 None。"""
+    try:
+        with open(prof_file, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        root_str = data.get("project", {}).get("root", "")
+        if root_str:
+            return Path(_expand(str(root_str))).resolve()
+    except (OSError, yaml.YAMLError, AttributeError):
+        return None
+    return None
+
+
+def _scan_workspace_index(global_ws: Path) -> dict[str, str]:
+    """线性扫描所有工作区，建立 root → 目录名索引（仅在索引缺失/失效时调用）。"""
+    projects: dict[str, str] = {}
+    for proj_dir in sorted(p for p in global_ws.iterdir() if p.is_dir()):
+        prof_file = proj_dir / "profile.yaml"
+        if not prof_file.exists():
+            continue
+        root = _profile_root(prof_file)
+        if root is not None:
+            projects.setdefault(str(root), proj_dir.name)
+    return projects
+
+
 def resolve_profile_path(cwd: str | Path | None = None) -> Path | None:
-    """无痕架构：当用户没有显式传入 profile 时，根据当前工作目录去寻找全局配置。"""
+    """无痕架构：当用户没有显式传入 profile 时，根据当前工作目录去寻找全局配置。
+
+    P2-17：先用 WORKSPACES_DIR/index.json 做 O(1) 查找；索引缺失或失效时
+    回退一次线性扫描并原子重建索引，避免每次调用都扫全部工作区。
+    """
     cwd_path = Path(cwd or os.getcwd()).resolve()
-    
+
     # 1. 如果有 .aiflow/profile.yaml（向下兼容旧项目）
     local_prof = cwd_path / ".aiflow" / "profile.yaml"
     if local_prof.exists():
         return local_prof
 
-    # 2. 去 ~/.aiflow/workspaces/ 里找 root 匹配的
+    # 2. 工具侧工作区：先查索引，再回退扫描
     from aiflow.core.paths import WORKSPACES_DIR
-    global_ws = WORKSPACES_DIR
+    global_ws = Path(WORKSPACES_DIR)
     if not global_ws.exists():
         return None
-        
-    for proj_dir in global_ws.iterdir():
-        if not proj_dir.is_dir():
-            continue
-        prof_file = proj_dir / "profile.yaml"
+
+    key = str(cwd_path)
+    projects = _load_workspace_index(global_ws)
+    dirname = projects.get(key)
+    if dirname:
+        prof_file = global_ws / dirname / "profile.yaml"
+        if prof_file.exists() and _profile_root(prof_file) == cwd_path:
+            return prof_file
+
+    projects = _scan_workspace_index(global_ws)
+    _write_workspace_index(global_ws, projects)
+    dirname = projects.get(key)
+    if dirname:
+        prof_file = global_ws / dirname / "profile.yaml"
         if prof_file.exists():
-            try:
-                with open(prof_file, "r", encoding="utf-8") as f:
-                    data = yaml.safe_load(f) or {}
-                root_str = data.get("project", {}).get("root", "")
-                if root_str and Path(root_raw := os.path.expandvars(os.path.expanduser(root_str))).resolve() == cwd_path:
-                    return prof_file
-            except Exception:
-                pass
+            return prof_file
     return None
