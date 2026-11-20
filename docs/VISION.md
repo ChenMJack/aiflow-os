@@ -133,7 +133,7 @@ aiflow 定位为**集中式编排的垂直 agent**：CC 是 orchestrator，工�
 | 部署（scp/Keil flash） | G3 | ✅ P0-5 已修复（scp 到同目录临时文件 + `ssh mv -f` 原子替换） | 无（P0 已清零） |
 | 工作流编排（gate/retry/token 预算） | G3/G5/G7 | 🟡 retry 计数已隔离（P0-7）；token 预算接线已完成（P1-1）；`validate_answer` 已接线（P1-8）；gate_type 已语义化（P1-9）；`workflow_requires` 已接线（P1-10）；`debug_jlink` returncode 已检查（P1-13）；`vision.evidence_quality` 已 enforcement（P1-17） | G3 差距清零（端到端验证待做）；G5 T-3.2 待补 |
 | 语义分类（classify_symptom） | G2 | 🟡 已接 LLM；schema 校验 + validate-repair-retry 已接线（P1-4 ✅）；仍缺评估基准与负面样本（P1-18） | P1-18 |
-| 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 已按函数边界分块（P1-6 ✅），embedder 无缓存（P1-7） | P1-7 |
+| 代码检索（符号 + RAG） | G5 | 🟡 符号索引正则不跨行；RAG 分块/embedder 缓存已修（P1-6/7 ✅） | — |
 | 芯片手册检索 | C 类故障 | 🟡 PDF 文本提取可用，扫描版无 OCR 警告 | P2 |
 | 多模态视觉分析 | D 类故障 | 🟡 能分析，`evidence_quality` enforcement 已接线（P1-17 ✅）；示波器问题已强制降级为 suggestive | 无（P1-17 已清零） |
 | 无痕（项目零污染） | G8 | ✅ P0-6 已修复（`--db` 默认值 / `init` 改 `.gitignore` / `doctor` 改 pip 配置 / `clean --purge` 清理逻辑） | 无（P0 已清零） |

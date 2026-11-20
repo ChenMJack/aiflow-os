@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 17/19 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离完成 ｜ 下一步 W6-4 或 P1-7/18 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 18/19 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离完成 ｜ 下一步 W6-4 或 P1-18 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -70,7 +70,7 @@
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote` 或改 SFTP | ✅ | AA |
 | P0-12 ✅ | `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`） | ✅ | R4-2 补充 |
 
-### 批次 P1：核心承诺接线（🚧 进行中，17/19 完成）
+### 批次 P1：核心承诺接线（🚧 进行中，18/19 完成）
 
 **共同特征：不是 bug，是"文档承诺了但代码没执行"的功能。19 条。**
 
@@ -82,7 +82,7 @@
 | P1-4 ✅ | `classify_symptom` 增加 schema 校验 + validate-repair-retry | ✅ | W |
 | P1-5 ✅ | `skills/classify_symptom/prompt.md` 增加多标签/unknown 规则 | ✅ | AR |
 | P1-6 ✅ | `_chunk_code_file` 升级为函数边界启发式或 tree-sitter | ✅ | T |
-| P1-7 | `embedder.get_model()` 改为模块级单例缓存 | ⬜ | R |
+| P1-7 ✅ | `embedder.get_model()` 改为模块级单例缓存 | ✅ | R |
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | ✅ | R4-4 |
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 用 `gap_answer`，方案 G） | ✅ | AP |
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | ✅ | AX |
@@ -114,13 +114,13 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 1048 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（P1-6 +12） |
+| 测试通过数 | 1052 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（P1-7 +4） |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 35 | 随功能增长 | 以 `aiflow --help` 为准（W6-3 新增 `company`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **2** | **0** | 剩 P1-7/18（质量债，不阻塞 W 路线） |
+| **P1 未修条数** | **1** | **0** | 剩 P1-18（质量债，不阻塞 W 路线） |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
@@ -140,12 +140,12 @@
 | 阶段 9~10（编排层 + 认知层骨架、Qt-Linux 闭环） | ✅ 端到端真机验证 | 🟡 有 P0/P1 未修 | `apply_patch` 失败不回滚、`text_patch` 非原子 |
 | 阶段 11（MCU 闭环 + 认知增强） | ✅ CLI 全链路真机跑通 | 🟡 有 P0/P1 未修 | `gdb_attach` 命令注入、`debug_jlink` 不检查 returncode |
 | 阶段 11.5（交互层驯化与零配置） | ✅ Windows 侧验证 | 🟡 有 P0 未修 | `init` 改 `.gitignore`、`doctor` 改 pip 配置 |
-| 阶段 13（本地 RAG 与无痕架构） | ✅ RAG 体系与全局挂载 | 🟡 有 P1 未修 | `embedder` 无缓存（P1-7）；RAG 分块已按函数边界（P1-6 ✅） |
+| 阶段 13（本地 RAG 与无痕架构） | ✅ RAG 体系与全局挂载 | ✅ 无 P1 阻塞 | RAG 分块按函数边界（P1-6 ✅）；embedder 单例缓存（P1-7 ✅） |
 | 阶段 15（动态调试器融入工作流） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `evidence_quality` 无 enforcement、`snippets` 恒为空 |
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `classify_symptom` 无 schema 校验、无重试 |
 | 阶段 14（全平台通用化生态） | 🟡 部分开始 | 🟡 mock 完成 | IAR ✅；OpenOCD/ST-Link/PlatformIO 薄适配器 ✅（mock，真机后续）；pyocd 未做 |
 
-**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **2 条 P1（7/18）+ 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
+**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **1 条 P1（18）+ 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
 **2026-11-19 更新**：当前主线改为 `docs/ROUTE.md` 的 W0-W6（D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。P0/P1/P2 是质量债，不阻塞真实闭环；修 P 编号不改变 W 路线。
 
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P1-6 RAG 函数边界分块完成（1048 tests）；P1 17/19（剩 P1-7/18）。上一版：W6-2 薄适配器（mock）。_
+_最后更新：2026-11-20｜P1-7 embedder 单例缓存完成（1052 tests）；P1 18/19（剩 P1-18）。上一版：P1-6 RAG 函数边界分块。_

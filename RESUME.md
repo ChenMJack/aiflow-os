@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**P1-6 完成（2026-11-20）：RAG 代码分块从固定 50 行升级为函数边界启发式（C/C++ 大括号、Python def/class；无边界回退窗口）；全量 **1048 passed**。W6-2 薄适配器（mock）、W6-1/W6-3 已完成；W5 已完成。P1 17/19（剩 P1-7/18）。下一步 P1-7 或 W6-4。W3 HC32 真机完成；W2 D500 无设备。**
+**P1-7 完成（2026-11-20）：`embedder.get_model()` 模块级单例缓存（加载失败不缓存、并发只加载一次）；全量 **1052 passed**。P1-6 函数边界分块、W6-2 薄适配器（mock）、W6-1/W6-3 已完成；W5 已完成。P1 18/19（剩 P1-18）。下一步 P1-18 或 W6-4。W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 17/19（质量债；剩 P1-7/18） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 18/19（质量债；剩 P1-18） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -87,7 +87,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P1-7/18（embedder 缓存/症状评估集）；P1-6 已修（RAG 函数边界分块）；不阻塞 W 路线。
+0.3 **质量债**：P1-18（症状分类评估集）；P1-6/7 已修（RAG 分块/embedder 缓存）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -235,6 +235,18 @@
 
 **本轮修改的文件**：`aiflow/cognition/rag/indexer.py`、`tests/unit/test_rag_indexer_chunking.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/VISION.md`、`TESTING.md`、`RESUME.md`。
 
+## P1-7（2026-11-20，已完成）
+
+- **`aiflow/cognition/rag/embedder.py`**：真实加载逻辑抽到 `_load_model()`；`get_model()` 用 `_MODEL_CACHE` + `_MODEL_LOCK` 做进程内单例：
+  - 已加载直接返回同一实例；
+  - 加载失败不写缓存，下一次调用重试；
+  - 锁内加载，并发调用只触发一次。
+- **测试**：`tests/unit/test_embedder_cache.py`（4 条：缓存命中 / 失败重试 / embed_texts 复用 / 并发）；全量 **1052 passed**。
+- **未做**：显式卸载模型（长期进程内存占用可接受，不做 eviction）。
+- **下一步**：P1-18（classify_symptom 评估集）。
+
+**本轮修改的文件**：`aiflow/cognition/rag/embedder.py`、`tests/unit/test_embedder_cache.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/VISION.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -259,14 +271,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P1-6 已完成；W6-2（mock）与 W0-W5、W6-1/3 完成。下一步 P1-7（embedder 单例缓存），或 W6-4（可选）。**
+**当前断点：P1-7 已完成；P1-6、W6-2（mock）与 W0-W5/W6-1/3 完成。下一步 P1-18（症状分类评估集），或 W6-4（可选）。**
 
-**建议顺序：P1-7 → P1-18；W6-4（可选）；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：P1-18 → W6-4（可选）；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P1-7/18。
+- 质量债：P1-18。
 
 ### 第 4 步：执行（tool-first）
 
@@ -319,6 +331,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 P1-7**：embedder 模块级单例缓存（失败不缓存、并发只加载一次）；4 tests；1052 passed。
 - **2026-11-20 P1-6**：RAG 代码分块改为函数边界（C/C++ 大括号、Python def/class；回退窗口）；12 tests；1048 passed。
 - **2026-11-20 W6-2**：OpenOCD/ST-Link/PlatformIO 薄适配器（build/flash；fail-closed 校验；policy 门禁；init 映射 + 3 模板）；1036 tests passed。
 - **2026-11-20 W6-3**：`Profile.company` + per-company workspace + `aiflow company show/purge`；995 tests passed。
@@ -347,4 +360,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P1-6 完成：RAG 函数边界分块（1048 tests，P1 17/19）；W6-2 薄适配器（mock）完成；下一步 P1-7 或 W6-4；W2 D500 无设备。_
+_最后更新：2026-11-20｜P1-7 完成：embedder 单例缓存（1052 tests，P1 18/19）；P1-6 函数边界分块；W6-2 薄适配器（mock）；下一步 P1-18 或 W6-4；W2 D500 无设备。_

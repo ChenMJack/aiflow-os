@@ -334,7 +334,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-4 ✅ | `classify_symptom` 增加 schema 校验 + validate-repair-retry | W |
 | P1-5 ✅ | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
 | P1-6 ✅ | `indexer._chunk_code_file` 升级为函数边界启发式，或接入 tree-sitter | T |
-| P1-7 | `embedder.get_model()` 改为模块级单例缓存 | R |
+| P1-7 ✅ | `embedder.get_model()` 改为模块级单例缓存 | R |
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 从 `review_diff` 改为 `gap_answer`，方案 G） | AP |
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |

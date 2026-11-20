@@ -3,12 +3,18 @@
 """
 from __future__ import annotations
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
+# P1-7：进程内单例缓存。加载失败不写入，下次调用重试。
+_MODEL_CACHE: dict[str, Any] = {}
+_MODEL_LOCK = threading.Lock()
+_CACHE_KEY = "bge-m3"
 
-def get_model() -> Any:
-    """加载模型，如果缺少依赖抛出明确异常。"""
+
+def _load_model() -> Any:
+    """真实加载模型（不含缓存），缺少依赖时抛出明确异常。"""
     try:
         from sentence_transformers import SentenceTransformer
     except ModuleNotFoundError:
@@ -42,6 +48,17 @@ def get_model() -> Any:
     
     # 兜底
     return SentenceTransformer("BAAI/bge-m3", device="cpu")
+
+
+def get_model() -> Any:
+    """返回进程内单例模型；加载失败不缓存，下一次调用会重试。"""
+    with _MODEL_LOCK:
+        model = _MODEL_CACHE.get(_CACHE_KEY)
+        if model is not None:
+            return model
+        model = _load_model()
+        _MODEL_CACHE[_CACHE_KEY] = model
+        return model
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:

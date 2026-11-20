@@ -86,6 +86,7 @@
 | T-6.4 | `classify_symptom` 的评估集（≥100 条口语变体 + 负面样本）标签准确率 ≥ 目标阈值 | P1-18 | 待新增 `tests/evaluation/test_symptom_classification.py`（评估型，非单元） | ⬜ |
 | T-6.5 | `classify_symptom` 的 prompt 含多标签/unknown 显式规则（结构完整性测试，4 条） | P1-5 | `tests/unit/test_classify_prompt_rules.py` | ✅ |
 | T-6.6 | RAG 代码分块按函数边界：C/C++ 大括号函数/多行签名不跨 50 行切断；注释/字符串大括号不误判；`namespace`/`extern "C"` 包装层保留函数边界；Python 顶层 def/class + 装饰器跟随；无边界文件回退 50 行窗口 | P1-6 | `tests/unit/test_rag_indexer_chunking.py`（12 条） | ✅ |
+| T-6.7 | `get_model()` 进程内只加载一次；加载失败不缓存、下次重试；`embed_texts()` 复用模型但每次 encode；并发只加载一次 | P1-7 | `tests/unit/test_embedder_cache.py`（4 条） | ✅ |
 
 ---
 
@@ -98,9 +99,9 @@
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py`、`test_build_command_injection.py` | 无 | 0 条 |
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_user_execute_script_warnings.py`（T-5.7，W5-3） | T-5.5 | 1 条 |
-| 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3）、`test_rag_indexer_chunking.py`（T-6.6，P1-6） | T-6.4 | 1 条 |
+| 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3）、`test_rag_indexer_chunking.py`（T-6.6，P1-6）、`test_embedder_cache.py`（T-6.7，P1-7） | T-6.4 | 1 条 |
 
-**总计 40 条测试断言：37 条已实现，3 条待新增。**
+**总计 41 条测试断言：38 条已实现，3 条待新增。**
 
 ---
 

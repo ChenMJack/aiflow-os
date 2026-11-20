@@ -130,7 +130,7 @@ data/
 ### 6.3 已知问题（先修再做）
 
 - ✅ 函数边界分块（P1-6，2026-11-20）：C/C++ 大括号、Python def/class；无边界文件回退 50 行窗口；tree-sitter 未引入。
-- embedder 每次重载模型 → 模块级单例（P1-7）。
+- ✅ embedder 模块级单例缓存（P1-7，2026-11-20）：进程内只加载一次；失败不缓存、下次重试。
 - LanceDB `drop_table+create_table` 全量重建 → 增量/原子替换。
 - 索引目录用 `prof.name` → 改用 workspace hash，避免同名项目串数据。
 - 扫描版 PDF 无 OCR → 标注/后续。
