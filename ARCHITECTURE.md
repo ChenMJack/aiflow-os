@@ -364,7 +364,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-10 ✅ | `generate_breakpoint_script` 的 `snippets` 从 `retrieved["results"]` 拼接；`analyze_crash_logs` 增加独立 `evidence` 参数 | AL / AN |
 | P2-11 | `collect_evidence` 的自动救场信息写入结构化字段 | AO |
 | P2-12 ✅ | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
-| P2-13 | `git_merge` 的 `ai_suggest` 要么实现，要么移除 | AQ |
+| P2-13 ✅ | `git_merge` 的 `ai_suggest` 要么实现，要么移除（选择移除：空壳等同 manual） | AQ |
 | P2-14 ✅ | 补 `workflows/git_merge.yaml` 或从 `_SELECT_RULES` 移除 `git_merge`（W4-2 已补 YAML + selection；选链/runner 可跑通） | AV |
 | P2-15 ✅ | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除（选择移除：init 从不产出该类型） | BA |
 | P2-16 | `install.sh` 的 `PIP_INDEX_URL` 覆盖打印提示 | R9-7 |

@@ -38,7 +38,7 @@ def test_gate_to_dict_shape():
     ("review_diff",        {"value": "reject", "comment": "no"},      True),
     ("review_diff",        {"value": "bogus"},                        False),
     ("conflict_strategy",  {"value": "ours", "files": ["a.c"]},       True),
-    ("conflict_strategy",  {"value": "ai_suggest"},                   True),
+    ("conflict_strategy",  {"value": "ai_suggest"},                   False),  # P2-13：空壳能力已移除
     ("conflict_strategy",  {"value": "manual"},                       False),  # manual 合法；这个 value 应通过
     ("push_approval",      {"value": "approve", "target_branch": "main"}, True),
     ("push_approval",      {"value": "approve"},                      False),  # 缺 target_branch

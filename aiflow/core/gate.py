@@ -75,7 +75,7 @@ class Gate:
 
 _ALLOWED_VALUES: dict[str, frozenset[str]] = {
     "review_diff":       frozenset({"accept", "reject", "edit"}),
-    "conflict_strategy": frozenset({"ours", "theirs", "manual", "ai_suggest"}),
+    "conflict_strategy": frozenset({"ours", "theirs", "manual"}),
     "push_approval":     frozenset({"approve", "reject"}),
     "hardware_anomaly":  frozenset({"continue", "abort"}),
     "workspace_override": frozenset({"allow_once", "deny"}),

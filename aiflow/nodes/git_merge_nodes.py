@@ -88,7 +88,6 @@ def node_strategy_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
             "options": [
                 {"value": "ours", "label": "全用当前分支"},
                 {"value": "theirs", "label": "全用对方分支"},
-                {"value": "ai_suggest", "label": "看 AI 建议"},
                 {"value": "manual", "label": "我手动改"},
             ],
         }
@@ -104,7 +103,7 @@ def node_apply_strategy(state_dict: dict[str, Any]) -> dict[str, Any]:
     answer = state_dict.get("gates", {}).get("g-strategy", {})
     strategy = answer.get("value", "manual")
 
-    if strategy in ("manual", "ai_suggest"):
+    if strategy == "manual":
         return {"applied": {"count": 0, "manual": True, "strategy": strategy}}
 
     profile = state_dict["params"]["profile"]
