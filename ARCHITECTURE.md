@@ -362,7 +362,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-8 ✅ | `DoctorReport` 增加 `info` 状态（`env_*` 用 `info`，不计入 `ok`） | AY |
 | P2-9 ✅ | LanceDB 改为 `merge_insert` 增量更新 | V |
 | P2-10 ✅ | `generate_breakpoint_script` 的 `snippets` 从 `retrieved["results"]` 拼接；`analyze_crash_logs` 增加独立 `evidence` 参数 | AL / AN |
-| P2-11 | `collect_evidence` 的自动救场信息写入结构化字段 | AO |
+| P2-11 ✅ | `collect_evidence` 的自动救场信息写入 `collect.serial_fallback` 结构化字段，不拼进 `logs_text` | AO |
 | P2-12 ✅ | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
 | P2-13 ✅ | `git_merge` 的 `ai_suggest` 要么实现，要么移除（选择移除：空壳等同 manual） | AQ |
 | P2-14 ✅ | 补 `workflows/git_merge.yaml` 或从 `_SELECT_RULES` 移除 `git_merge`（W4-2 已补 YAML + selection；选链/runner 可跑通） | AV |

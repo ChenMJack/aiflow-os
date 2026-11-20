@@ -214,6 +214,8 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
             except Exception:
                 pass # profile 读不到就跳过，走 SSH 兜底
 
+    serial_fallback: dict[str, Any] | None = None
+
     if serial_port:
         baud = params.get("baudrate", 115200)
         r = serial_read(serial_port, baudrate=baud, timeout_sec=5.0)
@@ -225,8 +227,13 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
                 auto_port = sniff_r.data["active_port"]
                 auto_text = sniff_r.data.get("text", "")
                 if auto_text.strip():
-                    logs_text = auto_text + f"\n[Aiflow 自动救场: 配置的 {serial_port} 读不到数据，已自动切换到了 {auto_port}]"
+                    logs_text = auto_text
                     service_name = f"serial:{auto_port} (auto-detected)"
+                    serial_fallback = {
+                        "configured_port": serial_port,
+                        "active_port": auto_port,
+                        "reason": "configured port returned no data",
+                    }
                 else:
                     logs_text = f"FAILED serial read from {serial_port} and auto-sniff found no data"
                     service_name = f"serial:{serial_port}"
@@ -290,6 +297,7 @@ def node_collect_evidence(state_dict: dict[str, Any]) -> dict[str, Any]:
             "line_count": len(logs_text.splitlines()),
             "tool_ok": True,
             "core_dump": core_dump_meta,
+            "serial_fallback": serial_fallback,
         }
     }
 
