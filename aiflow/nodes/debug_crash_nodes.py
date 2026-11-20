@@ -342,7 +342,16 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
             state_dict.setdefault("warnings", []).append(f"LLM语义解析失败，回退至关键词规则: {e}")
 
     from aiflow.core.evidence import select_evidence
-    requests = select_evidence(ptype, symptom, text, state_dict["params"] or {}, semantic_tags)
+    if state_dict["params"].get("local_log_path"):
+        # 离线回放：只分析给定日志，不再 attach gdb / 拉 journalctl（S4）
+        requests = []
+        state_dict.setdefault("warnings", []).append(
+            "local_log_path replay: live evidence sources skipped"
+        )
+    else:
+        requests = select_evidence(
+            ptype, symptom, text, state_dict["params"] or {}, semantic_tags
+        )
 
     evidence_package: dict[str, Any] = {"ptype": ptype, "sources": []}
     for req in requests:

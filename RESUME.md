@@ -10,19 +10,20 @@
 2026-11-20
 
 ## 当前任务
-**小缺陷收尾完成（2026-11-20）：S1 ✅ verify 串口救场结构化；S2 ✅ install.ps1 对齐；S3 ✅ sniff 精确超时。全量 **1139 passed + 1 skipped**。P0/P1/P2 清零；W6-4 case 复用完成。下一步由指挥官决定（真机验证 / token 基线 / 可选能力）。W2 D500 无设备。**
+**W-5.4 进行中（2026-11-20）：第一次离线回放 failed（无代码索引 → propose_fix 无 snippets；且发现 local_log_path 仍触发 live gdb/journalctl）。已补 S4 回放隔离（1140 passed + 1 skipped），待重跑基线。第一次测得 7,488 LLM tokens / +1 MCP call / 0 retries（未到 gate）。P0/P1/P2 清零；W6-4 完成。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1/S2/S3 完成；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4 完成；W-5.4 待重跑；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
 - **本轮组（2026-11-20 续，指挥官已确认）**：P2 最终组 **P2-7 ✅ → P2-8 ✅ → P2-11 ✅ → P2-16 ✅（组完成）**。
 - **本轮组（2026-11-20，指挥官已确认）**：W6-4 case 复用最小闭环 **W6-4a ✅（case 模型 + save）→ W6-4b ✅（list/show）→ W6-4c ✅（search）**。纯 Linux、工具侧、只读检索；模板外置 `skills/case_file/template.md`。
 - **当前组（2026-11-20，指挥官已确认，组完成）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3 ✅（sniff 精确超时）**。
+- **W-5.4（2026-11-20，进行中）**：首次回放 failed（7,488 tokens）；发现 live evidence 泄漏，**S4 ✅（local_log_path 跳过 select_evidence）**；符号索引已建；待重跑。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -570,6 +571,16 @@
 
 **本轮修改的文件**：`aiflow/tools/serial.py`、`tests/unit/test_sniff_serial_timeout.py`（新）、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## S4（2026-11-20，已完成）
+
+- **问题**：W-5.4 首次离线回放（`params.local_log_path`）时，`analyze_crash` 仍按 profile 触发 live evidence 矩阵，实际执行了 `gdb` attach 与 `journalctl`（只读、已 detach，无 build/deploy/修改），违背“离线回放”前提。
+- **修复**：`params.local_log_path` 存在时 `requests=[]`，不调用 `select_evidence`；写 warning `local_log_path replay: live evidence sources skipped`。
+- **测试**：`tests/unit/test_analyze_local_replay.py`（1 条：`select_evidence` 不得被调用、evidence_package.sources 为空、warning 存在）。
+- **未做**：W-5.4 重跑。
+- **下一步**：重跑 W-5.4（符号索引已建）。
+
+**本轮修改的文件**：`aiflow/nodes/debug_crash_nodes.py`、`tests/unit/test_analyze_local_replay.py`（新）、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -594,9 +605,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：小缺陷收尾组完成（S1/S2/S3）；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定（真机验证 / W-5.4 token 基线 / 可选能力）。**
+**当前断点：W-5.4 首次回放 failed（7,488 tokens）；S4 回放隔离已修；符号索引已建；待重跑基线。P0/P1/P2 全清零；W6-4 完成。**
 
-**建议顺序：小缺陷收尾组完成；候选为真机验证（W2/W6-2）、W-5.4 token 基线、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
+**建议顺序：先重跑 W-5.4 基线（S4 已隔离 live evidence、符号索引已建）；之后候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -654,6 +665,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 S4**：local_log_path 回放跳过 live evidence；1 test；1140 passed + 1 skipped。W-5.4 首次回放 7,488 tokens / failed。
 - **2026-11-20 S3**：sniff_serial_ports 精确 deadline/timeout；2 tests；1139 passed + 1 skipped。**小缺陷收尾组完成。**
 - **2026-11-20 S2**：install.ps1 默认 core,dev / `-WithRag` / pip 源不覆盖全局；3 tests；1137 passed + 1 skipped。
 - **2026-11-20 S1**：verify 串口救场结构化（日志纯净 + `verify.serial_fallback`）；1 test；1134 passed + 1 skipped。
@@ -698,4 +710,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜S3 完成：sniff 精确超时（1139 passed + 1 skipped）；小缺陷收尾组完成；下一步由指挥官决定；W2 D500 无设备。_
+_最后更新：2026-11-20｜S4 完成：local_log_path 回放隔离（1140 passed + 1 skipped）；W-5.4 待重跑；W2 D500 无设备。_
