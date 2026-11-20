@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import signal
 import threading
@@ -19,6 +20,8 @@ from pathlib import Path
 
 from aiflow.core import runner, state
 from aiflow.core.result import ToolResult, make_failure, make_success
+
+logger = logging.getLogger("aiflow.daemon")
 
 
 def _pidfile_path(db_path: str) -> Path:
@@ -140,15 +143,38 @@ def daemon_loop(
     db_path: str,
     interval: float = 2.0,
     stop_event: threading.Event | None = None,
+    max_failures: int = 5,
+    max_polls: int | None = None,
 ) -> None:
+    """前台 daemon 循环。
+
+    P1-11：poll 异常不能静默吞掉——记录日志；连续失败达到 max_failures
+    后停止，避免 daemon 永久空转。成功一次即清零连续失败计数。
+    max_polls 仅用于测试/一次性运行。
+    """
     if stop_event is None:
         stop_event = threading.Event()
     recover_on_startup(db_path)
+    failures = 0
+    polls = 0
     while not stop_event.is_set():
         try:
             poll_once(db_path)
-        except Exception:
-            pass
+            failures = 0
+        except Exception as e:
+            failures += 1
+            logger.exception(
+                "daemon poll failed (%d/%d): %s", failures, max_failures, e
+            )
+            if failures >= max_failures:
+                logger.error(
+                    "daemon stopping after %d consecutive poll failures", failures
+                )
+                stop_event.set()
+                break
+        polls += 1
+        if max_polls is not None and polls >= max_polls:
+            break
         stop_event.wait(interval)
 
 

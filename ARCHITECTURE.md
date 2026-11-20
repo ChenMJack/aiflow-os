@@ -338,7 +338,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 从 `review_diff` 改为 `gap_answer`，方案 G） | AP |
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |
-| P1-11 | `daemon_loop` 的吞异常改为记录 + `retry_count` 限制恢复次数 | A / R3-4 |
+| P1-11 ✅ | `daemon_loop` 的吞异常改为记录 + 连续失败上限（max_failures，默认 5） | A / R3-4 |
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
 | P1-13 ✅ | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
 | P1-14 ✅ | 所有工具失败信息携带"可恢复建议"（`make_failure` 加 `next_actions`；`build` 6 处 / `build_keil` 9 处 / `start_workflow` 不存在时列可用 workflow；其余工具调用点留作延续） | K / R3-5 |
@@ -346,7 +346,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P1-16 ✅ | `KeilAdapter` 成功判定：构建前删除旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |
 | P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验（`oscilloscope` + 计数/毛刺问题强制降级为 `suggestive`） | R7-7 |
 | P1-18 | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本），标签准确率 ≥ 阈值 | R1-6 |
-| P1-19 | `user_execute_script` 降级到人工前，把自动执行失败的 `errors` 记录到 `state_dict["warnings"]` | AM |
+| P1-19 ✅ | `user_execute_script` 降级到人工前，把自动执行失败的 `errors` 记录到 `state_dict["warnings"]` | AM |
 
 ### 批次 P2：一致性与可维护性（常规迭代）
 

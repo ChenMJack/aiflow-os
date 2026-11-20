@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W5-2 完成（2026-11-19）：MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger + `aiflow ledger --json`；D8013 只读取证基线已记录（4 calls / 14,478B / 0 tokens / 0 retries）；全量 974 passed。W1 autonomous token 对比缺历史记账。下一步 W5-3（安全/无痕）。W3 HC32 真机完成；W2 D500 无设备。**
+**W5 完成（2026-11-20）：W5-3 收尾——P1-11 daemon 连续失败记录 + `max_failures` 上限、P1-19 JLink 自动执行失败写入 `warnings`、init 生成文档不再引导 `.aiflow/`；全量 980 passed。W5-1/W5-2 已完成（MCP 10 工具、evidence 默认、session ledger、D8013 只读基线 4 calls/14,478B/0 tokens）。下一步 W6（可选）或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ 🟡 W5-1 ✅（MCP 10 工具）｜ W5-2 ✅（evidence + ledger；D8013 只读基线已记录）；W5-3 待做
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5（W5-1 MCP 10 工具；W5-2 evidence + ledger + D8013 只读基线；W5-3 P1-11/P1-19 + 无痕指引）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -94,7 +94,7 @@
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W5-2 后 **973 passed**；P0 12/12、P1 14/19、P2 0/20（质量债，不阻塞 W 路线）。
+- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W5 后 **980 passed**；P0 12/12、P1 16/19（剩 P1-6/7/18）、P2 0/20（质量债，不阻塞 W 路线）。
 - **当前路线**：W0-W3 已完成（D8013 真机、HC32 真机；D500 无设备暂缓）；本轮 W4 泛化。
 - **勘察到的现状**：
   - `aiflow/core/profile.py` 已能加载 v1/v2；v2 解析 `build.host/target`，`run/debug/probe/telemetry/capabilities` 仍为原始 dict。
@@ -161,6 +161,18 @@
 - **W-5.4 缺口**：W1 autonomous 当时没有 ledger，token 数无法数值对比；后续 autonomous 运行会进同一账本。
 
 **本轮修改的文件**：`aiflow/core/ledger.py`（新）、`aiflow/core/state.py`、`aiflow/core/runner.py`、`aiflow/mcp_server.py`、`aiflow/cli.py`、`aiflow/tools/brief.py`（有 profile 时不再把 init gaps 当 unknown）、`tests/contract/test_session_ledger.py`（新）、`tests/contract/test_evidence_mode.py`（新）、`tests/contract/test_brief_fallback.py`、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/OPERATING_MODEL.md`、`docs/WORKFLOWS.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-030）、`RESUME.md`。
+
+## W5-3（2026-11-20，已完成）
+
+- **P1-11 daemon**：`daemon_loop` 不再 `except Exception: pass`；记录 `logger.exception`，连续失败达 `max_failures`（默认 5）后停止；成功一次清零；`max_polls` 仅测试用。
+- **P1-19 JLink**：`user_execute_script` 自动执行失败/输出含 `Error`/缺 profile 时，降级人工 gate 前写入 `warnings`，不静默 pass。
+- **无痕指引**：`init` 生成的 `profile.md` 不再让用户编辑 `.aiflow/profile.yaml`；改为工具侧 profile 并给 doctor 命令。
+- **残留注释**：`analyze.py` / `project_knowledge.py` / `policy.py` 的 `.aiflow/` 路径说明改为工具侧；删除 RAG 未使用的 `_DB_DIR = ".aiflow/rag_db"`。
+- **测试**：`test_daemon_resilience.py`（2）、`test_user_execute_script_warnings.py`（3）、`test_no_trace_init_guidance.py`（1）。
+- **P1 进度**：16/19；剩 P1-6/7/18（质量债，不阻塞 W 路线）。
+- **W5 完成**；下一步 W6（可选）或 P1-6/7/18。
+
+**本轮修改的文件**：`aiflow/daemon.py`、`aiflow/nodes/mcu_nodes.py`、`aiflow/tools/init.py`、`aiflow/cognition/analyze.py`、`aiflow/core/project_knowledge.py`、`aiflow/core/policy.py`、`aiflow/cognition/rag/indexer.py`、`aiflow/cognition/rag/retriever.py`、`tests/unit/test_daemon_resilience.py`（新）、`tests/unit/test_user_execute_script_warnings.py`（新）、`tests/contract/test_no_trace_init_guidance.py`（新）、`ARCHITECTURE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`TESTING.md`、`DECISIONS.md`（ADR-031）、`RESUME.md`。
 
 ## 下一轮操作
 
@@ -247,6 +259,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 W5-3**：P1-11 daemon 连续失败上限；P1-19 JLink 降级 warnings；init 生成文档无 `.aiflow` 指引；980 tests passed。**W5 完成。**
 - **2026-11-19 W5-2**：MCP workflow 默认 evidence（autonomous 显式）；session ledger + `aiflow ledger`；D8013 只读基线 4 calls/14,478B/0 tokens；974 tests passed。
 - **2026-11-19 W5-1**：MCP 收敛到 10 工具；workflow 多路复用；collect 最小证据包；RAG/git/policy 移 CLI；965 tests passed。
 - **2026-11-19 W4-4**：`aiflow brief` 三栏（verified/inferred/unknown）+ 无 profile/adapter fallback + 只读；CLI `--json`；953 tests passed。**W4 完成。**
@@ -270,4 +283,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-19｜W5-2 完成：evidence 默认 + session ledger + D8013 只读基线；974 tests。下一步 W5-3；W1 token 对比缺历史记账；W2 D500 无设备。_
+_最后更新：2026-11-20｜W5 完成：W5-3 P1-11/P1-19 + 无痕指引；980 tests。下一步 W6（可选）或 P1-6/7/18；W1 token 对比缺历史记账；W2 D500 无设备。_

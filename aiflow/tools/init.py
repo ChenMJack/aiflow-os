@@ -501,7 +501,10 @@ def _render_md(project_name: str, scan: ScanResult) -> str:
     for g in scan.gaps:
         lines.append(f"- [ ] {g}")
     lines.append("")
-    lines.append("Edit `.aiflow/profile.yaml`, then run `aiflow doctor --profile .aiflow/profile.yaml --target`.")
+    lines.append(
+        "Edit the generated `profile.yaml` under the tool-side `data/workspaces/` "
+        "directory, then run `aiflow doctor --profile <profile.yaml>`."
+    )
     return "\n".join(lines)
 
 

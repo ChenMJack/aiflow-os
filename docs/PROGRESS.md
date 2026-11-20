@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 14/19 ｜ W0-W4 完成 ｜ W5-1（MCP 10 工具）、W5-2（evidence + ledger）完成 ｜ 下一步 W5-3；D8013 基线待真机 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 16/19 ｜ W0-W5 完成（W5：10 工具 + evidence/ledger + P1-11/P1-19） ｜ 下一步 W6（可选）或 P1-6/7/18 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -27,7 +27,7 @@
 | W2 | D500 IAR/LPC 闭环（IAR 7.3 / JLink / debug / serial） | 🟡 代码+单测完成；**D500 暂无设备**，真机 build/flash 暂缓；CMSIS 版本探测待做 |
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
-| W5 | evidence 模式 / 10 工具 / session ledger | 🟡 W5-1（MCP 10 工具 + 多路复用 + collect）、W5-2（evidence 默认 + ledger）完成；W5-3 待做；D8013 基线待真机 |
+| W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
 | W6 | collect / env diff / 其他公司（可选） | ⬜ |
 
 ### 批次 0：文档体系重构（✅ 已完成）
@@ -70,7 +70,7 @@
 | P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote` 或改 SFTP | ✅ | AA |
 | P0-12 ✅ | `default_project_policy_path` 无痕化（工具侧 `data/workspaces/<name>_<hash>/policy.yaml`） | ✅ | R4-2 补充 |
 
-### 批次 P1：核心承诺接线（🚧 进行中，14/19 完成）
+### 批次 P1：核心承诺接线（🚧 进行中，16/19 完成）
 
 **共同特征：不是 bug，是"文档承诺了但代码没执行"的功能。19 条。**
 
@@ -86,7 +86,7 @@
 | P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | ✅ | R4-4 |
 | P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 用 `gap_answer`，方案 G） | ✅ | AP |
 | P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | ✅ | AX |
-| P1-11 | `daemon_loop` 吞异常改为记录 + `retry_count` 限制 | ⬜ | A / R3-4 |
+| P1-11 ✅ | `daemon_loop` 吞异常改为记录 + 连续失败上限（max_failures，默认 5） | ✅ | A / R3-4 |
 | P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | ✅ | S |
 | P1-13 ✅ | `debug_jlink` 检查 `returncode`；不静默回退 `.uvprojx` 的 `<Device>` | ✅ | AF / R7-4 |
 | P1-14 ✅ | 所有工具失败信息携带"可恢复建议"（make_failure 加 next_actions；build 6 处 / build_keil 9 处 / start_workflow 不存在时列可用 workflow） | ✅ | K / R3-5 |
@@ -94,7 +94,7 @@
 | P1-16 ✅ | `KeilAdapter` 成功判定：构建前删旧日志（`axf_updated` 为空时不再信任 returncode + 旧日志） | ✅ | Z |
 | P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验 | ✅ | R7-7 |
 | P1-18 | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本） | ⬜ | R1-6 |
-| P1-19 | `user_execute_script` 降级到人工前记录自动执行失败的 warnings | ⬜ | AM |
+| P1-19 ✅ | `user_execute_script` 降级到人工前记录自动执行失败的 warnings | ✅ | AM |
 
 ### 批次 P2：一致性与可维护性（⬜ 未开始，P1 完成后进入）
 
@@ -114,13 +114,13 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 973 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W5-1 +12、W5-2 +8） |
+| 测试通过数 | 980 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W5-3 +6） |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 33 | 随功能增长 | 以 `aiflow --help` 为准（W5-1 `git`/`collect`、W5-2 `ledger`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |
-| **P1 未修条数** | **5** | **0** | P0 完成后清零 |
+| **P1 未修条数** | **3** | **0** | 剩 P1-6/7/18（质量债，不阻塞 W 路线） |
 | **P2 未修条数** | **20** | **0** | P1 完成后清零 |
 | **无痕契约测试覆盖** | **5 条** | **≥3 条** | T-1.1（init）/ T-1.2（doctor）/ T-1.3（clean）/ T-1.4（--db）/ T-1.5（.gitignore），全部 ✅ |
 | **契约执行覆盖率** | **100%** | **100%** | `validate_answer`（P1-8）/ `workflow_requires`（P1-10）/ `token_used_delta`（P1-1）/ `always_ask` 阻断（P0-10）/ `evidence_quality` enforcement（P1-17）全部已接线 |
@@ -145,7 +145,7 @@
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `classify_symptom` 无 schema 校验、无重试 |
 | 阶段 14（全平台通用化生态） | ⬜ 未开始 | ⬜ 未开始 | IAR / OpenOCD 未做 |
 
-**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **5 条 P1 + 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
+**结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **3 条 P1（6/7/18）+ 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
 **2026-11-19 更新**：当前主线改为 `docs/ROUTE.md` 的 W0-W6（D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。P0/P1/P2 是质量债，不阻塞真实闭环；修 P 编号不改变 W 路线。
 

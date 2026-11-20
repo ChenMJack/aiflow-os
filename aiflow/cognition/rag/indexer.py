@@ -9,7 +9,6 @@ import pathlib
 from pathlib import Path
 from aiflow.core.result import ToolResult, make_success, make_failure
 
-_DB_DIR = ".aiflow/rag_db"
 _TABLE_NAME = "code_chunks"
 
 def _chunk_code_file(path: Path) -> list[str]:

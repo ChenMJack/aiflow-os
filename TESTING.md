@@ -16,6 +16,7 @@
 | T-1.3 | `aiflow clean --purge --global-cache --yes` 后，`~/.claude.json` 中无 aiflow 注册，`data/` 已删除 | P0-6 | `tests/contract/test_clean_purge.py` | ✅ |
 | T-1.4 | 默认 `--db` 路径在 `data/workspaces/<hash>/` 下，不在 CWD | P0-6 | `tests/unit/test_default_db_path.py` | ✅ |
 | T-1.5 | `init` 不修改 `.gitignore`（即使项目是 git 仓库） | P0-6 | （合并入 T-1.1） | ✅ |
+| T-1.6 | `init` 生成的 `profile.md` 不含 `.aiflow/` 指引；profile.yaml 落在工具侧 | W5-3 | `tests/contract/test_no_trace_init_guidance.py` | ✅ |
 
 ---
 
@@ -68,7 +69,7 @@
 | T-5.4 | `debug_jlink` 在 `returncode != 0` 时返回 `make_failure`，不返回 `ok=True` | P1-13 | `tests/unit/test_jlink_returncode.py`（4 条） | ✅ |
 | T-5.5 | `start_workflow` 的 MCP 签名与 `CLAUDE.md` 的示例逐字一致 | — | 待新增 `tests/contract/test_start_workflow_signature.py` | ⬜ |
 | T-5.6 | `KeilAdapter` 在"源码无变更、`axf` mtime 未更新、日志残留上次的 `0 Error(s)`"时，不误判为成功（构建前删旧日志） | P1-16 | `tests/unit/test_keil_success_detection.py`（4 条：2 旧日志误判 + 2 保护性） | ✅ |
-| T-5.7 | `user_execute_script` 自动执行失败并降级到人工 gate 时，`state_dict["warnings"]` 包含失败原因（不静默降级） | P1-19 | 待新增 `tests/unit/test_user_execute_script_warnings.py` | ⬜ |
+| T-5.7 | `user_execute_script` 自动执行失败并降级到人工 gate 时，`state_dict["warnings"]` 包含失败原因（不静默降级） | P1-19 | `tests/unit/test_user_execute_script_warnings.py`（3 条） | ✅ |
 | T-5.8 | `mcu_debug_crash.yaml` 的 `collect_physical` 索引 > `verify` 索引（`physical_nodes.py` 依赖 `state_dict["verify"]` 判断是否触发 gate，必须在 verify 之后） | P0-8 | `tests/unit/test_mcu_workflow_order.py` | ✅ |
 | T-5.9 | `collect_physical` 和 `user_execute_script` 的 `gate_type` 为 `gap_answer`；`gap_answer` 下 `{"value": "skip", "gap_id": "..."}` 合法（P1-8 引入的 skip 回归 bug 由本方案修复） | P1-9 | `tests/unit/test_gate_type_semantic.py`（6 条） | ✅ |
 | T-5.10 | 工具失败时 `next_actions` 携带可恢复建议：`make_failure` 接受 `next_actions` 参数；`build` 6 处失败点 / `build_keil` 9 处失败点 / `start_workflow` 对不存在 workflow 列出可用 workflow | P1-14 | `tests/unit/test_failure_recoverable_hints.py`（9 条） | ✅ |
@@ -91,14 +92,14 @@
 
 | 类别 | 已有测试 | 待新增测试 | 缺口 |
 |---|---|---|---|
-| 无痕 | `test_no_trace_init.py`、`test_no_trace_doctor.py`、`test_clean_purge.py`、`test_default_db_path.py`（T-1.5 合并入 T-1.1） | 无 | 0 条 |
+| 无痕 | `test_no_trace_init.py`、`test_no_trace_doctor.py`、`test_clean_purge.py`、`test_default_db_path.py`、`test_no_trace_init_guidance.py`（T-1.6，W5-3） | 无 | 0 条 |
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
 | 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py`、`test_build_command_injection.py` | 无 | 0 条 |
-| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10） | T-5.5、T-5.7 | 2 条 |
+| 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_user_execute_script_warnings.py`（T-5.7，W5-3） | T-5.5 | 1 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3） | T-6.4 | 1 条 |
 
-**总计 38 条测试断言：34 条已实现，4 条待新增。**
+**总计 39 条测试断言：36 条已实现，3 条待新增。**
 
 ---
 
@@ -181,6 +182,9 @@
 | W-5.5 | MCP 恰好 10 个高层工具；旧平铺工具不再暴露；低层能力在 CLI 有入口 | ✅ `tests/contract/test_mcp_surface.py`、`tests/unit/test_mcp_server.py` |
 | W-5.6 | `collect` 只写工具侧 bundle，含 summary/journal/dmesg/versions/profile_summary 与 evidence_id | ✅ `tests/contract/test_collect_bundle.py` |
 | W-5.7 | ledger 只写工具侧 workspace，不写项目目录；本机 DB token 累加自动落 ledger | ✅ `tests/contract/test_session_ledger.py` |
+| W-5.8 | `daemon_loop` 连续失败记录日志并在 `max_failures` 后停止；成功清零计数 | ✅ `tests/unit/test_daemon_resilience.py`（P1-11） |
+| W-5.9 | JLink 自动执行失败/输出含 Error 时，降级人工 gate 前写入 `warnings` | ✅ `tests/unit/test_user_execute_script_warnings.py`（P1-19） |
+| W-5.10 | `init` 生成的 `profile.md` 不含 `.aiflow/` 指引；profile 落工具侧 | ✅ `tests/contract/test_no_trace_init_guidance.py` |
 
 ---
 

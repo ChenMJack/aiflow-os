@@ -107,22 +107,33 @@ def node_user_execute_script(state_dict: dict[str, Any]) -> dict[str, Any]:
         }}
 
     script = bp.get("script", "")
-    
+    warnings = list(state_dict.get("warnings", []) or [])
+
     # 尝试全自动执行 (Debug JLink)
     profile_path = state_dict.get("params", {}).get("profile")
     if profile_path:
         from aiflow.tools.debug_jlink import run_jlink_script
         r = run_jlink_script(profile_path, bp.get("path"), timeout=30)
-        if r.ok and "Error" not in r.data.get("output", ""):
+        output = str((r.data or {}).get("output") or "")
+        if r.ok and "Error" not in output:
             # 自动执行成功，直接作为结果返回，跳过人工 gate
             return {"user_execute_script": {
                 "ok": True,
-                "output": r.data.get("output"),
+                "output": output,
                 "auto_executed": True
             }}
-        elif not r.ok and "not found" in str(r.errors).lower():
-            # 没找到 JLink，降级到人工
-            pass
+        # P1-19：降级到人工前必须记录失败原因，不能静默 pass
+        if r.ok:
+            warnings.append(
+                f"jlink auto-execute failed: output contains Error: {output[:200]}"
+            )
+        else:
+            errs = (r.to_dict() or {}).get("errors") or []
+            first = errs[0] if errs else {}
+            msg = first.get("message") if isinstance(first, dict) else str(first)
+            warnings.append(f"jlink auto-execute failed: {msg or 'unknown error'}")
+    else:
+        warnings.append("jlink auto-execute skipped: params.profile missing")
 
     shown = script if len(script) <= 2000 else script[:2000] + "\n... (truncated, full script in artifact)"
     observations = bp.get("expected_observations", []) or []
@@ -153,5 +164,6 @@ def node_user_execute_script(state_dict: dict[str, Any]) -> dict[str, Any]:
                 {"value": "accept", "label": "已执行，结果见 output"},
                 {"value": "reject", "label": "跳过，继续用日志分析"},
             ],
-        }
+        },
+        "warnings": warnings,
     }

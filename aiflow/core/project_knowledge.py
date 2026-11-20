@@ -1,5 +1,5 @@
 """project.yaml 认知数据的加载、保存与校验。
-位置：aiflow/core/project_knowledge.py —— 解析 .aiflow/project.yaml，与 profile.yaml 分离。
+位置：aiflow/core/project_knowledge.py —— 解析工具侧 project.yaml（与 profile.yaml 同目录）。
 依赖：pyyaml、标准库。被依赖：cognition/analyze.py、cognition/retrieve.py（阶段 9）。
 """
 from __future__ import annotations

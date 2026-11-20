@@ -14,7 +14,7 @@
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：973 tests passed（W5-2 后）；架构方向正确；真实缺口见 §2。
+- **代码**：980 tests passed（W5-3 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -68,7 +68,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens），下一步 W5-3；W1 token 对比缺历史记账。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens）；W5-3 完成（P1-11 daemon 失败上限 + P1-19 JLink warnings + init 无痕指引），W5 完成；W1 token 对比缺历史记账。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -148,7 +148,7 @@
 
 ### W5（3-5 天）：证据模式 + Token
 
-**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3（安全/无痕）待做；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens），W1 autonomous token 基线缺历史记账。
+**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3 ✅（P1-11 daemon 连续失败上限 + P1-19 JLink warnings + init 生成文档无 `.aiflow` 指引）。**W5 完成**；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens），W1 autonomous token 基线缺历史记账。
 
 **目标**：默认不重复烧 token，工具面可控。
 
@@ -203,4 +203,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W5-2 完成（evidence 默认 + session ledger）；W5-1（MCP 10 工具 + 多路复用 + collect）；测试数 973。下一步 W5-3；D8013 基线待真机。上一版：W4 完成。_
+_最后更新：2026-11-20｜W5-3 完成（daemon 失败上限 + JLink warnings + no-trace 指引），W5 完成；测试数 980。下一步 W6（可选）或 P1-6/7/18。上一版：W5-2（evidence + ledger）。_

@@ -504,6 +504,21 @@
 
 ---
 
+## ADR-031：daemon 连续失败上限、JLink 降级记账与无痕指引
+
+- **日期**：2026-11-20
+- **背景**：`daemon_loop` 用 `except Exception: pass` 静默吞掉 poll 异常；`user_execute_script` 在 JLink 自动执行失败时直接降级人工、不记录原因；`init` 生成的 `profile.md` 仍引导用户编辑 `.aiflow/profile.yaml`，与无痕承诺冲突。
+- **选项**：
+  - A. 保持静默/无限重试；
+  - B. daemon 记录异常并在连续失败达上限（默认 5）后停止；JLink 失败写入 `warnings`；修正 `.aiflow` 指引与残留注释；
+  - C. daemon 指数退避重试。
+- **选择**：B（C 留后续）
+- **理由**：静默失败不可观测；无限重试会让 daemon 空转且无人知道；JLink 降级必须让用户看到失败原因；`.aiflow` 指引会把用户带向已放弃的污染路径。
+- **后果**：`daemon_loop` 增加 `max_failures`（默认 5）与测试用 `max_polls`，用 `logging.getLogger("aiflow.daemon")` 记录；`user_execute_script` 在降级前把失败原因写入 `warnings`；`init` 的 `profile.md` 改为工具侧 profile + doctor 命令；`analyze/project_knowledge/policy` 注释与 RAG 未使用常量同步清理。
+- **复评条件**：若瞬时故障频繁，加指数退避；若 daemon 需要自愈，改为状态文件 + 外部 supervisor，不在循环里无限重试。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -514,4 +529,4 @@
 
 ---
 
-_最后更新：2026-11-19｜W5-2 追加 ADR-030（MCP evidence 默认 + JSONL ledger）；W5-1 ADR-029（MCP 10 工具 + workflow 多路复用）；W4-4 ADR-028（brief 只读三栏 + fallback）；W4-3 ADR-027（adapter capability）；W4-2 ADR-026（选链外置 + requires v1/v2）；W4-1 ADR-025（Profile 结构校验）；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜W5-3 追加 ADR-031（daemon 失败上限 + JLink warnings + 无痕指引）；W5-2 ADR-030（evidence 默认 + ledger）；W5-1 ADR-029（MCP 10 工具 + 多路复用）；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

@@ -165,7 +165,7 @@ def _fingerprint(root: Path) -> str:
 
 
 def analyze_project(profile_path: str, force: bool = False) -> ToolResult:
-    """扫描项目，写 .aiflow/index/symbols.jsonl 与 .aiflow/project.yaml。"""
+    """扫描项目，写工具侧 <profile_dir>/index/symbols.jsonl 与 <profile_dir>/project.yaml。"""
     t0 = time.monotonic()
     try:
         profile = load_profile(profile_path)

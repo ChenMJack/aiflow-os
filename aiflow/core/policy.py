@@ -6,7 +6,7 @@
 
 优先级（高 → 低）：
   1. 硬编码底线（危险命令 / force push / 受保护分支）→ 永远 deny
-  2. 项目 policy（<project_root>/.aiflow/policy.yaml）
+  2. 项目 policy（工具侧 data/workspaces/<name>_<hash>/policy.yaml）
   3. 全局 policy（~/.aiflow/policy.global.yaml）
   4. 默认档 _DEFAULT_MODES
 
