@@ -29,7 +29,7 @@ from aiflow.core.profile import load_profile
 @dataclass
 class CheckItem:
     name: str
-    status: str  # ok | warn | fail
+    status: str  # ok | info | warn | fail
     message: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,8 +50,9 @@ class DoctorReport:
 
     @property
     def ok(self) -> bool:
-        # 保持原语义：只看 items，不看 ready
-        return all(i.status == "ok" for i in self.items)
+        # 保持原语义：只看 items，不看 ready。
+        # info 只记录环境特征，不参与成功判定（结论 AY）。
+        return all(i.status in ("ok", "info") for i in self.items)
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -148,27 +149,27 @@ def _add_env_profile(report: DoctorReport) -> None:
     # 时区
     try:
         tz = datetime.now().astimezone().strftime("%Z %z")
-        report.add("env_timezone", "warn", f"local timezone: {tz}")
+        report.add("env_timezone", "info", f"local timezone: {tz}")
     except Exception:
-        report.add("env_timezone", "warn", "local timezone: unknown")
+        report.add("env_timezone", "info", "local timezone: unknown")
 
     # locale（影响外部工具输出语言，如 Aborted / 已中止）
     try:
         loc = locale.getlocale()
-        report.add("env_locale", "warn", f"locale: {loc[0] or 'C'}.{loc[1] or ''}")
+        report.add("env_locale", "info", f"locale: {loc[0] or 'C'}.{loc[1] or ''}")
     except Exception:
-        report.add("env_locale", "warn", "locale: unknown")
+        report.add("env_locale", "info", "locale: unknown")
 
     # shell（影响工具拼的命令语法兼容性）
     import os
     shell = os.environ.get("SHELL", "unknown")
-    report.add("env_shell", "warn", f"SHELL={shell}")
+    report.add("env_shell", "info", f"SHELL={shell}")
 
     # 默认文件编码（影响读源码/日志）
     import sys
     enc = sys.getdefaultencoding()
     fsenc = sys.getfilesystemencoding()
-    report.add("env_encoding", "warn", f"default={enc}, filesystem={fsenc}")
+    report.add("env_encoding", "info", f"default={enc}, filesystem={fsenc}")
 
 
 # ---------------------------------------------------------------------------

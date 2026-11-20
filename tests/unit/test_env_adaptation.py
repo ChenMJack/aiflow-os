@@ -45,8 +45,8 @@ def test_doctor_env_profile_present():
 
 
 def test_doctor_env_items_are_record_not_judge():
-    """环境画像是 warn（记录特征），不应判 fail 影响 ok。"""
+    """环境画像是 info（记录特征），不参与 ok 判定（P2-8）。"""
     r = run_doctor()
     env_items = [i for i in r.to_dict()["items"] if i["name"].startswith("env_")]
     assert env_items
-    assert all(i["status"] == "warn" for i in env_items)
+    assert all(i["status"] == "info" for i in env_items)

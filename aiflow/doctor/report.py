@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from aiflow.doctor.checks import DoctorReport
 
-_SYMBOLS = {"ok": "✓", "warn": "!", "fail": "✗"}
+_SYMBOLS = {"ok": "✓", "info": "i", "warn": "!", "fail": "✗"}
 
 
 def _render_recognition(pr: dict) -> list[str]:
