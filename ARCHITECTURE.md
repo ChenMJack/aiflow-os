@@ -369,7 +369,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-15 | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除 | BA |
 | P2-16 | `install.sh` 的 `PIP_INDEX_URL` 覆盖打印提示 | R9-7 |
 | P2-17 ✅ | `resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`），避免每次 MCP 工具调用触发线性扫描 | M |
-| P2-18 | `build_qmake` 多个 `.pro` 时返回 `make_failure`，要求用户显式配置 | AC |
+| P2-18 ✅ | `build_qmake` 多个 `.pro` 时返回 `make_failure`，要求用户显式配置 | AC |
 | P2-19 ✅ | `serial_read` 用 reader thread + `queue.Queue` 替代主线程轮询，让 `timeout_sec` 语义精确 | AH |
 | P2-20 ✅ | `debug_jlink.run_jlink_script` 增加 `start_new_session=True` + 超时 `os.killpg` 清理子进程组 | AI |
 

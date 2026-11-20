@@ -30,7 +30,11 @@ class QMakeAdapter(BuildAdapter):
         return super().validate(profile, side=side)
 
     def _find_pro(self, profile) -> tuple[object, str]:
-        """返回 (pro_path, note)。优先 build.pro_file（v2 侧或 v1），否则 glob 根目录 *.pro。"""
+        """返回 (pro_path, error)。
+
+        优先 build.pro_file（v2 侧或 v1），否则 glob 根目录 *.pro。
+        P2-18：根目录有多个 .pro 且未显式配置时报错，不静默取第一个。
+        """
         custom = profile.build.pro_file
         if custom:
             p = Path(custom)
@@ -47,10 +51,13 @@ class QMakeAdapter(BuildAdapter):
         pros = sorted(profile.root.glob("*.pro"))
         if not pros:
             return None, ""
-        note = ""
         if len(pros) > 1:
-            note = f"multiple .pro files, using first: {pros[0].name} (of {[p.name for p in pros]})"
-        return pros[0], note
+            names = ", ".join(p.name for p in pros)
+            return None, (
+                f"multiple .pro files found ({names}); set build.pro_file "
+                "to choose one explicitly"
+            )
+        return pros[0], ""
 
     def _target_of(self, pro_path) -> str:
         try:
@@ -65,8 +72,16 @@ class QMakeAdapter(BuildAdapter):
     def build(self, profile, timeout: int = 600):
         tool_name = "build_qmake"
 
-        pro, note = self._find_pro(profile)
+        pro, error = self._find_pro(profile)
         if pro is None:
+            if error:
+                return make_failure(
+                    tool_name,
+                    errors=[{"type": "env", "message": error}],
+                    next_actions=[
+                        "set build.pro_file (or build.target.pro_file) to one of the listed .pro files",
+                    ],
+                )
             return make_failure(
                 tool_name,
                 errors=[{"type": "env", "message": "no .pro file found in project root (set build.pro_file to specify)"}],
@@ -88,8 +103,6 @@ class QMakeAdapter(BuildAdapter):
         decision = policy.PolicyDecision(action="allow", mode="allow", reason="argv build mode")
 
         raw_logs: list[str] = []
-        if note:
-            raw_logs.append(f"# {note}")
 
         # qmake（v2 kit：绝对 qmake + -spec + qmake_args + DEFINES + sysroot）
         qmake_bin = profile.build.qmake or "qmake"

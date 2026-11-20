@@ -240,3 +240,49 @@ def test_v2_target_kit_argv_and_sysroot(tmp_path):
     assert r.data["sysroot"] == str(sysroot)
     assert kw["env"]["PATH"].startswith(str(toolchain) + ":")
     assert kw["cwd"] == str(build_dir)
+
+
+# ---------------------------------------------------------------------------
+# P2-18：多个 .pro 必须显式选择，不得静默取第一个
+# ---------------------------------------------------------------------------
+
+def test_multiple_pro_files_fail_without_explicit_choice(tmp_path):
+    root, prof = _profile(tmp_path, pro_body="TARGET = app\n")
+    (root / "tool.pro").write_text("TARGET = tool\n", encoding="utf-8")
+    calls: list = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return _ok()
+
+    with patch("aiflow.tools.build_qmake.subprocess.run", side_effect=fake_run):
+        r = QMakeAdapter().build(prof)
+
+    assert not r.ok
+    message = r.to_dict()["errors"][0]["message"]
+    assert "multiple .pro files" in message
+    assert "app.pro" in message and "tool.pro" in message
+    assert calls == [], "歧义时不应执行 qmake/make"
+    assert any("build.pro_file" in action for action in r.next_actions)
+
+
+def test_multiple_pro_files_explicit_choice_builds(tmp_path):
+    root, prof = _profile(tmp_path, pro_body="TARGET = app\n")
+    (root / "tool.pro").write_text("TARGET = tool\n", encoding="utf-8")
+    pp = root / ".aiflow" / "profile.yaml"
+    data = yaml.safe_load(pp.read_text(encoding="utf-8"))
+    data["build"]["pro_file"] = "tool.pro"
+    pp.write_text(yaml.safe_dump(data), encoding="utf-8")
+    prof2 = load_profile(str(pp))
+    (root / "build").mkdir()
+    (root / "build" / "tool").write_text("", encoding="utf-8")
+    seq = iter([_ok(), _ok()])
+    with patch(
+        "aiflow.tools.build_qmake.subprocess.run",
+        side_effect=lambda a, **k: next(seq),
+    ):
+        r = QMakeAdapter().build(prof2)
+
+    assert r.ok, r.errors
+    assert r.data["pro"].endswith("tool.pro")
+    assert r.data["target"] == "tool"
