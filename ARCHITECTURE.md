@@ -353,7 +353,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | # | 动作 | 对应审计结论 |
 |---|---|---|
 | P2-1 ✅ | 删除 `locks.py` 死存根；删除 `graphs/git_merge.py` 死代码 | N / AV |
-| P2-2 | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML | J |
+| P2-2 ✅ | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML（selection 已由 W4-2 外置；summary 渲染器由 YAML `summary` 声明） | J |
 | P2-3 | `init` 的硬编码启发式保留为默认，允许 `profile.scan_hints` 覆盖 | AW |
 | P2-4 ✅ | `DeployAdapter.artifact` 语义统一 | AB |
 | P2-5 ✅ | MCP 工具按 namespace 分组（W5-1 已消解：工具面 10 个，达到分组目标，不再拆子 server） | C |

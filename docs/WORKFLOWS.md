@@ -317,6 +317,7 @@ exit
   ```
 
 - `requires.project_type` 必须覆盖 `selection.project_types`（契约测试 `tests/contract/test_project_type_mapping.py`）。
+- `summary` 声明摘要渲染器键（如 `debug_crash` / `git_merge` / `qt_debug_crash`）；未声明或未知键回退 generic，核心不按 workflow 名硬编码（P2-2）。
 - `requires.profile_fields` 是 AND；`requires.profile_fields_any` 每组 OR，用于同时兼容 v1 `build.keil.*` 与 v2 `build.target.*`。
 - `init` 可能返回的每个类型必须映射到 workflow/build adapter，或显式"无闭环"；新增类型时补映射或声明。
 

@@ -1,6 +1,8 @@
 version: 1
 name: mcu_debug_crash
 display_name: "MCU 修 bug 闭环"
+# P2-2：摘要渲染器由 workflow 声明，核心不按 workflow 名硬编码。
+summary: debug_crash
 selection:
   intents: [debug_crash]
   project_types: [mcu-keil, mcu-iar, mcu-gcc, mcu-platformio]

@@ -160,7 +160,9 @@ def _state_summary_qt_debug_crash(state: dict[str, Any]) -> list[str]:
     return out or ["- (无结构化状态)"]
 
 
-_STATE_SUMMARIZERS = {
+# P2-2：渲染器注册表。键由 workflow YAML 的 `summary` 字段引用，
+# 核心不再按 workflow 名称硬编码映射。
+_SUMMARY_RENDERERS = {
     "debug_crash": _state_summary_debug_crash,
     "git_merge":   _state_summary_git_merge,
     "qt_debug_crash": _state_summary_qt_debug_crash,
@@ -236,7 +238,15 @@ def generate_summary(db_path: str | Path, task_id: str) -> str | None:
 
     lines.append("## State Summary")
     lines.append("")
-    summarizer = _STATE_SUMMARIZERS.get(task["workflow_name"], _state_summary_generic)
+    from aiflow.core import workflow_engine
+
+    summary_key = ""
+    try:
+        wf = workflow_engine.load_workflow_yaml(task["workflow_name"])
+        summary_key = str(wf.get("summary") or "")
+    except workflow_engine.WorkflowError:
+        summary_key = ""
+    summarizer = _SUMMARY_RENDERERS.get(summary_key, _state_summary_generic)
     for line in summarizer(task.get("state", {})):
         lines.append(line)
     lines.append("")

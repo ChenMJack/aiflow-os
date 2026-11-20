@@ -10,15 +10,16 @@
 2026-11-20
 
 ## 当前任务
-**P2-13 完成（2026-11-20）：移除 `git_merge` 的 `ai_suggest` 空壳——`conflict_strategy` gate 允许值只剩 ours/theirs/manual，strategy gate 只暴露三个可执行选项，`apply_strategy` 仅对 manual 走人工路径。全量 **1095 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 14/20，组 D（P2-5/14/15/13）完成。下一步 P2 其余 6 条（2/3/7/8/11/16）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**P2-2 完成（2026-11-20）：摘要渲染器改为 workflow YAML 的 `summary` 字段选择（`_STATE_SUMMARIZERS` 改名 `_SUMMARY_RENDERERS`，核心不再按 workflow 名硬编码）；三个 workflow 声明 summary；未知键回退 generic。全量 **1098 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 15/20，组 E 进行中（P2-2 ✅）。下一步 P2-3。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1095 passed, 1 skipped**（P2-13 后，collected 1096）。
-- **断点**：P2 14/20（P2-12/6/20/19/17/9/1/4/18/10/5/14/15/13 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1098 passed, 1 skipped**（P2-2 后，collected 1099）。
+- **断点**：P2 15/20（P2-12/6/20/19/17/9/1/4/18/10/5/14/15/13/2 ✅）；P0 12/12、P1 19/19；W0-W5、W6-1/2/3 完成；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
-- **本轮组（2026-11-20 续，指挥官已确认，已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
+- **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
+- **本轮组（2026-11-20 续，指挥官已确认）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3**。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -85,7 +86,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 14/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D 完成）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 15/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2 ✅ 组 E 1/2）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -100,7 +101,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 14/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10/P2-5/P2-14/P2-15/P2-13 已完成），剩 6 条一致性与可维护性；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 15/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10/P2-5/P2-14/P2-15/P2-13/P2-2 已完成），剩 5 条一致性与可维护性；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -421,6 +422,18 @@
 
 **本轮修改的文件**：`aiflow/core/gate.py`、`aiflow/nodes/git_merge_nodes.py`、`tests/unit/test_gate.py`、`tests/unit/test_git_merge_nodes.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## P2-2（2026-11-20，已完成）
+
+- **问题**：`summary._STATE_SUMMARIZERS` 用 workflow 名称硬编码渲染器映射；新 workflow 想复用/换摘要必须改 Python（红线 4）。
+- **修复**：
+  - 三个 workflow YAML 增加 `summary: <renderer-key>`（mcu→debug_crash、qt→qt_debug_crash、git_merge→git_merge）；
+  - `summary.py` 改为 `_SUMMARY_RENDERERS`（键由 YAML 引用），`generate_summary` 读 workflow YAML 的 `summary` 选择渲染器，未知/缺失回退 generic；
+  - `_SELECT_RULES` 已在 W4-2 外置，无需再改。
+- **测试**：`tests/unit/test_summary_externalized.py`（3 条）；`test_summary.py` 改用真实 workflow 名；`test_summarize_node.py` 跟随重命名。
+- **下一步**：P2-3（`init` 启发式允许 `profile.scan_hints` 覆盖）。
+
+**本轮修改的文件**：`aiflow/core/summary.py`、`aiflow/workflows/mcu_debug_crash.yaml`、`aiflow/workflows/qt_debug_crash.yaml`、`aiflow/workflows/git_merge.yaml`、`tests/unit/test_summary_externalized.py`（新）、`tests/unit/test_summary.py`、`tests/unit/test_summarize_node.py`、`docs/WORKFLOWS.md`、`DECISIONS.md`、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -445,14 +458,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P2 组 D（P2-5/14/15/13）已完成；P2 14/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2 其余 6 条。**
+**当前断点：P2 组 E 进行中，P2-2 ✅；P2 15/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2-3。**
 
-**建议顺序：剩余 P2-2/3/7/8/11/16 需指挥官再分组（建议 3 条）；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：P2 组 E 最后一条 P2-3；之后剩 4 条 P2（7/8/11/16）需再分组；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P0/P1 清零；P2 14/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10/P2-5/P2-14/P2-15/P2-13 ✅），剩 6 条。
+- 质量债：P0/P1 清零；P2 15/20（P2-12/P2-6/P2-20/P2-19/P2-17/P2-9/P2-1/P2-4/P2-18/P2-10/P2-5/P2-14/P2-15/P2-13/P2-2 ✅），剩 5 条。
 
 ### 第 4 步：执行（tool-first）
 
@@ -539,4 +552,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P2-13 完成：移除 ai_suggest 空壳（1095 passed + 1 skipped；P2 14/20；组 D 完成）；P0/P1 清零；下一步 P2 其余 6 条；W2 D500 无设备。_
+_最后更新：2026-11-20｜P2-2 完成：摘要渲染器外置（1098 passed + 1 skipped；P2 15/20；组 E 1/2）；P0/P1 清零；下一步 P2-3；W2 D500 无设备。_

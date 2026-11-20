@@ -95,5 +95,5 @@ def test_qt_summary_not_implemented_and_empty():
 
 
 def test_qt_summarizer_registered():
-    from aiflow.core.summary import _STATE_SUMMARIZERS
-    assert _STATE_SUMMARIZERS["qt_debug_crash"] is _state_summary_qt_debug_crash
+    from aiflow.core.summary import _SUMMARY_RENDERERS
+    assert _SUMMARY_RENDERERS["qt_debug_crash"] is _state_summary_qt_debug_crash

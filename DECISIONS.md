@@ -83,7 +83,7 @@
 - **后果**：
   - 新增项目类型、新增工序、新增领域，都不应改 Python 代码（见 `ARCHITECTURE.md` 红线 4）。
   - `init` 的启发式保留为"默认建议"，但必须允许 `profile.scan_hints` 覆盖（见 P2-3）。
-  - `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML（见 P2-2）。
+  - ~~`_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML（见 P2-2）~~ ✅ 已完成（W4-2 外置 selection；P2-2 外置 summary 渲染器）。
 - **复评条件**：如果外置导致"配置过于复杂，用户无法手写"，重新评估"配置的抽象层级"（例如引入 profile 生成向导），但不改变"知识外置"原则本身。
 
 ---

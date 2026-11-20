@@ -53,7 +53,8 @@ def test_artifacts_section(db, tmp_path):
 
 
 def test_debug_crash_state_section(db):
-    tid = state.create_task(db, "debug_crash", "p").data["task_id"]
+    # P2-2：渲染器由 workflow YAML 的 summary 声明，使用真实 workflow 名。
+    tid = state.create_task(db, "mcu_debug_crash", "p").data["task_id"]
     state.update_task(db, tid, state={
         "collect": {"service": "ssh", "line_count": 42, "log_path": "/tmp/x"},
         "analyze": {"rule_hits": 3, "pattern_types": ["segfault"],

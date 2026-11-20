@@ -1,6 +1,8 @@
 version: 1
 name: git_merge
 display_name: "Git 合并冲突闭环"
+# P2-2：摘要渲染器由 workflow 声明，核心不按 workflow 名硬编码。
+summary: git_merge
 selection:
   intents: [git_merge]
   # 不限制 project_types：任何项目都可能有 git 冲突
