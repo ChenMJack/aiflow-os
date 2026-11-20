@@ -169,7 +169,7 @@ aiflow
 `@register_node` + `workflows/*.yaml` 声明节点链。`build_ninja.py` 证明了"新增 adapter 只加文件不改核心"的扩展性目标可以达成。**这是正确的架构方向**，不要为了"更灵活"而改成运行时动态 import 或 DSL。
 
 ### 原则 5：脱敏的内置密钥规则
-`redact.py` 的 Bearer / AWS / GitHub / JWT 规则覆盖完整，且"alias 优先"的设计是合理的。**只需补"alias 替换后重新扫描 `hits`"**（结论 Q），不要为了"更全"而加一堆通用正则（会误杀）。
+`redact.py` 的 Bearer / AWS / GitHub / JWT 规则覆盖完整。P2-12 已改为**安全优先**：内置密钥规则先扫原始文本，alias/custom 之后再扫一遍，避免 alias 拆分密钥导致漏扫（结论 Q）；不要为了"更全"而加一堆通用正则（会误杀）。
 
 ### 原则 6：prompt 外置到 `skills/`
 `skills/<name>/prompt.md` 的加载机制是正确的，`analyze_crash` 和 `propose_fix` 的 prompt 质量也高。**只需强化 `classify_symptom` 的 prompt**（增加"多标签全部列出"和"不确定时返回 unknown"），不要为了"更灵活"而把 prompt 内联回 Python。
@@ -363,7 +363,7 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 | P2-9 | LanceDB 改为 `merge_insert` 增量更新 | V |
 | P2-10 | `generate_breakpoint_script` 的 `snippets` 从 `retrieved["results"]` 拼接；`analyze_crash_logs` 增加独立 `evidence` 参数 | AL / AN |
 | P2-11 | `collect_evidence` 的自动救场信息写入结构化字段 | AO |
-| P2-12 | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
+| P2-12 ✅ | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
 | P2-13 | `git_merge` 的 `ai_suggest` 要么实现，要么移除 | AQ |
 | P2-14 | 补 `workflows/git_merge.yaml` 或从 `_SELECT_RULES` 移除 `git_merge` | AV |
 | P2-15 | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除 | BA |

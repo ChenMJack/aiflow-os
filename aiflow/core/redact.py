@@ -4,10 +4,13 @@
 依赖：标准库（re / dataclasses）。
 被依赖：analyze / summary 节点。
 
-优先级（高 → 低）：
-  1. 用户配置的 aliases（精确字符串 → 语义别名）
-  2. 内置密钥规则（Bearer / API key / JWT / AWS / GitHub token，不可关闭）
-  3. 通用内网 IP 替换（<INTERNAL_IP>），受 keep_private_ips 控制
+优先级（安全优先）：
+  1. 内置密钥规则（Bearer / API key / JWT / AWS / GitHub token，不可关闭）
+     —— P2-12：先对**原始文本**扫一遍，避免 alias 拆分后漏扫；
+  2. 用户配置的 aliases（精确字符串 → 语义别名）
+  3. 自定义正则
+  4. 内置密钥规则二次扫描（防御 alias/custom 拼出密钥形状）
+  5. 通用内网 IP 替换（<INTERNAL_IP>），受 keep_private_ips 控制
 """
 from __future__ import annotations
 
@@ -103,24 +106,31 @@ _INTERNAL_IP_DESC = "内网 IP（已脱敏）"
 # 主入口
 # ---------------------------------------------------------------------------
 
+def _apply_builtin_rules(text: str, hits: list[str]) -> str:
+    """跑内置密钥规则；同一 label 只记一次，避免二次扫描重复记账。"""
+    for label, rx, replacement in _BUILTIN_RULES:
+        new_text, n = rx.subn(replacement, text)
+        if n:
+            text = new_text
+            if label not in hits:
+                hits.append(label)
+    return text
+
+
 def redact(text: str, config: RedactConfig | None = None) -> RedactResult:
     cfg = config or RedactConfig()
     hits: list[str] = []
     alias_map: dict[str, str] = {}
 
-    # 1) 别名替换（长 pattern 优先，避免短串吃掉长串）
+    # 1) 内置密钥规则：先扫原始文本（P2-12，安全优先）
+    text = _apply_builtin_rules(text, hits)
+
+    # 2) 别名替换（长 pattern 优先，避免短串吃掉长串）
     for alias in sorted(cfg.aliases, key=lambda a: -len(a.pattern)):
         if alias.pattern and alias.pattern in text:
             text = text.replace(alias.pattern, alias.alias)
             alias_map[alias.alias] = alias.description
             hits.append(f"alias:{alias.alias}")
-
-    # 2) 内置密钥规则（不可关闭）
-    for label, rx, replacement in _BUILTIN_RULES:
-        new_text, n = rx.subn(replacement, text)
-        if n:
-            text = new_text
-            hits.append(label)
 
     # 3) 自定义正则
     for rule in cfg.custom_rules:
@@ -133,7 +143,10 @@ def redact(text: str, config: RedactConfig | None = None) -> RedactResult:
             text = new_text
             hits.append(rule.label)
 
-    # 4) 通用内网 IP 替换（aliases 未覆盖的剩余 IP）
+    # 4) 内置密钥规则二次扫描：alias/custom 可能拼出密钥形状（P2-12）
+    text = _apply_builtin_rules(text, hits)
+
+    # 5) 通用内网 IP 替换（aliases 未覆盖的剩余 IP）
     if not cfg.keep_private_ips:
         def _ip_repl(m: re.Match[str]) -> str:
             hits.append(f"private_ip:{m.group(0)}")

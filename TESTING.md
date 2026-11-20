@@ -73,6 +73,7 @@
 | T-5.8 | `mcu_debug_crash.yaml` 的 `collect_physical` 索引 > `verify` 索引（`physical_nodes.py` 依赖 `state_dict["verify"]` 判断是否触发 gate，必须在 verify 之后） | P0-8 | `tests/unit/test_mcu_workflow_order.py` | ✅ |
 | T-5.9 | `collect_physical` 和 `user_execute_script` 的 `gate_type` 为 `gap_answer`；`gap_answer` 下 `{"value": "skip", "gap_id": "..."}` 合法（P1-8 引入的 skip 回归 bug 由本方案修复） | P1-9 | `tests/unit/test_gate_type_semantic.py`（6 条） | ✅ |
 | T-5.10 | 工具失败时 `next_actions` 携带可恢复建议：`make_failure` 接受 `next_actions` 参数；`build` 6 处失败点 / `build_keil` 9 处失败点 / `start_workflow` 对不存在 workflow 列出可用 workflow | P1-14 | `tests/unit/test_failure_recoverable_hints.py`（9 条） | ✅ |
+| T-5.11 | 脱敏内置密钥规则不能被 alias/custom 绕过：alias 拆分密钥后无残余片段；alias/custom 拼出的密钥形状被二次扫描脱敏；非密钥 alias 行为不变 | P2-12 | `tests/unit/test_redact_alias_secret_order.py`（5 条） | ✅ |
 
 ---
 
@@ -97,11 +98,11 @@
 | 无痕 | `test_no_trace_init.py`、`test_no_trace_doctor.py`、`test_clean_purge.py`、`test_default_db_path.py`、`test_no_trace_init_guidance.py`（T-1.6，W5-3） | 无 | 0 条 |
 | 副作用幂等 | `test_retry_restore.py`（部分）、`test_apply_patch_rollback.py`（T-2.1）、`test_text_patch_atomic.py`（T-2.2）、`test_deploy_ssh_atomic.py`（T-2.3）、`test_retry_isolation.py`（T-2.4）、`test_lock_heartbeat.py`（T-2.5）、`test_node_timeout.py`（T-2.6） | 无 | 0 条 |
 | token 预算 | `test_token_budget_resolve.py`（仅预算解析）、`test_token_budget_wiring.py`（T-3.1）、`test_token_budget_zero.py`（T-3.3） | T-3.2 | 1 条 |
-| 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py`、`test_build_command_injection.py` | 无 | 0 条 |
+| 安全 | `test_policy_deny.py`、`test_workspace_deny.py`、`test_gdb_attach_injection.py`、`test_scp_put_prefix_bypass.py`、`test_ssh_run_ask_blocked.py`、`test_scp_put_source_path.py`、`test_deploy_ssh_target_dir_injection.py`、`test_policy_project_path_no_trace.py`、`test_build_command_injection.py`、`test_redact_alias_secret_order.py`（T-5.11，P2-12） | 无 | 0 条 |
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_mcu_workflow_order.py`（T-5.8）、`test_submit_gate_validation.py`（T-5.1）、`test_gate_type_semantic.py`（T-5.9）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_vision_quality_enforcement.py`（T-5.3）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_user_execute_script_warnings.py`（T-5.7，W5-3） | T-5.5 | 1 条 |
 | 认知层 | `test_llm.py`、`test_retrieve.py`、`test_classify_prompt_rules.py`（T-6.5）、`test_classify_symptom_schema.py`（T-6.1/T-6.2）、`test_retrieve_rag_fallback_warning.py`（T-6.3）、`test_rag_indexer_chunking.py`（T-6.6，P1-6）、`test_embedder_cache.py`（T-6.7，P1-7）、`test_symptom_classification.py`（T-6.4，P1-18） | 无 | 0 条 |
 
-**总计 41 条测试断言：39 条已实现，2 条待新增。**
+**总计 42 条测试断言：40 条已实现，2 条待新增。**
 
 ---
 
