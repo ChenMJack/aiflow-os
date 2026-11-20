@@ -4,6 +4,9 @@
 被依赖：aiflow/cli.py。
 """
 from __future__ import annotations
+import hashlib
+import json
+import os
 import re
 import time
 import pathlib
@@ -11,6 +14,7 @@ from pathlib import Path
 from aiflow.core.result import ToolResult, make_success, make_failure
 
 _TABLE_NAME = "code_chunks"
+_MANIFEST_NAME = "index_manifest.json"
 
 # P1-6：函数边界分块参数
 _WINDOW_LINES = 50          # 无边界可用的文件仍按 50 行切（旧行为）
@@ -215,6 +219,67 @@ def _chunk_code_file(path: Path) -> list[str]:
         return _brace_chunks(lines)
     return _fixed_windows(lines, _WINDOW_LINES)
 
+def _chunks_hash(chunks: list[str]) -> str:
+    """文件内容指纹：用于判断是否需要重新向量化（P2-9）。"""
+    h = hashlib.md5()
+    for chunk in chunks:
+        h.update(chunk.encode("utf-8"))
+        h.update(b"\x00")
+    return h.hexdigest()
+
+
+def _manifest_path(db_path: Path) -> Path:
+    return db_path / _MANIFEST_NAME
+
+
+def _load_manifest(db_path: Path) -> dict[str, str] | None:
+    """读取上次索引的 file → 内容指纹；缺失或损坏返回 None（触发一次全量重建）。"""
+    try:
+        with open(_manifest_path(db_path), "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, dict):
+        return None
+    return {
+        str(key): str(value)
+        for key, value in files.items()
+        if isinstance(key, str) and isinstance(value, str)
+    }
+
+
+def _write_manifest(db_path: Path, files: dict[str, str]) -> None:
+    """原子写 manifest；写失败不影响本次索引结果。"""
+    target = _manifest_path(db_path)
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(
+                {"version": 1, "files": files},
+                f,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+        os.replace(tmp, target)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def _delete_file_rows(table, names: set[str]) -> None:
+    """按文件名删除旧行（变更文件替换 / 已删除文件清理）。"""
+    if not names:
+        return
+    quoted = ", ".join(
+        "'" + name.replace("'", "''") + "'" for name in sorted(names)
+    )
+    table.delete(f"file IN ({quoted})")
+
+
 def build_index(profile_path: str, force: bool = False) -> ToolResult:
     t0 = time.monotonic()
     try:
@@ -245,47 +310,95 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
     files = list(set(files))
     
     print(f"📄 找到 {len(files)} 个代码文件，开始分块...")
-    
-    all_chunks = []
+
+    file_chunks: dict[str, list[str]] = {}
     for idx, f in enumerate(files):
         chunks = _chunk_code_file(f)
-        for c in chunks:
-            all_chunks.append({"file": str(f.relative_to(root)), "content": c})
+        if chunks:
+            file_chunks[str(f.relative_to(root))] = chunks
         if (idx + 1) % 10 == 0:
             print(f"  已处理 {idx + 1}/{len(files)} 个文件")
 
-    if not all_chunks:
+    if not file_chunks:
         return make_success("rag_index", data={"status": "no_code_found", "message": "未找到可索引的代码"})
 
-    print(f"🧠 共生成 {len(all_chunks)} 个代码块，正在调用 bge-m3 生成向量（这可能需要几十秒）...")
-    from aiflow.cognition.rag.embedder import embed_texts
-    contents = [c["content"] for c in all_chunks]
-    
-    # 分批生成，防止内存溢出
-    embeddings = []
-    batch_size = 32
-    for i in range(0, len(contents), batch_size):
-        batch = contents[i:i+batch_size]
-        embeddings.extend(embed_texts(batch))
-        print(f"  向量化进度: {min(i+batch_size, len(contents))}/{len(contents)}")
-
-    for i, c in enumerate(all_chunks):
-        c["vector"] = embeddings[i]
-
-    print("💾 正在写入 LanceDB...")
+    # P2-9：manifest 记录上次已索引文件的内容指纹；未变化文件跳过向量化。
     import lancedb
     db = lancedb.connect(str(db_path))
-    if _TABLE_NAME in db.table_names():
+    existing = _TABLE_NAME in db.table_names()
+    old_manifest = _load_manifest(db_path) if existing else None
+    current_hashes = {
+        rel: _chunks_hash(chunks) for rel, chunks in file_chunks.items()
+    }
+    if force or old_manifest is None:
+        changed = set(file_chunks)
+    else:
+        changed = {
+            rel for rel in file_chunks
+            if old_manifest.get(rel) != current_hashes[rel]
+        }
+    removed = set(old_manifest or {}) - set(file_chunks)
+
+    all_chunks: list[dict] = []
+    if changed:
+        ordered = sorted(changed)
+        contents = [c for rel in ordered for c in file_chunks[rel]]
+        print(f"🧠 {len(changed)}/{len(file_chunks)} 个文件有变化，共 {len(contents)} 个代码块，正在生成向量...")
+        from aiflow.cognition.rag.embedder import embed_texts
+
+        # 分批生成，防止内存溢出
+        embeddings = []
+        batch_size = 32
+        for i in range(0, len(contents), batch_size):
+            batch = contents[i:i+batch_size]
+            embeddings.extend(embed_texts(batch))
+            print(f"  向量化进度: {min(i+batch_size, len(contents))}/{len(contents)}")
+
+        offset = 0
+        for rel in ordered:
+            for i, content in enumerate(file_chunks[rel]):
+                all_chunks.append({
+                    "id": f"{rel}#{i}",
+                    "file": rel,
+                    "content": content,
+                    "vector": embeddings[offset],
+                })
+                offset += 1
+    else:
+        print("✅ 没有代码文件变化，跳过向量化")
+
+    print("💾 正在写入 LanceDB...")
+    if existing and (force or old_manifest is None):
+        # 显式重建或旧库无 manifest（无法做差异删除）：一次性全量重建。
         db.drop_table(_TABLE_NAME)
-    table = db.create_table(_TABLE_NAME, data=all_chunks)
-    
+        existing = False
+    if not existing:
+        db.create_table(_TABLE_NAME, data=all_chunks)
+    else:
+        table = db.open_table(_TABLE_NAME)
+        stale = set(changed) | removed
+        if stale:
+            _delete_file_rows(table, stale)
+        if all_chunks:
+            (
+                table.merge_insert("id")
+                .when_matched_update_all()
+                .when_not_matched_insert_all()
+                .execute(all_chunks)
+            )
+
+    _write_manifest(db_path, dict(current_hashes))
+
     print("✅ 索引构建完成！")
     return make_success(
         "rag_index",
         data={
             "db_path": str(db_path),
-            "files_indexed": len(files),
-            "chunks_indexed": len(all_chunks),
+            "files_indexed": len(file_chunks),
+            "chunks_indexed": sum(len(c) for c in file_chunks.values()),
+            "files_updated": len(changed),
+            "chunks_updated": len(all_chunks),
+            "files_removed": len(removed),
         },
         duration_ms=int((time.monotonic() - t0) * 1000),
     )
