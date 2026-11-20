@@ -112,6 +112,7 @@ build → run（x86/目标）→ deploy/flash → logs → debug → 验证
 4. **工具没有的能力，才用 CC 原生命令**；用完把结果回填 profile。
 5. **不要重复工具已经知道的事**：路径、构建命令、服务名、IP、日志位置，先从 brief/profile 读。
 6. **不要为了"省事"绕过 policy/无痕**：直接在项目里写 `.mcp.json`、`CLAUDE.md`、`.aiflow/` 都是禁止的。
+7. **stale 检测**：长驻 `aiflow serve` 不热重载。工具结果出现 `aiflow server stale` 警告时，重启 MCP server / CC 后再继续；`aiflow serve --check` 可查看运行中 server 的代码指纹与 stale 状态。
 
 ---
 

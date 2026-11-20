@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import time
+from datetime import datetime, timezone
 
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from pathlib import Path
@@ -44,6 +45,98 @@ def _ensure_db(db_path: str) -> None:
         state.init_db(db_path)
 
 
+# 代码指纹/运行状态：W-5.4 复验发现长驻 serve 会继续用旧模块。
+# 不做整包热重载（不安全）；启动时记录指纹，工具返回时检测变化并警告。
+_TOOL_PY_ROOT = Path(__file__).resolve().parent
+
+
+def compute_code_fingerprint(root: str | Path | None = None) -> str:
+    """对目录下所有 .py 的相对路径 + mtime + size 做指纹（不读内容）。"""
+    import hashlib
+
+    base = Path(root) if root is not None else _TOOL_PY_ROOT
+    h = hashlib.sha1()
+    try:
+        files = sorted(base.rglob("*.py"))
+    except OSError:
+        return ""
+    for p in files:
+        try:
+            st = p.stat()
+            rel = p.relative_to(base).as_posix()
+        except (OSError, ValueError):
+            continue
+        h.update(rel.encode("utf-8"))
+        h.update(b"\0")
+        h.update(str(st.st_mtime_ns).encode("ascii"))
+        h.update(b"\0")
+        h.update(str(st.st_size).encode("ascii"))
+        h.update(b"\n")
+    return h.hexdigest()[:16]
+
+
+_SERVER_STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
+_SERVER_FINGERPRINT = compute_code_fingerprint()
+
+
+def server_stale() -> bool:
+    return compute_code_fingerprint() != _SERVER_FINGERPRINT
+
+
+def _default_status_path() -> Path:
+    from aiflow.core.paths import DATA_DIR
+
+    return DATA_DIR / "serve_status.json"
+
+
+def write_serve_status(
+    path: str | Path | None = None,
+    *,
+    pid: int,
+    fingerprint: str,
+    namespace: str = "",
+    started_at: str | None = None,
+) -> Path:
+    import json
+
+    p = Path(path) if path is not None else _default_status_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "pid": int(pid),
+        "fingerprint": fingerprint,
+        "namespace": namespace,
+        "started_at": started_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, p)
+    return p
+
+
+def read_serve_status(path: str | Path | None = None) -> dict:
+    import json
+
+    p = Path(path) if path is not None else _default_status_path()
+    try:
+        obj = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return obj if isinstance(obj, dict) else {}
+
+
+def status_is_stale(status: dict, current: str) -> bool:
+    fp = str(status.get("fingerprint") or "")
+    return bool(fp) and fp != current
+
+
+def pid_alive(pid: int | str | None) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (TypeError, ValueError, OSError):
+        return False
+
+
 def _finish(
     tool: str,
     result: dict[str, Any],
@@ -54,7 +147,19 @@ def _finish(
     db_path: str | None = None,
     action: str | None = None,
 ) -> dict[str, Any]:
-    """记录 tool 事件到 session ledger，再原样返回结果。"""
+    """记录 tool 事件到 session ledger，再返回结果（stale 时附加警告）。"""
+    if server_stale():
+        warning = (
+            "aiflow server stale: code changed since start; restart "
+            "aiflow serve (or the MCP client) to load new code"
+        )
+        warnings = result.setdefault("warnings", [])
+        if isinstance(warnings, list) and warning not in warnings:
+            warnings.append(warning)
+        actions = result.setdefault("next_actions", [])
+        action_hint = "restart the MCP server (restart Claude Code or rerun `aiflow serve`)"
+        if isinstance(actions, list) and action_hint not in actions:
+            actions.append(action_hint)
     ledger.record_tool(
         tool, result, started_at=started_at, profile_path=profile,
         project_dir=project_dir, db_path=db_path, action=action,
@@ -374,4 +479,23 @@ def get_server_name() -> str:
 
 
 def run() -> None:
-    server.run(transport="stdio")
+    status_path: Path | None = None
+    try:
+        status_path = write_serve_status(
+            pid=os.getpid(),
+            fingerprint=_SERVER_FINGERPRINT,
+            namespace=_SERVER_NAME,
+            started_at=_SERVER_STARTED_AT,
+        )
+    except Exception:
+        status_path = None
+    try:
+        server.run(transport="stdio")
+    finally:
+        if status_path is not None:
+            try:
+                status = read_serve_status(status_path)
+                if status.get("pid") == os.getpid():
+                    status_path.unlink()
+            except OSError:
+                pass

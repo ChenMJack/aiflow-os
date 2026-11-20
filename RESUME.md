@@ -10,13 +10,13 @@
 2026-11-20
 
 ## 当前任务
-**G1 + S4 板端/端到端复验完成（2026-11-20）：G1 板端 `debug --process main_application` → PID 102028（MainPID），栈 `winMain/app_init/main`，不再抓 bash；S4 离线回放（CLI 新进程）→ 6,361 tokens / evidence sources=[] / retrieved 10 / propose 3,055 / review gate。全量 **1141 passed + 1 skipped**。W-5.4 基线：10,113 tokens（MCP 旧进程，live evidence）；只读基线 4 calls/14,478B/0 tokens。**
+**G2 完成（2026-11-20）：MCP server 增加代码指纹 + stale 检测（工具返回 warning/next_action；`serve --check` 报告运行中 server 的 stale 状态）；不做不安全的整包热重载。全量 **1148 passed + 1 skipped**。G1 板端 PID 102028；S4 离线回放 sources=[] / 6,361 tokens；W-5.4 基线 10,113 tokens。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140**；G1 后 **1141 passed, 1 skipped**。
-- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4、W-5.4、G1 完成；W2 D500 无设备。
+- **基线**：`git status --porcelain` 为空（接手时）；`pytest -q` → **1105 passed, 1 skipped**（P2-7 后）；P2-8 后 **1110**；P2-11 后 **1112**；P2-16 后 **1114**；W6-4a 后 **1120**；W6-4b 后 **1127**；W6-4c 后 **1133**；S1 后 **1134**；S2 后 **1137**；S3 后 **1139**；S4 后 **1140**；G1 后 **1141**；G2 后 **1148 passed, 1 skipped**。
+- **断点**：P0/P1/P2 全清零；W0-W5、W6-1/2/3、W6-4、S1-S4、W-5.4、G1、G2 完成；W2 D500 无设备。
 - **上一组（已完成）**：P2 组 B（adapter/构建一致性）**P2-4 ✅ → P2-18 ✅ → P2-10 ✅**。
 - **上一组（已完成）**：P2 组 D（一致性收尾）**P2-5 ✅ → P2-14 ✅ → P2-15 ✅ → P2-13 ✅**。
 - **上一组（已完成）**：P2 组 E（知识外置）**P2-2 ✅ → P2-3 ✅**。
@@ -25,6 +25,7 @@
 - **当前组（2026-11-20，指挥官已确认，组完成）**：小缺陷收尾 **S1 ✅（verify 串口救场结构化）→ S2 ✅（install.ps1 对齐）→ S3 ✅（sniff 精确超时）**。
 - **W-5.4（2026-11-20，已完成）**：首次回放 failed（7,488 tokens）；S4 ✅（local_log_path 跳过 select_evidence）；重跑到达 review gate（10,113 tokens / +1 MCP call / 0 retries / 998-char patch）。
 - **G1（2026-11-20，已完成）**：gdb/gdbserver PID 解析正确性（systemd MainPID → safe pgrep）；修复 W-5.4 发现的“gdb 抓到 bash PID”。
+- **G2（2026-11-20，已完成）**：MCP server 代码指纹 + stale 检测；工具返回 stale warning/next_action，`serve --check` 显示运行中 server 状态；不自动热重载。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -107,7 +108,7 @@
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P0 12/12、P1 19/19、P2 20/20 全部清零（含 P2-16）；不阻塞 W 路线。
-0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）。
+0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
@@ -612,6 +613,19 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G2（2026-11-20，已完成）
+
+- **问题**：长驻 `aiflow serve` 不会加载新代码（W-5.4 复验中 S4 未生效）。整包热重载不安全，不能假装能做到。
+- **修复**：
+  - `mcp_server` 启动时对 `aiflow/**/*.py` 计算指纹（相对路径 + mtime + size）；
+  - 每次工具返回时对比；变化则追加 `warnings`（`aiflow server stale...`）与 `next_actions`（重启 MCP server/CC）；
+  - `run()` 写 `data/serve_status.json`（pid/fingerprint/started_at/namespace），退出清理；`serve --check` 报告运行中 server 的 `stale` 状态；dead pid 显示为 stale status。
+- **未做**：自动 hot reload（会丢当前请求/状态，明确不做）。
+- **测试**：`tests/contract/test_mcp_stale_detection.py`（7 条：指纹变化、stale warning、fresh 无 warning、状态 roundtrip、缺失状态、pid_alive、serve --check）。
+- **生效方式**：当前 MCP server 仍需下次 CC 重启加载 G2；之后若再改 `.py`，工具结果会提示 stale。
+
+**本轮修改的文件**：`aiflow/mcp_server.py`、`aiflow/cli.py`、`tests/contract/test_mcp_stale_detection.py`（新）、`README.md`、`docs/OPERATING_MODEL.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -636,9 +650,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：G1 板端复验 + S4 端到端复验完成；W-5.4 基线完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
+**当前断点：G2 MCP stale 检测完成；G1 板端复验 + S4 端到端完成；W-5.4 基线完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
 
-**建议顺序：G1 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
+**建议顺序：G2 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -696,7 +710,8 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate；1141 passed + 1 skipped。
+- **2026-11-20 G2**：MCP 代码指纹 + stale 检测（warning/next_action + serve --check 状态）；7 tests；1148 passed + 1 skipped。
+- **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate。
 - **2026-11-20 W-5.4**：D8013 autonomous 回放 10,113 tokens / +1 MCP call / 0 retries，到达 review gate（run#1 failed 7,488）；只读基线 4 calls/14,478B/0 tokens。
 - **2026-11-20 S4**：local_log_path 回放跳过 live evidence；1 test；1140 passed + 1 skipped。
 - **2026-11-20 S3**：sniff_serial_ports 精确 deadline/timeout；2 tests；1139 passed + 1 skipped。**小缺陷收尾组完成。**
@@ -743,4 +758,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G1 板端复验（PID 102028）+ S4 端到端（6,361 tokens，sources=[]）；1141 passed + 1 skipped；W2 D500 无设备。_
+_最后更新：2026-11-20｜G2 MCP stale 检测（指纹 + warning + serve --check）；1148 passed + 1 skipped；W2 D500 无设备。_

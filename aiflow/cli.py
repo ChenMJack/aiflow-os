@@ -386,7 +386,26 @@ def _cmd_serve(check: bool) -> int:
     from aiflow import mcp_server
     if check:
         names = mcp_server.list_tool_names()
-        print(f"aiflow serve --check OK: {len(names)} tool(s) exposed: {names}")
+        current = getattr(mcp_server, "compute_code_fingerprint", lambda: "unknown")()
+        status = getattr(mcp_server, "read_serve_status", lambda: {})()
+        suffix = ""
+        alive = bool(status) and getattr(mcp_server, "pid_alive", lambda p: False)(status.get("pid"))
+        if status and alive:
+            stale = getattr(mcp_server, "status_is_stale", lambda s, c: False)(status, current)
+            suffix = (
+                f"; running_server pid={status.get('pid')}"
+                f" started_at={status.get('started_at')}"
+                f" fingerprint={status.get('fingerprint')}"
+                f" current={current} stale={stale}"
+            )
+        elif status:
+            suffix = (
+                f"; running_server none (stale status pid={status.get('pid')})"
+                f"; current_fingerprint={current}"
+            )
+        else:
+            suffix = f"; running_server none; current_fingerprint={current}"
+        print(f"aiflow serve --check OK: {len(names)} tool(s) exposed: {names}{suffix}")
         return 0
     mcp_server.run()
     return 0

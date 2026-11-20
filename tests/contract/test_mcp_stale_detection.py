@@ -1,0 +1,79 @@
+"""T-5.37（G2）：MCP server 代码指纹与 stale 检测。
+
+长驻 `aiflow serve` 不会自动加载新代码（W-5.4 复验教训）。这里不热重载
+整个包，而是：
+- 启动时记录代码指纹；
+- 每次工具返回时对比；变化则加 warning + next_action；
+- 写运行状态文件，供 `serve --check` 查看运行中 server 是否 stale。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from aiflow import mcp_server
+
+
+def test_fingerprint_detects_python_file_changes(tmp_path):
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    fp1 = mcp_server.compute_code_fingerprint(tmp_path)
+    (tmp_path / "b.py").write_text("y = 1\n", encoding="utf-8")
+    fp2 = mcp_server.compute_code_fingerprint(tmp_path)
+    assert fp1 and fp1 != fp2
+
+
+def test_finish_adds_stale_warning(monkeypatch):
+    monkeypatch.setattr(mcp_server, "_SERVER_FINGERPRINT", "old")
+    monkeypatch.setattr(
+        mcp_server, "compute_code_fingerprint", lambda root=None: "new"
+    )
+    r = mcp_server._finish(
+        "brief", {"ok": True, "warnings": [], "next_actions": []}, 0.0
+    )
+    assert any("stale" in w for w in r["warnings"])
+    assert any("restart" in a.lower() for a in r["next_actions"])
+
+
+def test_finish_no_warning_when_fresh(monkeypatch):
+    monkeypatch.setattr(mcp_server, "_SERVER_FINGERPRINT", "same")
+    monkeypatch.setattr(
+        mcp_server, "compute_code_fingerprint", lambda root=None: "same"
+    )
+    r = mcp_server._finish(
+        "brief", {"ok": True, "warnings": [], "next_actions": []}, 0.0
+    )
+    assert r["warnings"] == []
+    assert not any("restart" in a.lower() for a in r["next_actions"])
+
+
+def test_serve_status_roundtrip_and_stale(tmp_path):
+    path = tmp_path / "serve_status.json"
+    mcp_server.write_serve_status(
+        path, pid=1234, fingerprint="abc", namespace="aiflow",
+        started_at="2026-11-20T00:00:00+00:00",
+    )
+    status = mcp_server.read_serve_status(path)
+    assert status["pid"] == 1234
+    assert status["fingerprint"] == "abc"
+    assert status["namespace"] == "aiflow"
+    assert mcp_server.status_is_stale(status, "def") is True
+    assert mcp_server.status_is_stale(status, "abc") is False
+
+
+def test_read_missing_status_is_empty(tmp_path):
+    assert mcp_server.read_serve_status(Path(tmp_path) / "nope.json") == {}
+
+
+def test_pid_alive_current_process():
+    import os
+
+    assert mcp_server.pid_alive(os.getpid()) is True
+    assert mcp_server.pid_alive("not-a-pid") is False
+
+
+def test_serve_check_reports_fingerprint(capsys):
+    from aiflow import cli
+
+    rc = cli.main(["serve", "--check"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "current_fingerprint=" in out or "current=" in out

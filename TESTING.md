@@ -98,6 +98,7 @@
 | T-5.34 | `sniff_serial_ports` 的每次 read timeout 不超过剩余预算（短 timeout 不被 0.1s 阻塞拖长）；仍能返回 active_port/text | 小缺陷 S3 | `tests/unit/test_sniff_serial_timeout.py`（2 条） | ✅ |
 | T-5.35 | `params.local_log_path` 存在时，`analyze_crash` 不调用 `select_evidence`，不 attach gdb / 不拉 journalctl；仅分析给定日志并记 warning | 小缺陷 S4 | `tests/unit/test_analyze_local_replay.py`（1 条） | ✅ |
 | T-5.36 | gdb/gdbserver 的进程名解析先 `systemctl MainPID`，fallback `pgrep` 排除 `$$`/`$PPID`；数字 PID 直用；注入测试仍通过（不抓到 bash 包装进程） | 小缺陷 G1 | `tests/unit/test_debug_gdb.py`、`test_debug_gdbserver.py`、`test_gdb_attach_injection.py`（16 条） | ✅ 板端 2026-11-20：`debug --process main_application` → PID **102028**（MainPID），栈 `winMain/app_init/main`，gdbserver detach；不再抓 bash |
+| T-5.37 | MCP server 启动时记录 `.py` 代码指纹；工具返回时指纹变化则加 stale warning + restart next_action；运行状态文件记录 pid/fingerprint；`serve --check` 报告运行中 server 的 stale 状态；指纹能检测文件变化 | 小缺陷 G2 | `tests/contract/test_mcp_stale_detection.py`（7 条） | ✅ |
 
 ---
 
