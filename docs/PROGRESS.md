@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4 case 复用完成 ｜ 质量债清零，datasheet/行业集可选 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4 case 复用完成 ｜ Stage B 首个切片 TestTool 真机闭环通过（仅 profile） ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -29,6 +29,7 @@
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
 | W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
 | W6 | collect / env diff / 其他公司 / case 复用（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）、case 复用（W6-4：save/list/show/search）完成；datasheet RAG/行业集可选 |
+| Stage B | 泛化首个切片：新项目只改 profile | ✅ 2026-11-20 Check_Rk/TestTool：host/target build、deploy、service active、GUI 窗口；仅工具侧 profile + policy，无核心代码改动 |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -202,4 +203,4 @@
 
 ---
 
-_最后更新：2026-11-20｜G2 MCP stale 检测（代码指纹 + warning + serve --check 状态）；1148 passed + 1 skipped。上一版：G1/S4 复验。_
+_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（host/target build + deploy + GUI）；仅工具侧 profile。上一版：G2。_

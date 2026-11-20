@@ -10,7 +10,7 @@
 2026-11-20
 
 ## 当前任务
-**G2 完成（2026-11-20）：MCP server 增加代码指纹 + stale 检测（工具返回 warning/next_action；`serve --check` 报告运行中 server 的 stale 状态）；不做不安全的整包热重载。全量 **1148 passed + 1 skipped**。G1 板端 PID 102028；S4 离线回放 sources=[] / 6,361 tokens；W-5.4 基线 10,113 tokens。**
+**Stage B 首切片完成（2026-11-20）：`Check_Rk/TestTool` 只加工具侧 profile + `ssh_run` policy，完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口“产线测试工具”；无核心代码改动。全量 **1148 passed + 1 skipped**。G2 MCP stale 检测、G1 PID 102028、S4 sources=[]、W-5.4 基线 10,113 tokens 均已记录。**
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -26,6 +26,7 @@
 - **W-5.4（2026-11-20，已完成）**：首次回放 failed（7,488 tokens）；S4 ✅（local_log_path 跳过 select_evidence）；重跑到达 review gate（10,113 tokens / +1 MCP call / 0 retries / 998-char patch）。
 - **G1（2026-11-20，已完成）**：gdb/gdbserver PID 解析正确性（systemd MainPID → safe pgrep）；修复 W-5.4 发现的“gdb 抓到 bash PID”。
 - **G2（2026-11-20，已完成）**：MCP server 代码指纹 + stale 检测；工具返回 stale warning/next_action，`serve --check` 显示运行中 server 状态；不自动热重载。
+- **Stage B 首切片（2026-11-20，已完成）**：`Check_Rk/TestTool` 只加工具侧 profile 完成 host/target build + deploy + GUI；踩坑沉淀为第一条真实 case。
 - **上一组（已完成）**：P2 性能组 **P2-17 ✅ → P2-9 ✅ → P2-1 ✅**：
   1. P2-17 ✅：`resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`）。
   2. P2-9 ✅：LanceDB 改为 `merge_insert` 增量更新。
@@ -92,7 +93,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 首切片（TestTool，仅工具侧 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -108,7 +109,7 @@
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P0 12/12、P1 19/19、P2 20/20 全部清零（含 P2-16）；不阻塞 W 路线。
-0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。
+0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
@@ -626,6 +627,20 @@
 
 **本轮修改的文件**：`aiflow/mcp_server.py`、`aiflow/cli.py`、`tests/contract/test_mcp_stale_detection.py`（新）、`README.md`、`docs/OPERATING_MODEL.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## Stage B 首切片：Check_Rk/TestTool（2026-11-20，已完成）
+
+- **目标**：从未接过的真实项目，只加 profile，完成 `brief/doctor → host build → target build → deploy → 运行`。
+- **项目**：`/opt/App/Check_Rk/v1/TestTool/TestTool`（Qt Widgets + serialport/network，`TestTool.pro`）。
+- **profile**：`data/workspaces/TestTool_ec8cf674/profile.yaml`（工具侧）；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；`deploy.service=testtool`。
+- **结果**：
+  - host build ✅（`build-host/TestTool`）；target build ✅（`build-target/TestTool`）；
+  - SSH deploy ✅（scp `/userdata/TestTool/TestTool`）；`systemd-run --unit=testtool --collect` 启动 transient unit；`service_active=true`；
+  - `wmctrl -l` 见窗口 **“产线测试工具”**；新实例无字体警告（`QT_QPA_FONTDIR=/opt/EmbedSky/lib/fonts`）。
+- **踩坑（已沉淀 case）**：独立 GUI 用 `nohup/setsid &` 挂 SSH 下启动会让远端 `bash -c` 等后台子进程，deploy 不返回；必须用 `systemd-run` transient unit 真正脱离。case：`case-20261120T081608298950Z`。
+- **边界**：只验证构建/部署/进程/窗口；面板按钮、串口、PLC、Wi-Fi 功能未验证。
+- **结论**：同一 Qt/qmake 工具链下，“换项目只改 profile”成立；非 Qt 工具链的泛化仍需后续切片。
+- **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/TestTool_ec8cf674/{profile.yaml,policy.yaml,cases/...}`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -650,9 +665,9 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：G2 MCP stale 检测完成；G1 板端复验 + S4 端到端完成；W-5.4 基线完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
+**当前断点：Stage B 首切片（TestTool）真机闭环完成；G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零；W6-4 完成。下一步由指挥官决定。**
 
-**建议顺序：G2 已完成；候选为真机验证（W2/W6-2）、datasheet RAG / 行业故障集，或 `docs/archive/ROADMAP.md` 发展路线；真机验证留 Windows 会话。**
+**建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
@@ -710,6 +725,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 Stage B 首切片**：Check_Rk/TestTool 只加 profile 完成 host/target build + deploy + GUI；第一条真实 case；1148 passed + 1 skipped。
 - **2026-11-20 G2**：MCP 代码指纹 + stale 检测（warning/next_action + serve --check 状态）；7 tests；1148 passed + 1 skipped。
 - **2026-11-20 G1 + S4 复验**：板端 PID 102028（MainPID）；S4 离线回放 sources=[] / 6,361 tokens / review gate。
 - **2026-11-20 W-5.4**：D8013 autonomous 回放 10,113 tokens / +1 MCP call / 0 retries，到达 review gate（run#1 failed 7,488）；只读基线 4 calls/14,478B/0 tokens。
@@ -758,4 +774,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G2 MCP stale 检测（指纹 + warning + serve --check）；1148 passed + 1 skipped；W2 D500 无设备。_
+_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；1148 passed + 1 skipped；W2 D500 无设备。_

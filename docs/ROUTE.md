@@ -9,12 +9,13 @@
 ## 0. 当前状态（2026-11-19）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）完成；datasheet RAG / 行业故障集可选。
+- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1（gdb PID）、G2（MCP stale 检测）完成；datasheet RAG / 行业故障集可选。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
-- **代码**：1133 passed + 1 skipped（W6-4c 后）；架构方向正确；真实缺口见 §2。
+  - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
+- **代码**：1148 passed + 1 skipped（G2 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -209,4 +210,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-4c case search（1133 passed + 1 skipped；P2 20/20、质量债清零）；W6-4 case 复用完成。上一版：W6-4b。_
+_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；W-5.4/S1-S4/G1/G2 完成；1148 passed + 1 skipped。上一版：G2。_

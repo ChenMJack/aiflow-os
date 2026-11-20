@@ -215,6 +215,15 @@
 
 ---
 
+### Stage B：泛化首个切片（2026-11-20）
+
+| # | 断言 | 验收 |
+|---|---|---|
+| SB-1 | 从未接过的 `Check_Rk/TestTool` 只加工具侧 profile（+ `ssh_run` policy），完成 host build、target build、SSH deploy、target 运行 | ✅ host/target 0 错误；`service_active=true`；`wmctrl -l` 见窗口“产线测试工具”；无核心代码改动 |
+| SB-2 | 踩坑沉淀为 case 并可检索 | ✅ `case-20261120T081608298950Z`（SSH 挂住 + 缺字体）；`case search systemd-run` 命中 |
+
+---
+
 ### W5：证据/Token
 
 | # | 断言 | 验收 |

@@ -362,6 +362,39 @@ capabilities:
 - Commander 探针脚本 `device Cortex-M0; si SWD; speed 4000; connect; halt; regs; exit`。
 - 工程目录里有旧的 `.mcp.json`/`CLAUDE.md`（历史测试残留），应清理（需用户批准）。
 
+### 3.4 Check_Rk/TestTool（Qt/Linux + RK3568，Stage B 首切片）
+
+**profile（工具侧）**：`data/workspaces/TestTool_ec8cf674/profile.yaml`
+**项目**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，`qt-qmake`，`TestTool.pro`
+
+```yaml
+version: 2
+project: {name: TestTool, type: qt-qmake, root: /opt/App/Check_Rk/v1/TestTool/TestTool, board: TQ3568, chip: RK3568}
+build:
+  host:   {adapter: qmake, qmake: /opt/Qt5.14.2/5.14.2/gcc_64/bin/qmake, pro_file: TestTool.pro, spec: linux-g++, build_dir: <ws>/build-host, target: TestTool}
+  target: {adapter: qmake, qmake: <TQ3568>/qt_env/Qt-5.15.4/bin/qmake, pro_file: TestTool.pro, spec: linux-arm-gnueabi-g++, build_dir: <ws>/build-target, sysroot: <TQ3568>/sysroot, toolchain: {path: <TQ3568>/bin, prefix: aarch64-buildroot-linux-gnu-}, target: TestTool}
+deploy:
+  adapter: ssh
+  host: 192.168.31.172
+  user: root
+  target_dir: /userdata/TestTool
+  artifact: TestTool
+  service: testtool
+  restart_cmd: "systemctl stop testtool 2>/dev/null || true; systemd-run --unit=testtool --collect --working-directory=/userdata/TestTool --setenv=DISPLAY=:0 --setenv=XAUTHORITY=/var/run/lightdm/root/:0 --setenv=XDG_RUNTIME_DIR=/run/user/0 --setenv=LD_LIBRARY_PATH=/usr/local/Qt-5.15.4/lib --setenv=QT_QPA_PLATFORM=xcb --setenv=QT_QPA_FONTDIR=/opt/EmbedSky/lib/fonts --setenv=QT_PLUGIN_PATH=/usr/local/Qt-5.15.4/plugins --setenv=QT_QPA_PLATFORM_PLUGIN_PATH=/usr/local/Qt-5.15.4/plugins /userdata/TestTool/TestTool"
+  settle_seconds: 2
+telemetry:
+  - {type: service_logs, service: testtool}
+  - {type: dmesg}
+```
+
+**已知事实（2026-11-20 真机）**：
+- host/target build 均 0 错误；target 产物 `build-target/TestTool`。
+- 独立 GUI 不能用 `nohup/setsid &` 直接挂 SSH 下启动：远端 `bash -c` 会等后台子进程，deploy 一直不返回。
+- 正确做法：`systemd-run --unit=testtool --collect ...` 启动 transient unit；`deploy.service=testtool`，之后 `is-active`/`journalctl -u testtool` 可用。
+- 需显式 `QT_QPA_FONTDIR=/opt/EmbedSky/lib/fonts`，否则日志报 `Cannot find font directory /usr/local/Qt-5.15.4/lib/fonts`。
+- 验证：`service_active=true`，`wmctrl -l` 可见窗口 **“产线测试工具”**。
+- 未验证：面板按钮、串口、PLC、Wi-Fi 等功能。
+
 ---
 
 ## 4. 新项目模板
