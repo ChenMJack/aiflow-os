@@ -5,7 +5,7 @@
 > **本文回答**：接到一个新项目时，先做什么、什么时候用工具、什么时候问用户、什么时候自己下场、怎么把项目知识沉淀成 profile。
 > **一句话**：**先 brief/doctor 看清，再 tool-first 动手，再测试验证，最后才自己搜索；工具没有的能力，记录并补进 profile/adapter，而不是硬猜。**
 >
-> **命令状态**：`brief/run/deploy(flash)/debug/serial/collect` 已可用（W1-W5-1）；`diff`（环境对比）仍是 W6 目标。当前可用命令见 `docs/ROUTE.md` §0.1。
+> **命令状态**：`brief/run/deploy(flash)/debug/serial/collect/diff` 已可用（W1-W6-1）。当前可用命令见 `docs/ROUTE.md` §0.1。
 
 ---
 

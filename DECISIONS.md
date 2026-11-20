@@ -519,6 +519,21 @@
 
 ---
 
+## ADR-032：环境 diff 采用结构化 bundle 对比
+
+- **日期**：2026-11-20
+- **背景**：W6-1 需要比较 dev 与 field 的现场证据包。直接 diff 原始日志会把噪声全部倒给 CC，且可能泄露密钥/客户数据；完全不 diff 又无法定位环境差异。
+- **选项**：
+  - A. 原始日志逐行 diff；
+  - B. 结构化对比 collect bundle 的 `versions.json` / `profile_summary.json` / `summary.json` entries，输出差异 + `next_actions`；
+  - C. 依赖外部 diff/监控服务。
+- **选择**：B
+- **理由**：结构化字段（版本、adapter、项目/板卡、evidence ok/bytes）最接近"环境差异"根因；只读、无需外部服务；severity 区分 info（dev/field 预期差异）与 warn（可能故障）；日志逐行 diff 噪声大，留到有脱敏/聚焦需求时再做。
+- **后果**：新增 `aiflow/tools/envdiff.py` 与 CLI `aiflow diff <dev> <field> [--json]`；输出 area/path/kind/severity、summary、next_actions；diff 只读并记入 session ledger。
+- **复评条件**：若现场问题只在日志内容（非版本/配置）体现，再增加"按 pattern 聚焦的日志 diff + redact"；不默认全量逐行 diff。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -529,4 +544,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W5-3 追加 ADR-031（daemon 失败上限 + JLink warnings + 无痕指引）；W5-2 ADR-030（evidence 默认 + ledger）；W5-1 ADR-029（MCP 10 工具 + 多路复用）；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜W6-1 追加 ADR-032（结构化 bundle diff）；W5-3 ADR-031（daemon/JLink/无痕）；W5-2 ADR-030（evidence + ledger）；W5-1 ADR-029（MCP 10 工具）；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_

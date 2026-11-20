@@ -126,6 +126,11 @@ def _build_parser() -> argparse.ArgumentParser:
                             help="comma list: service_logs,dmesg,versions,profile")
     sp_collect.add_argument("--lines", type=int, default=200)
 
+    sp_diff = sub.add_parser("diff", help="compare two collect bundles (dev vs field)")
+    sp_diff.add_argument("dev_bundle")
+    sp_diff.add_argument("field_bundle")
+    sp_diff.add_argument("--json", action="store_true")
+
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
@@ -495,6 +500,19 @@ def _cmd_collect(profile: str, include: str | None, lines: int) -> int:
     r = collect(profile, include=include, lines=lines)
     _record_cli("collect", r, t0, profile=profile)
     print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
+    from aiflow.tools.envdiff import diff_bundles, render_diff
+
+    t0 = time.monotonic()
+    r = diff_bundles(dev_bundle, field_bundle)
+    _record_cli("diff", r, t0)
+    if as_json or not r.ok:
+        print(r.to_json())
+    else:
+        print(render_diff(r.data))
     return 0 if r.ok else 1
 
 
@@ -1129,6 +1147,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_logs(args.profile, args.service, args.lines)
     if args.cmd == "collect":
         return _cmd_collect(args.profile, args.include, args.lines)
+    if args.cmd == "diff":
+        return _cmd_diff(args.dev_bundle, args.field_bundle, args.json)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
     if args.cmd == "serial":

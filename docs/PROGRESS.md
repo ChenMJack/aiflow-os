@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 16/19 ｜ W0-W5 完成（W5：10 工具 + evidence/ledger + P1-11/P1-19） ｜ 下一步 W6（可选）或 P1-6/7/18 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 16/19 ｜ W0-W5 完成 ｜ W6-1 `aiflow diff` 完成 ｜ 下一步 W6-2/3/4 或 P1-6/7/18 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -28,7 +28,7 @@
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
 | W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
-| W6 | collect / env diff / 其他公司（可选） | ⬜ |
+| W6 | collect / env diff / 其他公司（可选） | 🟡 collect（W5-1）、`aiflow diff`（W6-1）完成；OpenOCD/ST-Link/PlatformIO、datasheet/case、公司隔离待定 |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -114,9 +114,9 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 980 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W5-3 +6） |
+| 测试通过数 | 985 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W6-1 +5） |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
-| CLI 顶层子命令数 | 33 | 随功能增长 | 以 `aiflow --help` 为准（W5-1 `git`/`collect`、W5-2 `ledger`） |
+| CLI 顶层子命令数 | 34 | 随功能增长 | 以 `aiflow --help` 为准（W5-1 `git`/`collect`、W5-2 `ledger`、W6-1 `diff`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
 | 核心文档数 | 21 | 稳定 | 根 8 + docs 13（含新增 5 份） |
 | **P0 未修条数** | **0** | **0** | 重启前清零 |

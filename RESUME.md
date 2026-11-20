@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W5 完成（2026-11-20）：W5-3 收尾——P1-11 daemon 连续失败记录 + `max_failures` 上限、P1-19 JLink 自动执行失败写入 `warnings`、init 生成文档不再引导 `.aiflow/`；全量 980 passed。W5-1/W5-2 已完成（MCP 10 工具、evidence 默认、session ledger、D8013 只读基线 4 calls/14,478B/0 tokens）。下一步 W6（可选）或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
+**W6-1 完成（2026-11-20）：`aiflow diff <dev-bundle> <field-bundle>` 比较 collect bundle 的 versions/profile/evidence，输出差异 + next_actions（只读）；全量 985 passed。W5 已完成（MCP 10 工具、evidence 默认、session ledger、P1-11/P1-19）。下一步 W6-2/3/4 或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5（W5-1 MCP 10 工具；W5-2 evidence + ledger + D8013 只读基线；W5-3 P1-11/P1-19 + 无痕指引）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5（MCP 10 工具 / evidence + ledger / P1-11/P1-19） ｜ 🟡 W6-1 ✅ `aiflow diff`；W6-2/3/4 待定
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -94,7 +94,7 @@
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
 - **身份**：A（在本仓库开发 aiflow）。
-- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W5 后 **980 passed**；P0 12/12、P1 16/19（剩 P1-6/7/18）、P2 0/20（质量债，不阻塞 W 路线）。
+- **基线证据**：接手时 `git status --porcelain` 为空、`pytest -q` → 920 passed；W6-1 后 **985 passed**；P0 12/12、P1 16/19（剩 P1-6/7/18）、P2 0/20（质量债，不阻塞 W 路线）。
 - **当前路线**：W0-W3 已完成（D8013 真机、HC32 真机；D500 无设备暂缓）；本轮 W4 泛化。
 - **勘察到的现状**：
   - `aiflow/core/profile.py` 已能加载 v1/v2；v2 解析 `build.host/target`，`run/debug/probe/telemetry/capabilities` 仍为原始 dict。
@@ -173,6 +173,19 @@
 - **W5 完成**；下一步 W6（可选）或 P1-6/7/18。
 
 **本轮修改的文件**：`aiflow/daemon.py`、`aiflow/nodes/mcu_nodes.py`、`aiflow/tools/init.py`、`aiflow/cognition/analyze.py`、`aiflow/core/project_knowledge.py`、`aiflow/core/policy.py`、`aiflow/cognition/rag/indexer.py`、`aiflow/cognition/rag/retriever.py`、`tests/unit/test_daemon_resilience.py`（新）、`tests/unit/test_user_execute_script_warnings.py`（新）、`tests/contract/test_no_trace_init_guidance.py`（新）、`ARCHITECTURE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`TESTING.md`、`DECISIONS.md`（ADR-031）、`RESUME.md`。
+
+## W6-1（2026-11-20，已完成）
+
+- **`aiflow/tools/envdiff.py`**：`diff_bundles(dev, field)` 只读比较 collect bundle：
+  - `versions.json`：Python / adapter actions / 其他版本字段；
+  - `profile_summary.json`：project/board/chip/build/deploy/probe/telemetry；
+  - `summary.json entries`：evidence 的 ok/error/bytes。
+- **输出**：`differences`（area/path/kind/severity）、`summary`（total/warn/by_area）、`next_actions`；CLI `aiflow diff <dev> <field> [--json]`，并记入 session ledger。
+- **测试**：`tests/contract/test_env_diff.py`（5 条）。
+- **残留清理**：删除勘察时误建的空 `data/workspaces/D8013_4c091c10/aiflow.db` 与 `/tmp/aiflow_baseline_*`；未动 ledger/collect/profile/policy。
+- **未做**：日志内容逐行 diff（当前到文件/条目级别）；W6-2/3/4 待定。
+
+**本轮修改的文件**：`aiflow/tools/envdiff.py`（新）、`aiflow/cli.py`、`tests/contract/test_env_diff.py`（新）、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-032）、`RESUME.md`。
 
 ## 下一轮操作
 
@@ -259,6 +272,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 W6-1**：`aiflow diff` collect bundle 环境对比（versions/profile/evidence + next_actions）；残留清理；985 tests passed。
 - **2026-11-20 W5-3**：P1-11 daemon 连续失败上限；P1-19 JLink 降级 warnings；init 生成文档无 `.aiflow` 指引；980 tests passed。**W5 完成。**
 - **2026-11-19 W5-2**：MCP workflow 默认 evidence（autonomous 显式）；session ledger + `aiflow ledger`；D8013 只读基线 4 calls/14,478B/0 tokens；974 tests passed。
 - **2026-11-19 W5-1**：MCP 收敛到 10 工具；workflow 多路复用；collect 最小证据包；RAG/git/policy 移 CLI；965 tests passed。
@@ -283,4 +297,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜W5 完成：W5-3 P1-11/P1-19 + 无痕指引；980 tests。下一步 W6（可选）或 P1-6/7/18；W1 token 对比缺历史记账；W2 D500 无设备。_
+_最后更新：2026-11-20｜W6-1 完成：`aiflow diff` 环境对比；985 tests。下一步 W6-2/3/4 或 P1-6/7/18；W2 D500 无设备。_

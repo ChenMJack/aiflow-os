@@ -170,9 +170,10 @@ data/
 - 打包：工具侧 `data/workspaces/<name>_<hash>/collect/<ts>/` + `summary.json` + `evidence_id`。
 - 尚未实现：OS/内核/Qt/库版本、`/proc`、`/sys`、core/apport、服务 unit、tar、redact 全量；留 W5-2/W6。
 
-`aiflow diff <dev-bundle> <field-bundle>`（W6 目标）：
-- 版本差异、配置差异、库差异、启动参数差异。
-- 输出"最可能的环境差异" + 证据。
+`aiflow diff <dev-bundle> <field-bundle>`（W6-1 已实现，只读）：
+- 比较 `versions.json` / `profile_summary.json` / `summary.json` 的 evidence entries。
+- 输出差异（area/path/kind/severity）+ `next_actions`。
+- 尚未做日志内容逐行 diff；目前到"文件/条目级别"。
 
 **规则**：现场收集只读；不改对方设备；不上传外部；数据带回工具侧。
 

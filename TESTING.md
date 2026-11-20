@@ -171,6 +171,15 @@
 | W-4.8 | adapter 的 `validate()` 是 Profile 字段校验来源（core 无 adapter 字段表）；`doctor` 输出 `adapters` capability | ✅ `tests/contract/test_adapter_contract.py` |
 | W-4.9 | `brief` 输出 verified/inferred/unknown + commands；只读（不写项目/不建 `.aiflow`）；CLI `--json` 可用 | ✅ `tests/contract/test_brief_fallback.py`（6 条） |
 
+### W6：可选扩展
+
+| # | 断言 | 验收 |
+|---|---|---|
+| W-6.1 | `aiflow diff <dev-bundle> <field-bundle>` 检测 versions / profile / evidence 差异并给 next_actions | ✅ `tests/contract/test_env_diff.py` |
+| W-6.2 | 相同 bundle → identical；缺 bundle → failure + next_actions；diff 只读；CLI `--json` 可用 | ✅ `tests/contract/test_env_diff.py` |
+
+---
+
 ### W5：证据/Token
 
 | # | 断言 | 验收 |
