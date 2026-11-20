@@ -594,6 +594,21 @@
 
 ---
 
+## ADR-037：LLM API key 只读环境变量（P2-6）
+
+- **日期**：2026-11-20
+- **背景**：`_get_api_key` 在 `DEEPSEEK_API_KEY` 缺失时会读 `~/.claude/settings.json` / `~/.claude.json`，取 `ANTHROPIC_AUTH_TOKEN` 或 `DEEPSEEK_API_KEY`。这越界读取了 Claude Code 的凭据，也与"不读取/不打印密钥"的红线冲突；不同工具共用 token 还会掩盖配置错误。
+- **选项**：
+  - A. 保留回退读取（方便）；
+  - B. 只读 `DEEPSEEK_API_KEY`，缺失即报错；
+  - C. 增加 `AIFLOW_LLM_API_KEY` 专用变量并保留回退。
+- **选择**：B。
+- **理由**：aiflow 不应消费其他工具的凭据；显式环境变量让"是否配置了 LLM"可诊断、可审计。专用变量留到确有需要时再加。
+- **后果**：`_get_api_key` 一行实现；错误信息改为 "Please set DEEPSEEK_API_KEY."；不再读取任何本地配置文件。使用 CC 内嵌 token 的旧用法需显式 `export DEEPSEEK_API_KEY=...`。
+- **复评条件**：若需要多供应商，引入 `AIFLOW_LLM_API_KEY` / `AIFLOW_LLM_BASE_URL`，仍不读第三方配置文件。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -604,4 +619,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P2-12 追加 ADR-036（脱敏安全优先：内置密钥先扫 + 二次扫描）；P1-18 ADR-035；W6-2 ADR-034；W6-3 ADR-033；W6-1 ADR-032；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜P2-6 追加 ADR-037（LLM API key 只读环境变量）；P2-12 ADR-036；P1-18 ADR-035；W6-2 ADR-034；W6-3 ADR-033；W6-1 ADR-032；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
