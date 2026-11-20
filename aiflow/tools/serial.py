@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import queue
+import threading
 import time
 from serial.tools import list_ports
 from aiflow.core.result import ToolResult, make_success, make_failure
@@ -20,9 +22,10 @@ def serial_read(
     timeout_sec: float = 5.0,
     max_bytes: int = 8192,
 ) -> ToolResult:
-    """从指定串口读取数据。
-    
-    注意：这是一个阻塞调用，最多阻塞 timeout_sec 秒。
+    """从指定串口读取数据，主线程最多等待 timeout_sec 秒（P2-19）。
+
+    实现：独立 reader 线程把串口数据放进 queue.Queue，主线程按截止时间取，
+    不再让底层 read 的阻塞时间拖长 timeout_sec；关闭串口可唤醒阻塞的 read。
     """
     if serial is None:
         return make_failure(
@@ -30,21 +33,67 @@ def serial_read(
             errors=[{"type": "env", "message": "pyserial not installed"}]
         )
 
-    buf = bytearray()
-    start = time.time()
-
     try:
-        with serial.Serial(port, baudrate, timeout=0.1) as ser:
-            while time.time() - start < timeout_sec and len(buf) < max_bytes:
-                chunk = ser.read(ser.in_waiting or 1)
-                if chunk:
-                    buf.extend(chunk)
-                else:
-                    time.sleep(0.05)
+        ser = serial.Serial(port, baudrate, timeout=0.1)
     except Exception as e:
         return make_failure(
             "serial_read",
             errors=[{"type": "env", "message": f"serial read failed: {e}"}]
+        )
+
+    chunks: queue.Queue = queue.Queue()
+    stop = threading.Event()
+    read_errors: list[str] = []
+
+    def _reader() -> None:
+        try:
+            while not stop.is_set():
+                chunk = ser.read(ser.in_waiting or 1)
+                if chunk:
+                    chunks.put(chunk)
+        except Exception as e:
+            if not stop.is_set():
+                read_errors.append(str(e))
+        finally:
+            chunks.put(None)
+
+    start = time.monotonic()
+    deadline = start + max(0.0, timeout_sec)
+    reader = threading.Thread(target=_reader, name="serial-reader", daemon=True)
+    reader.start()
+
+    buf = bytearray()
+    timed_out = False
+    try:
+        while len(buf) < max_bytes:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                item = chunks.get(timeout=remaining)
+            except queue.Empty:
+                timed_out = True
+                break
+            if item is None:
+                break
+            buf.extend(item)
+    finally:
+        stop.set()
+        try:
+            ser.close()
+        except Exception as e:
+            read_errors.append(str(e))
+        reader.join(timeout=1.0)
+
+    truncated = len(buf) >= max_bytes
+    if truncated:
+        buf = buf[:max_bytes]
+
+    if read_errors and not buf:
+        return make_failure(
+            "serial_read",
+            errors=[{"type": "env", "message": f"serial read failed: {read_errors[0]}"}]
         )
 
     text = buf.decode("utf-8", errors="replace")
@@ -55,7 +104,11 @@ def serial_read(
             "baudrate": baudrate,
             "bytes_read": len(buf),
             "text": text,
+            "elapsed_sec": round(time.monotonic() - start, 3),
+            "timed_out": timed_out,
+            "truncated": truncated,
         },
+        warnings=[f"reader thread: {e}" for e in read_errors] or None,
     )
 
 

@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**P2-20 完成（2026-11-20）：`run_jlink_script` 改用 `Popen(start_new_session=True)`，超时 `os.killpg(SIGKILL)` 清理整个进程组；killpg 失败回退 `p.kill()`。全量 **1071 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 3/20。下一步 P2-19。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
+**P2-19 完成（2026-11-20）：`serial_read` 改为 reader thread + `queue.Queue`，`timeout_sec` 是主线程等待上限（底层 read 阻塞也不拖长），`max_bytes` 精确封顶；本组（P2-12/6/20/19 安全与副作用边界）四条全部完成。全量 **1075 passed + 1 skipped**。P0 12/12、P1 19/19 清零；P2 4/20。下一步 P2 性能组（P2-17/P2-9/P2-1）。W6-2 薄适配器（mock）、W6-1/W6-3 完成；W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 3/20（P2-12/P2-6/P2-20 ✅）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定 ｜ 🟡 P2 4/20（P2-12/P2-6/P2-20/P2-19 ✅，安全/副作用组完成）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -87,7 +87,7 @@
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
 0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
-0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 3/20（P2-12/P2-6/P2-20 已完成），剩 17 条一致性与可维护性；不阻塞 W 路线。
+0.3 **质量债**：P0 12/12、P1 19/19 清零；P2 4/20（P2-12/P2-6/P2-20/P2-19 已完成），剩 16 条一致性与可维护性；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；剩 W-5.4 D8013 真机 token 基线。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 
@@ -291,6 +291,16 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_jlink.py`、`tests/unit/test_jlink_process_group.py`（新）、`tests/unit/test_jlink_returncode.py`、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
 
+## P2-19（2026-11-20，已完成）
+
+- **问题**：`serial_read` 主线程轮询 `read(in_waiting or 1)`；底层 read 阻塞时 `timeout_sec` 被拖长（实测 0.1s 超时耗时 0.55s），`max_bytes` 也会被单个 chunk 超过。
+- **修复**：reader thread 把数据放入 `queue.Queue`；主线程按 `deadline = monotonic() + timeout_sec` 取，`queue.get(timeout=remaining)`；关闭串口唤醒阻塞 read；`max_bytes` 精确截断；返回值新增 `elapsed_sec` / `timed_out` / `truncated`。
+- **测试**：`tests/unit/test_serial_reader_thread.py`（4 条：慢 read 下按时返回、数据汇总、max_bytes 精确、打开失败）；`test_collect_evidence_serial.py` 仍绿。
+- **未做**：`sniff_serial_ports` 仍是旧轮询（P2-19 只覆盖 `serial_read`）。
+- **下一步**：P2 性能组（P2-17 profile O(1) 索引、P2-9 LanceDB 增量、P2-1 死代码清理）。
+
+**本轮修改的文件**：`aiflow/tools/serial.py`、`tests/unit/test_serial_reader_thread.py`（新）、`ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -315,14 +325,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：P2-20 已完成（P2 3/20）；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2-19。**
+**当前断点：P2-19 已完成，本组（P2-12/6/20/19）收尾；P2 4/20；P0/P1 清零；W0-W5、W6-1/2/3 完成。下一步 P2 性能组。**
 
-**建议顺序：P2-19（本组最后一条），再 P2 性能组；W6-2 与 W2 的真机验证留 Windows 会话。**
+**建议顺序：P2-17 → P2-9 → P2-1（性能/死代码组），再 P2 其余；W6-2 与 W2 的真机验证留 Windows 会话。**
 
 - W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
 - W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
 - W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
-- 质量债：P0/P1 清零；P2 3/20（P2-12/P2-6/P2-20 ✅），剩 17 条。
+- 质量债：P0/P1 清零；P2 4/20（P2-12/P2-6/P2-20/P2-19 ✅），剩 16 条。
 
 ### 第 4 步：执行（tool-first）
 
@@ -375,6 +385,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 P2-19**：serial_read reader thread + queue（timeout 精确、max_bytes 封顶）；4 tests；1075 passed + 1 skipped。**安全/副作用组完成。**
 - **2026-11-20 P2-20**：JLink 超时进程组清理（start_new_session + killpg，失败回退 kill）；4 tests；1071 passed + 1 skipped。
 - **2026-11-20 P2-6**：API key 只读 `DEEPSEEK_API_KEY`，不读 CC 配置；7 tests；1067 passed + 1 skipped。
 - **2026-11-20 P2-12**：脱敏安全优先（内置密钥先扫原始文本 + alias/custom 后二次扫描）；5 tests；1060 passed + 1 skipped。
@@ -408,4 +419,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜P2-20 完成：JLink 超时进程组清理（1071 passed + 1 skipped；P2 3/20）；P0/P1 清零；下一步 P2-19；W2 D500 无设备。_
+_最后更新：2026-11-20｜P2-19 完成：serial reader thread + queue（1075 passed + 1 skipped；P2 4/20；安全/副作用组收尾）；P0/P1 清零；下一步 P2 性能组；W2 D500 无设备。_
