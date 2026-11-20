@@ -70,7 +70,7 @@
 
 **目标**：让下一个对话能按本文档直接开工。
 
-**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens）；W5-3 完成，W5 完成；W6-1 `aiflow diff`、W6-2 OpenOCD/ST-Link/PlatformIO 薄适配器（mock 测试）、W6-3 公司数据隔离（company data_root / purge）完成；W1 token 对比缺历史记账。
+**当前状态（2026-11-19）**：W1 D8013 真机闭环完成；W3 HC32 Windows 真机完成（UV4 0 errors、JLink VerifyBin、COM17/9600）；Windows 残留已移工具侧备份；D500 无设备，W2 暂缓；W4 完成；W5-1 完成（MCP 10 工具面 + workflow 多路复用 + collect）；W5-2 完成（evidence 默认 + session ledger；D8013 只读基线 4 calls/14,478B/0 tokens）；W5-3 完成，W5 完成；W6-1 `aiflow diff`、W6-2 OpenOCD/ST-Link/PlatformIO 薄适配器（mock 测试）、W6-3 公司数据隔离（company data_root / purge）完成；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；W1 历史对比仍不可数值化。
 
 - 完成文档重构（OPERATING_MODEL / ROUTE / PROFILES / WORKFLOWS / EVIDENCE_AND_RAG + 入口更新）。
 - 建三份真实 profile：D8013、D500 IAR、HC32 Keil（指向原路径，不复制项目）。
@@ -150,7 +150,7 @@
 
 ### W5（3-5 天）：证据模式 + Token
 
-**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3 ✅（P1-11 daemon 连续失败上限 + P1-19 JLink warnings + init 生成文档无 `.aiflow` 指引）。**W5 完成**；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens），W1 autonomous token 基线缺历史记账。
+**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3 ✅（P1-11 daemon 连续失败上限 + P1-19 JLink warnings + init 生成文档无 `.aiflow` 指引）。**W5 完成**；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens）；W-5.4 autonomous 回放基线已记录（2026-11-20：10,113 tokens / +1 MCP call / 0 retries，到达 review gate）；W1 历史对比仍不可数值化。
 
 **目标**：默认不重复烧 token，工具面可控。
 

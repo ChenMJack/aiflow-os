@@ -176,7 +176,8 @@ data/
 5. **定向测试**：`pytest <file>` 而不是全量；不截断输出。
 6. **session ledger**（W5-2 已实现）：记录工具输出字节/内部 LLM token/重试次数到工具侧 `ledger.jsonl`；`aiflow ledger --json` 汇总。
 
-**D8013 只读取证基线（2026-11-19）**：`brief + doctor + collect + logs` → 4 tool calls、14,478 output bytes、0 内部 LLM tokens、0 retries。W1 autonomous 流程当时没有 ledger，token 数无法数值对比；后续 autonomous 运行会进入同一账本。
+**D8013 只读取证基线（2026-11-19）**：`brief + doctor + collect + logs` → 4 tool calls、14,478 output bytes、0 内部 LLM tokens、0 retries。
+**D8013 autonomous 回放基线（2026-11-20，W-5.4）**：`qt_debug_crash` 用已有 journal 回放，到达 `review_diff` gate → 10,113 LLM tokens（analyze 6,719 + propose 3,394）、+1 MCP call、+334 output bytes、0 retries、998-char patch；检索 10 条 / 二次定位 5 条。W1 autonomous 历史基线缺失，不伪造数值对比；run#1 无索引时 failed（7,488 tokens）。
 7. **必要时才 RAG**：不要把 RAG 当默认第一步。
 
 ---
