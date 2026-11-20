@@ -1,0 +1,28 @@
+# PlatformIO 项目模板（W6-2）
+# 用法：复制到工具侧 data/workspaces/<name>_<hash>/profile.yaml，
+#      把 exe / env / 路径改成本机真实值；不要把本模板直接提交进公司仓库。
+# build  → pio run -e <env>
+# deploy → pio run -e <env> -t upload（烧写前需 policy approve deploy）
+version: 2
+
+project:
+  name: platformio-demo
+  type: mcu-platformio
+  root: ..
+  board: ""            # TODO: 板卡名（仅文档用途）
+  chip: ""             # TODO: 芯片型号（仅文档用途）
+
+build:
+  adapter: platformio
+  exe: /home/user/.platformio/penv/bin/pio   # TODO: pio 绝对路径
+  platformio:
+    env: stm32                                # TODO: platformio.ini [env:<name>]
+
+deploy:
+  adapter: platformio                         # pio run -t upload
+
+telemetry: []
+
+capabilities:
+  can: [build, deploy]
+  unknown: [serial_port]

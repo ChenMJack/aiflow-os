@@ -23,7 +23,7 @@ TEMPLATES = Path(__file__).resolve().parents[2] / "profiles" / "templates"
 # 显式"无闭环"声明：新增 init 类型时，若不在此表且未映射，契约测试会失败。
 NO_WORKFLOW = {"generic-make", "python", "node", "rust", "unknown"}
 NO_BUILD_ADAPTER = {
-    "mcu-platformio", "linux-arm-make", "generic-make",
+    "linux-arm-make", "generic-make",
     "python", "node", "rust", "unknown",
 }
 
@@ -55,6 +55,7 @@ def _register_build_adapters() -> set[str]:
     import aiflow.tools.build_iar  # noqa: F401
     import aiflow.tools.build_keil  # noqa: F401
     import aiflow.tools.build_ninja  # noqa: F401
+    import aiflow.tools.build_platformio  # noqa: F401
     import aiflow.tools.build_qmake  # noqa: F401
 
     return set(registry.list_adapters("build"))

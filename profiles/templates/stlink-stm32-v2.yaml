@@ -1,0 +1,33 @@
+# ST-Link 烧写模板（W6-2）
+# 两种 CLI（probe.cli 选择；缺省按 exe 名推断）：
+#   st-flash   : st-flash --reset write <fw> <addr>              （Linux）
+#   stlink-cli : ST-LINK_CLI.exe -c SWD -P <fw> <addr> -V -Rst  （Windows）
+# 烧写前需 policy approve deploy；成功需见工具校验标记。
+version: 2
+
+project:
+  name: stlink-demo
+  type: mcu-gcc
+  root: ..
+  board: ""            # TODO: 板卡名（仅文档用途）
+  chip: ""             # TODO: 芯片型号
+
+build:
+  adapter: cmake
+  steps: []            # TODO: 填真实构建 argv（或 command）
+
+deploy:
+  adapter: stlink
+  artifact: build/firmware.bin   # TODO: 实际固件路径
+  base_address: 0x08000000       # TODO: 烧写起始地址（必填）
+
+probe:
+  adapter: stlink
+  exe: "C:/Program Files (x86)/STMicroelectronics/ST-LINK Utility/ST-LINK_CLI.exe"
+  cli: stlink-cli                # 或 st-flash
+
+telemetry: []
+
+capabilities:
+  can: [build, deploy]
+  unknown: [probe_serial, serial_port]

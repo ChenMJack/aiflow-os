@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 16/19 ｜ W0-W5 完成 ｜ W6-1 diff、W6-3 公司数据隔离完成 ｜ 下一步 W6-2/4 或 P1-6/7/18 ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 16/19 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离完成 ｜ 下一步 W6-4 或 P1-6/7/18 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -28,7 +28,7 @@
 | W3 | HC32 Keil 闭环（UV4 / JLink / serial / policy） | ✅ Windows 真机完成：UV4 0 Error(s)、JLink VerifyBin、COM17/9600 启动行；`--reset` 可选后续 |
 | W4 | Profile v2 / adapter 契约 / capability / fallback | ✅ W4-1~4 完成（v2 契约 + D500 模板 + 选链外置 + adapter capability + brief/fallback） |
 | W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
-| W6 | collect / env diff / 其他公司（可选） | 🟡 collect（W5-1）、diff（W6-1）、公司数据隔离（W6-3）完成；OpenOCD/ST-Link/PlatformIO、datasheet/case 待定 |
+| W6 | collect / env diff / 其他公司（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）完成；datasheet/case 待定 |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -114,7 +114,7 @@
 
 | 指标 | 当前真实值 | 目标值 | 备注 |
 |---|---|---|---|
-| 测试通过数 | 995 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W6-3 +10） |
+| 测试通过数 | 1036 | 随功能增长 | 以 `pytest -q` 的 `collected` 行为准（W6-2 +41） |
 | MCP 工具数 | 10 | ≤10 | W5-1 已收敛；以 `aiflow serve --check` 为准 |
 | CLI 顶层子命令数 | 35 | 随功能增长 | 以 `aiflow --help` 为准（W6-3 新增 `company`） |
 | 真实 profile | 2 / 3 | 3 | D8013 ✅（Linux 工具侧）；HC32 ✅（Windows 工具侧）；D500 v2 模板已就绪（`profiles/templates/d500-iar-v2.yaml`），真机 profile pending（无设备） |
@@ -143,7 +143,7 @@
 | 阶段 13（本地 RAG 与无痕架构） | ✅ RAG 体系与全局挂载 | 🟡 有 P1 未修 | `embedder` 无缓存、RAG 固定 50 行分块 |
 | 阶段 15（动态调试器融入工作流） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `evidence_quality` 无 enforcement、`snippets` 恒为空 |
 | 阶段 16（意图解析重构与配置化） | ✅ 真机验证通过 | 🟡 有 P1 未修 | `classify_symptom` 无 schema 校验、无重试 |
-| 阶段 14（全平台通用化生态） | ⬜ 未开始 | ⬜ 未开始 | IAR / OpenOCD 未做 |
+| 阶段 14（全平台通用化生态） | 🟡 部分开始 | 🟡 mock 完成 | IAR ✅；OpenOCD/ST-Link/PlatformIO 薄适配器 ✅（mock，真机后续）；pyocd 未做 |
 
 **结论**：阶段 0~16 全部是"叙事完成"，但工程上 **P0 已全部清零（12/12）**，剩 **3 条 P1（6/7/18）+ 20 条 P2** 未修。**新对话不得因为"阶段 16 已完成"就跳过 P1/P2。**
 
@@ -202,4 +202,4 @@
 
 ---
 
-_最后更新：2026-11-19｜按新路线更新：§0/§1 新增 W0-W6 主线（权威见 `docs/ROUTE.md`）；§2 MCP 工具目标 ≤10、新增真实 profile/核心文档数；§3 说明 P0/P1/P2 降为质量债；§4 环境表修正 RK3568 IP 与 Windows IAR/Keil/JLink 真实路径。上一版（2026-11-18）：P1-14 完成。_
+_最后更新：2026-11-20｜W6-2 OpenOCD/ST-Link/PlatformIO 薄适配器完成（mock，1036 tests）；§2 测试数/阶段 14 状态同步。上一版（2026-11-19）：W0-W6 路线 + P0/P1/P2 质量债定位。_

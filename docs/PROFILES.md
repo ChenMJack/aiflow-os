@@ -53,7 +53,7 @@ build:
     toolchain: {path: <dir>, prefix: <str>}  # 交叉工具链 bin 目录（注入 PATH）
     toolchain_file: <path>
   target:                # 目标板交叉构建 / MCU 构建
-    adapter: qmake|cmake|make|iar|keil|command
+    adapter: qmake|cmake|make|iar|keil|platformio|command
     # qmake
     qmake: <path>
     pro_file: <path>
@@ -72,6 +72,9 @@ build:
     exe: <path>          # UV4.exe
     project: <path>      # .uvprojx
     target_name: <str>   # Gateway / Node
+    # platformio
+    exe: <path>          # pio 绝对路径
+    platformio: {env: <str>}  # platformio.ini [env:<name>]
     # 通用
     artifact: <path>     # 产物（bin/hex/out/axf）
 
@@ -91,7 +94,7 @@ run:
     env: {<k>: <v>}
 
 deploy:
-  adapter: ssh|jlink|keil|openocd|scp
+  adapter: ssh|jlink|keil|openocd|stlink|platformio|scp
   host: <ip>
   user: <str>
   port: <int>
@@ -104,6 +107,9 @@ deploy:
   device: <str>
   interface: SWD|JTAG
   speed: <int>
+  # openocd / stlink
+  base_address: 0x08000000   # stlink 必填；openocd 的 .bin 必填
+  verify_marker: <str>       # 可选：覆盖工具校验成功标记（版本差异时用）
 
 debug:
   target:
@@ -121,7 +127,12 @@ probe:
   adapter: jlink|openocd|stlink|pyocd
   exe: <path>
   gdbserver: <path>
-  interface: SWD|JTAG
+  # openocd：两个 cfg 路径
+  interface: interface/stlink.cfg
+  target: target/stm32f1x.cfg
+  # stlink：CLI 选择（缺省按 exe 名推断）
+  cli: st-flash|stlink-cli
+  # jlink
   speed: <int>
   device: <str>
 
@@ -366,7 +377,7 @@ run:
   target:  {service: ..., restart_cmd: ..., wait_seconds: ...}
 
 deploy:
-  adapter: <ssh|jlink|keil|openocd|scp>
+  adapter: <ssh|jlink|keil|openocd|stlink|platformio|scp>
   host: <ip>
   user: <user>
   target_dir: <path>
@@ -374,6 +385,8 @@ deploy:
   service: <service>
   restart_cmd: <cmd>
   settle_seconds: <n>
+  base_address: <0x...>        # stlink / openocd(.bin)
+  verify_marker: <str>         # 可选：覆盖校验成功标记
 
 debug:
   target:
@@ -401,6 +414,11 @@ capabilities:
 4. `debug`/`probe`：填 gdbserver/JLink 路径和 device。
 5. `telemetry`：日志服务/串口。
 6. 跑 `aiflow doctor`，把 `missing` 逐项补齐。
+
+**W6-2 新增模板**（mock 适配器，真机参数按本机改）：
+- `profiles/templates/platformio-stm32-v2.yaml`：`pio run` 构建 + `pio run -t upload` 烧写。
+- `profiles/templates/openocd-stm32-v2.yaml`：`openocd … program … verify reset exit`。
+- `profiles/templates/stlink-stm32-v2.yaml`：`st-flash` 或 `ST-LINK_CLI.exe`。
 
 ---
 

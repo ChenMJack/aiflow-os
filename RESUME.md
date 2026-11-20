@@ -10,7 +10,7 @@
 2026-11-19
 
 ## 当前任务
-**W6-3 完成（2026-11-20）：公司数据隔离——`Profile.company`、per-company `workspace_dir`、`aiflow company show/purge`（purge 默认 dry-run，只删 `<data-root>/workspaces`）；全量 995 passed。W6-1 `diff` 已完成；W5 已完成。下一步 W6-2/4 或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
+**W6-2 完成（2026-11-20）：OpenOCD / ST-Link / PlatformIO 薄适配器（mock 测试；真机后续）。新增 `build_platformio` / `deploy_platformio` / `deploy_openocd` / `deploy_stlink`；`init` 映射 `mcu-platformio → platformio`；3 份模板；全量 **1036 passed**。W6-1/W6-3 已完成；W5 已完成。下一步 W6-4 或 P1-6/7/18。W3 HC32 真机完成；W2 D500 无设备。**
 
 本轮 Windows 真机（HC32）：
 - `deploy_jlink` 增加 `VerifyBin`：`.bin` 直接校验；`.axf/.elf` 用 `deploy.fromelf` 转 bin；拿不到校验镜像失败关闭。
@@ -72,7 +72,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-3 ✅ 公司数据隔离；W6-2/4 待定
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ 🟡 P1 14/19（质量债） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离；W6-4 待定
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -199,6 +199,29 @@
 
 **本轮修改的文件**：`aiflow/core/paths.py`、`aiflow/core/profile.py`、`aiflow/core/ledger.py`、`aiflow/tools/collect.py`、`aiflow/tools/company.py`（新）、`aiflow/cli.py`、`tests/unit/test_profile_company.py`（新）、`tests/contract/test_company_isolation.py`（新）、`README.md`、`CLAUDE.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PROFILES.md`、`docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`、`TESTING.md`、`DECISIONS.md`（ADR-033）、`RESUME.md`。
 
+## W6-2（2026-11-20，已完成）
+
+**目标**：OpenOCD / ST-Link / PlatformIO 薄适配器，mock 测试为主，真机后续。
+
+**已确认范围**：
+- PlatformIO：build + upload 两层（`pio run` / `pio run -t upload`）。
+- ST-Link：同时覆盖 `st-flash`（Linux）与 `ST-LINK_CLI.exe`（Windows），由 `probe.cli` 选择、缺省按 exe 名推断。
+
+**实现**：
+- `aiflow/tools/build_platformio.py`：`pio run [-e env]`；`build.exe` 必填；env 走 `build.platformio.env`；成功需 `SUCCESS`；产物扫 `.pio/build/<env>/firmware.*`。
+- `aiflow/tools/deploy_platformio.py`：policy 门禁；rebuild=True 先 build、失败不 upload；成功需 `SUCCESS`。
+- `aiflow/tools/deploy_openocd.py`：`openocd -f <iface> -f <target> -c "program <fw> [addr] verify reset exit"`；`.bin` 必填 `base_address`；必须见 `Verified OK`（`deploy.verify_marker` 可覆盖）。
+- `aiflow/tools/deploy_stlink.py`：`st-flash --reset write <fw> <addr>` / `ST-LINK_CLI.exe -c SWD -P <fw> <addr> -V -Rst`；`probe.cli` 选择或按 exe 名推断，推断失败显式报错；必须见工具校验标记。
+- `aiflow/tools/init.py`：`mcu-platformio → platformio`；生成 build/deploy 块不再标 "not implemented"。
+- 模板：`platformio-stm32-v2.yaml` / `openocd-stm32-v2.yaml` / `stlink-stm32-v2.yaml`。
+- 测试：`test_build_platformio.py`（7）、`test_deploy_platformio.py`（9）、`test_deploy_openocd.py`（10）、`test_deploy_stlink.py`（10）、`test_w6_2_adapters.py`（6）；全量 **1036 passed**。
+
+**设计约束（已落实）**：烧写 adapter 必须过 `policy.check(action="deploy")`，`ask/deny` 阻断；工具专属字段走 `profile.raw`（不改 `profile.py`）；成功判定 fail-closed，不只看 returncode。
+
+**未做**：真机验证（成功标记/参数可能随工具版本变化）；OpenOCD/ST-Link 的 GDB server debug adapter；pyocd。
+
+**本轮修改的文件**：`aiflow/tools/build_platformio.py`（新）、`aiflow/tools/deploy_platformio.py`（新）、`aiflow/tools/deploy_openocd.py`（新）、`aiflow/tools/deploy_stlink.py`（新）、`aiflow/tools/init.py`、`aiflow/tools/deploy.py`、`aiflow/cli.py`、`profiles/templates/platformio-stm32-v2.yaml`（新）、`openocd-stm32-v2.yaml`（新）、`stlink-stm32-v2.yaml`（新）、`tests/unit/test_build_platformio.py`（新）、`test_deploy_platformio.py`（新）、`test_deploy_openocd.py`（新）、`test_deploy_stlink.py`（新）、`tests/contract/test_w6_2_adapters.py`（新）、`tests/contract/test_project_type_mapping.py`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PROFILES.md`、`docs/extending.md`、`TESTING.md`、`DECISIONS.md`（ADR-034）、`RESUME.md`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -223,15 +246,14 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：W0 的 D8013 子集已完成，本轮到此停。下一步 W1；D500/HC32 profile 与 Windows 残留留到 Windows 会话。**
+**当前断点：W6-2 已完成（mock）；W0-W5 完成，W6-1/2/3 完成。下一步 W6-4（datasheet/case，可选）或质量债 P1-6/7/18。**
 
-**建议顺序：W1（D8013，1 周）→ W2（D500 IAR，1 周）→ W3（HC32 Keil，3-5 天）→ W4（泛化）→ W5（证据/Token）。**
+**建议顺序：W6-4（可选）→ P1-6/7/18；W6-2 与 W2 的真机验证留 Windows 会话。**
 
-- W0（已完成部分）：清理无痕/安全点、D8013 真实 profile、删除仓库残留、更新 PROGRESS；剩余 D500/HC32 + Windows 残留。
-- W1：✅ 全部完成；W2：🟡 IAR/JLink adapter 已实现，下一步 Windows 真机 build/flash + doctor CMSIS + serial。
-- W2：IarBuildAdapter(7.3) + JLinkFlashAdapter + McuGdbAdapter + serial。
-- W3：Keil + JLink + serial + policy/旧日志。
-- W4/W5 见 `docs/ROUTE.md`。
+- W0-W5：✅ 完成（详见 `docs/ROUTE.md`）。
+- W6-1：✅ `aiflow diff`；W6-2：✅ OpenOCD/ST-Link/PlatformIO 薄适配器（mock）；W6-3：✅ 公司数据隔离。
+- W6-4：datasheet RAG / 行业故障集 / case 复用（可选）。
+- 质量债：P1-6/7/18。
 
 ### 第 4 步：执行（tool-first）
 
@@ -284,6 +306,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-20 W6-2**：OpenOCD/ST-Link/PlatformIO 薄适配器（build/flash；fail-closed 校验；policy 门禁；init 映射 + 3 模板）；1036 tests passed。
 - **2026-11-20 W6-3**：`Profile.company` + per-company workspace + `aiflow company show/purge`；995 tests passed。
 - **2026-11-20 W6-1**：`aiflow diff` collect bundle 环境对比（versions/profile/evidence + next_actions）；残留清理；985 tests passed。
 - **2026-11-20 W5-3**：P1-11 daemon 连续失败上限；P1-19 JLink 降级 warnings；init 生成文档无 `.aiflow` 指引；980 tests passed。**W5 完成。**
@@ -310,4 +333,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜W6-3 完成：公司数据隔离 + `aiflow company`；995 tests。下一步 W6-2/4 或 P1-6/7/18；W2 D500 无设备。_
+_最后更新：2026-11-20｜W6-2 完成：OpenOCD/ST-Link/PlatformIO 薄适配器（mock，1036 tests）；W6-3 公司数据隔离；下一步 W6-4 或 P1-6/7/18；W2 D500 无设备。_

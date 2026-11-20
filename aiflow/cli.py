@@ -94,7 +94,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_debug.add_argument("--port", type=int, default=None)
     sp_debug.add_argument("--timeout", type=int, default=60)
 
-    sp_deploy = sub.add_parser("deploy", help="deploy/flash via profile.deploy.adapter (keil/openocd/ssh)")
+    sp_deploy = sub.add_parser(
+        "deploy",
+        help="deploy/flash via profile.deploy.adapter (ssh/keil/jlink/openocd/stlink/platformio)",
+    )
     sp_deploy.add_argument("--profile", required=True)
     sp_deploy.add_argument("--no-rebuild", action="store_true", help="skip build; flash only")
     sp_deploy.add_argument("--timeout", type=int, default=600)

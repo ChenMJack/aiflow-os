@@ -10,7 +10,7 @@
   - 具体 adapter 示例见 deploy_keil.py（MCU flash 烧写）
 
 deploy.adapter 与 host 派发的关系：
-  - deploy.adapter  决定"用哪个 deploy adapter"（keil / openocd / ssh）
+  - deploy.adapter  决定"用哪个 deploy adapter"（ssh/keil/jlink/openocd/stlink/platformio）
   - deploy.host     非空 → SshHost（远程 SSH 部署）
   - deploy.host     空   → LocalHost（本机部署，含 MCU 本机烧写）
   - 二者互不干扰：keil + 空 host = LocalHost + keil adapter

@@ -54,7 +54,7 @@ KNOWN_PROJECT_TYPES: tuple[str, ...] = (
 _BUILD_ADAPTER_BY_TYPE: dict[str, str] = {
     "mcu-keil": "keil",
     "mcu-iar": "iar",
-    "mcu-platformio": "",
+    "mcu-platformio": "platformio",
     "mcu-gcc": "cmake",
     "linux-arm": "cmake",
     "linux-generic-cmake": "cmake",
@@ -321,8 +321,10 @@ def _scan(project_dir: Path) -> ScanResult:
     elif r.project_type in ("linux-generic-cmake", "generic-make"):
         r.gaps.append("deploy.host (board IP) must be filled in manually")
         r.gaps.append("deploy.target_dir (path on board) must be filled in manually")
-    elif r.project_type in ("mcu-gcc", "mcu-platformio"):
+    elif r.project_type == "mcu-gcc":
         r.gaps.append("deploy.adapter must be filled in manually (jlink / openocd / stlink)")
+    elif r.project_type == "mcu-platformio":
+        r.gaps.append("build.exe (pio) and build.platformio.env must be filled in manually")
     else:
         r.gaps.append("deploy.host / deploy.target_dir may need manual config")
 
@@ -385,8 +387,10 @@ def _build_block(scan: ScanResult) -> str:
     if t == "mcu-platformio":
         return (
             "build:\n"
-            "  adapter: \"\"          # TODO: PlatformIO (pio) adapter not implemented\n"
-            "  command: null\n"
+            "  adapter: platformio\n"
+            "  exe: \"\"              # pio executable absolute path\n"
+            "  platformio:\n"
+            "    env: \"\"            # platformio.ini [env:<name>]\n"
         )
     if t == "linux-arm-make":
         return (
@@ -424,7 +428,9 @@ def _deploy_block(scan: ScanResult) -> str:
     t = scan.project_type
     if t == "mcu-keil":
         return "deploy:\n  adapter: keil\n"
-    if t in ("mcu-gcc", "mcu-platformio", "mcu-iar"):
+    if t == "mcu-platformio":
+        return "deploy:\n  adapter: platformio    # pio run -t upload\n"
+    if t in ("mcu-gcc", "mcu-iar"):
         return "deploy:\n  adapter: \"\"        # TODO: jlink / openocd / stlink\n"
     # linux 系 / python / node / rust / unknown 默认 ssh
     return (

@@ -179,6 +179,8 @@
 | W-6.2 | 相同 bundle → identical；缺 bundle → failure + next_actions；diff 只读；CLI `--json` 可用 | ✅ `tests/contract/test_env_diff.py` |
 | W-6.3 | `Profile.company` 解析；`workspace_dir` 使用 company.data_root；相对 root 按 profile 目录解析 | ✅ `tests/unit/test_profile_company.py` |
 | W-6.4 | ledger/collect 写 per-company root；company purge 只删 `<data-root>/workspaces`（默认 dry-run，危险路径拒绝）；CLI show/purge | ✅ `tests/contract/test_company_isolation.py` |
+| W-6.5 | PlatformIO：`pio run` 构建 / `pio run -t upload` 烧写；只认 `SUCCESS` 标记；policy ask/deny 阻断；`init` 把 `mcu-platformio` 映射到 `platformio` | ✅ `tests/unit/test_build_platformio.py`（7）、`test_deploy_platformio.py`（9）、`tests/contract/test_w6_2_adapters.py`（6） |
+| W-6.6 | OpenOCD / ST-Link 烧写：argv/命令正确；`Verified OK`/校验标记 fail-closed；`.bin`/stlink 必须 `base_address`；policy 阻断；CLI 推断失败显式报错 | ✅ `tests/unit/test_deploy_openocd.py`（10）、`test_deploy_stlink.py`（10）；真机验证留后续 |
 
 ---
 

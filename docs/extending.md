@@ -398,11 +398,11 @@ def test_meson_runs(tmp_path):
 
 | 维度 | 现有 adapter |
 |---|---|
-| 构建 | qmake / cmake / iar / keil / ninja / command（无 make adapter） |
+| 构建 | qmake / cmake / iar / keil / platformio / ninja / command（无 make adapter） |
 | 运行 | host/target command / systemd service |
-| 部署 | ssh / keil / jlink / scp（openocd 未实现） |
+| 部署 | ssh / keil / jlink / openocd / stlink / platformio / scp |
 | 调试 | gdbserver / jlink（函数式） / gdb / keil |
-| 探针 | jlink（openocd/stlink/pyocd 未实现） |
+| 探针 | jlink（pyocd 未实现；OpenOCD/ST-Link 作为 deploy adapter） |
 | 日志 | service_logs / dmesg / serial |
 
 **能表达 → 只写 profile；不能表达 → 加薄 adapter。** 不要为了一个新项目扩核心。

@@ -1,0 +1,33 @@
+# OpenOCD 烧写模板（W6-2）
+# build 用现有 adapter（cmake/make/command），deploy 用 openocd：
+#   openocd -f <interface> -f <target> -c "program <fw> [addr] verify reset exit"
+# .bin 必须给 base_address；.elf/.hex 自带地址。烧写前需 policy approve deploy。
+version: 2
+
+project:
+  name: openocd-demo
+  type: mcu-gcc
+  root: ..
+  board: ""            # TODO: 板卡名（仅文档用途）
+  chip: ""             # TODO: 芯片型号
+
+build:
+  adapter: cmake
+  steps: []            # TODO: 填真实构建 argv（或 command）
+
+deploy:
+  adapter: openocd
+  artifact: build/firmware.elf   # TODO: 实际固件路径（相对 profile.root 或 build_dir）
+  base_address: ""               # .bin 必填，例如 0x08000000
+
+probe:
+  adapter: openocd
+  exe: /usr/bin/openocd          # TODO: openocd 绝对路径
+  interface: interface/stlink.cfg  # TODO: 你的探针
+  target: target/stm32f1x.cfg      # TODO: 你的芯片
+
+telemetry: []
+
+capabilities:
+  can: [build, deploy]
+  unknown: [probe_serial, serial_port]

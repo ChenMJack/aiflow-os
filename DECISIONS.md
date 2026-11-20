@@ -549,6 +549,21 @@
 
 ---
 
+## ADR-034：OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2）
+
+- **日期**：2026-11-20
+- **背景**：ROUTE W6-2 要求覆盖 OpenOCD / ST-Link / PlatformIO；此前只有 JLink/Keil flash 与 qmake/cmake/iar/keil build，`mcu-platformio` 在 `init` 中显式声明"无 adapter"，OpenOCD/ST-Link 只能靠 CC 手工拼命令，既绕过 policy 也无法沉淀项目知识。
+- **选项**：
+  - A. 为每个探针写完整 adapter（含 GDB server / RTT / 断点）；
+  - B. 只做 build/flash 最小闭环的薄 adapter，工具专属配置走 `profile.raw`，成功判定 fail-closed；
+  - C. 不写 adapter，继续 fallback 手工命令。
+- **选择**：B。
+- **理由**：A 超出 W6 与"最小工具集合"边界；C 让烧写绕过 policy/gate 且不可复用。B 不改核心派发器（新增文件即注册），把工具差异（argv、成功标记、校验方式）关在 adapter 内，profile 只声明路径/地址/env。
+- **后果**：新增 `build_platformio`、`deploy_platformio`、`deploy_openocd`、`deploy_stlink`；`init` 把 `mcu-platformio → platformio`；新增 3 份模板。OpenOCD 必须见 `Verified OK`、ST-Link 必须见校验标记、PlatformIO 必须见 `SUCCESS`；全部烧写在 policy `ask/deny` 时阻断。真机成功标记可能随版本变化，`deploy.verify_marker` 可覆盖。
+- **复评条件**：真机验证后回填实际标记/参数；若需要 OpenOCD/ST-Link 的 GDB server 调试，再引入 debug adapter（不在本 ADR）。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -559,4 +574,4 @@
 
 ---
 
-_最后更新：2026-11-20｜W6-3 追加 ADR-033（per-company data root + workspaces-only purge）；W6-1 ADR-032（结构化 bundle diff）；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-20｜W6-2 追加 ADR-034（OpenOCD/ST-Link/PlatformIO 薄适配器）；W6-3 ADR-033（per-company data root + workspaces-only purge）；W6-1 ADR-032（结构化 bundle diff）；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
