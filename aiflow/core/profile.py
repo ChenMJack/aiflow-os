@@ -527,9 +527,16 @@ def load_profile(path: str | Path) -> Profile:
     else:
         b = _parse_build_config(b_raw, "cmake") or BuildConfig()
 
-    d_raw = data.get("deploy", {}) or {}
+    # 没有 deploy 段（或空映射）表示"无部署闭环"，不能默认成 ssh；
+    # 写了 deploy 段但省略 adapter 键的旧 profile 仍默认 ssh。
+    d_raw = data.get("deploy")
+    if not isinstance(d_raw, dict) or not d_raw:
+        d_raw = {}
+        deploy_default = ""
+    else:
+        deploy_default = "ssh"
     d = DeployConfig(
-        adapter=d_raw.get("adapter", "ssh"),
+        adapter=d_raw.get("adapter", deploy_default),
         host=d_raw.get("host", ""),
         user=d_raw.get("user", ""),
         target_dir=d_raw.get("target_dir", ""),

@@ -17,7 +17,7 @@
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
-- **代码**：Windows 1162 passed + 3 skipped（G7 后）；Linux 预计 1164 + 1 skipped；架构方向正确；真实缺口见 §2。
+- **代码**：Windows 1167 passed + 3 skipped（G8 后）；Linux 预计 1169 + 1 skipped；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -212,4 +212,4 @@
 
 ---
 
-_最后更新：2026-11-21｜Stage B 第 3 切片 D86（IAR/LPC17xx，0 errors）；G7 空 build adapter 语义修复；W-5.4/S1-S4/G1-G7 完成；Windows 1162 + 3 skipped。上一版：G7。_
+_最后更新：2026-11-21｜G8 deploy 缺省默认 ssh 修复；Stage B 三切片完成；W-5.4/S1-S4/G1-G8 完成；Windows 1167 + 3 skipped。上一版：Stage B-3。_

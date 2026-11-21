@@ -119,7 +119,20 @@ def deploy(
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    adapter_name = (prof.deploy.adapter or "ssh").strip()
+    adapter_name = (prof.deploy.adapter or "").strip()
+    if not adapter_name:
+        return make_failure(
+            tool_name,
+            errors=[{
+                "type": "env",
+                "message": "no deploy adapter configured (profile.deploy.adapter is empty)",
+            }],
+            next_actions=[
+                "add a deploy section with adapter (ssh / jlink / keil / openocd / stlink / platformio)",
+                "or omit deploy entirely if this project has no deploy closure",
+            ],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
     _ensure_adapter_loaded(adapter_name)
 
     try:

@@ -443,7 +443,7 @@ build:
 - `brief`：识别 `mcu-iar`，`inferred.entry=SOURCE/Src/main.c`，`fallback=false`；`unknown` 含“构建文件不在根目录：在 PRJ 发现入口”。
 - **拷贝陷阱**：`.ewp` 的 include 路径是 `..\..\lib\NXP\...`，只拷 `V009/` 会 88 errors（首错 `INC/type.h: cannot open source file "LPC17XX.h"`）；必须把 `D86/lib`、`D86/Font` 一起拷到相同相对层级。
 - `build`（IAR 7.3，config=Flash）：**exit 0，Errors: 0，Warnings: 690**，用时 ~26s；产物 `Flash/Exe/D86-firmware_V009c.bin`（139,446 B）。
-- `doctor`：`Missing: (none)`；受 0.7 影响会把 `deploy` 列为可跑（`deploy` 段缺省被默认成 `ssh`）。
+- `doctor`：`Missing: deploy.adapter (jlink / openocd)`——MCU 工程应声明烧写 adapter；未接板子，故未配置（G8 之前此处会被误报为可 deploy）。
 - 未验证：D86 实板烧写/串口/debug（无板子）。
 - case：`case-20261121T005452391582Z`（IAR 工程根在上一级：共享 lib/Font 必须一起拷）。
 

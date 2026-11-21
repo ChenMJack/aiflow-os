@@ -10,7 +10,7 @@
 2026-11-21
 
 ## 当前任务
-**Stage B 第 3 切片完成（2026-11-21，Windows IAR/C）：D86（LPC17xx）拷贝 `V009` + 上级 `lib/`、`Font/` 到工具侧 `E:\aiflow\test\D86\`，只加 profile 跑通 `brief → doctor → build`（IAR 7.3，config=Flash，**Errors: 0 / Warnings: 690**，产物 `D86-firmware_V009c.bin`）；原件未动。** Stage B 三切片（Qt/C++、Python/PyQt5、IAR/C）均只加 profile 闭环。G7（空 build adapter）完成，Windows 全量 **1162 passed + 3 skipped**。新发现 `deploy` 段缺省默认 ssh（未决 0.7）。
+**G8 完成（2026-11-21）：无 `deploy` 段不再默认成 ssh——loader 保留“无部署闭环”，doctor 不再误报，`deploy()` 明确报 adapter 缺失；旧 profile 省略 adapter 键仍兼容 ssh；T-5.43（5 条）；Windows 全量 **1167 passed + 3 skipped**。** 同日完成 Stage B 三切片：TestTool（Qt/C++）、upper_pc_sim3（Python/PyQt5）、D86（IAR/C，Errors: 0），均只加 profile。G7 空 build adapter 已修。
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -126,7 +126,7 @@
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 0.6 **`build.adapter: ""` 被默认成 `cmake`**：**已修（G7，2026-11-21）**。v1 解析保留显式空串；未写键/null 仍默认 cmake；v1 空 adapter 不判校验错误；`doctor.ready` 不再列 build；`build()` / `deploy_ssh._run_build` 不再回退 cmake。契约 T-5.42。
-0.7 **`deploy` 段缺省默认成 `ssh`（2026-11-21，Stage B 第 3 切片发现，未修）**：profile 完全没有 `deploy` 段时，`profile.py` 用 `d_raw.get("adapter", "ssh")` → `prof.deploy.adapter == "ssh"`；`doctor.ready` 因此误报可 deploy（D86 profile）。与 0.6 同类：显式无部署应表示“无部署”，缺省默认需与 W4-2 语义对齐；修复需同时看 `_check_deploy` 与 `compute_ready`，并补契约测试。
+0.7 **`deploy` 段缺省默认成 `ssh`**：**已修（G8，2026-11-21）**。没有 `deploy` 段（或 `deploy: {}`）→ `adapter == ""`，`doctor.ready` 不再列 deploy，`deploy()` 明确报 “no deploy adapter configured”；写了 deploy 段但省略 adapter 键的旧 profile 仍默认 ssh。契约 T-5.43。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
@@ -630,6 +630,18 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G8（2026-11-21，已完成）
+
+- **问题**：profile 没有 `deploy` 段时，loader 用 `d_raw.get("adapter", "ssh")` 默认成 `ssh`；`doctor.ready` 误报可 deploy（D86 profile），`aiflow deploy` 还会先派发到 ssh 再报 `deploy.host missing`。
+- **修复**：
+  - `profile.load`：`deploy` 缺失或空映射 → `adapter == ""`；非空 deploy 段省略 adapter 键 → 仍默认 `ssh`（旧 profile 兼容）。
+  - `tools/deploy.deploy`：空 adapter 直接失败并给 next_actions，不再 `or "ssh"` 派发。
+- **测试**：`tests/contract/test_profile_no_deploy.py`（5 条）；Windows 全量 **1167 passed + 3 skipped**。
+- **真实复验**：D86 profile → doctor `Can run` 不再列 deploy，`Missing: deploy.adapter (jlink / openocd)`；`deploy --no-rebuild` → `no deploy adapter configured` + next_actions。
+- **文档**：`TESTING.md` T-5.43 / SB-8 更新；`docs/PROFILES.md` §3.6；`docs/PROGRESS.md`；`RESUME.md` 0.7 标已修。无新增 ADR。
+
+**本轮修改的文件**：`aiflow/core/profile.py`、`aiflow/tools/deploy.py`、`tests/contract/test_profile_no_deploy.py`、`TESTING.md`、`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`RESUME.md`。
+
 ## G7（2026-11-21，已完成）
 
 - **问题**：Stage B 第 2 切片发现 `build.adapter: ""`（W4-2 的“无构建闭环”）被 v1 解析默认成 `cmake`；`doctor.ready` 误报可 build，`aiflow build` 实际走 cmake 并报 `no build steps or command`。
@@ -763,7 +775,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：Stage B 三切片完成（TestTool Qt/C++、upper_pc_sim3 Python、D86 IAR/C）；G7（空 build adapter）完成；Windows 全量 1162 passed + 3 skipped。未决：deploy 缺省默认 ssh（0.7）。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
+**当前断点：G8（deploy 缺省默认 ssh）完成；Stage B 三切片完成（TestTool Qt/C++、upper_pc_sim3 Python、D86 IAR/C）；Windows 全量 1167 passed + 3 skipped。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -850,7 +862,8 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-21 Stage B 第 3 切片**：D86（IAR 7.3 / LPC17xx / C）拷 `V009` + 上级 `lib`/`Font`，只加 profile，brief/doctor/build 闭环（Errors: 0）；case 记录工程根陷阱；发现 0.7。
+- **2026-11-21 G8**：无 `deploy` 段不再默认 ssh（解析/doctor/deploy 对齐）；T-5.43（5 条）；1167 passed + 3 skipped。
+- **2026-11-21 Stage B 第 3 切片**：D86（IAR 7.3 / LPC17xx / C）拷 `V009` + 上级 `lib`/`Font`，只加 profile，brief/doctor/build 闭环（Errors: 0）；case 记录工程根陷阱；发现 0.7（已修）。
 - **2026-11-21 G7**：显式 `build.adapter: ""` 不再默认 cmake（解析/校验/doctor/build/deploy 对齐）；T-5.42（7 条）；1162 passed + 3 skipped。
 - **2026-11-21 Stage B 第 2 切片**：`upper_pc_sim3`（HC32 上位机，PyQt5）源码拷工具侧，只加 profile，brief/doctor/run 闭环，GUI 窗口证据。
 - **2026-11-20 G6**：生产代码子进程解码统一（`core/proc.py`：UTF-8→GBK→Latin-1 回退）；19 文件 35 处迁移；1155 passed + 3 skipped。
@@ -906,4 +919,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-21｜Stage B 第 3 切片 D86（IAR/LPC17xx，Errors: 0）完成；G7 完成；未决 0.7 deploy 缺省默认 ssh；Windows 1162 passed + 3 skipped。_
+_最后更新：2026-11-21｜G8 修 deploy 缺省默认 ssh（T-5.43）；Stage B 三切片完成；Windows 1167 passed + 3 skipped。_
