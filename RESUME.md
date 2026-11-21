@@ -7,10 +7,10 @@
 ---
 
 ## 最后更新
-2026-11-20
+2026-11-21
 
 ## 当前任务
-**G6 完成（2026-11-20，Windows）：生产代码子进程解码统一——新增 `aiflow/core/proc.py`（`decode_output` UTF-8 → GBK → Latin-1 严格回退 + `run_capture`），19 个文件 35 处 `subprocess.run(text=True)` 迁移；超时输出与后台 `Popen` 日志同步处理。Windows 全量 **1155 passed + 3 skipped**（G5 后 1147 + 8 条新契约）。G5 已修 install 测试脚手架 GBK 解码；G4 已完成 6 条可移植性。Stage B Python 交接见 §Windows 交接。**
+**Stage B 第 2 切片完成（2026-11-21，Windows Python）：HC32 上位机 `upper_pc_sim3`（PyQt5 GUI）源码拷至工具侧 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`，只加工具侧 profile，跑通 `brief → doctor → run --host`；用系统 Python 3.14（自带 PyQt5），未装依赖、未改核心、桌面原件未动；GUI 证据 = 后台 PID 存活 + 窗口标题“车间无线 LED 寻料配置工具”。** 发现契约不一致（`build.adapter: ""` 被 loader 默认成 `cmake` → doctor 误报可 build），已报告未修。G6 生产代码子进程解码统一已完成（Windows 全量 **1155 passed + 3 skipped**）。
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -107,7 +107,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 首切片（TestTool，仅工具侧 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 首切片（TestTool，仅工具侧 profile） ｜ ✅ Stage B 第 2 切片（upper_pc_sim3，Python/PyQt5，仅 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -125,6 +125,7 @@
 0.3 **质量债**：P0 12/12、P1 19/19、P2 20/20 全部清零（含 P2-16）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
+0.6 **`build.adapter: ""` 被默认成 `cmake`（2026-11-21，Stage B 第 2 切片发现，待指挥部决定）**：`init` 对 python/node/rust/make 等无闭环类型写 `adapter: ""`（W4-2 契约），但 `profile.py` v1 解析 `_parse_build_config(b_raw, "cmake")` 用 `or default_adapter` 把空串变成 `"cmake"`；后果：`doctor` 误报 “Can run: aiflow build”，实际 `aiflow build` 返回 `no build steps or command`。修复方向：v1 解析不再对显式空串回退，或 `compute_ready` 以实际可执行性为准；需补契约测试。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
@@ -692,6 +693,22 @@
 - **结论**：同一 Qt/qmake 工具链下，“换项目只改 profile”成立；非 Qt 工具链的泛化仍需后续切片。
 - **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/TestTool_ec8cf674/{profile.yaml,policy.yaml,cases/...}`。
 
+## Stage B 第 2 切片：upper_pc_sim3（2026-11-21，已完成）
+
+- **目标**：Windows 上的非 Qt 工具链 Python 项目，只加 profile，跑通 `brief → doctor → run --host`。
+- **项目**：HC32 Keil 工程的上位机 `upper_pc_sim3`（PyQt5 GUI，串口 + 网关协议 + 节点配置）；原件 `C:\Users\PC\Desktop\wireless led\test\wirelessLed_sim3\tools\upper_pc_sim3`。
+- **拷贝**（指挥官确认“只拷源码”）：`E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`，36 个文件 / 358KB，不含 `build/`（41M）与 `dist/`（37M）；原件未改。
+- **profile**：`data/workspaces/upper_pc_sim3_574f4de0/profile.yaml`；`project.type=python`、`build.adapter=""`、`run.host.command` 指向系统 Python 3.14（自带 PyQt5）、`args=["main.py"]`、`cwd="."`。
+- **结果**：
+  - `brief` ✅ 三栏 + fallback；`inferred.entry=main.py`；unknown：无构建系统/非 git/无 README；
+  - `doctor` ✅ profile 加载；唯一 Missing `deploy.host`（Python 上位机不部署，属预期）；cmake/toolchain 警告与本项目无关；
+  - `run --host --background` ✅ PID 存活、`Responding=True`、窗口标题 **“车间无线 LED 寻料配置工具”**；验证后 `taskkill /T` 终止；GUI 无 stdout，日志 0 字节；
+  - 依赖 ✅ 未装任何包（系统 3.14 已有 PyQt5）；aiflow venv 无 PyQt5 不受影响。
+- **发现的契约不一致（已报告，未修）**：`profile.py` v1 解析把显式 `build.adapter: ""` 回退成 `cmake` → `doctor` 误报可 build；`aiflow build` 实际返回 `no build steps or command`。详见 §未决问题 0.6。
+- **case**：`case-20261121T003956127679Z`（PyQt5 上位机只加 profile 闭环，GUI 证据）；`case search "上位机"` 命中。
+- **边界**：只验证启动/进程/窗口；串口联调（COM17/9600）、网关协议、节点网格未验证。
+- **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/upper_pc_sim3_574f4de0/{profile.yaml,profile.md,cases/...}`、`E:\aiflow\test\wirelessLed_sim3\`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -716,7 +733,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：G4 Windows 测试可移植性修复完成；Stage B 第 2 个 Python 项目在 Windows，交接见 §Windows 交接（2026-11-20）。板端 TestTool 已停，D8013 保持停止。G3/G2/G1/S4/W-5.4 完成；P0/P1/P2 全清零。**
+**当前断点：Stage B 第 2 切片（upper_pc_sim3，Python/PyQt5）已完成；G6 子进程解码统一完成；Windows 全量 1155 passed + 3 skipped。未决：`build.adapter: ""` → cmake 默认（0.6）。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -777,6 +794,8 @@
 
 ## Windows 交接（2026-11-20，Stage B Python）
 
+> **已完成（2026-11-21）**：见 §Stage B 第 2 切片：upper_pc_sim3。以下为当时的交接原文，保留备查。
+
 **目标**：Stage B 第 2 个切片——Windows 上的 Python 项目，只加工具侧 profile，跑通 `brief → doctor → run`（build 视 adapter 支持）。
 **前置**：Linux 侧最近 commit 未 push；Windows `E:\aiflow\aiflow-git` 可能落后。Stage B 只加 profile，不依赖新核心代码；若要 G2/case，需先批准 push。
 
@@ -801,6 +820,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-21 Stage B 第 2 切片**：`upper_pc_sim3`（HC32 上位机，PyQt5）源码拷工具侧，只加 profile，brief/doctor/run 闭环，GUI 窗口证据；发现 adapter 默认行为不一致（0.6）。
 - **2026-11-20 G6**：生产代码子进程解码统一（`core/proc.py`：UTF-8→GBK→Latin-1 回退）；19 文件 35 处迁移；1155 passed + 3 skipped。
 - **2026-11-20 G5**：install 测试脚手架显式 `encoding="utf-8"`（Windows GBK 解码崩溃）；Windows 1147 passed + 3 skipped。
 - **2026-11-20 G4**：Windows 测试可移植性（POSIX-only skip、tmp_path/Path、平台分支）；6 条失败清零；1149 passed + 1 skipped。
@@ -854,4 +874,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-20｜G6 生产代码子进程解码统一（core/proc.py，19 文件 35 处）；Windows 1155 passed + 3 skipped；Linux 预计 1157 + 1 skipped；Stage B Python 交接 Windows。_
+_最后更新：2026-11-21｜Stage B 第 2 切片 upper_pc_sim3（Python/PyQt5，只加 profile）；发现 build.adapter 空串被默认成 cmake（0.6）；G6 已完成；Windows 1155 passed + 3 skipped。_

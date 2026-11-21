@@ -395,6 +395,32 @@ telemetry:
 - 验证：`service_active=true`，`wmctrl -l` 可见窗口 **“产线测试工具”**。
 - 未验证：面板按钮、串口、PLC、Wi-Fi 等功能。
 
+### 3.5 upper_pc_sim3（Windows Python/PyQt5，Stage B 第 2 切片）
+
+**profile（工具侧）**：`data/workspaces/upper_pc_sim3_574f4de0/profile.yaml`
+**项目（工具侧副本）**：`E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；原件 `C:\Users\PC\Desktop\wireless led\test\wirelessLed_sim3\tools\upper_pc_sim3`（只读，未改）
+**性质**：HC32 Keil 工程的上位机（PyQt5 GUI），串口 + 网关协议 + 节点配置；入口 `main.py`。
+
+```yaml
+version: 1
+project: {name: upper_pc_sim3, type: python, root: E:/aiflow/test/wirelessLed_sim3/tools/upper_pc_sim3}
+workspace: {vcs: none, write_paths: [], readonly_paths: [], allow_modify_outside_write_paths: false}
+build: {adapter: ""}          # 无构建闭环，走 fallback
+run:
+  host:
+    command: "C:/Users/PC/AppData/Local/Python/pythoncore-3.14-64/python.exe"
+    cwd: "."
+    args: ["main.py"]
+```
+
+**已知事实（2026-11-21）**：
+- `brief`：三栏 + fallback；`inferred.entry=main.py`；无构建系统/README/git。
+- `doctor`：profile 加载成功；唯一 `Missing` 是 `deploy.host`（此工具不做远程部署，属预期）。
+- 依赖：aiflow venv 无 PyQt5；系统 Python 3.14 已装（`py -V:3.14`），profile 直接指定该解释器，**未安装任何依赖**。
+- `run --host --background`：PID 存活、Responding=True、窗口标题 **“车间无线 LED 寻料配置工具”**；验证后 `taskkill /T` 终止。GUI 无 stdout，证据用进程 + 窗口标题（日志 0 字节）。
+- 契约不一致（已报告，未修）：`build.adapter: ""` 被 `profile.py` v1 解析默认成 `cmake`，`doctor` 误报 “Can run build”；实际 `aiflow build` 返回 `no build steps or command`。
+- 未验证：串口联调（COM17/9600）、网关协议、节点网格。
+
 ---
 
 ## 4. 新项目模板

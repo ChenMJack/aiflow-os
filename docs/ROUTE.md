@@ -15,6 +15,7 @@
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
   - **HC32 Keil**：`E:\aiflow\test\wirelessLed\wirelessLed.uvprojx`，HC32L110C4UA，targets `Gateway`/`Node`；UV4 0 errors；JLink V9.80 `loadfile + VerifyBin` → `Verify successful.`；串口 COM17/9600。
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
+  - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
 - **代码**：Windows 1155 passed + 3 skipped（G6 后）；Linux 预计 1157 + 1 skipped；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
@@ -210,4 +211,4 @@
 
 ---
 
-_最后更新：2026-11-20｜Stage B 首切片 TestTool 真机闭环（仅工具侧 profile）；W-5.4/S1-S4/G1-G6 完成；Windows 1155 + 3 skipped、Linux 预计 1157 + 1 skipped。上一版：G5。_
+_最后更新：2026-11-21｜Stage B 第 2 切片 upper_pc_sim3（Python/PyQt5，仅工具侧 profile）；W-5.4/S1-S4/G1-G6 完成；Windows 1155 + 3 skipped。上一版：G6。_

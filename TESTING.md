@@ -226,6 +226,14 @@
 | SB-1 | 从未接过的 `Check_Rk/TestTool` 只加工具侧 profile（+ `ssh_run` policy），完成 host build、target build、SSH deploy、target 运行 | ✅ host/target 0 错误；`service_active=true`；`wmctrl -l` 见窗口“产线测试工具”；无核心代码改动 |
 | SB-2 | 踩坑沉淀为 case 并可检索 | ✅ `case-20261120T081608298950Z`（SSH 挂住 + 缺字体）；`case search systemd-run` 命中 |
 
+### Stage B：第 2 个切片（2026-11-21，Windows Python）
+
+| # | 断言 | 验收 |
+|---|---|---|
+| SB-3 | 与 `wirelessLed_sim3` 同源的上位机 `upper_pc_sim3`（PyQt5）拷到工具侧测试区，只加 profile 完成 `brief → doctor → run --host` | ✅ `brief` 三栏 + fallback；`doctor` 仅 `deploy.host` missing（Python 上位机不部署）；`run --host` 后台 PID 存活、窗口标题“车间无线 LED 寻料配置工具”，随后终止 |
+| SB-4 | 运行时不改用户项目、不装依赖 | ✅ 源码拷贝到 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`（桌面原件未动）；使用系统 Python 3.14（已装 PyQt5），未 `pip install` |
+| SB-5 | 暴露的契约不一致必须报告、不擅自修 | ⚠️ `build.adapter: ""` 被 loader 默认成 `cmake` → `doctor` 误报可 build；`aiflow build` 实为 `no build steps or command`（待指挥部决定是否开组修复） |
+
 ---
 
 ### W5：证据/Token

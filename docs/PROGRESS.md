@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4 case 复用完成 ｜ Stage B 首个切片 TestTool 真机闭环通过（仅 profile） ｜ 见 `docs/ROUTE.md`。**
+**批次 0 完成 ｜ P0 12/12 ｜ P1 19/19 ｜ P2 20/20 ｜ W0-W5 完成 ｜ W6-1 diff、W6-2 薄适配器、W6-3 公司数据隔离、W6-4 case 复用完成 ｜ Stage B 首切片 TestTool 真机闭环通过（仅 profile） ｜ Stage B 第 2 切片 upper_pc_sim3（Python/PyQt5，仅 profile）通过 ｜ 见 `docs/ROUTE.md`。**
 
 ---
 
@@ -30,6 +30,7 @@
 | W5 | evidence 模式 / 10 工具 / session ledger | ✅ W5-1（MCP 10 工具）、W5-2（evidence + ledger）、W5-3（P1-11/P1-19 + 无痕指引） |
 | W6 | collect / env diff / 其他公司 / case 复用（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）、case 复用（W6-4：save/list/show/search）完成；datasheet RAG/行业集可选 |
 | Stage B | 泛化首个切片：新项目只改 profile | ✅ 2026-11-20 Check_Rk/TestTool：host/target build、deploy、service active、GUI 窗口；仅工具侧 profile + policy，无核心代码改动 |
+| Stage B-2 | 第 2 切片：非 Qt 工具链（Windows Python） | ✅ 2026-11-21 upper_pc_sim3（HC32 上位机，PyQt5）：源码拷工具侧，只加 profile，brief/doctor/run --host 闭环，GUI 窗口证据；发现 `build.adapter: ""` 默认成 cmake 的契约不一致（未修，RESUME 0.6） |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
