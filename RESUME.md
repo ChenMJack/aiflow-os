@@ -10,7 +10,7 @@
 2026-11-21
 
 ## 当前任务
-**G7 完成（2026-11-21）：显式 `build.adapter: ""`（W4-2 无构建闭环）不再被默认成 cmake；v1 解析/校验、`doctor.ready`、`build()`、`deploy_ssh._run_build` 全部对齐；新增 T-5.42（7 条）；Windows 全量 **1162 passed + 3 skipped**。** 同日 Stage B 第 2 切片完成：HC32 上位机 `upper_pc_sim3`（PyQt5）拷至工具侧，只加 profile 跑通 `brief → doctor → run --host`，GUI 证据为后台 PID + 窗口标题“车间无线 LED 寻料配置工具”。G6 子进程解码统一完成。
+**Stage B 第 3 切片完成（2026-11-21，Windows IAR/C）：D86（LPC17xx）拷贝 `V009` + 上级 `lib/`、`Font/` 到工具侧 `E:\aiflow\test\D86\`，只加 profile 跑通 `brief → doctor → build`（IAR 7.3，config=Flash，**Errors: 0 / Warnings: 690**，产物 `D86-firmware_V009c.bin`）；原件未动。** Stage B 三切片（Qt/C++、Python/PyQt5、IAR/C）均只加 profile 闭环。G7（空 build adapter）完成，Windows 全量 **1162 passed + 3 skipped**。新发现 `deploy` 段缺省默认 ssh（未决 0.7）。
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -107,7 +107,7 @@
 - 更新 `CLAUDE.md`（入口读法 + 工具优先 8 条）
 
 ## 任务状态
-✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 首切片（TestTool，仅工具侧 profile） ｜ ✅ Stage B 第 2 切片（upper_pc_sim3，Python/PyQt5，仅 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
+✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 三切片（TestTool Qt/C++、upper_pc_sim3 Python、D86 IAR/C，均仅 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
 
 ## 环境状态
 - **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
@@ -126,6 +126,7 @@
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 0.6 **`build.adapter: ""` 被默认成 `cmake`**：**已修（G7，2026-11-21）**。v1 解析保留显式空串；未写键/null 仍默认 cmake；v1 空 adapter 不判校验错误；`doctor.ready` 不再列 build；`build()` / `deploy_ssh._run_build` 不再回退 cmake。契约 T-5.42。
+0.7 **`deploy` 段缺省默认成 `ssh`（2026-11-21，Stage B 第 3 切片发现，未修）**：profile 完全没有 `deploy` 段时，`profile.py` 用 `d_raw.get("adapter", "ssh")` → `prof.deploy.adapter == "ssh"`；`doctor.ready` 因此误报可 deploy（D86 profile）。与 0.6 同类：显式无部署应表示“无部署”，缺省默认需与 W4-2 语义对齐；修复需同时看 `_check_deploy` 与 `compute_ready`，并补契约测试。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
@@ -723,6 +724,21 @@
 - **边界**：只验证启动/进程/窗口；串口联调（COM17/9600）、网关协议、节点网格未验证。
 - **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/upper_pc_sim3_574f4de0/{profile.yaml,profile.md,cases/...}`、`E:\aiflow\test\wirelessLed_sim3\`。
 
+## Stage B 第 3 切片：D86（2026-11-21，已完成）
+
+- **目标**：从未接过的 IAR/C 工程，只加 profile，跑通 `brief → doctor → build`（第三切片需不同芯片/工具链/语言）。
+- **项目**：`E:\Temp_MJ\D86\V009`（LPC17xx，IAR 工程，双配置 `Flash` / `Debuf_Flash`）。
+- **拷贝**（指挥官确认“拷贝后 build”）：`E:\aiflow\test\D86\V009`（不含 `PRJ/Flash`、`PRJ/Debuf_Flash` 生成物，3.9MB）+ 上级共享 `D86/lib`、`D86/Font`；原件未动。
+- **profile**：`data/workspaces/V009_fcf000bc/profile.yaml`（v2，`build.target.adapter=iar`、IAR 7.3、`PRJ/D86.ewp`、`config=Flash`）。
+- **结果**：
+  - `brief` ✅ 识别 `mcu-iar`，`entry=SOURCE/Src/main.c`，`fallback=false`；
+  - `doctor` ✅ `Missing: (none)`；
+  - `build` ✅ **exit 0，Errors: 0，Warnings: 690**（~26s），产物 `PRJ/Flash/Exe/D86-firmware_V009c.bin`（139,446 B）。
+- **踩坑（已沉淀 case）**：工程根实际是 `D86/`，`V009/` 只是版本目录；`.ewp` 的 include 指向上级 `..\..\lib\NXP\...`，只拷 `V009` 会 88 errors（首错 `type.h: cannot open source file "LPC17XX.h"`）。case `case-20261121T005452391582Z`。
+- **发现（未修）**：`deploy` 段缺省被默认成 `ssh` → doctor 误报可 deploy（未决 0.7）。
+- **边界**：D86 实板未连接；deploy/flash/serial/debug 未验证。
+- **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/V009_*`、`E:\aiflow\test\D86\`。
+
 ## 下一轮操作
 
 ### 第 1 步：接手（只读，不写）
@@ -747,7 +763,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：G7（空 build adapter）完成；Stage B 第 2 切片（upper_pc_sim3）完成；G6 子进程解码统一完成；Windows 全量 1162 passed + 3 skipped。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
+**当前断点：Stage B 三切片完成（TestTool Qt/C++、upper_pc_sim3 Python、D86 IAR/C）；G7（空 build adapter）完成；Windows 全量 1162 passed + 3 skipped。未决：deploy 缺省默认 ssh（0.7）。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -834,6 +850,7 @@
 ---
 
 ## 最近两轮摘要
+- **2026-11-21 Stage B 第 3 切片**：D86（IAR 7.3 / LPC17xx / C）拷 `V009` + 上级 `lib`/`Font`，只加 profile，brief/doctor/build 闭环（Errors: 0）；case 记录工程根陷阱；发现 0.7。
 - **2026-11-21 G7**：显式 `build.adapter: ""` 不再默认 cmake（解析/校验/doctor/build/deploy 对齐）；T-5.42（7 条）；1162 passed + 3 skipped。
 - **2026-11-21 Stage B 第 2 切片**：`upper_pc_sim3`（HC32 上位机，PyQt5）源码拷工具侧，只加 profile，brief/doctor/run 闭环，GUI 窗口证据。
 - **2026-11-20 G6**：生产代码子进程解码统一（`core/proc.py`：UTF-8→GBK→Latin-1 回退）；19 文件 35 处迁移；1155 passed + 3 skipped。
@@ -889,4 +906,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-21｜G7 修空 build adapter 默认 cmake（T-5.42）；Stage B 第 2 切片 upper_pc_sim3 完成；Windows 1162 passed + 3 skipped。_
+_最后更新：2026-11-21｜Stage B 第 3 切片 D86（IAR/LPC17xx，Errors: 0）完成；G7 完成；未决 0.7 deploy 缺省默认 ssh；Windows 1162 passed + 3 skipped。_

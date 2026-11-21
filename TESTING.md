@@ -233,7 +233,15 @@
 |---|---|---|
 | SB-3 | 与 `wirelessLed_sim3` 同源的上位机 `upper_pc_sim3`（PyQt5）拷到工具侧测试区，只加 profile 完成 `brief → doctor → run --host` | ✅ `brief` 三栏 + fallback；`doctor` 仅 `deploy.host` missing（Python 上位机不部署）；`run --host` 后台 PID 存活、窗口标题“车间无线 LED 寻料配置工具”，随后终止 |
 | SB-4 | 运行时不改用户项目、不装依赖 | ✅ 源码拷贝到 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`（桌面原件未动）；使用系统 Python 3.14（已装 PyQt5），未 `pip install` |
-| SB-5 | 暴露的契约不一致必须报告、不擅自修 | ⚠️ `build.adapter: ""` 被 loader 默认成 `cmake` → `doctor` 误报可 build；`aiflow build` 实为 `no build steps or command`（待指挥部决定是否开组修复） |
+| SB-5 | 暴露的契约不一致必须报告、不擅自修 | ⚠️ `build.adapter: ""` 被 loader 默认成 `cmake` → `doctor` 误报可 build；`aiflow build` 实为 `no build steps or command`（**已由 G7 修复**，T-5.42） |
+
+### Stage B：第 3 切片（2026-11-21，Windows IAR/C）
+
+| # | 断言 | 验收 |
+|---|---|---|
+| SB-6 | 从未接过的 IAR 工程 `D86`（LPC17xx，C）只加工具侧 profile，完成 `brief → doctor → build` | ✅ brief 识别 `mcu-iar` + entry；doctor `Missing: (none)`；IAR 7.3 `-build Flash` → exit 0、Errors: 0、Warnings: 690，产物 `D86-firmware_V009c.bin` |
+| SB-7 | 用户工程零写入；依赖目录按相对层级拷贝 | ✅ 只拷 `V009/` + 上级 `lib/`、`Font/` 到 `E:\aiflow\test\D86\`；原件未动；首轮 88 errors 证明漏拷会失败 |
+| SB-8 | 新发现同类契约不一致必须记录 | ⚠️ `deploy` 段缺省时 loader 默认 `adapter: ssh`，`doctor.ready` 误报可 deploy（RESUME 未决 0.7，未修） |
 
 ---
 

@@ -421,6 +421,32 @@ run:
 - 契约不一致（已报告，未修）：`build.adapter: ""` 被 `profile.py` v1 解析默认成 `cmake`，`doctor` 误报 “Can run build”；实际 `aiflow build` 返回 `no build steps or command`。
 - 未验证：串口联调（COM17/9600）、网关协议、节点网格。
 
+### 3.6 D86（IAR / LPC17xx，Stage B 第 3 切片）
+
+**profile（工具侧）**：`data/workspaces/V009_fcf000bc/profile.yaml`
+**项目（工具侧副本）**：`E:\aiflow\test\D86\V009`（原件 `E:\Temp_MJ\D86\V009`，未改）
+**性质**：IAR C 工程（Keil 同源的上一代项目线），双配置 `Flash` / `Debuf_Flash`；工程根实际是 `D86/`，`V009/` 只是版本子目录。
+
+```yaml
+version: 2
+project: {name: D86, type: mcu-iar, root: E:/aiflow/test/D86/V009, board: D86}
+build:
+  target:
+    adapter: iar
+    exe: E:/soltware/Iar_v7/self/common/bin/IarBuild.exe   # 7.3；不要用 9.2
+    project: PRJ/D86.ewp
+    config: Flash
+    artifact: Flash/Exe/D86-firmware_V009c.bin
+```
+
+**已知事实（2026-11-21）**：
+- `brief`：识别 `mcu-iar`，`inferred.entry=SOURCE/Src/main.c`，`fallback=false`；`unknown` 含“构建文件不在根目录：在 PRJ 发现入口”。
+- **拷贝陷阱**：`.ewp` 的 include 路径是 `..\..\lib\NXP\...`，只拷 `V009/` 会 88 errors（首错 `INC/type.h: cannot open source file "LPC17XX.h"`）；必须把 `D86/lib`、`D86/Font` 一起拷到相同相对层级。
+- `build`（IAR 7.3，config=Flash）：**exit 0，Errors: 0，Warnings: 690**，用时 ~26s；产物 `Flash/Exe/D86-firmware_V009c.bin`（139,446 B）。
+- `doctor`：`Missing: (none)`；受 0.7 影响会把 `deploy` 列为可跑（`deploy` 段缺省被默认成 `ssh`）。
+- 未验证：D86 实板烧写/串口/debug（无板子）。
+- case：`case-20261121T005452391582Z`（IAR 工程根在上一级：共享 lib/Font 必须一起拷）。
+
 ---
 
 ## 4. 新项目模板
