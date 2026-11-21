@@ -121,12 +121,13 @@
 ## 未决问题（按优先级）
 0. **IAR 版本**：D500 用 IAR 7.3 headless 构建 0 errors；IAR 9.2 因 CMSIS 缺 `core_cmFunc.h` 失败。`build_iar` 必须由 profile 显式指定 `exe`，不要默认最新。
 0.1 **core dump**：目标板 `core_pattern=apport`、`coredumpctl` 未安装、SSH shell `ulimit -c=0`、服务 `LimitCORE=infinity`。优先 `/var/crash` + gdbserver；不擅自改公司设备。
-0.2 **无痕残留**：`E:\aiflow\test\wirelessLed\.mcp.json`、`CLAUDE.md`（需批准后清理，留到 Windows 会话）；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
+0.2 **无痕残留**：**已清理（2026-11-19 移入 `data/workspaces/wirelessLed_c00b24ab/cleanup_backup_20261119/`；2026-11-21 复检 `E:\aiflow\test` 已无 `.mcp.json` / `CLAUDE.md` / `settings.local.json`）**；仓库 `profiles/.aiflow/`、`profiles/test-upload.txt` 已删除；`measurement.py` 无 db 时写 CWD `.aiflow/measurements` **已修**，新增 `tests/contract/test_no_trace_measurement.py`。
 0.3 **质量债**：P0 12/12、P1 19/19、P2 20/20 全部清零（含 P2-16）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 0.6 **`build.adapter: ""` 被默认成 `cmake`**：**已修（G7，2026-11-21）**。v1 解析保留显式空串；未写键/null 仍默认 cmake；v1 空 adapter 不判校验错误；`doctor.ready` 不再列 build；`build()` / `deploy_ssh._run_build` 不再回退 cmake。契约 T-5.42。
 0.7 **`deploy` 段缺省默认成 `ssh`**：**已修（G8，2026-11-21）**。没有 `deploy` 段（或 `deploy: {}`）→ `adapter == ""`，`doctor.ready` 不再列 deploy，`deploy()` 明确报 “no deploy adapter configured”；写了 deploy 段但省略 adapter 键的旧 profile 仍默认 ssh。契约 T-5.43。
+0.8 **推送待办（2026-11-21）**：Windows 本地 `master` ahead 6；VM 地址已从 `192.168.31.220` 变为 `192.168.31.66`（ping 通）。Windows 侧无 `~/.ssh/id_*`、无 agent，非交互 push 失败（`Permission denied (publickey,password)`）；需用户在自己的终端输入密码或先配置 SSH key。**回 Linux 继续路线前，先同步这 6 个提交。**
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
