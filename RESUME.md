@@ -10,7 +10,7 @@
 2026-11-21
 
 ## 当前任务
-**Stage B 第 2 切片完成（2026-11-21，Windows Python）：HC32 上位机 `upper_pc_sim3`（PyQt5 GUI）源码拷至工具侧 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`，只加工具侧 profile，跑通 `brief → doctor → run --host`；用系统 Python 3.14（自带 PyQt5），未装依赖、未改核心、桌面原件未动；GUI 证据 = 后台 PID 存活 + 窗口标题“车间无线 LED 寻料配置工具”。** 发现契约不一致（`build.adapter: ""` 被 loader 默认成 `cmake` → doctor 误报可 build），已报告未修。G6 生产代码子进程解码统一已完成（Windows 全量 **1155 passed + 3 skipped**）。
+**G7 完成（2026-11-21）：显式 `build.adapter: ""`（W4-2 无构建闭环）不再被默认成 cmake；v1 解析/校验、`doctor.ready`、`build()`、`deploy_ssh._run_build` 全部对齐；新增 T-5.42（7 条）；Windows 全量 **1162 passed + 3 skipped**。** 同日 Stage B 第 2 切片完成：HC32 上位机 `upper_pc_sim3`（PyQt5）拷至工具侧，只加 profile 跑通 `brief → doctor → run --host`，GUI 证据为后台 PID + 窗口标题“车间无线 LED 寻料配置工具”。G6 子进程解码统一完成。
 
 ## 接手草稿（2026-11-20，待指挥官确认）
 
@@ -125,7 +125,7 @@
 0.3 **质量债**：P0 12/12、P1 19/19、P2 20/20 全部清零（含 P2-16）；不阻塞 W 路线。
 0.4 **工具面/内部 DS**：W5-1 已把 MCP 收敛到 10 个高层工具；W5-2 已完成 evidence 默认 + session ledger；W-5.4 autonomous 回放基线已记录（10,113 tokens，到达 review gate）；G2 增加 MCP 代码指纹/stale 检测（重启后生效）。Stage B 首切片 TestTool 仅 profile 闭环通过。
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
-0.6 **`build.adapter: ""` 被默认成 `cmake`（2026-11-21，Stage B 第 2 切片发现，待指挥部决定）**：`init` 对 python/node/rust/make 等无闭环类型写 `adapter: ""`（W4-2 契约），但 `profile.py` v1 解析 `_parse_build_config(b_raw, "cmake")` 用 `or default_adapter` 把空串变成 `"cmake"`；后果：`doctor` 误报 “Can run: aiflow build”，实际 `aiflow build` 返回 `no build steps or command`。修复方向：v1 解析不再对显式空串回退，或 `compute_ready` 以实际可执行性为准；需补契约测试。
+0.6 **`build.adapter: ""` 被默认成 `cmake`**：**已修（G7，2026-11-21）**。v1 解析保留显式空串；未写键/null 仍默认 cmake；v1 空 adapter 不判校验错误；`doctor.ready` 不再列 build；`build()` / `deploy_ssh._run_build` 不再回退 cmake。契约 T-5.42。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
@@ -629,6 +629,20 @@
 
 **本轮修改的文件**：`aiflow/tools/debug_gdb.py`、`aiflow/tools/debug_gdbserver.py`、`tests/unit/test_debug_gdb.py`、`tests/unit/test_debug_gdbserver.py`、`IDEAS.md`、`docs/PROGRESS.md`、`TESTING.md`、`RESUME.md`。
 
+## G7（2026-11-21，已完成）
+
+- **问题**：Stage B 第 2 切片发现 `build.adapter: ""`（W4-2 的“无构建闭环”）被 v1 解析默认成 `cmake`；`doctor.ready` 误报可 build，`aiflow build` 实际走 cmake 并报 `no build steps or command`。
+- **修复**：
+  - `profile._parse_build_config`：显式空串保留为 `""`；只有键缺失或 `null` 才回退 `default_adapter`（旧 v1 兼容 cmake）。
+  - `profile._check_build_side`：v1 扁平 build 的空 adapter 是合法 fallback，不再判 error；v2 host/target 侧仍要求显式 adapter。
+  - `tools/build.build`：空 adapter 直接失败并给 next_actions，不再 `or "cmake"` 派发。
+  - `tools/deploy_ssh._run_build`：空 adapter 抛 `AdapterNotFoundError`，走既有失败路径。
+- **测试**：新增 `tests/contract/test_profile_empty_adapter.py`（7 条）；Windows 全量 **1162 passed + 3 skipped**。
+- **真实复验**：`upper_pc_sim3` profile → doctor `Can run` 只剩 deploy/measurement；`aiflow build` → `no build adapter configured (profile.build.adapter is empty)` + next_actions。
+- **文档**：`TESTING.md` T-5.42；`docs/PROGRESS.md` 测试数；`RESUME.md` 0.6 标已修。无新增 ADR（执行 ADR-026/W4-2 既有决策）。
+
+**本轮修改的文件**：`aiflow/core/profile.py`、`aiflow/tools/build.py`、`aiflow/tools/deploy_ssh.py`、`tests/contract/test_profile_empty_adapter.py`、`TESTING.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`RESUME.md`。
+
 ## G6（2026-11-20，已完成）
 
 - **问题**：生产代码 19 个文件、35 处 `subprocess.run(..., text=True)` 依赖平台默认编码。Windows GBK 环境下，工具输出 UTF-8（Git Bash / Linux 工具）会抛 `UnicodeDecodeError`；反过来硬编码 `encoding="utf-8"` 又会把 Keil/UV4/IAR 的 GBK 中文日志打成乱码。
@@ -733,7 +747,7 @@
 
 ### 第 3 步：确认本轮做哪个 W（R1.6）
 
-**当前断点：Stage B 第 2 切片（upper_pc_sim3，Python/PyQt5）已完成；G6 子进程解码统一完成；Windows 全量 1155 passed + 3 skipped。未决：`build.adapter: ""` → cmake 默认（0.6）。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
+**当前断点：G7（空 build adapter）完成；Stage B 第 2 切片（upper_pc_sim3）完成；G6 子进程解码统一完成；Windows 全量 1162 passed + 3 skipped。板端 TestTool 已停，D8013 保持停止。P0/P1/P2 全清零。**
 
 **建议顺序：Stage B 首切片已完成；下一步可做第 2/3 个 Stage B 项目（最好非 Qt 工具链）、真机验证（W2/W6-2），或 datasheet RAG / 行业故障集。**
 
@@ -820,7 +834,8 @@
 ---
 
 ## 最近两轮摘要
-- **2026-11-21 Stage B 第 2 切片**：`upper_pc_sim3`（HC32 上位机，PyQt5）源码拷工具侧，只加 profile，brief/doctor/run 闭环，GUI 窗口证据；发现 adapter 默认行为不一致（0.6）。
+- **2026-11-21 G7**：显式 `build.adapter: ""` 不再默认 cmake（解析/校验/doctor/build/deploy 对齐）；T-5.42（7 条）；1162 passed + 3 skipped。
+- **2026-11-21 Stage B 第 2 切片**：`upper_pc_sim3`（HC32 上位机，PyQt5）源码拷工具侧，只加 profile，brief/doctor/run 闭环，GUI 窗口证据。
 - **2026-11-20 G6**：生产代码子进程解码统一（`core/proc.py`：UTF-8→GBK→Latin-1 回退）；19 文件 35 处迁移；1155 passed + 3 skipped。
 - **2026-11-20 G5**：install 测试脚手架显式 `encoding="utf-8"`（Windows GBK 解码崩溃）；Windows 1147 passed + 3 skipped。
 - **2026-11-20 G4**：Windows 测试可移植性（POSIX-only skip、tmp_path/Path、平台分支）；6 条失败清零；1149 passed + 1 skipped。
@@ -874,4 +889,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-21｜Stage B 第 2 切片 upper_pc_sim3（Python/PyQt5，只加 profile）；发现 build.adapter 空串被默认成 cmake（0.6）；G6 已完成；Windows 1155 passed + 3 skipped。_
+_最后更新：2026-11-21｜G7 修空 build adapter 默认 cmake（T-5.42）；Stage B 第 2 切片 upper_pc_sim3 完成；Windows 1162 passed + 3 skipped。_

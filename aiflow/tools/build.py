@@ -275,7 +275,20 @@ def build(profile_path: str, timeout: int = 600, side: str | None = None) -> Too
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
-    adapter_name = (prof.build.adapter or "cmake").strip()
+    adapter_name = (prof.build.adapter or "").strip()
+    if not adapter_name:
+        return make_failure(
+            tool_name,
+            errors=[{
+                "type": "build",
+                "message": "no build adapter configured (profile.build.adapter is empty)",
+            }],
+            next_actions=[
+                "set profile.build.adapter (cmake / qmake / keil / iar / ninja / platformio)",
+                "or declare profile.build.steps / profile.build.command for a direct build",
+            ],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
     _ensure_adapter_loaded(adapter_name)
 
     try:

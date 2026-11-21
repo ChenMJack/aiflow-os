@@ -192,8 +192,12 @@ def _parse_build_config(raw: dict | None, default_adapter: str = "") -> BuildCon
     if not isinstance(raw, dict):
         return None
     tc_raw = raw.get("toolchain") or {}
+    # 显式 `adapter: ""` 表示"无构建闭环"（W4-2），不能被默认值覆盖；
+    # 未写该键或写 null 的旧 profile 才回退到 default_adapter（v1 兼容 cmake）。
+    raw_adapter = raw.get("adapter", None)
+    adapter = default_adapter if raw_adapter is None else str(raw_adapter).strip()
     return BuildConfig(
-        adapter=str(raw.get("adapter") or default_adapter),
+        adapter=adapter,
         steps=raw.get("steps") or [],
         command=raw.get("command"),
         toolchain=ToolchainConfig(
@@ -331,7 +335,10 @@ def _check_build_side(
     prefix = f"build.{side}" if side else "build"
     adapter = str(cfg.adapter or "").strip()
     if not adapter:
-        issues.append(ProfileIssue("error", f"{prefix}.adapter", f"{prefix}.adapter is empty"))
+        # v1 扁平 build 的显式空 adapter 是合法 fallback（W4-2）；
+        # v2 的 host/target 侧必须各自声明 adapter。
+        if side is not None:
+            issues.append(ProfileIssue("error", f"{prefix}.adapter", f"{prefix}.adapter is empty"))
         return
 
     cls = registry.get_adapter("build", adapter)

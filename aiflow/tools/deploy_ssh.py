@@ -29,7 +29,11 @@ from aiflow.tools.deploy import DeployAdapter
 
 def _run_build(profile: Any, timeout: int):
     """按 profile.build.adapter 跑 build（复用 adapter 对象，不需 profile_path）。"""
-    name = (profile.build.adapter or "cmake").strip()
+    name = (profile.build.adapter or "").strip()
+    if not name:
+        raise registry.AdapterNotFoundError(
+            "no build adapter configured (profile.build.adapter is empty)"
+        )
     try:
         importlib.import_module(f"aiflow.tools.build_{name}")
     except ModuleNotFoundError:
