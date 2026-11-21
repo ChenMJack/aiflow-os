@@ -31,7 +31,7 @@
 | W6 | collect / env diff / 其他公司 / case 复用（可选） | 🟡 collect（W5-1）、diff（W6-1）、OpenOCD/ST-Link/PlatformIO 薄适配器（W6-2，mock）、公司数据隔离（W6-3）、case 复用（W6-4：save/list/show/search）完成；datasheet RAG/行业集可选 |
 | Stage B | 泛化首个切片：新项目只改 profile | ✅ 2026-11-20 Check_Rk/TestTool：host/target build、deploy、service active、GUI 窗口；仅工具侧 profile + policy，无核心代码改动 |
 | Stage B-2 | 第 2 切片：非 Qt 工具链（Windows Python） | ✅ 2026-11-21 upper_pc_sim3（HC32 上位机，PyQt5）：源码拷工具侧，只加 profile，brief/doctor/run --host 闭环，GUI 窗口证据；发现 `build.adapter: ""` 默认成 cmake（已由 G7 修复） |
-| Stage B-3 | 第 3 切片：IAR/C 工具链（Windows） | ✅ 2026-11-21 D86（IAR 7.3 / LPC17xx / C）：拷 `V009` + 上级 `lib`/`Font`，只加 profile，brief/doctor/build 闭环（Errors: 0）；发现 `deploy` 缺省默认 ssh 的同类不一致（RESUME 0.7，未修） |
+| Stage B-3 | 第 3 切片：IAR/C 工具链（Windows） | ✅ 2026-11-21 D86（IAR 7.3 / LPC17xx / C）：拷 `V009` + 上级 `lib`/`Font`，只加 profile，brief/doctor/build 闭环（Errors: 0）；发现的 `deploy` 缺省默认 ssh 已由 G8 修复（T-5.43） |
 
 ### 批次 0：文档体系重构（✅ 已完成）
 
@@ -158,7 +158,7 @@
 
 | 项 | 值 |
 |---|---|
-| 主开发环境 | Ubuntu 22.04（Python 3.10），192.168.31.220 |
+| 主开发环境 | Ubuntu 22.04（Python 3.10），192.168.31.66（旧 192.168.31.220） |
 | 目标板 | RK3568 `192.168.31.172`（`main_application.service`，gdbserver 9.2）；HC32L110（Keil/JLink，Windows）；LPC1765（IAR/JLink，Windows） |
 | Windows 侧 | `192.168.31.56`（DESKTOP-EHH195D，用户 PC）；旧 aiflow `E:\aiflow\aiflow-git`；Keil 工程 `E:\aiflow\test\wirelessLed`；IAR 工程 `E:\Temp_MJ\D500\main\V218`；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80 |
 | 环境避坑 | D500 用 IAR 7.3（9.2 缺 `core_cmFunc.h`）；RK3568 core=apport/`LimitCORE=infinity`；Windows 优先 SSH key（凭据不落盘）；更新工具前退出 CC 防 `WinError 32`；PowerShell `chcp 65001` 防乱码。详见 `docs/environment.md` §0。 |

@@ -110,7 +110,7 @@
 ✅ 文档 CC 原生化 ｜ ✅ 文档按新路线重构 ｜ ✅ P0 12/12 ｜ ✅ P1 19/19（质量债清零） ｜ 🟡 W0（D8013/HC32 profile；D500 模板已就绪，真机 pending） ｜ ✅ W1（D8013 真机闭环） ｜ 🟡 W2（D500 无设备；代码+单测完成） ｜ ✅ W3（HC32 真机 build/flash/serial） ｜ ✅ W4 ｜ ✅ W5 ｜ 🟡 W6-1 ✅ `diff`、W6-2 ✅ 薄适配器、W6-3 ✅ 公司数据隔离、W6-4 ✅ case 复用（save/list/show/search）；datasheet/行业集可选 ｜ ✅ Stage B 三切片（TestTool Qt/C++、upper_pc_sim3 Python、D86 IAR/C，均仅 profile） ｜ ✅ P2 20/20（P2-12/P2-6/P2-20/P2-19 ✅ 安全/副作用组；P2-17/P2-9/P2-1 ✅ 性能组；P2-4/P2-18/P2-10 ✅ 组 B；P2-5/P2-14/P2-15/P2-13 ✅ 组 D；P2-2/P2-3 ✅ 组 E；P2-7/P2-8/P2-11/P2-16 ✅ 最终组 4/4）
 
 ## 环境状态
-- **主机**：Ubuntu 22.04，192.168.31.220；`/opt/App` 真实项目；Qt Creator kit 已确认。
+- **主机/VM**：Ubuntu 22.04，192.168.31.66（旧地址 192.168.31.220）；`/opt/App` 真实项目；Qt Creator kit 已确认。
 - **RK3568**：192.168.31.172，root 免密；`main_application.service`；gdb/gdbserver 9.2；core=apport/`LimitCORE=infinity`。
 - **Windows**：192.168.31.56（DESKTOP-EHH195D，用户 PC）；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80；项目 `E:\Temp_MJ\D500\main\V218`、`E:\aiflow\test\wirelessLed`。**凭据不落盘**；后续优先 SSH key。
 - 详见 `docs/environment.md` 和 `docs/PROFILES.md`。
@@ -127,7 +127,7 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：sysroot 已由 kit 的 mkspec/QT_SYSROOT 注入 Makefile；不要再给 qmake 传 `-sysroot`（ADR-019）。
 0.6 **`build.adapter: ""` 被默认成 `cmake`**：**已修（G7，2026-11-21）**。v1 解析保留显式空串；未写键/null 仍默认 cmake；v1 空 adapter 不判校验错误；`doctor.ready` 不再列 build；`build()` / `deploy_ssh._run_build` 不再回退 cmake。契约 T-5.42。
 0.7 **`deploy` 段缺省默认成 `ssh`**：**已修（G8，2026-11-21）**。没有 `deploy` 段（或 `deploy: {}`）→ `adapter == ""`，`doctor.ready` 不再列 deploy，`deploy()` 明确报 “no deploy adapter configured”；写了 deploy 段但省略 adapter 键的旧 profile 仍默认 ssh。契约 T-5.43。
-0.8 **推送待办（2026-11-21）**：Windows 本地 `master` ahead 6；VM 地址已从 `192.168.31.220` 变为 `192.168.31.66`（ping 通）。Windows 侧无 `~/.ssh/id_*`、无 agent，非交互 push 失败（`Permission denied (publickey,password)`）；需用户在自己的终端输入密码或先配置 SSH key。**回 Linux 继续路线前，先同步这 6 个提交。**
+0.8 **推送与环境地址（2026-11-21）**：**已同步**。Linux `origin/master` = `c3c820d`，Windows 的 6 个提交已在本地仓库；VM 地址已从 `192.168.31.220` 变为 `192.168.31.66`（ping 通）。Windows 侧无 SSH key/agent 只影响其非交互 push，后续同步可手动 push 或先配置 key。
 
 ## W4 接手草稿（2026-11-19，接手时快照；W4-1/W4-2 已修复对应项）
 
@@ -732,7 +732,7 @@
   - `doctor` ✅ profile 加载；唯一 Missing `deploy.host`（Python 上位机不部署，属预期）；cmake/toolchain 警告与本项目无关；
   - `run --host --background` ✅ PID 存活、`Responding=True`、窗口标题 **“车间无线 LED 寻料配置工具”**；验证后 `taskkill /T` 终止；GUI 无 stdout，日志 0 字节；
   - 依赖 ✅ 未装任何包（系统 3.14 已有 PyQt5）；aiflow venv 无 PyQt5 不受影响。
-- **发现的契约不一致（已报告，未修）**：`profile.py` v1 解析把显式 `build.adapter: ""` 回退成 `cmake` → `doctor` 误报可 build；`aiflow build` 实际返回 `no build steps or command`。详见 §未决问题 0.6。
+- **发现的契约不一致（已由 G7 修复）**：`profile.py` v1 解析曾把显式 `build.adapter: ""` 回退成 `cmake` → `doctor` 误报可 build；现保留空 adapter，`aiflow build` 明确报 adapter 缺失。详见 §未决问题 0.6。
 - **case**：`case-20261121T003956127679Z`（PyQt5 上位机只加 profile 闭环，GUI 证据）；`case search "上位机"` 命中。
 - **边界**：只验证启动/进程/窗口；串口联调（COM17/9600）、网关协议、节点网格未验证。
 - **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/upper_pc_sim3_574f4de0/{profile.yaml,profile.md,cases/...}`、`E:\aiflow\test\wirelessLed_sim3\`。
@@ -748,7 +748,7 @@
   - `doctor` ✅ `Missing: (none)`；
   - `build` ✅ **exit 0，Errors: 0，Warnings: 690**（~26s），产物 `PRJ/Flash/Exe/D86-firmware_V009c.bin`（139,446 B）。
 - **踩坑（已沉淀 case）**：工程根实际是 `D86/`，`V009/` 只是版本目录；`.ewp` 的 include 指向上级 `..\..\lib\NXP\...`，只拷 `V009` 会 88 errors（首错 `type.h: cannot open source file "LPC17XX.h"`）。case `case-20261121T005452391582Z`。
-- **发现（未修）**：`deploy` 段缺省被默认成 `ssh` → doctor 误报可 deploy（未决 0.7）。
+- **发现（已由 G8 修复）**：`deploy` 段缺省曾被默认成 `ssh` → doctor 误报可 deploy；现在无 deploy 段即“无部署闭环”（未决 0.7）。
 - **边界**：D86 实板未连接；deploy/flash/serial/debug 未验证。
 - **本轮修改的文件（仓库内）**：`docs/PROFILES.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`TESTING.md`、`RESUME.md`。工具侧：`data/workspaces/V009_*`、`E:\aiflow\test\D86\`。
 
@@ -920,4 +920,4 @@
 
 _本文件每轮对话结束前必须更新。不更新的后果是：下一个对话失忆。_
 
-_最后更新：2026-11-21｜G8 修 deploy 缺省默认 ssh（T-5.43）；Stage B 三切片完成；Windows 1167 passed + 3 skipped。_
+_最后更新：2026-11-21｜G8 修 deploy 缺省默认 ssh（T-5.43）；Stage B 三切片完成；Windows 1167 passed + 3 skipped；文档一致性同步（推送已到位、VM .66、G7/G8 状态）。_

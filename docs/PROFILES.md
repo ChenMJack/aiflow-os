@@ -418,7 +418,7 @@ run:
 - `doctor`：profile 加载成功；唯一 `Missing` 是 `deploy.host`（此工具不做远程部署，属预期）。
 - 依赖：aiflow venv 无 PyQt5；系统 Python 3.14 已装（`py -V:3.14`），profile 直接指定该解释器，**未安装任何依赖**。
 - `run --host --background`：PID 存活、Responding=True、窗口标题 **“车间无线 LED 寻料配置工具”**；验证后 `taskkill /T` 终止。GUI 无 stdout，证据用进程 + 窗口标题（日志 0 字节）。
-- 契约不一致（已报告，未修）：`build.adapter: ""` 被 `profile.py` v1 解析默认成 `cmake`，`doctor` 误报 “Can run build”；实际 `aiflow build` 返回 `no build steps or command`。
+- 契约不一致（**已由 G7 修复**，T-5.42）：`build.adapter: ""` 曾被 `profile.py` v1 解析默认成 `cmake`，`doctor` 误报 “Can run build”；现在显式空串保留为“无构建闭环”，`aiflow build` 明确报 adapter 缺失。
 - 未验证：串口联调（COM17/9600）、网关协议、节点网格。
 
 ### 3.6 D86（IAR / LPC17xx，Stage B 第 3 切片）
