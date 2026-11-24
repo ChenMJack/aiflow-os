@@ -661,38 +661,69 @@ def _scan_workspace_index(global_ws: Path) -> dict[str, str]:
     return projects
 
 
-def resolve_profile_path(cwd: str | Path | None = None) -> Path | None:
-    """无痕架构：当用户没有显式传入 profile 时，根据当前工作目录去寻找全局配置。
+def _candidate_profile(
+    global_ws: Path, projects: dict[str, str], root: Path
+) -> Path | None:
+    """返回 root 对应且仍有效的 profile；索引过期/文件缺失返回 None。"""
+    dirname = projects.get(str(root))
+    if not dirname:
+        return None
+    prof_file = global_ws / dirname / "profile.yaml"
+    if not prof_file.exists():
+        return None
+    if _profile_root(prof_file) != root:
+        return None
+    return prof_file
 
-    P2-17：先用 WORKSPACES_DIR/index.json 做 O(1) 查找；索引缺失或失效时
-    回退一次线性扫描并原子重建索引，避免每次调用都扫全部工作区。
+
+def _collect_candidates(
+    global_ws: Path, projects: dict[str, str], cwd_path: Path
+) -> list[Path]:
+    """从 cwd 向上收集 profile，顺序为“深 → 浅”（最具体优先）。"""
+    out: list[Path] = []
+    for root in (cwd_path, *cwd_path.parents):
+        prof = _candidate_profile(global_ws, projects, root)
+        if prof is not None:
+            out.append(prof)
+    return out
+
+
+def resolve_profile_candidates(cwd: str | Path | None = None) -> list[Path]:
+    """按 cwd 从深到浅返回所有匹配的 profile（嵌套项目取最深）。
+
+    精确 cwd 命中索引时保持 O(1)；子目录或索引缺失/过期时回退一次线性
+    扫描并原子重建索引。只读工具侧索引/工作区，不写项目目录。
     """
     cwd_path = Path(cwd or os.getcwd()).resolve()
 
-    # 1. 如果有 .aiflow/profile.yaml（向下兼容旧项目）
+    # 1. 向下兼容旧项目的本地 profile（只看 cwd，不向上找 .aiflow）
     local_prof = cwd_path / ".aiflow" / "profile.yaml"
     if local_prof.exists():
-        return local_prof
+        return [local_prof]
 
-    # 2. 工具侧工作区：先查索引，再回退扫描
+    # 2. 工具侧工作区：先查索引
     from aiflow.core.paths import WORKSPACES_DIR
     global_ws = Path(WORKSPACES_DIR)
     if not global_ws.exists():
-        return None
+        return []
 
-    key = str(cwd_path)
     projects = _load_workspace_index(global_ws)
-    dirname = projects.get(key)
-    if dirname:
-        prof_file = global_ws / dirname / "profile.yaml"
-        if prof_file.exists() and _profile_root(prof_file) == cwd_path:
-            return prof_file
+    found = _collect_candidates(global_ws, projects, cwd_path)
+    # 精确 cwd 有有效 profile 时不再扫描（P2-17 的 O(1) 路径）。
+    if _candidate_profile(global_ws, projects, cwd_path) is not None:
+        return found
 
+    # 3. 子目录/索引缺失/索引过期：扫描一次并原子重建
     projects = _scan_workspace_index(global_ws)
     _write_workspace_index(global_ws, projects)
-    dirname = projects.get(key)
-    if dirname:
-        prof_file = global_ws / dirname / "profile.yaml"
-        if prof_file.exists():
-            return prof_file
-    return None
+    return _collect_candidates(global_ws, projects, cwd_path)
+
+
+def resolve_profile_path(cwd: str | Path | None = None) -> Path | None:
+    """无痕架构：按 cwd 自动找 profile；子目录向上匹配，嵌套项目取最深。
+
+    P2-17：精确 cwd 命中 WORKSPACES_DIR/index.json 时保持 O(1)；子目录
+    或索引缺失/过期时回退一次线性扫描并原子重建索引。
+    """
+    candidates = resolve_profile_candidates(cwd)
+    return candidates[0] if candidates else None
