@@ -34,7 +34,7 @@
 
 - Linux：`pytest -q` → **1266 passed + 1 skipped**（2026-11-24 C3 后复验；C2 1224 → C3 +42）。
 - Windows：`pytest -q` → **1254 passed + 16 skipped**（2026-11-24 C3 真机验收；Linux-only/zip/LLM 等 skip）。
-- `git status --porcelain`：为空；本地分支 `fix/windows-c3-acceptance`；验收 HEAD = `e6c8657`（修复提交；文档回填提交在其后）；`origin/master` = `de3149a`（未 push）。
+- `git status --porcelain`：为空；`master` = `origin/master` = `c98a4b3`（已推送）；验收 HEAD = `e6c8657`；功能分支已合并并删除。
 - **MCP**：运行中 server（pid 288000，2026-11-24 启动）在 C3 代码改动后 `aiflow serve --check` 显示 **stale=True**；新对话前先重启 CC / `/mcp` 重连。
 
 ## 断点
@@ -63,7 +63,7 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：由 kit mkspec/QT_SYSROOT 注入（ADR-019）。
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
-0.8 **同步**：`origin/master` = `de3149a`；本地分支 `fix/windows-c3-acceptance` 领先（未 push）；VM 地址 `.178`；Windows 的 6 个提交已在 Linux 仓库。
+0.8 **同步**：`origin/master` = `c98a4b3`（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
 0.9 **测试基线**：Linux **1266 passed + 1 skipped**；Windows **1254 passed + 16 skipped**（2026-11-24 真机验收）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows 真机已验收（`accept_windows.ps1` PASS @ e6c8657；`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1`）；RAG 配件包（`--with-rag`，未产包）。
 0.11 **磁盘**：本轮未清理大文件；`.venv` 的 RAG 依赖与 `data/models` 仍有用。C6/RAG 前再评估扩容。
