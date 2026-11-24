@@ -1,8 +1,9 @@
 # Windows 真机验收（C3）
 
-> 层级：L2 操作｜状态：🚧 待 Windows 真机执行｜最后更新：2026-11-24
+> 层级：L2 操作｜状态：✅ 2026-11-24 Windows 真机通过｜最后更新：2026-11-24
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` C-3.7。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
+> 结果：`RESULT: PASS` @ `e6c8657`；pytest 1254 passed + 16 skipped；离线安装 → 10 tools；真实 `~/.claude.json` 哈希未变。
 
 ---
 
@@ -146,4 +147,4 @@ cd "$E2E\aiflow-0.1.0"
 - 本轮只验收 **core + core,dev**；RAG 配件包未产（随 C6/扩盘）。
 - `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。
 - 内嵌 Python（零 pip）不在本轮；仍需要系统 Python 3.10+。
-- 验收通过后，把 `RESULT: PASS` + `HEAD` 回填到 `RESUME.md` 和 `PORTABLE_DISTRIBUTION.md` §9。
+- 已回填：`RESULT: PASS` + `HEAD e6c8657` 已写入 `RESUME.md`、`PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md`、`PROGRESS.md`、`ROUTE.md`（2026-11-24）。

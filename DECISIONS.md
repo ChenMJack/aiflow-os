@@ -665,7 +665,7 @@
   4. 提供 uninstall 脚本（默认 dry-run），移除 `~/.claude.json` MCP 条目、可选删工具目录。
 - **否决**：直接承诺 venv 可跨机复制；直接上 PyInstaller（动态 workflow/skills/MCP 风险高）；自动测速偷换镜像（不可预测）。
 - **后果**：`docs/PORTABLE_DISTRIBUTION.md`；`scripts/bundle_*`/`uninstall_*` 待实现；Windows 离线安装是明确缺口。
-- **实现状态（2026-11-24，C3）**：`bundle_core` / `bundle_wheels` / `uninstall`（sh + ps1）、`install.sh --offline` / `install.ps1 -Offline`、`aiflow setup --uninstall-mcp` 已落；Linux core 包实测 `--no-index` 安装 → 10 tools；Windows 真机与 RAG 包待验收。
+- **实现状态（2026-11-24，C3）**：`bundle_core` / `bundle_wheels` / `uninstall`（sh + ps1）、`install.sh --offline` / `install.ps1 -Offline`、`aiflow setup --uninstall-mcp` 已落；Linux/Windows 包实测 `--no-index` 安装 → 10 tools（Windows `accept_windows.ps1` PASS @ e6c8657）；RAG 包待产。
 
 ---
 

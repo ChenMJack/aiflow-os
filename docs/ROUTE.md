@@ -17,8 +17,8 @@
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
-- **Stage C 产品化（2026-11-24，C1-C3 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux core 实测 10 tools，Windows 真机与 RAG 包待验收）；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1167 passed + 3 skipped（历史）；Linux 1266 passed + 1 skipped（C3 后）；架构方向正确；真实缺口见 §2。
+- **Stage C 产品化（2026-11-24，C1-C3 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux/Windows 实测 10 tools，RAG 包待产）；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
+- **代码**：Windows 1254 passed + 16 skipped（2026-11-24 C3 真机验收）；Linux 1266 passed + 1 skipped（C3 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -37,7 +37,7 @@
 | `aiflow collect` | `aiflow collect --profile <p> [--include ...]`（工具侧 bundle + evidence_id） | ✅ W5-1 |
 | `aiflow diff` | `aiflow diff <dev-bundle> <field-bundle> [--json]`（versions/profile/evidence 差异 + next_actions） | ✅ W6-1 |
 | `aiflow company` | `aiflow company show --profile <p>` / `aiflow company purge --data-root <p> [--yes]`（per-company root；purge 默认 dry-run） | ✅ W6-3 |
-| 打包/卸载脚本 | `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`uninstall.sh/.ps1`、`accept_windows.ps1`；`install.sh --offline` / `install.ps1 -Offline`；`aiflow setup --uninstall-mcp` | ✅ C3（Linux 实测；Windows 真机待验收） |
+| 打包/卸载脚本 | `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`uninstall.sh/.ps1`、`accept_windows.ps1`；`install.sh --offline` / `install.ps1 -Offline`；`aiflow setup --uninstall-mcp` | ✅ C3（Linux/Windows 实测；Windows `accept_windows.ps1` PASS @ e6c8657） |
 
 ---
 
@@ -188,7 +188,7 @@
 |---|---|---|
 | C1 | onboarding/usage/role **CC skills** + `PLAYBOOK_NEW_COMPANY.md` | ✅ `cc_skills/` onboarding/usage/router + architect/developer/qa；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 C2 已实现 |
 | C2 | MCP 工具按 cwd 自动解析 profile；`aiflow setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；`setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试 |
-| C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | ✅ core + wheels（Linux 实测离线 10 tools）；Windows 脚本已落、真机待验收；RAG 包脚本路径就绪未产包；uninstall 默认 dry-run。见 `PORTABLE_DISTRIBUTION.md` |
+| C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | ✅ core + wheels（Linux/Windows 实测离线 10 tools；Windows `accept_windows.ps1` PASS @ e6c8657）；RAG 包脚本路径就绪未产包；uninstall 默认 dry-run。见 `PORTABLE_DISTRIBUTION.md` |
 | C4 | 项目知识库：knowledge/references/sessions + `aiflow knowledge/reference` | 🚧 设计见 `EVIDENCE_AND_RAG.md` |
 | C5 | 角色/路由：architect/developer/manager/qa/product + router + 回退 | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
 | C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ⬜ 待做 |
@@ -229,4 +229,4 @@
 
 ---
 
-_最后更新：2026-11-24｜C1/C2/C3 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux 1266 + 1 skipped）；Windows 真机与 RAG 包待验收；W0-W6、Stage B、G1-G8 完成。_
+_最后更新：2026-11-24｜C1/C2/C3 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux 1266 + 1 skipped；Windows 1254 + 16 skipped，真机验收 PASS）；RAG 包待产；W0-W6、Stage B、G1-G8 完成。_

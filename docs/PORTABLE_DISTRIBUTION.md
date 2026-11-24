@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-24；Linux 实测，Windows 真机与 RAG 包待验收）｜最后更新：2026-11-24
+> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-24；Linux/Windows 实测，RAG 包待产）｜最后更新：2026-11-24
 > 上位：`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
 
@@ -15,7 +15,7 @@
 - **当前状态（2026-11-24，C3 已实现）**：
   - 统一入口 `scripts/bundle_core.sh` / `scripts/bundle_wheels.sh`（Windows 对应 `.ps1`）；旧 `scripts/pack_wheels.sh` / `pack_offline.sh` 已改为委托新脚本的兼容 wrapper，不再维护两套布局。
   - Linux core 本体包 + wheels 配件包已**实际产出**；临时 venv 用 `--no-index` 安装后 `aiflow serve --check` = **10 tools**。
-  - `install.sh --offline` / `install.ps1 -Offline` 已实现；微软 Windows 真机验收仍待（见 §10）。
+  - Windows core + wheels 包已于 2026-11-24 真机验收：`accept_windows.ps1` RESULT: PASS @ e6c8657；`install.ps1 -Offline` → 10 tools；真实 `~/.claude.json` 未变。
   - `scripts/uninstall.sh` / `uninstall.ps1` 已实现，默认 dry-run。
   - RAG 包脚本路径已就绪（`--with-rag`），但本轮不产包（磁盘 5.3G，见 §10）。
 
@@ -172,7 +172,7 @@ dist/
 - [x] `~/.config/pip/pip.conf` mtime 未变。
 - [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
 - [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
-- [ ] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机待验收**（入口 `scripts/accept_windows.ps1` + `docs/WINDOWS_ACCEPTANCE.md`，一条命令）。
+- [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`；pytest 1254 passed + 16 skipped；入口见 `docs/WINDOWS_ACCEPTANCE.md`）。
 - [ ] RAG 包可选：脚本路径已就绪（`--with-rag`），**本轮未产包**。
 
 **“断网”验证口径**：本机 `unshare -n` 不可用（权限不足），因此用 `pip --no-index` 证明安装过程不访问索引；这比“拔网线”弱一档，已在验收中如实标注。
@@ -184,8 +184,8 @@ dist/
 | 项 | 状态 | 何时做 |
 |---|---|---|
 | Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
-| `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ 脚本 + runbook 已落，Linux 侧静态测试 | 下一次 Windows 真机（`192.168.31.56`）时验收 |
+| `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ Windows 真机实测（`RESULT: PASS` @ e6c8657；10 tools；隔离 profile） | 已完成 2026-11-24 |
 | RAG 配件包（`--with-rag`） | 🚧 脚本路径就绪，未产包 | 随 C6（datasheet/RAG 离线）或磁盘扩容后；当前 `/` 仅剩 5.3G |
 | 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
 
-> 上述两项（Windows 真机、RAG 包）不阻塞 C3 其余验收；已记录到 `docs/FUTURE_BACKLOG.md` 的触发条件。
+> Windows 真机已验收；RAG 配件包不阻塞 C4-C6，已记录到 `docs/FUTURE_BACKLOG.md` 的触发条件。

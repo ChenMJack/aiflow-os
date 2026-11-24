@@ -13,33 +13,35 @@
 - 设计基线：`docs/PRODUCT_MODEL.md`（四层模型/生命周期/差距/角色）、`docs/PLAYBOOK_NEW_COMPANY.md`（用户操作手册）、`docs/PORTABLE_DISTRIBUTION.md`（便携分发）。
 - **C1（已完成）**：`cc_skills/` onboarding/usage/router + architect/developer/qa + manifest + 11 条契约测试。
 - **C2（已完成）**：MCP 9 个工具 `profile` 可选，按 cwd 向上解析（嵌套项目取最深，显式 profile 优先）；`aiflow setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试。
-- **C3（已完成，Linux 实测）**：
+- **C3（已完成，Linux/Windows 实测）**：
   - `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`bundle_meta.py`、`uninstall.sh/.ps1`；
   - `install.sh --offline` 增强（BUNDLE.json 兼容检查、`PIP_CACHE_DIR` 工具侧）；`install.ps1 -Offline`；
   - `aiflow setup --uninstall-mcp` + `cc_skills.unregister_mcp`；
   - 旧 `pack_wheels.sh` / `pack_offline.sh` 改为委托新脚本的兼容 wrapper；
   - 42 条契约测试（含 Windows 验收脚本静态测试）；Linux core/wheels 包实跑并通过离线安装自检（10 tools）。
-  - **未完成**：Windows 真机验收（`192.168.31.56`）；RAG 配件包（本轮不产，磁盘 5.3G）。
+  - **Windows 真机（2026-11-24）**：`accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 passed + 16 skipped；`install.ps1 -Offline` → 10 tools；uninstall 隔离 profile；真实 `~/.claude.json` 哈希未变。
+  - **未完成**：RAG 配件包（本轮不产，磁盘 5.3G）。
 - C4 项目知识、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
 
 **本轮修改文件（C3）**：
 - 新增：`scripts/bundle_meta.py`、`scripts/bundle_core.sh`、`bundle_core.ps1`、`bundle_wheels.sh`、`bundle_wheels.ps1`、`uninstall.sh`、`uninstall.ps1`、`accept_windows.ps1`；`docs/WINDOWS_ACCEPTANCE.md`；`tests/contract/test_bundle_meta.py`、`test_bundle_core.py`、`test_bundle_wheels.py`、`test_install_offline.py`、`test_uninstall.py`、`test_setup_uninstall_mcp.py`、`test_windows_acceptance.py`。
 - 修改：`install.sh`（离线元数据/缓存/`--wheels`/`--skip-bundle-check`）、`install.ps1`（`-Offline`/`-Wheels`/`-SkipBundleCheck`）、`aiflow/tools/cc_skills.py`（`unregister_mcp`）、`aiflow/cli.py`（`setup --uninstall-mcp`）、`scripts/pack_wheels.sh` / `pack_offline.sh`（DEPRECATED wrapper）、`cc_skills/onboarding/SKILL.md`。
+- **Windows 验收修复（2026-11-24）**：`accept_windows.ps1` / `bundle_wheels.ps1` 的 PS 5.1 版本探测、`-FromDir` 传参、空 `--pip-version`、`-Extras` 数组归一；`bundle_core.sh` / `bundle_wheels.sh` sidecar 去 Git Bash binary-mode `*`；C3 测试按平台分支；新增 PS 5.1 回归测试。
 - 文档同步：`README.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PRODUCT_MODEL.md`、`TESTING.md`、`docs/FUTURE_BACKLOG.md`、`DECISIONS.md`（ADR-042 实现状态）、`RESUME.md`。
-- 产物（`dist/`，已被 .gitignore 忽略，不入库）：`aiflow-0.1.0-core.tar.gz`（约 0.7MB）、`aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz`（17MB/43 wheels）+ 各自 `.sha256`。
+- 产物（`dist/`，已被 .gitignore 忽略，不入库）：Linux `aiflow-0.1.0-core.tar.gz`（约 0.7MB）、`aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz`（17MB/43 wheels）；Windows `aiflow-0.1.0-core.zip`（约 0.9MB）、`aiflow-0.1.0-wheels-windows-x86_64-cp312.zip`（约 22.6MB/43 wheels）+ 各自 `.sha256`。
 
 ## 基线
 
 - Linux：`pytest -q` → **1266 passed + 1 skipped**（2026-11-24 C3 后复验；C2 1224 → C3 +42）。
-- Windows：`pytest -q` → **1167 passed + 3 skipped**（历史基线，C3 未复验）。
-- `git status --porcelain`：提交后为空；HEAD = 本次 C3 收尾提交；`origin/master` = HEAD（C2/C3 已推送）。
+- Windows：`pytest -q` → **1254 passed + 16 skipped**（2026-11-24 C3 真机验收；Linux-only/zip/LLM 等 skip）。
+- `git status --porcelain`：为空；本地分支 `fix/windows-c3-acceptance`；验收 HEAD = `e6c8657`（修复提交；文档回填提交在其后）；`origin/master` = `de3149a`（未 push）。
 - **MCP**：运行中 server（pid 288000，2026-11-24 启动）在 C3 代码改动后 `aiflow serve --check` 显示 **stale=True**；新对话前先重启 CC / `/mcp` 重连。
 
 ## 断点
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
 - Stage C **C1/C2/C3 已实现**；C4-C6 待实现（C4 知识库、C5 扩展角色、C6 RAG 离线）。
-- C3 待办：Windows 真机验收；RAG 包（`--with-rag` 路径已就绪，未产包）。
+- C3 待办：RAG 包（`--with-rag` 路径已就绪，未产包）；Windows 真机已完成。
 - W2 D500 无设备；D86 只验证 build，flash/debug/serial 未验证。
 - TestTool / D8013 板端均已停止。
 
@@ -61,9 +63,9 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：由 kit mkspec/QT_SYSROOT 注入（ADR-019）。
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
-0.8 **同步**：`origin/master` = HEAD（C2/C3 已推送）；VM 地址 `.66`；Windows 的 6 个提交已在 Linux 仓库。
-0.9 **测试基线**：C3 后 **1266 passed + 1 skipped**；`test_graphs_git_merge_shim_removed` 已修复。
-0.10 **C3 待验收**：Windows 真机（`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1`）；RAG 配件包（`--with-rag`，未产包）。
+0.8 **同步**：`origin/master` = `de3149a`；本地分支 `fix/windows-c3-acceptance` 领先（未 push）；VM 地址 `.178`；Windows 的 6 个提交已在 Linux 仓库。
+0.9 **测试基线**：Linux **1266 passed + 1 skipped**；Windows **1254 passed + 16 skipped**（2026-11-24 真机验收）；`test_graphs_git_merge_shim_removed` 已修复。
+0.10 **C3 收尾**：Windows 真机已验收（`accept_windows.ps1` PASS @ e6c8657；`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1`）；RAG 配件包（`--with-rag`，未产包）。
 0.11 **磁盘**：本轮未清理大文件；`.venv` 的 RAG 依赖与 `data/models` 仍有用。C6/RAG 前再评估扩容。
 
 ## 下一轮操作
@@ -75,12 +77,10 @@
 4. `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`、`docs/PORTABLE_DISTRIBUTION.md`
 5. `docs/FUTURE_BACKLOG.md`（有角色/知识/RAG/打包新需求时必读）
 
-### 第 2 步：C3 收尾（建议）
-- **Windows 真机**（`192.168.31.56`）：入口 `.\scripts\accept_windows.ps1`（详见 `docs/WINDOWS_ACCEPTANCE.md`）。
-  - 脚本自动完成：pytest → 打 core/windows wheels → 解压 → `install.ps1 -Offline` → `serve --check`(10 tools) → setup/uninstall（隔离 `USERPROFILE`）→ 真实 `~/.claude.json` 未变。
-  - 无网用 `-WheelsDir <dir>`；快速验证用 `-SkipTests`；保留临时目录用 `-KeepTemp`。
+### 第 2 步：C3 收尾
+- **Windows 真机**：✅ 2026-11-24 通过（`accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 + 16 skipped；离线安装 → 10 tools；真实 `~/.claude.json` 未变）。复跑入口 `.\scripts\accept_windows.ps1`；无网用 `-WheelsDir <dir>`，快速验证用 `-SkipTests`，保留临时目录用 `-KeepTemp`。
 - **RAG 包**：等磁盘扩容或 C6 开始时再跑 `bundle_wheels.sh --with-rag`（模型 `data/models/bge-m3` 2.2G）。
-- 完成后更新 `PORTABLE_DISTRIBUTION.md` §9 勾选、`PROGRESS`/`ROUTE`/`TESTING`、`RESUME`。
+- 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`PROGRESS`/`ROUTE`/`TESTING`、`RESUME`。
 
 ### 第 3 步：C4-C6（等触发）
 - 项目知识库、manager/product 角色、RAG 离线/OCR 按 `FUTURE_BACKLOG` 的触发条件再评估。
@@ -97,12 +97,12 @@
 - 仓库 `E:\aiflow\aiflow-git`；`.venv\Scripts\activate`；`chcp 65001`；`PYTHONIOENCODING=utf-8`。
 - 打开 CC 后读 `PLAYBOOK_NEW_COMPANY.md`；第二个对话第一句“用 aiflow 初始化这个项目”。
 - 只加 profile；Python 无 build adapter 时用 `run --host` + fallback，不改核心。
-- C3 Windows 脚本：`scripts\bundle_wheels.ps1`、`scripts\bundle_core.ps1`、`scripts\uninstall.ps1`、`scripts\accept_windows.ps1`；runbook `docs/WINDOWS_ACCEPTANCE.md`。本机无 `pwsh`，Linux 侧只做了静态测试，**必须真机验收**。
+- C3 Windows 脚本：`scripts\bundle_wheels.ps1`、`scripts\bundle_core.ps1`、`scripts\uninstall.ps1`、`scripts\accept_windows.ps1`；runbook `docs/WINDOWS_ACCEPTANCE.md`。2026-11-24 真机验收 PASS @ e6c8657；PS 5.1 下版本探测已避开内嵌双引号，`-Extras` 由脚本归一化。
 - 详细历史见 `docs/archive/ROUNDS.md` 的 Windows 交接节。
 
 ## 最近两轮摘要
 
-- **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；42 条契约测试；Linux 包实测 10 tools；`pytest` 1266 + 1 skipped。
+- **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；42 条契约测试；Linux 包实测 10 tools；`pytest` 1266 + 1 skipped。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
 - **2026-11-24 C2**：MCP 9 工具 profile 可选/按 cwd 向上解析（嵌套取最深）；`setup --install-cc-skills`（manifest + sha256 + dry-run/force/uninstall + 保留 `~/.claude.json` 权限）；44 条契约测试；Linux 1224 + 1 skipped。
 
 ## 历史
@@ -117,4 +117,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-24｜C3 完成（便携 bundle + uninstall；Linux 实测 10 tools）；下一步 Windows 真机与 RAG 包排期，然后 C4-C6 按触发条件。_
+_最后更新：2026-11-24｜C3 完成（便携 bundle + uninstall；Linux/Windows 真机实测 10 tools；Windows `accept_windows.ps1` PASS @ e6c8657）；下一步 RAG 包，然后 C4-C6 按触发条件。_

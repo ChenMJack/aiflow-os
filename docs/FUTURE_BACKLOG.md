@@ -68,7 +68,7 @@
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。
 - **工具更新分发**：git pull vs bundle 覆盖 vs 版本化增量。
-- **C3 收尾排期（2026-11-24 确认）**：Windows 真机验收（下次可用 Windows 时；入口 `scripts/accept_windows.ps1` + `docs/WINDOWS_ACCEPTANCE.md`）；RAG 配件包（C6 或扩盘后）。两项不阻塞 C4-C6。
+- **C3 收尾排期（2026-11-24 确认）**：Windows 真机验收已完成（`accept_windows.ps1` PASS @ e6c8657）；RAG 配件包（C6 或扩盘后）。RAG 不阻塞 C4-C6。
 
 ---
 
