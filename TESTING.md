@@ -250,11 +250,11 @@
 
 | # | 断言 | 状态 |
 |---|---|---|
-| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP/API 选项，执行后明确提示重启；用户不手敲命令 | 🚧 docs 已落（PLAYBOOK），skill 待写 |
+| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP/API 选项，执行后明确提示重启；用户不手敲命令 | ✅ `cc_skills/onboarding|usage|router` + 基础角色已落；`tests/contract/test_cc_skills_layout.py`（11 条）；端到端新公司演练待 C2/C3（安装器/离线包） |
 | C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ⬜ 待实现 |
 | C-3 | 便携分发：本体包 + Win/Linux 配件包（core/RAG）离线安装；不碰系统 pip/配置；uninstall 可移除 MCP 条目；断网验收 | 🚧 设计见 PORTABLE_DISTRIBUTION |
 | C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
-| C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 设计见 PRODUCT_MODEL §8 |
+| C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
 | C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |
 
 **验收原则**：Stage C 的每条必须有可执行验收；没有测试/演练的“设计完成”不算完成。
@@ -287,7 +287,8 @@
 - `ARCHITECTURE.md` §1/§7/§8 必须指向新运行模型/数据流/路线；§8 P 表已归档，不得回流。
 - `docs/archive/AUDIT.md` 顶部必须标注"历史审计，不是当前路线"。
 - 任何文档不得把旧 P0/P1/P2 写成"当前主线"。
+- `cc_skills/manifest.yaml` 必须覆盖所有 `cc_skills/**/SKILL.md`；`install_name` 唯一且带 `aiflow-` 前缀；C5 前角色只含 architect/developer/qa；技能正文不得写死公司/芯片/IP。
 
 ---
 
-_最后更新：2026-11-24｜Stage C 验收 C-1~C-6；文档契约改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；旧 T-1~T-6 保留。_
+_最后更新：2026-11-24｜C-1 技能层落地（11 条契约测试）；Stage C 验收 C-1~C-6；文档契约改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；旧 T-1~T-6 保留。_
