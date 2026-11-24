@@ -31,7 +31,7 @@
 | 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
 | 打包 | ✅ C3：`bundle_core`/`bundle_wheels`（sh/ps1）+ `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows 实测 10 tools，RAG 包待产 |
-| 测试 | Linux 1266 passed + 1 skipped；Windows 1254 passed + 16 skipped（2026-11-24 真机验收） |
+| 测试 | Linux 1268 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 真机验收） |
 
 ---
 

@@ -18,7 +18,7 @@
   - `install.sh --offline` 增强（BUNDLE.json 兼容检查、`PIP_CACHE_DIR` 工具侧）；`install.ps1 -Offline`；
   - `aiflow setup --uninstall-mcp` + `cc_skills.unregister_mcp`；
   - 旧 `pack_wheels.sh` / `pack_offline.sh` 改为委托新脚本的兼容 wrapper；
-  - 42 条契约测试（含 Windows 验收脚本静态测试）；Linux core/wheels 包实跑并通过离线安装自检（10 tools）。
+  - 45 条契约测试（含 Windows 验收脚本静态测试）；Linux core/wheels 包实跑并通过离线安装自检（10 tools）。
   - **Windows 真机（2026-11-24）**：`accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 passed + 16 skipped；`install.ps1 -Offline` → 10 tools；uninstall 隔离 profile；真实 `~/.claude.json` 哈希未变。
   - **未完成**：RAG 配件包（本轮不产，磁盘 5.3G）。
 - C4 项目知识、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
@@ -32,9 +32,9 @@
 
 ## 基线
 
-- Linux：`pytest -q` → **1266 passed + 1 skipped**（2026-11-24 C3 后复验；C2 1224 → C3 +42）。
+- Linux：`pytest -q` → **1268 passed + 2 skipped**（2026-11-24 C3 后复验；C2 1224 → C3 +45）。
 - Windows：`pytest -q` → **1254 passed + 16 skipped**（2026-11-24 C3 真机验收；Linux-only/zip/LLM 等 skip）。
-- `git status --porcelain`：为空；`master` = `origin/master` = `c98a4b3`（已推送）；验收 HEAD = `e6c8657`；功能分支已合并并删除。
+- `git status --porcelain`：为空；`master` = `origin/master` = HEAD（已推送）；验收 HEAD = `e6c8657`；功能分支已合并并删除。
 - **MCP**：运行中 server（pid 288000，2026-11-24 启动）在 C3 代码改动后 `aiflow serve --check` 显示 **stale=True**；新对话前先重启 CC / `/mcp` 重连。
 
 ## 断点
@@ -63,8 +63,8 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：由 kit mkspec/QT_SYSROOT 注入（ADR-019）。
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
-0.8 **同步**：`origin/master` = `c98a4b3`（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
-0.9 **测试基线**：Linux **1266 passed + 1 skipped**；Windows **1254 passed + 16 skipped**（2026-11-24 真机验收）；`test_graphs_git_merge_shim_removed` 已修复。
+0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
+0.9 **测试基线**：Linux **1268 passed + 2 skipped**；Windows **1254 passed + 16 skipped**（2026-11-24 真机验收）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows 真机已验收（`accept_windows.ps1` PASS @ e6c8657；`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1`）；RAG 配件包（`--with-rag`，未产包）。
 0.11 **磁盘**：本轮未清理大文件；`.venv` 的 RAG 依赖与 `data/models` 仍有用。C6/RAG 前再评估扩容。
 
@@ -102,7 +102,7 @@
 
 ## 最近两轮摘要
 
-- **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；42 条契约测试；Linux 包实测 10 tools；`pytest` 1266 + 1 skipped。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
+- **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；45 条契约测试；Linux 包实测 10 tools；`pytest` 1268 + 2 skipped。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
 - **2026-11-24 C2**：MCP 9 工具 profile 可选/按 cwd 向上解析（嵌套取最深）；`setup --install-cc-skills`（manifest + sha256 + dry-run/force/uninstall + 保留 `~/.claude.json` 权限）；44 条契约测试；Linux 1224 + 1 skipped。
 
 ## 历史
