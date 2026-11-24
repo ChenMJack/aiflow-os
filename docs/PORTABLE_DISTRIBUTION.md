@@ -172,7 +172,7 @@ dist/
 - [x] `~/.config/pip/pip.conf` mtime 未变。
 - [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
 - [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
-- [ ] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机待验收**。
+- [ ] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机待验收**（入口 `scripts/accept_windows.ps1` + `docs/WINDOWS_ACCEPTANCE.md`，一条命令）。
 - [ ] RAG 包可选：脚本路径已就绪（`--with-rag`），**本轮未产包**。
 
 **“断网”验证口径**：本机 `unshare -n` 不可用（权限不足），因此用 `pip --no-index` 证明安装过程不访问索引；这比“拔网线”弱一档，已在验收中如实标注。
@@ -184,7 +184,7 @@ dist/
 | 项 | 状态 | 何时做 |
 |---|---|---|
 | Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
-| `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` | ✅ 脚本已落，Linux 侧仅静态测试 | 下一次 Windows 真机（`192.168.31.56`）时验收 |
+| `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ 脚本 + runbook 已落，Linux 侧静态测试 | 下一次 Windows 真机（`192.168.31.56`）时验收 |
 | RAG 配件包（`--with-rag`） | 🚧 脚本路径就绪，未产包 | 随 C6（datasheet/RAG 离线）或磁盘扩容后；当前 `/` 仅剩 5.3G |
 | 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
 

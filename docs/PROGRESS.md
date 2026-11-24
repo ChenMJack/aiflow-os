@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1264 passed + 1 skipped；Windows 1167 passed + 3 skipped（历史）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1266 passed + 1 skipped；Windows 1167 passed + 3 skipped（历史）。**
 
 ---
 
@@ -31,7 +31,7 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1264 passed + 1 skipped** | skipped 为 opt-in LLM 评估；C3 新增 40 条 |
+| Linux 测试 | **1266 passed + 1 skipped** | skipped 为 opt-in LLM 评估；C3 新增 42 条 |
 | Windows 测试 | **1167 passed + 3 skipped** | 无 bash/LLM 等 skip |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
@@ -48,7 +48,7 @@
 |---|---|---|
 | C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器 C2 已实现 |
 | C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；安装器 44 条契约测试 |
-| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools）；Windows 脚本已落、真机待验收；RAG 包脚本路径就绪未产包；uninstall 默认 dry-run；40 条契约测试 |
+| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools）；Windows 脚本已落、真机待验收；RAG 包脚本路径就绪未产包；uninstall 默认 dry-run；42 条契约测试 |
 | C4 | knowledge/references/sessions 命令 | 🚧 设计见 EVIDENCE §11 |
 | C5 | 角色/路由扩展（architect/developer/qa…） | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
 | C6 | datasheet/RAG 离线/真实 PDF/OCR | ⬜ 待做 |
@@ -60,7 +60,7 @@
 ## 4. 已知缺口
 
 - D86/D500 实板烧写/串口/调试；W6-2 薄 adapter 真机。
-- Windows 离线安装：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` 已实现，**真机验收待做**（`192.168.31.56`）。
+- Windows 离线安装：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` 已实现，**真机验收待做**（`192.168.31.56`）；验收入口 `scripts/accept_windows.ps1`（见 `docs/WINDOWS_ACCEPTANCE.md`）。
 - RAG 配件包：`--with-rag` 路径就绪，**本轮未产包**（磁盘 5.3G；随 C6 或扩容）。
 - 扫描版 PDF OCR；行业故障集。
 - MCP server 更新需重启（G2 只检测 stale，不热重载）。

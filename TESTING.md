@@ -259,7 +259,7 @@
 | C-3.4 | uninstall 默认 dry-run；只删 aiflow MCP/skills；工具目录守卫（/、$HOME、相对路径、非 aiflow 目录）；pip.conf mtime 不变；幂等 | ✅ `tests/contract/test_uninstall.py`（9 条） |
 | C-3.5 | `aiflow setup --uninstall-mcp` 只删 aiflow 条目、保留其他配置、原子写/权限保留、坏 JSON 不动、dry-run 不写、与 install 互斥 | ✅ `tests/contract/test_setup_uninstall_mcp.py`（9 条） |
 | C-3.6 | Linux 真实打包 + 临时 venv `--no-index` 安装 + `serve --check` = 10 tools；sidecar SHA256 可校验 | ✅ 2026-11-24 实测：core 约 0.7MB；wheels 43 个/17MB；`aiflow 0.1.0` + 10 tools |
-| C-3.7 | Windows 真机：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` | ⬜ 待 `192.168.31.56` 验收 |
+| C-3.7 | Windows 真机：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` | 🚧 `scripts/accept_windows.ps1` + `docs/WINDOWS_ACCEPTANCE.md` 已备；`tests/contract/test_windows_acceptance.py`（2 条）；待 `192.168.31.56` 真机 |
 | C-3.8 | RAG 配件包（`--with-rag`）离线安装 | ⬜ 脚本路径就绪；随 C6 或磁盘扩容 |
 | C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |

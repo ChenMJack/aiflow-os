@@ -1,0 +1,149 @@
+# Windows 真机验收（C3）
+
+> 层级：L2 操作｜状态：🚧 待 Windows 真机执行｜最后更新：2026-11-24
+> 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` C-3.7。
+> 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
+
+---
+
+## 1. 前提
+
+- Windows 10/11，PowerShell 5.1+；
+- Python 3.10+（`python` 在 PATH；建议仓库已有 `.venv`）；
+- git；
+- 联网（构建 wheels 需要 `pip download`）；**无网**时先用 `-WheelsDir` 指定已下载的 wheels 目录；
+- 仓库路径按实际，示例为 `E:\aiflow\aiflow-git`。
+
+---
+
+## 2. 一条命令
+
+```powershell
+cd E:\aiflow\aiflow-git
+chcp 65001
+$env:PYTHONIOENCODING = "utf-8"
+
+git status --porcelain          # 必须为空
+git pull --ff-only
+git log --oneline -3            # 记下 HEAD
+
+.\.venv\Scripts\Activate.ps1    # 没有 .venv 就先 .\install.ps1
+python -m pytest -q             # 无 FAIL 即可；bash 相关测试会自动 skip
+
+.\scripts\accept_windows.ps1
+```
+
+无网时：
+
+```powershell
+.\scripts\accept_windows.ps1 -WheelsDir C:\path\to\wheels
+```
+
+只看安装/卸载、跳过 pytest（更快）：
+
+```powershell
+.\scripts\accept_windows.ps1 -SkipTests
+```
+
+保留临时目录用于排查：
+
+```powershell
+.\scripts\accept_windows.ps1 -KeepTemp
+```
+
+---
+
+## 3. 脚本实际检查什么（对应 C-3.7）
+
+| 步骤 | 检查 |
+|---|---|
+| 1 | `pytest -q` 无 FAIL（Windows 无 Git Bash 时 shell 测试 skip） |
+| 2 | `bundle_wheels.ps1` 生成 Windows wheels + `BUNDLE.json`/`SHA256SUMS`；`bundle_core.ps1` 生成本体 zip |
+| 3 | 两个 zip 解压到 `%TEMP%\aiflow-accept-<时间>` |
+| 4 | `install.ps1 -Offline` 成功（`--no-index`，不联网） |
+| 5 | `aiflow --version`；`aiflow serve --check` = **10 tools** |
+| 6 | `aiflow setup --install-cc-skills` 写入临时 profile；`uninstall.ps1` 只删 aiflow MCP/skills，保留用户技能 |
+| 7 | 真实 `%USERPROFILE%\.claude.json` **哈希未变**；仓库 `git status` 干净 |
+
+**隔离方式**：脚本在子进程里把 `USERPROFILE` / `HOME` 指向临时目录，结束后恢复。因此：
+
+- 不会移除你真实 Windows CC 配置里的 aiflow 条目；
+- 不会删除真实 `~/.claude/skills`；
+- 不会写公司项目；
+- 唯一仓库产物是 `dist/`（已被 `.gitignore` 忽略）。
+
+---
+
+## 4. 通过标准
+
+脚本最后打印：
+
+```text
+RESULT: PASS
+HEAD: <commit>
+temp: C:\Users\...\Temp\aiflow-accept-...
+```
+
+即通过。若 `RESULT: FAIL`：
+
+- 记录失败步骤（`[N/7]`）、完整报错、`HEAD`；
+- 脚本会保留临时目录并打印路径；
+- **不要改脚本/项目来“让它过”**，先把输出贴回来。
+
+---
+
+## 5. 给 Windows CC 的直接提示词（复制粘贴）
+
+```text
+在 E:\aiflow\aiflow-git 打开 CC。先按 R1 接手：读 docs/WHAT_IT_IS.md、RESUME.md、
+ARCHITECTURE.md §2/§3、docs/PORTABLE_DISTRIBUTION.md §9/§10、
+docs/WINDOWS_ACCEPTANCE.md。
+
+然后执行 Windows C3 验收：
+1. cd E:\aiflow\aiflow-git; chcp 65001; $env:PYTHONIOENCODING="utf-8"
+2. git status --porcelain（必须为空）→ git pull --ff-only → 记下 HEAD
+3. .\.venv\Scripts\Activate.ps1（没有 .venv 就先 .\install.ps1）
+4. python -m pytest -q（无 FAIL 即可；bash 测试会 skip）
+5. .\scripts\accept_windows.ps1
+6. 把 HEAD、pytest 汇总行、脚本 RESULT/失败步骤和完整报错贴回来。
+
+约束：
+- 不改脚本、不改公司项目、不写真实 %USERPROFILE%\.claude.json；
+- 不 push；失败先报告，不要“修到它过”。
+```
+
+---
+
+## 6. 手工兜底（脚本不可用时）
+
+```powershell
+cd E:\aiflow\aiflow-git
+.\scripts\bundle_core.ps1 -Out dist
+.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras core,dev -Out dist
+
+$E2E = "C:\Temp\aiflow-e2e-$(Get-Date -Format yyyyMMdd-HHmmss)"
+New-Item -ItemType Directory -Force -Path $E2E | Out-Null
+Expand-Archive .\dist\aiflow-0.1.0-core.zip -DestinationPath $E2E -Force
+Expand-Archive .\dist\aiflow-0.1.0-wheels-windows-x86_64-cp310.zip -DestinationPath "$E2E\aiflow-0.1.0" -Force
+
+$env:USERPROFILE = "$E2E\home"
+$env:HOME = "$E2E\home"
+New-Item -ItemType Directory -Force -Path $env:USERPROFILE | Out-Null
+
+cd "$E2E\aiflow-0.1.0"
+.\install.ps1 -Offline
+.\.venv\Scripts\aiflow.exe --version
+.\.venv\Scripts\aiflow.exe serve --check
+
+.\scripts\uninstall.ps1 -Aiflow .\.venv\Scripts\aiflow.exe
+.\scripts\uninstall.ps1 -Aiflow .\.venv\Scripts\aiflow.exe -Yes
+```
+
+---
+
+## 7. 边界
+
+- 本轮只验收 **core + core,dev**；RAG 配件包未产（随 C6/扩盘）。
+- `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。
+- 内嵌 Python（零 pip）不在本轮；仍需要系统 Python 3.10+。
+- 验收通过后，把 `RESULT: PASS` + `HEAD` 回填到 `RESUME.md` 和 `PORTABLE_DISTRIBUTION.md` §9。

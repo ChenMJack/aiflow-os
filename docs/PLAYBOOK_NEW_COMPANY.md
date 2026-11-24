@@ -34,7 +34,7 @@
 - **RAG**：要 / 不要（默认不要）。
 - **网络**：在线 / 离线。
   - 在线：`./install.sh` 或 `.\install.ps1`（RAG：`--with-rag` / `-WithRag`）。
-  - 离线：Linux `./install.sh --offline`；Windows `.\install.ps1 -Offline`（脚本已实现；Windows 真机验收待做）。配件包由 `scripts/bundle_wheels.sh` / `.ps1` 生成，解压到 `wheels/`。
+  - 离线：Linux `./install.sh --offline`；Windows `.\install.ps1 -Offline`（脚本已实现；真机验收入口 `scripts/accept_windows.ps1`，见 `docs/WINDOWS_ACCEPTANCE.md`）。配件包由 `scripts/bundle_wheels.sh` / `.ps1` 生成，解压到 `wheels/`。
 - 镜像：默认华为云；不要偷偷测速；失败时给备用选项（见 `PORTABLE_DISTRIBUTION.md`）。
 
 ### 1.3 全局注册（CC 问）
@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1264+1 skipped；Windows 1167+3 skipped（历史）
+pytest -q                   # Linux 1266+1 skipped；Windows 1167+3 skipped（历史）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 

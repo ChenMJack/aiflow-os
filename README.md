@@ -376,6 +376,7 @@ deploy:
 | `docs/WORKFLOWS.md` | L1 操作 | 真实闭环 + 失败处理 |
 | `docs/EVIDENCE_AND_RAG.md` | L1 数据 | 证据模型/case/数据布局/项目知识/外部资料/RAG/Token |
 | `docs/PORTABLE_DISTRIBUTION.md` | L2 操作 | 本体包 + Win/Linux 配件包 + RAG 包；离线/uninstall |
+| `docs/WINDOWS_ACCEPTANCE.md` | L2 操作 | Windows 真机验收：`accept_windows.ps1`、提示词、通过标准 |
 | `docs/FUTURE_BACKLOG.md` | L2 状态 | 伪需求/未定义/未来方向 + 重新评估触发条件 |
 | `RESUME.md` | L2 状态 | 当前断点（≤180 行）；历史见 archive/ROUNDS |
 | `docs/PROGRESS.md` | L2 状态 | 当前指标/能力矩阵；历史见 archive |

@@ -18,7 +18,7 @@
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
 - **Stage C 产品化（2026-11-24，C1-C3 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux core 实测 10 tools，Windows 真机与 RAG 包待验收）；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1167 passed + 3 skipped（历史）；Linux 1264 passed + 1 skipped（C3 后）；架构方向正确；真实缺口见 §2。
+- **代码**：Windows 1167 passed + 3 skipped（历史）；Linux 1266 passed + 1 skipped（C3 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -37,7 +37,7 @@
 | `aiflow collect` | `aiflow collect --profile <p> [--include ...]`（工具侧 bundle + evidence_id） | ✅ W5-1 |
 | `aiflow diff` | `aiflow diff <dev-bundle> <field-bundle> [--json]`（versions/profile/evidence 差异 + next_actions） | ✅ W6-1 |
 | `aiflow company` | `aiflow company show --profile <p>` / `aiflow company purge --data-root <p> [--yes]`（per-company root；purge 默认 dry-run） | ✅ W6-3 |
-| 打包/卸载脚本 | `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`uninstall.sh/.ps1`；`install.sh --offline` / `install.ps1 -Offline`；`aiflow setup --uninstall-mcp` | ✅ C3（Linux 实测；Windows 真机待验收） |
+| 打包/卸载脚本 | `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`uninstall.sh/.ps1`、`accept_windows.ps1`；`install.sh --offline` / `install.ps1 -Offline`；`aiflow setup --uninstall-mcp` | ✅ C3（Linux 实测；Windows 真机待验收） |
 
 ---
 
@@ -229,4 +229,4 @@
 
 ---
 
-_最后更新：2026-11-24｜C1/C2/C3 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux 1264 + 1 skipped）；Windows 真机与 RAG 包待验收；W0-W6、Stage B、G1-G8 完成。_
+_最后更新：2026-11-24｜C1/C2/C3 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall；Linux 1266 + 1 skipped）；Windows 真机与 RAG 包待验收；W0-W6、Stage B、G1-G8 完成。_
