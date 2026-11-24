@@ -66,7 +66,9 @@ def test_removes_only_aiflow_and_preserves_rest(cc, tmp_path):
     assert "aiflow" not in data["mcpServers"]
     assert data["mcpServers"]["other"] == {"command": "/x/other"}
     assert data["otherKey"] == 1
-    assert stat.S_IMODE(path.stat().st_mode) == 0o640
+    # POSIX mode bits are not meaningful on Windows (stat reports 0o666).
+    if os.name != "nt":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o640
 
 
 def test_missing_config_is_ok_and_creates_nothing(cc, tmp_path):

@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -115,8 +116,8 @@ def test_subdir_resolution_repairs_stale_index(workspaces, tmp_path):
     sub.mkdir()
 
     assert resolve_profile_path(sub) == ws / "profile.yaml"
-    data = (workspaces / "index.json").read_text(encoding="utf-8")
-    assert str(proj.resolve()) in data
+    data = json.loads((workspaces / "index.json").read_text(encoding="utf-8"))
+    assert str(proj.resolve()) in data["projects"]
 
 
 def test_resolution_leaves_project_dir_untouched(workspaces, tmp_path):

@@ -74,7 +74,7 @@ RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`�
 ./scripts/bundle_wheels.sh --os linux --python-version 3.10 --extras core,dev --out dist
 
 # Windows（建议在 Windows 上原生执行；Linux 上只能交叉下载，仍待真机验收）
-./scripts/bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras core,dev -Out dist
+./scripts/bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras "core,dev" -Out dist
 
 # 只打包已有 wheels（不联网）
 ./scripts/bundle_wheels.sh --from-dir /path/to/wheels --no-verify --out dist

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import shutil
 import subprocess
 import tarfile
@@ -27,6 +28,21 @@ SCRIPT = REPO / "scripts" / "bundle_wheels.sh"
 
 BASH_MISSING = pytest.mark.skipif(
     shutil.which("bash") is None, reason="bundle_wheels.sh requires bash"
+)
+
+
+def _host_os() -> str:
+    name = platform.system().lower()
+    if name == "windows":
+        return "windows"
+    if name == "darwin":
+        return "macos"
+    return "linux"
+
+
+# These plans assume a Linux host: linux targets, or cross-building to Windows.
+LINUX_ONLY = pytest.mark.skipif(
+    _host_os() != "linux", reason="requires a Linux host for linux/cross plans"
 )
 
 
@@ -43,7 +59,8 @@ def _check_sha256sums(root: Path) -> None:
 def _check_sidecar(archive: Path) -> None:
     sidecar = archive.with_name(archive.name + ".sha256")
     digest, name = sidecar.read_text(encoding="utf-8").split()
-    assert name == archive.name
+    # Git Bash's sha256sum may emit "hash *file" (binary mode); accept both.
+    assert name.lstrip("*") == archive.name
     assert _sha256(archive) == digest
 
 
@@ -65,6 +82,7 @@ def _run(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]
 
 
 @BASH_MISSING
+@LINUX_ONLY
 def test_dry_run_linux_plan(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
@@ -81,6 +99,7 @@ def test_dry_run_linux_plan(tmp_path):
 
 
 @BASH_MISSING
+@LINUX_ONLY
 def test_dry_run_windows_plan_uses_cross_platform_flags(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "windows", "--python-version", "3.10",
@@ -95,6 +114,21 @@ def test_dry_run_windows_plan_uses_cross_platform_flags(tmp_path):
 
 
 @BASH_MISSING
+@pytest.mark.skipif(_host_os() != "windows", reason="requires a Windows host")
+def test_dry_run_windows_native_plan_has_no_cross_flags(tmp_path):
+    root = _repo(tmp_path)
+    r = _run(root, tmp_path / "dist", "--os", "windows", "--arch", "x86_64",
+             "--python-version", "3.10", "--extras", "core,dev", "--dry-run")
+
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert "--platform" not in out
+    assert ".[core,dev]" in out
+    assert "aiflow-0.1.0-wheels-windows-x86_64-cp310.zip" in out
+
+
+@BASH_MISSING
+@LINUX_ONLY
 def test_dry_run_with_rag_uses_rag_extras_and_dir(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
@@ -116,11 +150,13 @@ def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
     (src / "bar-2.0-py3-none-any.whl").write_bytes(b"fake-wheel-2")
     out = tmp_path / "dist"
 
-    r = _run(root, out, "--os", "linux", "--python-version", "3.10",
-             "--extras", "core,dev", "--from-dir", str(src), "--no-verify")
+    target_os = _host_os()
+    r = _run(root, out, "--os", target_os, "--arch", "x86_64",
+             "--python-version", "3.10", "--extras", "core,dev",
+             "--from-dir", str(src), "--format", "tar.gz", "--no-verify")
     assert r.returncode == 0, r.stderr + r.stdout
 
-    archive = out / "aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz"
+    archive = out / f"aiflow-0.1.0-wheels-{target_os}-x86_64-cp310.tar.gz"
     assert archive.is_file()
     assert (out / (archive.name + ".sha256")).is_file()
 
@@ -134,7 +170,7 @@ def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
     assert (wheels / "bar-2.0-py3-none-any.whl").is_file()
     meta = json.loads((wheels / "BUNDLE.json").read_text(encoding="utf-8"))
     assert meta["kind"] == "wheels"
-    assert meta["os"] == "linux"
+    assert meta["os"] == target_os
     assert meta["arch"] == "x86_64"
     assert meta["python_version"] == "3.10"
     assert meta["extras"] == "core,dev"

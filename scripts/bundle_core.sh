@@ -120,7 +120,10 @@ if [[ "$FORMAT" == "tar.gz" ]]; then
 else
   (cd "$TMP" && zip -qr "$ARCHIVE" "aiflow-$VERSION")
 fi
-(cd "$OUT_DIR" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256")
+# Normalize Git Bash's binary-mode sidecar ("hash *file") to the portable
+# "<hash>  <file>" form used by GNU coreutils text mode.
+(cd "$OUT_DIR" && sha256sum "$(basename "$ARCHIVE")" \
+  | awk '{ sub(/^\*/, "", $2); print $1 "  " $2 }' > "$(basename "$ARCHIVE").sha256")
 
 echo "[bundle-core] version=$VERSION files=$COPIED"
 echo "[bundle-core] archive=$ARCHIVE"

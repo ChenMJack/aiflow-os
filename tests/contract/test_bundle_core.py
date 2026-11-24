@@ -44,7 +44,8 @@ def _check_sha256sums(root: Path) -> None:
 def _check_sidecar(archive: Path) -> None:
     sidecar = archive.with_name(archive.name + ".sha256")
     digest, name = sidecar.read_text(encoding="utf-8").split()
-    assert name == archive.name
+    # Git Bash's sha256sum may emit "hash *file" (binary mode); accept both.
+    assert name.lstrip("*") == archive.name
     assert _sha256(archive) == digest
 
 
@@ -174,6 +175,7 @@ def test_core_bundle_allow_dirty_includes_untracked_source(tmp_path):
 
 def test_core_bundle_zip_format(tmp_path):
     _need("git")
+    _need("zip")
     repo = tmp_path / "repo"
     _make_repo(repo)
     out = tmp_path / "dist"

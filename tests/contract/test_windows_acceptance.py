@@ -37,6 +37,27 @@ def test_accept_windows_script_covers_required_steps_and_isolation():
     assert "Get-FileHash" in text
 
 
+def test_accept_windows_avoids_ps51_quote_and_extras_pitfalls():
+    text = SCRIPT.read_text(encoding="utf-8")
+
+    # PS 5.1 strips embedded double quotes passed to native exes.
+    assert 'print(f"{sys.version_info' not in text
+    assert "sys.version.split()[0]" in text
+    # -WheelsDir must carry the explicit version into bundle_wheels.ps1.
+    assert "-FromDir $WheelsDir -PythonVersion $PythonVersion" in text
+    # Unquoted core,dev becomes an array and later "core dev".
+    assert '-Extras "core,dev"' in text
+
+
+def test_bundle_wheels_ps1_handles_extras_and_empty_pip_version():
+    wheels = (REPO / "scripts" / "bundle_wheels.ps1").read_text(encoding="utf-8")
+
+    assert 'print(f"{sys.version_info' not in wheels
+    assert "sys.version.split()[0]" in wheels
+    assert "[string[]]$Extras" in wheels
+    assert 'if ($pipVersion) { $metaArgs += @("--pip-version", $pipVersion) }' in wheels
+
+
 def test_windows_acceptance_doc_has_prompt_and_pass_criteria():
     assert DOC.is_file()
     text = DOC.read_text(encoding="utf-8")

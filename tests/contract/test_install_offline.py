@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import shutil
 import stat
 import subprocess
@@ -32,6 +33,29 @@ UNINSTALL = REPO / "scripts" / "uninstall.sh"
 BASH_MISSING = pytest.mark.skipif(
     shutil.which("bash") is None, reason="install.sh requires bash"
 )
+
+
+def _current_os() -> str:
+    name = platform.system().lower()
+    if name == "windows":
+        return "windows"
+    if name == "darwin":
+        return "macos"
+    return "linux"
+
+
+def _current_arch() -> str:
+    machine = platform.machine().lower()
+    return {
+        "amd64": "x86_64",
+        "x86_64": "x86_64",
+        "arm64": "aarch64",
+        "aarch64": "aarch64",
+    }.get(machine, machine)
+
+
+def _other_os() -> str:
+    return "linux" if _current_os() != "linux" else "windows"
 
 
 def _write_exe(path: Path, text: str) -> None:
@@ -107,9 +131,9 @@ def _meta(**overrides) -> dict:
         "schema": "aiflow-bundle/v1",
         "kind": "wheels",
         "version": "0.1.0",
-        "os": "linux",
-        "arch": "x86_64",
-        "python_version": "3.10",
+        "os": _current_os(),
+        "arch": _current_arch(),
+        "python_version": f"{sys.version_info.major}.{sys.version_info.minor}",
     }
     data.update(overrides)
     return data
@@ -131,7 +155,11 @@ def test_offline_install_uses_no_index_and_local_cache(tmp_path):
     assert "--no-index --find-links wheels" in calls
     assert "--index-url" not in calls
     assert "-i https://" not in calls
-    assert f"PIP_CACHE_DIR={repo}/.venv/.pip-cache" in calls
+    # Git Bash's $PWD is /c/... while repo is C:\...; compare the POSIX tail.
+    calls_posix = calls.replace("\\", "/")
+    assert "PIP_CACHE_DIR=" in calls_posix
+    assert "/.venv/.pip-cache" in calls_posix
+    assert f"/{repo.name}/.venv/.pip-cache" in calls_posix
     assert not (home / ".cache").exists()
     assert pip_conf.stat().st_mtime_ns == before
     assert "华为云" not in r.stdout
@@ -155,7 +183,9 @@ def test_offline_install_requires_wheels(tmp_path):
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
 @BASH_MISSING
 def test_offline_install_rejects_platform_mismatch(tmp_path):
-    repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(os="windows", arch="amd64"))
+    repo, fakebin, _ = _fake_repo(
+        tmp_path, bundle_meta=_meta(os=_other_os(), arch=_current_arch())
+    )
     home = tmp_path / "home"
 
     r, calls = _run(repo, fakebin, home, "--offline")
@@ -168,7 +198,9 @@ def test_offline_install_rejects_platform_mismatch(tmp_path):
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
 @BASH_MISSING
 def test_offline_install_skip_bundle_check(tmp_path):
-    repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(os="windows", arch="amd64"))
+    repo, fakebin, _ = _fake_repo(
+        tmp_path, bundle_meta=_meta(os=_other_os(), arch=_current_arch())
+    )
     home = tmp_path / "home"
 
     r, calls = _run(repo, fakebin, home, "--offline", "--skip-bundle-check")

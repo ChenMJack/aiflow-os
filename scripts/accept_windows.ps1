@@ -71,15 +71,29 @@ if (!$SkipTests) {
 
 # 2) build bundles
 if (!$PythonVersion) {
-    $PythonVersion = (& $py -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")').Trim()
+    # PS 5.1 drops embedded double quotes when passing to a native exe; avoid them.
+    $pyFull = (& $py -c 'import sys; print(sys.version.split()[0])').Trim()
+    if ($LASTEXITCODE -ne 0 -or !$pyFull) {
+        Fail "cannot determine Python version from $py"
+    }
+    $pyParts = $pyFull -split '\.'
+    if ($pyParts.Count -lt 2) {
+        Fail "cannot parse Python version: $pyFull"
+    }
+    $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 }
+$pyParts = $PythonVersion -split '\.'
+if ($pyParts.Count -lt 2) {
+    Fail "invalid -PythonVersion: $PythonVersion"
+}
+$PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 $pyverNodot = $PythonVersion -replace '\.', ''
 $dist = Join-Path $RepoRoot "dist"
 Step "2/7" "building core + windows wheels (python $PythonVersion)"
 if ($WheelsDir) {
-    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -FromDir $WheelsDir -NoVerify -Out $dist
+    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -FromDir $WheelsDir -PythonVersion $PythonVersion -NoVerify -Out $dist
 } else {
-    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -Os windows -PythonVersion $PythonVersion -Extras core,dev -Out $dist
+    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -Os windows -PythonVersion $PythonVersion -Extras "core,dev" -Out $dist
 }
 if ($LASTEXITCODE -ne 0) {
     Fail "bundle_wheels.ps1 failed"

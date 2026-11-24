@@ -8,7 +8,8 @@ param(
     [string]$Os = "",
     [string]$Arch = "x86_64",
     [string]$PythonVersion = "",
-    [string]$Extras = "core,dev",
+    # Accept both -Extras core,dev (array) and -Extras "core,dev" (string).
+    [string[]]$Extras = @("core", "dev"),
     [switch]$WithRag,
     [string]$FromDir = "",
     [string]$RagFromDir = "",
@@ -16,6 +17,7 @@ param(
     [switch]$NoVerify
 )
 $ErrorActionPreference = "Stop"
+$Extras = $Extras -join ","
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (!$RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $ScriptDir "..")).Path }
 $RepoRoot = (Resolve-Path $RepoRoot).Path
@@ -46,9 +48,25 @@ switch ($Arch) {
 $py = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 if (!(Test-Path $py)) { $py = "python" }
 if (!$PythonVersion) {
-    $PythonVersion = & $py -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")'
+    # PS 5.1 drops embedded double quotes when passing to a native exe; avoid them.
+    $pyFull = (& $py -c 'import sys; print(sys.version.split()[0])').Trim()
+    if ($LASTEXITCODE -ne 0 -or !$pyFull) {
+        Write-Host "ERROR: cannot determine Python version from $py" -ForegroundColor Red
+        exit 1
+    }
+    $pyParts = $pyFull -split '\.'
+    if ($pyParts.Count -lt 2) {
+        Write-Host "ERROR: cannot parse Python version: $pyFull" -ForegroundColor Red
+        exit 1
+    }
+    $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 }
-$PythonVersion = ($PythonVersion -split '\.')[0] + "." + ($PythonVersion -split '\.')[1]
+$pyParts = $PythonVersion -split '\.'
+if ($pyParts.Count -lt 2) {
+    Write-Host "ERROR: invalid PythonVersion: $PythonVersion" -ForegroundColor Red
+    exit 1
+}
+$PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 $pyverNodot = $PythonVersion -replace '\.', ''
 
 if (!$Out) { $Out = Join-Path $RepoRoot "dist" }
@@ -130,16 +148,26 @@ try {
         "--out", (Join-Path $wheels "BUNDLE.json"),
         "--kind", "wheels", "--version", $Version, "--repo", $RepoRoot,
         "--os", $Os, "--arch", $Arch, "--python-version", $PythonVersion,
-        "--extras", $Extras, "--wheels-dir", $wheels, "--pip-version", $pipVersion
+        "--extras", $Extras, "--wheels-dir", $wheels
     )
+    # PS 5.1 drops empty-string arguments to native exes; omit instead of passing "".
+    if ($pipVersion) { $metaArgs += @("--pip-version", $pipVersion) }
     if ($WithRag) { $metaArgs += "--with-rag" }
     & $py @metaArgs | Out-Null
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $wheels "BUNDLE.json"))) {
+        Write-Host "ERROR: bundle_meta.py write failed" -ForegroundColor Red
+        exit 1
+    }
 
     $manifest = Get-ChildItem -Path $wheels -Recurse -File -Filter *.whl |
         ForEach-Object { $_.FullName.Substring($wheels.Length + 1) } | Sort-Object
     Set-Content -Path (Join-Path $wheels "MANIFEST.txt") -Value $manifest
     & $py (Join-Path $ScriptDir "bundle_meta.py") sha256 --dir $wheels `
         --out (Join-Path $wheels "SHA256SUMS") | Out-Null
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $wheels "SHA256SUMS"))) {
+        Write-Host "ERROR: bundle_meta.py sha256 failed" -ForegroundColor Red
+        exit 1
+    }
 
     Remove-Item -Force -ErrorAction SilentlyContinue $archive, ($archive + ".sha256")
     Compress-Archive -Path $wheels -DestinationPath $archive -Force

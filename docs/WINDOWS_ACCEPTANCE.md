@@ -119,7 +119,7 @@ docs/WINDOWS_ACCEPTANCE.md。
 ```powershell
 cd E:\aiflow\aiflow-git
 .\scripts\bundle_core.ps1 -Out dist
-.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras core,dev -Out dist
+.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras "core,dev" -Out dist
 
 $E2E = "C:\Temp\aiflow-e2e-$(Get-Date -Format yyyyMMdd-HHmmss)"
 New-Item -ItemType Directory -Force -Path $E2E | Out-Null

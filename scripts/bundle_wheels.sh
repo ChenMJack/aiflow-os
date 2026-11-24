@@ -235,7 +235,10 @@ if [[ "$FORMAT" == "tar.gz" ]]; then
 else
   (cd "$BUNDLE_ROOT" && zip -qr "$ARCHIVE" wheels)
 fi
-(cd "$OUT_DIR" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256")
+# Normalize Git Bash's binary-mode sidecar ("hash *file") to the portable
+# "<hash>  <file>" form used by GNU coreutils text mode.
+(cd "$OUT_DIR" && sha256sum "$(basename "$ARCHIVE")" \
+  | awk '{ sub(/^\*/, "", $2); print $1 "  " $2 }' > "$(basename "$ARCHIVE").sha256")
 
 if [[ "$DO_VERIFY" -eq 1 && -z "$FROM_DIR" && "$WITH_RAG" -eq 0 ]]; then
   if [[ "$TARGET_OS" != "$CURRENT_OS" ]]; then
