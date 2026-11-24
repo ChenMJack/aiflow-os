@@ -183,4 +183,4 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 
 ---
 
-_最后更新：2026-11-21｜入口新增用户首次使用指引（PLAYBOOK/CC_SKILLS/PRODUCT_MODEL）；Stage C 产品化设计基线。上一版：W5-1 MCP 10 工具。_
+_最后更新：2026-11-24｜入口指向 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；文档减法后读法更新。_

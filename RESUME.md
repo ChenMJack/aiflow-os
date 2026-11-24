@@ -20,7 +20,8 @@
 
 - Linux：`pytest -q` → **1169 passed + 1 skipped**（G8 后）。
 - Windows：`pytest -q` → **1167 passed + 3 skipped**。
-- `git status --porcelain` 在本轮文档改动前为空；当前改动为文档 + 删空包，待提交。
+- `git status --porcelain` 为空；HEAD **`2ed5732`**，`origin/master` 已同步。
+- **MCP**：运行中 server（pid 237497，2026-11-20 启动）在文档减法前启动，`aiflow serve --check` 显示 **stale=True**；新对话前先重载/重启 CC 或 `/mcp` 重连。
 
 ## 断点
 
@@ -46,7 +47,7 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：由 kit mkspec/QT_SYSROOT 注入（ADR-019）。
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
-0.8 **同步**：`origin/master` 已含 Windows 6 个提交（c3c820d 之后）；VM 地址 `.66`。
+0.8 **同步**：`origin/master` = `2ed5732`（文档减法）；VM 地址 `.66`；Windows 的 6 个提交已在 Linux 仓库。
 
 ## 下一轮操作
 
