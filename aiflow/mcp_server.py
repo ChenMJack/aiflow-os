@@ -169,6 +169,54 @@ def _finish(
     return result
 
 
+def _resolve_profile_arg(
+    profile: str | None,
+    tool: str,
+    *,
+    project_dir: str | None = None,
+    required: bool = True,
+) -> tuple[str | None, dict[str, Any] | None]:
+    """显式 profile 优先；否则按 cwd/项目目录自动解析。
+
+    required=True 且找不到时返回 (None, failure_dict)，调用方直接返回；
+    required=False（brief/doctor/serial）找不到时返回 (None, None)，保持 fallback。
+    """
+    if profile and str(profile).strip():
+        return str(profile).strip(), None
+
+    from aiflow.core.profile import resolve_profile_path
+
+    try:
+        found = resolve_profile_path(project_dir)
+    except Exception as e:  # 解析失败不应让 MCP 工具直接崩
+        if not required:
+            return None, None
+        return None, make_failure(
+            tool,
+            errors=[{"type": "env", "message": f"profile resolution failed: {e}"}],
+            next_actions=["pass profile='<absolute-path-to-profile.yaml>' explicitly"],
+        ).to_dict()
+
+    if found is not None:
+        return str(found), None
+    if not required:
+        return None, None
+    return None, make_failure(
+        tool,
+        errors=[{
+            "type": "env",
+            "message": (
+                "profile not found for current working directory; "
+                "pass profile=... or run `aiflow init <project-root>` once"
+            ),
+        }],
+        next_actions=[
+            "run `aiflow init <project-root>` (writes profile under tool-side data/workspaces/)",
+            "or pass profile='<absolute-path-to-profile.yaml>'",
+        ],
+    ).to_dict()
+
+
 def ping(message: str | None = None) -> dict:
     """非 MCP 工具：保留供 CLI/契约测试与兼容调用。"""
     return ping_tool(message).to_dict()
@@ -185,21 +233,25 @@ _TOOL_NAMES: list[str] = []
 # 只读侦察 / 环境
 # ---------------------------------------------------------------------------
 
-@server.tool(description="只读项目简报：verified / inferred / unknown、commands、fallback。无 profile 或无 adapter 也能用。")
+@server.tool(description="只读项目简报：verified / inferred / unknown、commands、fallback。省略 profile 时按 cwd/项目目录自动解析；无 profile 也能用。")
 def brief(project_dir: str | None = None, profile: str | None = None) -> dict:
     t0 = time.monotonic()
-    result = brief_tool(project_dir=project_dir, profile_path=profile).to_dict()
-    return _finish("brief", result, t0, profile=profile, project_dir=project_dir)
+    used, _ = _resolve_profile_arg(
+        profile, "brief", project_dir=project_dir, required=False,
+    )
+    result = brief_tool(project_dir=project_dir, profile_path=used).to_dict()
+    return _finish("brief", result, t0, profile=used, project_dir=project_dir)
 
 
 _TOOL_NAMES.append("brief")
 
 
-@server.tool(description="检查本机/工程/目标环境，输出 can_run / missing / unknown 与 adapter capabilities。")
+@server.tool(description="检查本机/工程/目标环境，输出 can_run / missing / unknown 与 adapter capabilities。省略 profile 时按 cwd 自动解析。")
 def doctor(profile: str | None = None, check_target: bool = False) -> dict:
     t0 = time.monotonic()
-    result = run_doctor(profile, check_target_host=check_target).to_dict()
-    return _finish("doctor", result, t0, profile=profile)
+    used, _ = _resolve_profile_arg(profile, "doctor", required=False)
+    result = run_doctor(used, check_target_host=check_target).to_dict()
+    return _finish("doctor", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("doctor")
@@ -209,52 +261,61 @@ _TOOL_NAMES.append("doctor")
 # 执行原语
 # ---------------------------------------------------------------------------
 
-@server.tool(description="编译工程（不烧写）。side=host/target 对应 Profile v2 双 kit。")
-def build(profile: str, timeout: int = 600, side: str | None = None) -> dict:
+@server.tool(description="编译工程（不烧写）。side=host/target 对应 Profile v2 双 kit。省略 profile 时按 cwd 自动解析。")
+def build(profile: str | None = None, timeout: int = 600, side: str | None = None) -> dict:
     t0 = time.monotonic()
-    result = build_tool(profile, timeout=timeout, side=side).to_dict()
-    return _finish("build", result, t0, profile=profile)
+    used, failure = _resolve_profile_arg(profile, "build")
+    if failure is not None:
+        return _finish("build", failure, t0, profile=None)
+    result = build_tool(used, timeout=timeout, side=side).to_dict()
+    return _finish("build", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("build")
 
 
-@server.tool(description="运行 host 进程或重启 target systemd service。")
+@server.tool(description="运行 host 进程或重启 target systemd service。省略 profile 时按 cwd 自动解析。")
 def run(
-    profile: str,
+    profile: str | None = None,
     side: str = "host",
     timeout: int = 30,
     background: bool = False,
     lines: int = 100,
 ) -> dict:
     t0 = time.monotonic()
+    used, failure = _resolve_profile_arg(profile, "run")
+    if failure is not None:
+        return _finish("run", failure, t0, profile=None)
     result = run_tool(
-        profile, side=side, timeout=timeout, background=background, lines=lines,
+        used, side=side, timeout=timeout, background=background, lines=lines,
     ).to_dict()
-    return _finish("run", result, t0, profile=profile)
+    return _finish("run", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("run")
 
 
-@server.tool(description="部署/烧写（deploy.adapter=ssh/jlink/keil）。不可逆动作，先过 policy。")
+@server.tool(description="部署/烧写（deploy.adapter=ssh/jlink/keil）。不可逆动作，先过 policy。省略 profile 时按 cwd 自动解析。")
 def deploy(
-    profile: str,
+    profile: str | None = None,
     rebuild: bool = True,
     timeout: int = 600,
     artifact: str | None = None,
 ) -> dict:
     t0 = time.monotonic()
+    used, failure = _resolve_profile_arg(profile, "deploy")
+    if failure is not None:
+        return _finish("deploy", failure, t0, profile=None)
     result = deploy_tool(
-        profile, rebuild=rebuild, timeout=timeout, artifact=artifact
+        used, rebuild=rebuild, timeout=timeout, artifact=artifact
     ).to_dict()
-    return _finish("deploy", result, t0, profile=profile)
+    return _finish("deploy", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("deploy")
 
 
-@server.tool(description="读取本地串口（MCU 日志）。list_ports=True 列出可用串口。")
+@server.tool(description="读取本地串口（MCU 日志）。list_ports=True 列出可用串口；省略 profile 时按 cwd 自动解析 telemetry。")
 def serial(
     profile: str | None = None,
     port: str | None = None,
@@ -264,16 +325,17 @@ def serial(
     list_ports: bool = False,
 ) -> dict:
     t0 = time.monotonic()
+    used, _ = _resolve_profile_arg(profile, "serial", required=False)
 
     def done(result: dict[str, Any]) -> dict[str, Any]:
-        return _finish("serial", result, t0, profile=profile)
+        return _finish("serial", result, t0, profile=used)
 
     if list_ports:
         return done(make_success("serial", data={"ports": list_serial_ports()}).to_dict())
 
-    if not port and profile:
+    if not port and used:
         try:
-            prof = load_profile(profile)
+            prof = load_profile(used)
         except Exception as e:
             return done(make_failure(
                 "serial", errors=[{"type": "env", "message": str(e)}],
@@ -291,6 +353,10 @@ def serial(
                 "type": "env",
                 "message": "serial port missing: pass port or set telemetry serial",
             }],
+            next_actions=[
+                "pass port='<COMx|/dev/ttyUSBx>'",
+                "or run `aiflow init <project-root>` and set telemetry.serial.port",
+            ],
         ).to_dict())
 
     return done(serial_read(
@@ -301,9 +367,9 @@ def serial(
 _TOOL_NAMES.append("serial")
 
 
-@server.tool(description="调试：mode=auto 按 profile 选 jlink/gdbserver；jlink 读寄存器，gdbserver 抓线程/栈。")
+@server.tool(description="调试：mode=auto 按 profile 选 jlink/gdbserver；jlink 读寄存器，gdbserver 抓线程/栈。省略 profile 时按 cwd 自动解析。")
 def debug(
-    profile: str,
+    profile: str | None = None,
     pid: int | None = None,
     process: str | None = None,
     port: int | None = None,
@@ -312,12 +378,15 @@ def debug(
     script_path: str | None = None,
 ) -> dict:
     t0 = time.monotonic()
+    used, failure = _resolve_profile_arg(profile, "debug")
+    if failure is not None:
+        return _finish("debug", failure, t0, profile=None)
 
     def done(result: dict[str, Any]) -> dict[str, Any]:
-        return _finish("debug", result, t0, profile=profile)
+        return _finish("debug", result, t0, profile=used)
 
     try:
-        prof = load_profile(profile)
+        prof = load_profile(used)
     except Exception as e:
         return done(make_failure(
             "debug", errors=[{"type": "env", "message": str(e)}],
@@ -338,13 +407,13 @@ def debug(
             workspace = default_workspace_dir(prof.root) / "debug"
             workspace.mkdir(parents=True, exist_ok=True)
             script = workspace / f"jlink_{time.time_ns()}.jlink"
-            script.write_text(get_default_script(profile), encoding="utf-8")
+            script.write_text(get_default_script(used), encoding="utf-8")
             script_path = str(script)
-        return done(run_jlink_script(profile, script_path, timeout=timeout).to_dict())
+        return done(run_jlink_script(used, script_path, timeout=timeout).to_dict())
 
     if mode_clean == "gdbserver":
         return done(gdbserver_attach(
-            profile, pid=pid, process_name=process, port=port, timeout=timeout,
+            used, pid=pid, process_name=process, port=port, timeout=timeout,
         ).to_dict())
 
     return done(make_failure(
@@ -359,21 +428,27 @@ def debug(
 _TOOL_NAMES.append("debug")
 
 
-@server.tool(description="拉取 target systemd 服务日志。")
-def logs(profile: str, service: str, lines: int = 100) -> dict:
+@server.tool(description="拉取 target systemd 服务日志。省略 profile 时按 cwd 自动解析。")
+def logs(service: str, profile: str | None = None, lines: int = 100) -> dict:
     t0 = time.monotonic()
-    result = service_logs_tool(profile, service, lines).to_dict()
-    return _finish("logs", result, t0, profile=profile)
+    used, failure = _resolve_profile_arg(profile, "logs")
+    if failure is not None:
+        return _finish("logs", failure, t0, profile=None)
+    result = service_logs_tool(used, service, lines).to_dict()
+    return _finish("logs", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("logs")
 
 
-@server.tool(description="采集最小现场证据包到工具侧（journal/dmesg/versions/profile summary），返回 evidence_id。")
-def collect(profile: str, include: list[str] | None = None, lines: int = 200) -> dict:
+@server.tool(description="采集最小现场证据包到工具侧（journal/dmesg/versions/profile summary），返回 evidence_id。省略 profile 时按 cwd 自动解析。")
+def collect(profile: str | None = None, include: list[str] | None = None, lines: int = 200) -> dict:
     t0 = time.monotonic()
-    result = collect_tool(profile, include=include, lines=lines).to_dict()
-    return _finish("collect", result, t0, profile=profile)
+    used, failure = _resolve_profile_arg(profile, "collect")
+    if failure is not None:
+        return _finish("collect", failure, t0, profile=None)
+    result = collect_tool(used, include=include, lines=lines).to_dict()
+    return _finish("collect", result, t0, profile=used)
 
 
 _TOOL_NAMES.append("collect")
@@ -431,6 +506,12 @@ def workflow(
                     "pass mode='autonomous' only for an explicit autonomous workflow",
                 ],
             ).to_dict())
+        if params is None:
+            params = {}
+        if isinstance(params, dict) and not params.get("profile"):
+            resolved, _ = _resolve_profile_arg(None, "workflow", required=False)
+            if resolved:
+                params = {**params, "profile": resolved}
         return done(runner.start_workflow(
             db, name, project, params, intent=intent,
         ).to_dict())
