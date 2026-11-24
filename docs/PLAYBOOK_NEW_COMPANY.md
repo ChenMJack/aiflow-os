@@ -34,7 +34,7 @@
 - **RAG**：要 / 不要（默认不要）。
 - **网络**：在线 / 离线。
   - 在线：`./install.sh` 或 `.\install.ps1`（RAG：`--with-rag` / `-WithRag`）。
-  - 离线：Linux `./install.sh --offline`；Windows 需要 `-Offline`（待实现）或手动 wheels。
+  - 离线：Linux `./install.sh --offline`；Windows `.\install.ps1 -Offline`（脚本已实现；Windows 真机验收待做）。配件包由 `scripts/bundle_wheels.sh` / `.ps1` 生成，解压到 `wheels/`。
 - 镜像：默认华为云；不要偷偷测速；失败时给备用选项（见 `PORTABLE_DISTRIBUTION.md`）。
 
 ### 1.3 全局注册（CC 问）
@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1224+1 skipped；Windows 1167+3 skipped（历史）
+pytest -q                   # Linux 1264+1 skipped；Windows 1167+3 skipped（历史）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -140,13 +140,16 @@ CC 的固定顺序：
 
 1. 停掉你启动的服务/进程（systemd/transient/后台 GUI）。
 2. 公司仓库 `git status` 必须干净；如用过 `apply_patch`，由你决定是否保留。
-3. 清工具侧数据：
+3. 卸载 aiflow 注册与技能：
+   - `./scripts/uninstall.sh`（默认 dry-run；`--yes` 移除 `~/.claude.json` 的 aiflow 条目与 aiflow 安装的 CC skills）；
+   - 需要删工具目录时显式 `--remove-tool-dir <绝对路径>`（有守卫）。
+4. 清工具侧数据：
    - `aiflow company show --profile <p>` 看 data_root；
    - `aiflow company purge --data-root <p>`（默认 dry-run，`--yes` 才删）；
    - 全局 `aiflow clean`（dry-run；`--global-cache` 清 `~/.aiflow`）。
-4. 删除为测试复制到工具侧的项目副本（如果有）。
-5. 共享电脑上清除 `DEEPSEEK_API_KEY`。
-6. 只带走：aiflow 源码/模板/脱敏 case；不带公司项目、日志、profile 中的 IP/路径。
+5. 删除为测试复制到工具侧的项目副本（如果有）。
+6. 共享电脑上清除 `DEEPSEEK_API_KEY`。
+7. 只带走：aiflow 源码/模板/脱敏 case；不带公司项目、日志、profile 中的 IP/路径。
 
 ---
 
@@ -170,4 +173,5 @@ CC 的固定顺序：
 - 第一个对话结束能明确“重启后可用”。
 - 第二个对话第一句能完成项目初始化/侦察，第二句能直接提需求。
 - 公司项目 `git status` 全程干净（除批准的 apply）。
-- 离线包可在无网络机器安装；uninstall 后无残留。
+- 离线包可在无网络机器安装（Linux 已实测：`--no-index` → 10 tools；Windows `-Offline` 待真机验收）；uninstall 后无残留。
+- RAG 配件包为可选项，本轮未产包（见 `PORTABLE_DISTRIBUTION.md` §10 排期）。

@@ -35,7 +35,7 @@ description: 第一次在新电脑/新公司使用 aiflow：检查环境、选�
 ## 3. 执行
 
 - 在线：`./install.sh`（Linux/macOS）或 `.\install.ps1`（Windows）；RAG 加 `--with-rag` / `-WithRag`。
-- 离线：Linux `./install.sh --offline`；Windows `-Offline`（若未实现，明确告知并给手动 wheels 步骤）。
+- 离线：Linux `./install.sh --offline`；Windows `.\install.ps1 -Offline`（脚本已实现；Windows 真机验收待做）。配件包用 `scripts/bundle_wheels.sh` / `.ps1` 生成并解压到 `wheels/`。
 - 安装只进工具目录 `.venv`；不碰系统 pip。
 - 注册：`aiflow setup`；装 skills：`aiflow setup --install-cc-skills`（若可用）。
 

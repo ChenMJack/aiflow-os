@@ -484,3 +484,65 @@ def register_mcp(
         "setup",
         data={"dry_run": False, "config": str(config_path), "aiflow": entry},
     )
+
+
+def unregister_mcp(
+    *,
+    home: str | Path | None = None,
+    dry_run: bool = False,
+) -> ToolResult:
+    """从 ~/.claude.json 移除 aiflow MCP 条目；保留其他配置，坏 JSON 不覆盖。"""
+    home_path = Path(home) if home else Path.home()
+    config_path = home_path / ".claude.json"
+
+    if not config_path.exists():
+        return make_success(
+            "setup",
+            data={"dry_run": dry_run, "config": str(config_path), "removed": False},
+        )
+
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return _failure(
+            "setup",
+            f"cannot parse {config_path}: {e}; file left unchanged",
+            ["fix or remove ~/.claude.json manually, then re-run `aiflow setup --uninstall-mcp`"],
+        )
+    if not isinstance(data, dict):
+        return _failure(
+            "setup",
+            f"{config_path} must contain a JSON object; file left unchanged",
+        )
+
+    servers = data.get("mcpServers", {})
+    if not isinstance(servers, dict):
+        return _failure(
+            "setup",
+            f"{config_path} has non-object mcpServers; file left unchanged",
+        )
+    if "aiflow" not in servers:
+        return make_success(
+            "setup",
+            data={"dry_run": dry_run, "config": str(config_path), "removed": False},
+        )
+    if dry_run:
+        return make_success(
+            "setup",
+            data={"dry_run": True, "config": str(config_path), "removed": True},
+        )
+
+    updated = dict(data)
+    updated_servers = dict(servers)
+    del updated_servers["aiflow"]
+    updated["mcpServers"] = updated_servers
+
+    try:
+        _write_json_atomic(config_path, updated)
+    except OSError as e:
+        return _failure("setup", f"cannot write {config_path}: {e}")
+
+    return make_success(
+        "setup",
+        data={"dry_run": False, "config": str(config_path), "removed": True},
+    )

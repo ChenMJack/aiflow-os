@@ -329,6 +329,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="remove aiflow-installed cc skills",
     )
     sp_setup.add_argument(
+        "--uninstall-mcp", action="store_true",
+        help="remove the aiflow MCP entry from ~/.claude.json",
+    )
+    sp_setup.add_argument(
         "--dry-run", action="store_true",
         help="show planned writes without changing files",
     )
@@ -753,23 +757,31 @@ def _format_setup_result(result) -> str:
 def _cmd_setup(
     install_cc_skills: bool = False,
     uninstall_cc_skills: bool = False,
+    uninstall_mcp: bool = False,
     dry_run: bool = False,
     force: bool = False,
 ) -> int:
-    """注册全局 MCP；可选安装/卸载全局 CC skills。"""
+    """注册全局 MCP；可选安装/卸载全局 CC skills；可单独移除 MCP 条目。"""
     from aiflow.tools import cc_skills
 
-    if install_cc_skills and uninstall_cc_skills:
+    if install_cc_skills and (uninstall_cc_skills or uninstall_mcp):
         print(
-            "error: --install-cc-skills and --uninstall-cc-skills are mutually exclusive",
+            "error: --install-cc-skills and --uninstall-* are mutually exclusive",
             file=sys.stderr,
         )
         return 2
 
-    if uninstall_cc_skills:
-        result = cc_skills.uninstall_cc_skills(dry_run=dry_run, force=force)
-        print(_format_setup_result(result))
-        return 0 if result.ok else 1
+    if uninstall_cc_skills or uninstall_mcp:
+        ok = True
+        if uninstall_mcp:
+            result = cc_skills.unregister_mcp(dry_run=dry_run)
+            print(_format_setup_result(result))
+            ok = ok and result.ok
+        if uninstall_cc_skills:
+            result = cc_skills.uninstall_cc_skills(dry_run=dry_run, force=force)
+            print(_format_setup_result(result))
+            ok = ok and result.ok
+        return 0 if ok else 1
 
     ok = True
     result = cc_skills.register_mcp(dry_run=dry_run)
@@ -1410,7 +1422,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "setup":
         return _cmd_setup(
             args.install_cc_skills, args.uninstall_cc_skills,
-            args.dry_run, args.force,
+            args.uninstall_mcp, args.dry_run, args.force,
         )
     if args.cmd == "clean":
         return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False), proj_root=Path.cwd())

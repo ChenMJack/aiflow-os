@@ -1,49 +1,24 @@
 #!/usr/bin/env bash
-# 阶段 6 offline: 在有网环境把全部依赖（含 build tools）下载到 wheels/。
-# 用法：scripts/pack_wheels.sh [--with-retrieval] [--with-graph]
-# 前置：./install.sh 已跑过（.venv 存在）
+# DEPRECATED (C3): use scripts/bundle_wheels.sh.
+# 兼容入口：把旧的 --with-retrieval/--with-graph 映射到新 bundle 脚本。
+# 注意：新脚本输出 dist/ 归档；离线安装前解压到 wheels/（或用 install.sh --wheels）。
 set -euo pipefail
 
-if [[ ! -f pyproject.toml ]]; then
-  echo "error: run from aiflow repo root (pyproject.toml not found)" >&2
-  exit 1
-fi
-if [[ ! -d .venv ]]; then
-  echo "error: .venv not found; run ./install.sh first" >&2
-  exit 1
-fi
-
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXTRAS="core,dev"
-WITH_RETRIEVAL=0
-WITH_GRAPH=0
+OUT="${AIFLOW_DIST_DIR:-dist}"
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --with-retrieval) WITH_RETRIEVAL=1; shift ;;
-    --with-graph)     WITH_GRAPH=1; shift ;;
-    -h|--help)        sed -n '2,6p' "$0"; exit 0 ;;
-    *) echo "error: unknown arg: $1" >&2; exit 2 ;;
+    --with-retrieval) EXTRAS="$EXTRAS,retrieval"; shift ;;
+    --with-graph)     EXTRAS="$EXTRAS,graph"; shift ;;
+    -h|--help)
+      echo "DEPRECATED: use scripts/bundle_wheels.sh [--extras core,dev,...] [--with-rag]"
+      exit 0 ;;
+    *) echo "error: unknown arg: $1 (use scripts/bundle_wheels.sh)" >&2; exit 2 ;;
   esac
 done
-if [[ "$WITH_RETRIEVAL" -eq 1 ]]; then EXTRAS="$EXTRAS,retrieval"; fi
-if [[ "$WITH_GRAPH" -eq 1 ]];     then EXTRAS="$EXTRAS,graph"; fi
 
-# shellcheck disable=SC1091
-source .venv/bin/activate
-mkdir -p wheels
-
-echo "[pack] ensuring project + extras installed (online) ..."
-python -m pip install -e ".[$EXTRAS]" -q
-
-echo "[pack] freezing current deps (excluding editable aiflow itself) ..."
-python -m pip freeze --exclude-editable > /tmp/aiflow_offline_reqs.txt
-
-echo "[pack] downloading build tools (pip + setuptools + wheel) ..."
-python -m pip download --dest wheels pip setuptools wheel
-
-echo "[pack] downloading project dependencies ..."
-python -m pip download --dest wheels -r /tmp/aiflow_offline_reqs.txt
-
-N=$(ls -1 wheels/*.whl 2>/dev/null | wc -l)
-S=$(ls -1 wheels/*.tar.gz 2>/dev/null | wc -l)
-echo "[pack] done. wheels/: $N wheel(s), $S sdist(s)."
-echo "[pack] verify: ./install.sh --offline"
+echo "[pack_wheels] DEPRECATED: delegating to scripts/bundle_wheels.sh" >&2
+"$SCRIPT_DIR/bundle_wheels.sh" --extras "$EXTRAS" --out "$OUT"
+echo "[pack_wheels] archive is under $OUT; extract into wheels/ before install.sh --offline" >&2

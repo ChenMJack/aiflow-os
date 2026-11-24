@@ -30,8 +30,8 @@
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
 | 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
-| 打包 | install.sh/ps1 建 venv + pip；Linux 有 `--offline`；Windows 无离线；没有正式 bundle/uninstall（C3） |
-| 测试 | Linux 1224 passed + 1 skipped；Windows 1167 passed + 3 skipped |
+| 打包 | ✅ C3：`bundle_core`/`bundle_wheels`（sh/ps1）+ `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux 实测 10 tools，Windows 真机与 RAG 包待验收 |
+| 测试 | Linux 1264 passed + 1 skipped；Windows 1167 passed + 3 skipped（历史） |
 
 ---
 
@@ -130,8 +130,8 @@
 | 第一个对话向导 | ✅ C1：onboarding/usage/router skills + playbook | 安装器 C2 已可用 | ✅ |
 | 第二个对话自动找 profile | ✅ C2：MCP 按 cwd 向上解析（嵌套取最深） | — | ✅ |
 | 公司项目里知道 aiflow 规则 | ✅ C2：`setup --install-cc-skills`（opt-in） | — | ✅ |
-| 便携分发（U 盘/云盘） | 只有 install 脚本 | core/RAG bundle + 校验 + uninstall | P0 |
-| 离线 RAG | Linux `--offline` 不含 RAG；Windows 无 | RAG bundle / 在线回退 | P1 |
+| 便携分发（U 盘/云盘） | ✅ C3：core/wheels bundle + metadata/SHA256 + uninstall；Linux 实测 | Windows 真机验收；RAG 包 | P0（收尾） |
+| 离线 RAG | `--with-rag` 脚本路径就绪，未产包 | RAG bundle（含 bge-m3）/ 在线回退 | P1（C6/扩盘） |
 | 项目知识库 | 只有 case/brief | knowledge/references/sessions + 命令 | P1 |
 | 角色/路由 | ✅ C1：基础三角色 + router | manager/product + 评估集 | C5 |
 | 多维项目分析 | brief 基础 | project dossier（结构化证据） | P1 |
@@ -148,7 +148,7 @@
 3. **Linux 配件包**：Linux wheels + 可选内嵌 Python + RAG 模型；离线安装。
 
 **两层实现**：
-- **A. 离线 wheels + 本地 venv（先做）**：仍会 pip，但只装进工具目录、无网络、无系统污染；可验证、可维护。
+- **A. 离线 wheels + 本地 venv（✅ C3 已实现）**：仍会 pip，但只装进工具目录、无网络、无系统污染；可验证、可维护。Linux core 实测 10 tools；Windows 真机与 RAG 包待验收。
 - **B. 内嵌 Python（后做）**：真正零 pip；用 python-build-standalone/Windows embeddable；原生库/torch 需逐项验证。
 
 **原则**：
@@ -235,7 +235,7 @@ cc_skills/
 
 ### 8.4 安装、更新、评估
 
-- 安装：`aiflow setup --install-cc-skills`；卸载：`aiflow setup --uninstall-cc-skills`（C3 并入统一 uninstall）。
+- 安装：`aiflow setup --install-cc-skills`；卸载：`aiflow setup --uninstall-cc-skills` / `--uninstall-mcp`，或统一入口 `scripts/uninstall.sh`（C3）。
 - 更新：改 `cc_skills/roles/*/SKILL.md`，带版本/日期；重启 CC 生效。
 - 评估：给定项目+问题，检查是否先 brief/knowledge、引用证据、漏关键风险、越权；不通过不合并。
 - 新领域（kernel/driver/android/automotive/AV/RTOS）优先加 role/skill + profile/adapter，不改核心。
@@ -267,7 +267,7 @@ cc_skills/
 - **Stage C：产品化**
   - C1 onboarding skill + playbook
   - C2 MCP profile 自动解析 + 全局 usage skill
-  - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall
+  - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall——✅ 已实现（Linux 实测；Windows 真机/RAG 包待验收）
   - C4 项目知识库（knowledge/references/sessions）
   - C5 CC 角色/路由 skill
   - C6 datasheet/RAG 离线与真实验证
@@ -293,7 +293,7 @@ cc_skills/
 
 ## 12. 下一步
 
-C1/C2 已完成（CC skills + profile 自动解析 + setup 安装器）。下一步：
-1. C3 便携 bundle/uninstall（先 A：离线 wheels + 本地 venv；B 内嵌 Python 后置）；
+C1/C2/C3 已完成（CC skills + profile 自动解析 + setup 安装器 + 便携 bundle/uninstall）。下一步：
+1. C3 收尾：Windows 真机验收、RAG 配件包（见 `PORTABLE_DISTRIBUTION.md` §10）；
 2. 用一次真实“新公司/新项目”演练整条流程；
 3. C4-C6 等 `FUTURE_BACKLOG` 触发条件。

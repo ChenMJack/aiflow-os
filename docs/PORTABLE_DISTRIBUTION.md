@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：🚧 设计基线｜最后更新：2026-11-24
+> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-24；Linux 实测，Windows 真机与 RAG 包待验收）｜最后更新：2026-11-24
 > 上位：`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
 
@@ -12,22 +12,28 @@
 - RAG（torch/sentence-transformers/lancedb）体积约 2-4GB；模型 bge-m3 另算。
 - Windows 和 Linux 的 wheels 平台相关，必须各打一份。
 - 真正“完全不 pip”需要内嵌 Python 运行时（python-build-standalone / Windows embeddable）；这是第二阶段，不是第一步。
-- **现状**：仓库已有 `scripts/pack_offline.sh`（RAG wheels + bge-m3，输出 `aiflow_offline_*/`）和 `scripts/pack_wheels.sh`（core/retrieval/graph，输出 `wheels/`）。两者布局不一致，C3 必须统一为一个 bundle 脚本；在那之前不要同时宣传两套离线流程。
+- **当前状态（2026-11-24，C3 已实现）**：
+  - 统一入口 `scripts/bundle_core.sh` / `scripts/bundle_wheels.sh`（Windows 对应 `.ps1`）；旧 `scripts/pack_wheels.sh` / `pack_offline.sh` 已改为委托新脚本的兼容 wrapper，不再维护两套布局。
+  - Linux core 本体包 + wheels 配件包已**实际产出**；临时 venv 用 `--no-index` 安装后 `aiflow serve --check` = **10 tools**。
+  - `install.sh --offline` / `install.ps1 -Offline` 已实现；微软 Windows 真机验收仍待（见 §10）。
+  - `scripts/uninstall.sh` / `uninstall.ps1` 已实现，默认 dry-run。
+  - RAG 包脚本路径已就绪（`--with-rag`），但本轮不产包（磁盘 5.3G，见 §10）。
 
 ---
 
 ## 2. 两层方案
 
-### A. 离线 wheels + 本地 venv（先做，推荐）
+### A. 离线 wheels + 本地 venv（已实现，推荐）
 - 组件：本体源码 + `wheels/`（平台相关）+ 安装脚本。
-- 安装：`install.sh --offline` / `install.ps1 -Offline`（待实现）。
-- 特点：仍会 pip，但**只装进工具目录的 `.venv`**，无网络、不碰系统 pip/配置。
+- 安装：`./install.sh --offline` / `.\install.ps1 -Offline`。
+- 特点：仍会 pip，但**只装进工具目录的 `.venv`**，无网络、不碰系统 pip/配置；`PIP_CACHE_DIR` 也指向 `.venv/.pip-cache`。
 - 适合：公司电脑有 Python 3.10+、无外网；体积可控。
 
 ### B. 内嵌 Python（后做，极致）
 - 组件：python-build-standalone（Linux）/ Windows embeddable + site-packages + 启动脚本。
 - 特点：不依赖系统 Python、完全不 pip；体积更大；原生库/torch 需逐项验证。
 - 适合：公司电脑没有 Python/不允许装 Python；作为“绿色版”变体。
+- 触发条件见 `docs/FUTURE_BACKLOG.md`。
 
 ---
 
@@ -35,80 +41,151 @@
 
 | 包 | 内容 | 大小 | 放置 |
 |---|---|---|---|
-| **本体包** | 源码（含 docs/templates/scripts）、版本文件、安装/卸载脚本 | 小 | GitHub/Gitee/U 盘/云盘 |
+| **本体包** | 源码（含 docs/templates/scripts）、版本文件、安装/卸载脚本 | 约 0.7MB | GitHub/Gitee/U 盘/云盘 |
 | **Windows 配件包** | Windows wheels；可选内嵌 Python；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 | **Linux 配件包** | Linux wheels；可选内嵌 Python；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 
-RAG 可作为**第三层可选包**：`aiflow-rag-win-x64` / `aiflow-rag-linux-x64`，与 core 配件分开。
+RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`，与 core 配件分开；默认不产。
 
 ---
 
-## 4. 构建脚本（待新增）
+## 4. 构建脚本（已实现）
 
 ### 4.1 `scripts/bundle_core.sh` / `bundle_core.ps1`
-- 前置：干净工作区、`pytest -q` 通过。
-- 收集：源码（可含 `.git` 或版本文件）、docs、profiles/templates、skills、install/uninstall 脚本。
-- 输出：`dist/aiflow-<version>-<os>-<arch>.tar.gz|zip` + SHA256。
-- 不包含：`data/`、`.venv`、公司 profile、日志、密钥。
+- 前置：`pytest -q` 通过；默认要求干净工作区（`--allow-dirty` / `-AllowDirty` 可覆盖，仍会包含未跟踪源码）。
+- 收集：`git ls-files --cached --others --exclude-standard`（没有 git 时用 `find` 回退）；排除 `data/`、`dist/`、`.venv/`、`wheels/*`（保留 `.gitkeep`）、`__pycache__`、`*.egg-info`、`.pytest_cache`、`.claude/`、`rag/`。
+- 输出：`dist/aiflow-<version>-core.tar.gz`（Windows `.zip`）+ `.sha256` sidecar。
+- 内置 `VERSION`、`BUNDLE.json`、`SHA256SUMS`。
+
+```bash
+./scripts/bundle_core.sh --out dist
+```
 
 ### 4.2 `scripts/bundle_wheels.sh` / `bundle_wheels.ps1`
-- 在**对应平台**创建干净 venv，安装目标 extras；
-- `pip download` 全部依赖（含 pip/setuptools/wheel）到 `dist/wheels-<os>-<pyver>/`；
-- 校验：在临时目录用 `--no-index --find-links` 安装，跑 `aiflow --version` / `serve --check` / 子集测试；
-- 输出配件包 + SHA256。
-- RAG 包单独：`--with-rag`；模型 `bge-m3` 一并打包或首次联网下载（二选一，文档写明）。
+- 参数：`--os linux|windows`、`--arch`、`--python-version`、`--extras core,dev`、`--with-rag`、`--from-dir`、`--rag-from-dir`、`--format tar.gz|zip`、`--dry-run`、`--no-verify`。
+- 下载：`pip download --only-binary=:all:`（含 pip/setuptools/wheel）；Windows 交叉下载使用 `--platform win_amd64 --python-version 310 --implementation cp`，标注 cross，不能替代 Windows 真机验收。
+- 输出：`dist/aiflow-<version>-wheels-<os>-<arch>-cp<py>.tar.gz|zip` + `.sha256`。
+- 包内：`wheels/*.whl`、`wheels/BUNDLE.json`、`wheels/MANIFEST.txt`、`wheels/SHA256SUMS`。
+- 自检（默认）：临时 venv + `pip install --no-index --find-links wheels -e .[extras]` → `aiflow --version` + `serve --check` = 10 tools。
+- `BUNDLE.json` 字段：`schema/kind/version/os/arch/python_version/implementation/extras/with_rag/wheel_count/total_bytes/pip_version/git_commit/built_at`。
 
-### 4.3 `scripts/pack_wheels.sh`（现有）改造
-- 目前只覆盖 core/retrieval/graph；加 `--with-rag` 与平台/版本元数据；
-- Windows 对应脚本 `pack_wheels.ps1` 待补。
+```bash
+# Linux core（已实测）
+./scripts/bundle_wheels.sh --os linux --python-version 3.10 --extras core,dev --out dist
 
-### 4.4 `scripts/uninstall.sh` / `uninstall.ps1`（待新增）
-- 默认 dry-run；
-- 移除 `~/.claude.json` 中 aiflow MCP 条目；
-- 可选删除工具目录（需 `--yes`）；
-- 不碰公司项目；
-- 提醒 `aiflow clean` / `company purge` 清数据。
+# Windows（建议在 Windows 上原生执行；Linux 上只能交叉下载，仍待真机验收）
+./scripts/bundle_wheels.ps1 -Os windows -PythonVersion 3.10 -Extras core,dev -Out dist
+
+# 只打包已有 wheels（不联网）
+./scripts/bundle_wheels.sh --from-dir /path/to/wheels --no-verify --out dist
+```
+
+### 4.3 兼容 wrapper（旧命令）
+- `scripts/pack_wheels.sh` → `bundle_wheels.sh --extras ...`；
+- `scripts/pack_offline.sh` → `bundle_wheels.sh --with-rag --os ...`；
+- 两者都打印 `DEPRECATED`，不再各自维护布局。
+
+### 4.4 `scripts/uninstall.sh` / `uninstall.ps1`
+- 默认 dry-run；`--yes` 才执行。
+- 移除 `~/.claude.json` 的 `mcpServers.aiflow`（保留其他 server/字段、原子写、权限保留、坏 JSON 不动）。
+- 移除 aiflow 安装的 CC skills（复用 `uninstall_cc_skills`；用户技能保留；改过的技能需 `--force`）。
+- 可选 `--remove-tool-dir <绝对路径>`：仅当目录含 `pyproject.toml`（`name = "aiflow"`）且含 `aiflow/`；拒绝 `/`、`$HOME`、相对路径。
+- 不碰公司项目、不碰 `pip.conf`；`data/` 清理只提醒（`company purge` / `clean --purge --global-cache`）。
+- 新增 `aiflow setup --uninstall-mcp`（可单独摘 MCP 条目）。
+
+```bash
+./scripts/uninstall.sh                 # dry-run
+./scripts/uninstall.sh --yes           # 移除 MCP + skills
+./scripts/uninstall.sh --yes --remove-tool-dir ~/aiflow
+```
 
 ---
 
-## 5. 安装流程（新公司）
+## 5. Bundle 结构
+
+```text
+dist/
+├── aiflow-0.1.0-core.tar.gz            # 本体包（Windows 为 .zip）
+│   └── aiflow-0.1.0/
+│       ├── VERSION  BUNDLE.json  SHA256SUMS
+│       ├── install.sh / install.ps1
+│       ├── scripts/（bundle_*.sh/.ps1、uninstall.sh/.ps1、bundle_meta.py）
+│       ├── pyproject.toml  README.md  CLAUDE.md ...
+│       ├── aiflow/ cc_skills/ skills/ profiles/ docs/ scripts/ tests/
+│       └── wheels/.gitkeep
+│
+├── aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz
+│   └── wheels/
+│       ├── *.whl（含 pip/setuptools/wheel；实测 43 个，约 17MB）
+│       ├── BUNDLE.json
+│       ├── MANIFEST.txt
+│       └── SHA256SUMS
+│
+└── aiflow-0.1.0-wheels-linux-x86_64-cp310-rag.tar.gz   # 可选（默认不产）
+    └── wheels/rag/
+        ├── wheels/*.whl
+        └── models/bge-m3/...
+```
+
+安装方式：解压本体包 → 解压配件包到 `aiflow/`（内容落进 `wheels/`）→ `./install.sh --offline` / `.\install.ps1 -Offline`。
+
+---
+
+## 6. 安装流程（新公司）
 
 1. 解压本体包到工具目录（不放进公司项目）。
-2. 解压对应平台配件包到 `aiflow/wheels/`（或脚本指定路径）。
-3. 运行 `install.sh --offline` / `install.ps1 -Offline`。
+2. 解压对应平台配件包到 `aiflow/`（`wheels/` 目录）。
+3. 运行 `./install.sh --offline` / `.\install.ps1 -Offline`（可选 `--skip-bundle-check` / `-SkipBundleCheck`）。
 4. `aiflow setup`（+ 可选 `--install-cc-skills`）。
 5. `aiflow serve --check`；重启 CC。
 6. 打开公司项目 → 第二个对话懒初始化。
+7. 离开：`./scripts/uninstall.sh --yes`（可选 `--remove-tool-dir`），再按提示 `company purge` / `clean --purge --global-cache`。
 
 ---
 
-## 6. 不污染系统的约束
+## 7. 不污染系统的约束
 
 - 所有依赖装进 `<aiflow>/.venv`；
-- `PIP_CACHE_DIR` 指向工具目录，`PIP_NO_CACHE_DIR=1` 可选；
+- `PIP_CACHE_DIR` 指向 `<aiflow>/.venv/.pip-cache`；离线模式不需要缓存；
 - 不写 `pip.conf`、`~/.bashrc`、公司项目 `.gitignore`；
-- 唯一全局写入：`~/.claude.json` 的 MCP 条目（可 uninstall 移除）；
+- 唯一全局写入：`~/.claude.json` 的 MCP 条目（`aiflow setup` 写，`--uninstall-mcp` 移除）；
 - `data/` 工具侧；`company purge` 可清公司数据；
 - 构建/运行产物在 profile 指定的工具侧 `build_dir`。
 
 ---
 
-## 7. 镜像与下载
+## 8. 镜像与下载
 
 - 不在脚本里偷偷测速/切换；用显式优先级：
   - `PIP_INDEX_URL` 环境变量优先；
-  - 否则默认镜像（当前华为云）；
+  - 否则 pip 自身配置/默认源；
   - 失败时打印备用镜像列表，让用户/CC 选。
 - RAG 模型：`HF_ENDPOINT` / ModelScope 可配置；默认 hf-mirror。
 - 公司网络策略可能禁止外网；离线包是第一选择。
 
 ---
 
-## 8. 验收
+## 9. 验收（2026-11-24）
 
-- [ ] 断网机器：本体 + 配件包 → 安装成功 → `aiflow serve --check` → 10 tools。
-- [ ] `git status` 在公司项目为空。
-- [ ] `~/.config/pip/pip.conf` mtime 未变。
-- [ ] uninstall 后 `~/.claude.json` 无 aiflow 条目；工具目录可选删除。
-- [ ] Windows 与 Linux 各跑一次；RAG 包可选。
-- [ ] 包内含 SHA256、版本号、平台/Python 版本。
+- [x] Linux：本体包 + wheels 配件包 → `--no-index` 安装成功 → `aiflow serve --check` = 10 tools。
+- [x] `git status` 在公司项目为空（安装/卸载不写公司仓库）。
+- [x] `~/.config/pip/pip.conf` mtime 未变。
+- [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
+- [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
+- [ ] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机待验收**。
+- [ ] RAG 包可选：脚本路径已就绪（`--with-rag`），**本轮未产包**。
+
+**“断网”验证口径**：本机 `unshare -n` 不可用（权限不足），因此用 `pip --no-index` 证明安装过程不访问索引；这比“拔网线”弱一档，已在验收中如实标注。
+
+---
+
+## 10. 排期（用户 2026-11-24 确认）
+
+| 项 | 状态 | 何时做 |
+|---|---|---|
+| Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
+| `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` | ✅ 脚本已落，Linux 侧仅静态测试 | 下一次 Windows 真机（`192.168.31.56`）时验收 |
+| RAG 配件包（`--with-rag`） | 🚧 脚本路径就绪，未产包 | 随 C6（datasheet/RAG 离线）或磁盘扩容后；当前 `/` 仅剩 5.3G |
+| 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
+
+> 上述两项（Windows 真机、RAG 包）不阻塞 C3 其余验收；已记录到 `docs/FUTURE_BACKLOG.md` 的触发条件。

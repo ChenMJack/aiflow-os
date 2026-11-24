@@ -1,0 +1,170 @@
+"""C3：平台配件包（wheels bundle）命令映射与归档契约。
+
+位置：tests/contract/test_bundle_wheels.py —— 用 --dry-run 检查目标平台参数，
+用 --from-dir 检查归档/元数据/SHA256，不访问网络。
+依赖：pytest、subprocess、tar。
+被依赖：无。
+
+契约：
+  - linux 目标不带 --platform；windows 目标带 win_amd64 + pyver + cp + only-binary；
+  - --with-rag 使用 .[rag] 并落到 wheels/rag/；
+  - --from-dir 可打包既有 wheels，产物含 BUNDLE.json / MANIFEST.txt / SHA256SUMS；
+  - 缺少 --from-dir 目录时明确失败。
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+SCRIPT = REPO / "scripts" / "bundle_wheels.sh"
+
+
+def _need(cmd: str) -> None:
+    if shutil.which(cmd) is None:
+        pytest.skip(f"{cmd} not available")
+
+
+def _repo(tmp_path: Path) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "aiflow"\nversion = "0.1.0"\n', encoding="utf-8"
+    )
+    return root
+
+
+def _run(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(SCRIPT), "--repo-root", str(root), "--out", str(out), *extra],
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_dry_run_linux_plan(tmp_path):
+    root = _repo(tmp_path)
+    r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
+             "--extras", "core,dev", "--dry-run")
+
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert "--no-index" not in out  # plan 阶段不是安装
+    assert "pip download" in out
+    assert ".[core,dev]" in out
+    assert "--only-binary=:all:" in out
+    assert "--platform" not in out
+    assert "pip setuptools wheel" in out
+
+
+def test_dry_run_windows_plan_uses_cross_platform_flags(tmp_path):
+    root = _repo(tmp_path)
+    r = _run(root, tmp_path / "dist", "--os", "windows", "--python-version", "3.10",
+             "--extras", "core,dev", "--dry-run")
+
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert "--platform win_amd64" in out
+    assert "--python-version 310" in out
+    assert "--implementation cp" in out
+    assert "--only-binary=:all:" in out
+
+
+def test_dry_run_with_rag_uses_rag_extras_and_dir(tmp_path):
+    root = _repo(tmp_path)
+    r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
+             "--extras", "core,dev", "--with-rag", "--dry-run")
+
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert ".[core,dev]" in out
+    assert ".[rag]" in out
+    assert "wheels/rag" in out
+
+
+def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
+    _need("tar")
+    root = _repo(tmp_path)
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "foo-1.0-py3-none-any.whl").write_bytes(b"fake-wheel")
+    (src / "bar-2.0-py3-none-any.whl").write_bytes(b"fake-wheel-2")
+    out = tmp_path / "dist"
+
+    r = _run(root, out, "--os", "linux", "--python-version", "3.10",
+             "--extras", "core,dev", "--from-dir", str(src), "--no-verify")
+    assert r.returncode == 0, r.stderr + r.stdout
+
+    archive = out / "aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz"
+    assert archive.is_file()
+    assert (out / (archive.name + ".sha256")).is_file()
+
+    extract = tmp_path / "extract"
+    extract.mkdir()
+    subprocess.run(["tar", "-xzf", str(archive), "-C", str(extract)], check=True)
+    wheels = extract / "wheels"
+
+    assert (wheels / "foo-1.0-py3-none-any.whl").is_file()
+    assert (wheels / "bar-2.0-py3-none-any.whl").is_file()
+    meta = json.loads((wheels / "BUNDLE.json").read_text(encoding="utf-8"))
+    assert meta["kind"] == "wheels"
+    assert meta["os"] == "linux"
+    assert meta["arch"] == "x86_64"
+    assert meta["python_version"] == "3.10"
+    assert meta["extras"] == "core,dev"
+    assert meta["with_rag"] is False
+    assert meta["wheel_count"] == 2
+
+    manifest = (wheels / "MANIFEST.txt").read_text(encoding="utf-8")
+    assert "foo-1.0-py3-none-any.whl" in manifest
+    assert (wheels / "SHA256SUMS").is_file()
+
+    check = subprocess.run(
+        ["sha256sum", "-c", "SHA256SUMS"], cwd=wheels, capture_output=True, text=True
+    )
+    assert check.returncode == 0, check.stdout + check.stderr
+    sidecar = subprocess.run(
+        ["sha256sum", "-c", archive.name + ".sha256"],
+        cwd=out,
+        capture_output=True,
+        text=True,
+    )
+    assert sidecar.returncode == 0, sidecar.stdout + sidecar.stderr
+
+
+def test_from_dir_missing_fails(tmp_path):
+    root = _repo(tmp_path)
+    r = _run(root, tmp_path / "dist", "--from-dir", str(tmp_path / "nope"), "--no-verify")
+
+    assert r.returncode != 0
+    assert "not found" in (r.stdout + r.stderr).lower() or "missing" in (r.stdout + r.stderr).lower()
+
+
+def test_legacy_pack_scripts_delegate_to_bundle_wheels():
+    for name in ("pack_wheels.sh", "pack_offline.sh"):
+        text = (REPO / "scripts" / name).read_text(encoding="utf-8")
+        assert "bundle_wheels.sh" in text, name
+        assert "DEPRECATED" in text, name
+
+
+def test_ps1_bundle_scripts_declare_expected_flags():
+    core = REPO / "scripts" / "bundle_core.ps1"
+    wheels = REPO / "scripts" / "bundle_wheels.ps1"
+
+    assert core.is_file()
+    assert wheels.is_file()
+
+    wt = wheels.read_text(encoding="utf-8")
+    assert "--only-binary=:all:" in wt
+    assert "--no-index" in wt
+    assert "bundle_meta.py" in wt
+    assert "Compress-Archive" in wt
+
+    ct = core.read_text(encoding="utf-8")
+    assert "Compress-Archive" in ct
+    assert "bundle_meta.py" in ct
+    assert "SHA256SUMS" in ct

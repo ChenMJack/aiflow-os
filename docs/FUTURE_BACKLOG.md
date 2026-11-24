@@ -10,7 +10,7 @@
 
 满足任一条件时，AI 必须主动读本文件并问用户：
 
-1. **C1-C3 完成**（onboarding/usage skill、profile 自动解析、便携 bundle/uninstall）；
+1. **C1-C3 完成**（onboarding/usage skill、profile 自动解析、便携 bundle/uninstall）——✅ 2026-11-24 已完成；下一次触发看 C4-C6 或真实项目；
 2. 完成 **2-3 个真实项目**（Stage B 类似切片）后；
 3. 用户提出“角色/知识库/RAG/多 Agent/自动进化”等新需求时；
 4. 某条 backlog 被真实项目反复触发（≥2 次）。
@@ -43,8 +43,8 @@
 
 | 项 | 缺什么 | 触发 |
 |---|---|---|
-| bundle 格式 | 目录结构、版本元数据、SHA256、Windows/Linux 差异、RAG 模型许可 | C3 开始 |
-| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | C3 开始 |
+| bundle 格式 | 目录结构、版本元数据、SHA256、Windows/Linux 差异、RAG 模型许可 | ✅ C3 已定 schema v1（`aiflow-bundle/v1`，BUNDLE.json + SHA256SUMS + sidecar）；RAG 模型许可仍随 C6 评估 |
+| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本已实现（`install.ps1 -Offline`、`bundle_*.ps1`、`uninstall.ps1`）；真机验收待 `192.168.31.56` |
 | 角色触发规则 | 关键词/意图→角色；角色切换阈值；评估集 | C5 开始 |
 | 角色工具权限 | “建议工具” vs 硬限制；是否要 hook 才限制 | C5 开始 |
 | knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | C4 开始 |
@@ -53,7 +53,7 @@
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
-| RAG 模型许可/体积 | bge-m3 分发许可、2-4GB 包 | C3/C6 开始 |
+| RAG 模型许可/体积 | bge-m3 分发许可、2-4GB 包 | 🚧 `--with-rag` 脚本路径就绪，本轮未产包（磁盘剩 5.3G）；随 C6 或扩容后做 |
 
 ---
 
@@ -68,6 +68,7 @@
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。
 - **工具更新分发**：git pull vs bundle 覆盖 vs 版本化增量。
+- **C3 收尾排期（2026-11-24 确认）**：Windows 真机验收（下次可用 Windows 时）；RAG 配件包（C6 或扩盘后）。两项不阻塞 C4-C6。
 
 ---
 

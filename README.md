@@ -69,6 +69,17 @@ cd aiflow
 
 **说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
 
+**离线安装（C3）**：在有网机器生成包，目标机器解压后离线装：
+
+```bash
+./scripts/bundle_core.sh --out dist
+./scripts/bundle_wheels.sh --os linux --python-version 3.10 --extras core,dev --out dist
+# 目标机器：解压 wheels 配件包到 aiflow/wheels/，然后
+./install.sh --offline
+```
+
+Windows：`.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10`，目标机器 `.\install.ps1 -Offline`。包内带 `BUNDLE.json` / `SHA256SUMS`，详见 `docs/PORTABLE_DISTRIBUTION.md`。
+
 > **新公司/新电脑的完整流程**：见 `docs/PLAYBOOK_NEW_COMPANY.md`（第一个对话安装/注册，第二个对话懒初始化项目）。便携/离线包见 `docs/PORTABLE_DISTRIBUTION.md`；角色/路由见 `docs/PRODUCT_MODEL.md`。
 
 ### 4.2 自检
@@ -99,16 +110,19 @@ aiflow setup --install-cc-skills   # 可选：opt-in 安装全局 CC skills
 - `--install-cc-skills`：把 `cc_skills/` 的 onboarding/usage/router/角色安装到 `~/.claude/skills/`（只写这一处；不写项目）。
 - `--dry-run`：只打印计划，不写文件；`--force`：覆盖/删除冲突技能。
 - `--uninstall-cc-skills`：只移除 aiflow 安装过、且未被用户修改的技能。
+- `--uninstall-mcp`：只移除 `~/.claude.json` 的 aiflow MCP 条目，保留其他配置。
 
 ### 4.4 彻底无痕卸载
 
 ```bash
+./scripts/uninstall.sh            # dry-run：移除 MCP 注册 + aiflow CC skills
+./scripts/uninstall.sh --yes      # 执行；可选 --remove-tool-dir ~/aiflow
 aiflow clean --purge --global-cache --yes
 ```
 
-该命令会自动从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，开发者依然可以使用 VSCode+CC+DS 正常裸跑。
+`scripts/uninstall.sh` 默认 dry-run，只移除 `~/.claude.json` 的 aiflow 条目与 aiflow 安装的技能，保留用户技能/其他 MCP；可选删除工具目录（有路径守卫）。`aiflow clean --purge --global-cache --yes` 再清工具侧 `data/` 资产。卸载后产品目录纯洁如初，开发者依然可以使用 VSCode+CC+DS 正常裸跑。
 
-（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。已安装的 CC skills 用 `aiflow setup --uninstall-cc-skills` 移除；完整 uninstall 归 C3。）
+（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。完整 uninstall 已由 `scripts/uninstall.sh` 提供（C3）；也可单独用 `aiflow setup --uninstall-cc-skills` / `--uninstall-mcp`。）
 
 ### 4.5 第一次进新项目（按需使用）
 
