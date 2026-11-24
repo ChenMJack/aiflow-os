@@ -53,7 +53,7 @@
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
-| RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 可省 nvidia/triton（约 4-5GB）；**尚未实产包**，磁盘约 19G 可产 |
+| RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 省 nvidia/triton；**Linux CPU 包已实产并验证（1.8G）**；Windows RAG 待产 |
 
 ---
 

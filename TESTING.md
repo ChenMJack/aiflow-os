@@ -261,8 +261,8 @@
 | C-3.5 | `aiflow setup --uninstall-mcp` 只删 aiflow 条目、保留其他配置、原子写/权限保留、坏 JSON 不动、dry-run 不写、与 install 互斥 | ✅ `tests/contract/test_setup_uninstall_mcp.py`（9 条） |
 | C-3.6 | Linux 真实打包 + 临时 venv `--no-index` 安装 + `serve --check` = 10 tools；sidecar SHA256 可校验 | ✅ 2026-11-24 实测：core 约 0.7MB；wheels 43 个/17MB；`aiflow 0.1.0` + 10 tools |
 | C-3.7 | Windows 真机：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` | ✅ 2026-11-24 `accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 passed + 16 skipped；离线安装 → 10 tools；uninstall 隔离 profile；真实 `~/.claude.json` 哈希未变；`tests/contract/test_windows_acceptance.py`（4 条） |
-| C-3.8 | RAG 配件包：独立 `-rag` / `-rag-cpu` 命名（不覆盖 core）；模型复制到 `data/models/bge-m3`；`--cpu-torch` 不拉 nvidia/triton | 🚧 代码 ✅（`test_bundle_wheels.py` / `test_install_offline.py` 覆盖）；尚未实产包 |
-| C-3.9 | 一键产包 `make_bundle.sh` / `.ps1`：core + 当前平台 wheels + RAG CPU（有模型时）+ `SHA256SUMS` / `DEPLOY.txt` | ✅ `tests/contract/test_make_bundle.py`（3 条）；Linux 实产见 `dist/` |
+| C-3.8 | RAG 配件包：独立 `-rag` / `-rag-cpu` 命名（不覆盖 core）；模型复制到 `data/models/bge-m3`；`--cpu-torch` 不拉 nvidia/triton | ✅ Linux CPU 包已实产并验证（1.8G；离线安装 10 tools；`torch 2.14.1+cpu`；无 nvidia；embed 1024 维 norm=1.0）；Windows RAG 待产 |
+| C-3.9 | 一键产包 `make_bundle.sh` / `.ps1`：core + 当前平台 wheels + RAG CPU（有模型时）+ `SHA256SUMS` / `DEPLOY.txt`；自动优先 pigz；DEPLOY 只写当前平台 | ✅ `tests/contract/test_make_bundle.py`（3 条）+ bundle 脚本 pigz 静态断言；Linux 实产见 `dist/` |
 | C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
 | C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |

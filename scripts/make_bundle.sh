@@ -109,6 +109,13 @@ list_archives() {
   done | sort -k2 > SHA256SUMS
 )
 
+RAG_LINE=""
+RAG_FLAG=""
+if [[ "$RAG_BUILT" -eq 1 ]]; then
+  RAG_LINE="  tar -xzf aiflow-${VERSION}-wheels-${OS}-${ARCH}-*-rag-*.tar.gz -C /opt/aiflow/aiflow-${VERSION}"
+  RAG_FLAG=" --with-rag"
+fi
+
 cat > "$OUT/DEPLOY.txt" <<EOF
 aiflow ${VERSION} offline bundles
 platform: ${OS} ${ARCH}, python ${PYVER}
@@ -117,19 +124,15 @@ built_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 Files:
 $(list_archives | sed 's/^/  /')
 
-Linux install:
+Install (${OS}, python ${PYVER}):
   mkdir -p /opt/aiflow && tar -xzf aiflow-${VERSION}-core.tar.gz -C /opt/aiflow
   tar -xzf aiflow-${VERSION}-wheels-${OS}-${ARCH}-*.tar.gz -C /opt/aiflow/aiflow-${VERSION}
-$( [[ "$RAG_BUILT" -eq 1 ]] && echo "  tar -xzf aiflow-${VERSION}-wheels-${OS}-${ARCH}-*-rag-*.tar.gz -C /opt/aiflow/aiflow-${VERSION}" )
+${RAG_LINE}
   cd /opt/aiflow/aiflow-${VERSION}
-  ./install.sh --offline$( [[ "$RAG_BUILT" -eq 1 ]] && echo " --with-rag" )
-  # 然后在 CC 第一个对话里执行 aiflow setup（onboarding skill 会引导）
+  ./install.sh --offline${RAG_FLAG}
+  # 第一个 CC 对话执行 aiflow setup（onboarding skill 会引导）
 
-Windows:
-  Expand-Archive aiflow-${VERSION}-core.zip -DestinationPath C:\\aiflow
-  Expand-Archive aiflow-${VERSION}-wheels-windows-${ARCH}-*.zip -DestinationPath C:\\aiflow\\aiflow-${VERSION}
-  cd C:\\aiflow\\aiflow-${VERSION}
-  .\\install.ps1 -Offline$( [[ "$RAG_BUILT" -eq 1 ]] && echo " -WithRag" )
+Windows: run scripts/make_bundle.ps1 on Windows (produces .zip + -rag-cpu.zip).
 EOF
 
 echo "=== done ==="

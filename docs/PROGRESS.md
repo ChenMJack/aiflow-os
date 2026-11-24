@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1276 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 C3 Windows 真机验收）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1278 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 C3 Windows 真机验收）。**
 
 ---
 
@@ -31,7 +31,7 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1276 passed + 2 skipped** | skipped 为 opt-in LLM 评估；C3 新增 53 条 |
+| Linux 测试 | **1278 passed + 2 skipped** | skipped 为 opt-in LLM 评估；C3 新增 55 条 |
 | Windows 测试 | **1254 passed + 16 skipped** | 2026-11-24 C3 Windows 真机验收；Linux-only/zip/LLM 等 skip |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
@@ -48,7 +48,7 @@
 |---|---|---|
 | C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器 C2 已实现 |
 | C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；安装器 44 条契约测试 |
-| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools；Windows 真机 `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch` 已就绪但未实产包；`make_bundle.sh/.ps1` 一键产包（core+wheels+RAG CPU）；uninstall 默认 dry-run；53 条契约测试 + Windows 平台兼容修复 |
+| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools；Windows 真机 `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 已实产并验证**（1.8G，10 tools + 1024 维 embed），Windows RAG 待产；`make_bundle.sh/.ps1` 一键产包（core+wheels+RAG CPU）；uninstall 默认 dry-run；55 条契约测试 + Windows 平台兼容修复 |
 | C4 | knowledge/references/sessions 命令 | 🚧 设计见 EVIDENCE §11 |
 | C5 | 角色/路由扩展（architect/developer/qa…） | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
 | C6 | datasheet/RAG 离线/真实 PDF/OCR | ⬜ 待做 |

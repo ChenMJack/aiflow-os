@@ -283,6 +283,12 @@ def test_from_dir_missing_fails(tmp_path):
     assert "not found" in (r.stdout + r.stderr).lower() or "missing" in (r.stdout + r.stderr).lower()
 
 
+def test_bundle_wheels_uses_pigz_when_available():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "pigz" in text
+    assert "use-compress-program" in text
+
+
 def test_legacy_pack_scripts_delegate_to_bundle_wheels():
     for name in ("pack_wheels.sh", "pack_offline.sh"):
         text = (REPO / "scripts" / name).read_text(encoding="utf-8")

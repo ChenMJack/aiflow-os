@@ -273,8 +273,12 @@ fi
 ARCHIVE="$OUT_DIR/aiflow-$VERSION-wheels-$TARGET_OS-$ARCH-cp$PYVER_NODOT$RAG_SUFFIX.$FORMAT"
 rm -f -- "$ARCHIVE" "$ARCHIVE.sha256"
 if [[ "$FORMAT" == "tar.gz" ]]; then
+  TAR_COMP=(-czf)
+  if command -v pigz >/dev/null 2>&1; then
+    TAR_COMP=(--use-compress-program=pigz -cf)
+  fi
   tar --sort=name --owner=0 --group=0 --numeric-owner \
-    -czf "$ARCHIVE" -C "$BUNDLE_ROOT" wheels
+    "${TAR_COMP[@]}" "$ARCHIVE" -C "$BUNDLE_ROOT" wheels
 else
   (cd "$BUNDLE_ROOT" && zip -qr "$ARCHIVE" wheels)
 fi

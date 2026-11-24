@@ -34,6 +34,7 @@ def test_make_bundle_sh_orchestrates_all_parts():
     assert "SHA256SUMS" in text
     assert "DEPLOY.txt" in text
     assert "install.sh --offline" in text
+    assert "Windows: run scripts/make_bundle.ps1" in text
     assert "--no-rag" in text
 
 

@@ -100,6 +100,12 @@ def _run(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]
     )
 
 
+def test_core_bundle_uses_pigz_when_available():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "pigz" in text
+    assert "use-compress-program" in text
+
+
 def test_core_bundle_layout_and_excludes(tmp_path):
     _need("git")
     repo = tmp_path / "repo"

@@ -115,8 +115,12 @@ printf '%s\n' "$VERSION" > "$STAGE/VERSION"
 ARCHIVE="$OUT_DIR/aiflow-$VERSION-core.$FORMAT"
 rm -f -- "$ARCHIVE" "$ARCHIVE.sha256"
 if [[ "$FORMAT" == "tar.gz" ]]; then
+  TAR_COMP=(-czf)
+  if command -v pigz >/dev/null 2>&1; then
+    TAR_COMP=(--use-compress-program=pigz -cf)
+  fi
   tar --sort=name --owner=0 --group=0 --numeric-owner \
-    -czf "$ARCHIVE" -C "$TMP" "aiflow-$VERSION"
+    "${TAR_COMP[@]}" "$ARCHIVE" -C "$TMP" "aiflow-$VERSION"
 else
   (cd "$TMP" && zip -qr "$ARCHIVE" "aiflow-$VERSION")
 fi
