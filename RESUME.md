@@ -45,7 +45,7 @@
 
 ## 环境
 
-- **主机/VM**：Ubuntu 22.04，`192.168.31.66`（旧 `192.168.31.220`）；`/opt/App` 真实项目。
+- **主机/VM**：Ubuntu 22.04，`192.168.31.178`（静态；旧 `192.168.31.66` / `192.168.31.220`）；`/opt/App` 真实项目。
 - **RK3568**：`192.168.31.172`，root 免密；`main_application.service`；gdb/gdbserver 9.2；apport core。
 - **Windows**：`192.168.31.56`（DESKTOP-EHH195D）；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80；项目 `E:\Temp_MJ\D500\main\V218`、`E:\aiflow\test\wirelessLed`。
 - **真实 profile**：D8013、TestTool、upper_pc_sim3、D86（工具侧 `data/workspaces/`）；D500 模板就绪，无设备。

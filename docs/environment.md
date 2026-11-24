@@ -12,7 +12,7 @@
 
 ### 0.1 Linux 主机
 
-- Ubuntu 22.04，`192.168.31.66`（旧 `192.168.31.220`）；`/opt/App` 有真实项目。
+- Ubuntu 22.04，`192.168.31.178`（静态；旧 `192.168.31.66` / `192.168.31.220`）；`/opt/App` 有真实项目。
 - D8013：`/opt/App/Temp/V025/FIRMWARE/D8013/D8013.pro`（qmake，`CONFIG -= qt`，C + SDL2 + uC-GUI）。
 - Qt Creator kit：
   - Desktop Qt 5.14.2：`/opt/Qt5.14.2/5.14.2/gcc_64/bin/qmake`，`-spec linux-g++`，`DEFINES+=X86`。
