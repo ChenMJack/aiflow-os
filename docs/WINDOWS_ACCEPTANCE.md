@@ -13,6 +13,7 @@
 - Python 3.10+（`python` 在 PATH；建议仓库已有 `.venv`）；
 - git；
 - 联网（构建 wheels 需要 `pip download`）；**无网**时先用 `-WheelsDir` 指定已下载的 wheels 目录；
+- RAG 验收：先把 bge-m3 放到 `data\models\bge-m3`（从 Linux 拷，或从 Linux RAG 包里的 `wheels/rag/models` 解出来）；
 - 仓库路径按实际，示例为 `E:\aiflow\aiflow-git`。
 
 ---
@@ -52,6 +53,13 @@ python -m pytest -q             # 无 FAIL 即可；bash 相关测试会自动 s
 .\scripts\accept_windows.ps1 -KeepTemp
 ```
 
+**RAG 验收**（先把 `data\models\bge-m3` 放好，2.2G）：
+
+```powershell
+.\scripts\accept_windows.ps1 -WithRag -TorchVersion 2.14.1
+# 内存紧时：-SkipEmbed（仍检查模型 / torch +cpu / 无 nvidia）
+```
+
 ---
 
 ## 3. 脚本实际检查什么（对应 C-3.7）
@@ -63,6 +71,7 @@ python -m pytest -q             # 无 FAIL 即可；bash 相关测试会自动 s
 | 3 | 两个 zip 解压到 `%TEMP%\aiflow-accept-<时间>` |
 | 4 | `install.ps1 -Offline` 成功（`--no-index`，不联网） |
 | 5 | `aiflow --version`；`aiflow serve --check` = **10 tools** |
+| 5b | `-WithRag`：模型已复制、`torch +cpu`、无 nvidia/triton、`embed_texts` 1024 维 |
 | 6 | `aiflow setup --install-cc-skills` 写入临时 profile；`uninstall.ps1` 只删 aiflow MCP/skills，保留用户技能 |
 | 7 | 真实 `%USERPROFILE%\.claude.json` **哈希未变**；仓库 `git status` 干净 |
 
@@ -105,7 +114,7 @@ docs/WINDOWS_ACCEPTANCE.md。
 2. git status --porcelain（必须为空）→ git pull --ff-only → 记下 HEAD
 3. .\.venv\Scripts\Activate.ps1（没有 .venv 就先 .\install.ps1）
 4. python -m pytest -q（无 FAIL 即可；bash 测试会 skip）
-5. .\scripts\accept_windows.ps1
+5. .\scripts\accept_windows.ps1（需要 RAG 时先放好 data\models\bge-m3，再加 -WithRag -TorchVersion <ver>）
 6. 把 HEAD、pytest 汇总行、脚本 RESULT/失败步骤和完整报错贴回来。
 
 约束：
@@ -144,7 +153,7 @@ cd "$E2E\aiflow-0.1.0"
 
 ## 7. 边界
 
-- 本轮只验收 **core + core,dev**；RAG 配件包未产（随 C6/扩盘）。
+- 默认验收 **core + core,dev**；加 `-WithRag` 验收 RAG（需先放 bge-m3）。
 - `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。
 - 内嵌 Python（零 pip）不在本轮；仍需要系统 Python 3.10+。
 - 已回填：`RESULT: PASS` + `HEAD e6c8657` 已写入 `RESUME.md`、`PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md`、`PROGRESS.md`、`ROUTE.md`（2026-11-24）。

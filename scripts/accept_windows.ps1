@@ -5,10 +5,14 @@
 #   .\scripts\accept_windows.ps1
 #   .\scripts\accept_windows.ps1 -WheelsDir C:\path\to\wheels   # 无网时用已有 wheels
 #   .\scripts\accept_windows.ps1 -SkipTests -KeepTemp
+#   .\scripts\accept_windows.ps1 -WithRag -TorchVersion 2.14.1
 param(
     [string]$RepoRoot = "",
     [string]$PythonVersion = "",
     [string]$WheelsDir = "",
+    [switch]$WithRag,
+    [string]$TorchVersion = "",
+    [switch]$SkipEmbed,
     [switch]$SkipTests,
     [switch]$KeepTemp
 )
@@ -89,7 +93,7 @@ if ($pyParts.Count -lt 2) {
 $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 $pyverNodot = $PythonVersion -replace '\.', ''
 $dist = Join-Path $RepoRoot "dist"
-Step "2/7" "building core + windows wheels (python $PythonVersion)"
+Step "2/7" "building core + windows wheels$(if ($WithRag) { ' + RAG CPU' }) (python $PythonVersion)"
 if ($WheelsDir) {
     & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -FromDir $WheelsDir -PythonVersion $PythonVersion -NoVerify -Out $dist
 } else {
@@ -97,6 +101,26 @@ if ($WheelsDir) {
 }
 if ($LASTEXITCODE -ne 0) {
     Fail "bundle_wheels.ps1 failed"
+}
+if ($WithRag) {
+    if ($WheelsDir) {
+        Fail "-WithRag does not support -WheelsDir; run online or produce the RAG zip manually"
+    }
+    $model = Join-Path $RepoRoot "data\models\bge-m3"
+    if (!(Test-Path $model)) {
+        Fail "WithRag requires data\models\bge-m3; copy it from Linux/USB first"
+    }
+    if (!$TorchVersion) {
+        $tv = (& $py -c 'import torch; print(torch.__version__.split("+")[0])' 2>$null).Trim()
+        if ($LASTEXITCODE -ne 0 -or !$tv) {
+            Fail "WithRag needs -TorchVersion (e.g. 2.14.1) because .venv has no torch"
+        }
+        $TorchVersion = $tv
+    }
+    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -Os windows -PythonVersion $PythonVersion -Extras "core,dev" -WithRag -CpuTorch -TorchVersion $TorchVersion -Out $dist
+    if ($LASTEXITCODE -ne 0) {
+        Fail "bundle_wheels.ps1 (RAG) failed"
+    }
 }
 & (Join-Path $RepoRoot "scripts\bundle_core.ps1") -RepoRoot $RepoRoot -Out $dist
 if ($LASTEXITCODE -ne 0) {
@@ -115,6 +139,15 @@ $wheelsZip = $wheelCandidates[0].FullName
 if (!(Test-Path $coreZip)) {
     Fail "core zip not found: $coreZip"
 }
+$ragZip = ""
+if ($WithRag) {
+    $ragPattern = "aiflow-" + $ver + "-wheels-windows-*-cp" + $pyverNodot + "-rag-cpu.zip"
+    $ragCandidates = @(Get-ChildItem -Path $dist -Filter $ragPattern -File -ErrorAction SilentlyContinue)
+    if ($ragCandidates.Count -ne 1) {
+        Fail "expected exactly one RAG zip matching $ragPattern, found $($ragCandidates.Count)"
+    }
+    $ragZip = $ragCandidates[0].FullName
+}
 
 $script:TempDir = Join-Path $env:TEMP ("aiflow-accept-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force -Path $script:TempDir | Out-Null
@@ -122,6 +155,9 @@ $coreDir = Join-Path $script:TempDir ("aiflow-" + $ver)
 Step "3/7" "extracting bundles to $script:TempDir"
 Expand-Archive -Path $coreZip -DestinationPath $script:TempDir -Force
 Expand-Archive -Path $wheelsZip -DestinationPath $coreDir -Force
+if ($WithRag) {
+    Expand-Archive -Path $ragZip -DestinationPath $coreDir -Force
+}
 if (!(Test-Path (Join-Path $coreDir "install.ps1"))) {
     Fail "core extraction failed"
 }
@@ -138,11 +174,13 @@ New-Item -ItemType Directory -Force -Path $env:USERPROFILE | Out-Null
 try {
     Push-Location $coreDir
 
-    Step "4/7" "install.ps1 -Offline"
-    & (Join-Path $coreDir "install.ps1") -Offline
+    Step "4/7" "install.ps1 -Offline$(if ($WithRag) { ' -WithRag' })"
+    $installArgs = @("-Offline")
+    if ($WithRag) { $installArgs += "-WithRag" }
+    & (Join-Path $coreDir "install.ps1") @installArgs
     if ($LASTEXITCODE -ne 0) {
         Pop-Location
-        Fail "install.ps1 -Offline failed"
+        Fail "install.ps1 failed"
     }
 
     $aiflowExe = Join-Path $coreDir ".venv\Scripts\aiflow.exe"
@@ -158,6 +196,37 @@ try {
     if ($check -notmatch "10 tool") {
         Pop-Location
         Fail "serve --check did not report 10 tools"
+    }
+
+    if ($WithRag) {
+        Step "5b/7" "RAG checks: model + torch +cpu + no nvidia + embed"
+        $modelFile = Join-Path $coreDir "data\models\bge-m3\model.safetensors"
+        if (!(Test-Path $modelFile)) {
+            Pop-Location
+            Fail "RAG model missing: $modelFile"
+        }
+        $venvPython = Join-Path $coreDir ".venv\Scripts\python.exe"
+        $torchVer = (& $venvPython -c 'import torch; print(torch.__version__)').Trim()
+        Write-Host "torch: $torchVer"
+        if ($torchVer -notmatch "\+cpu") {
+            Pop-Location
+            Fail "torch is not CPU build: $torchVer"
+        }
+        $nv = & $venvPython -m pip list 2>$null | Select-String -Pattern '^(nvidia|triton)'
+        if ($nv) {
+            Pop-Location
+            Fail "CUDA packages present in RAG install: $nv"
+        }
+        if (!$SkipEmbed) {
+            $dim = (& $venvPython -c 'from aiflow.cognition.rag.embedder import embed_texts; print(len(embed_texts(["hello"])[0]))').Trim()
+            Write-Host "embedding_dim: $dim"
+            if ($dim -ne "1024") {
+                Pop-Location
+                Fail "unexpected embedding dimension: $dim"
+            }
+        } else {
+            Write-Host "[skip] embed check (-SkipEmbed)"
+        }
     }
 
     Step "6/7" "seed MCP/skills, then uninstall (isolated profile)"

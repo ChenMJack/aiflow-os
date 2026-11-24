@@ -83,7 +83,7 @@
 
 ### 第 2 步：C3 收尾
 - **Windows 真机**：✅ 2026-11-24 通过（`accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 + 16 skipped；离线安装 → 10 tools；真实 `~/.claude.json` 未变）。复跑入口 `.\scripts\accept_windows.ps1`；无网用 `-WheelsDir <dir>`，快速验证用 `-SkipTests`，保留临时目录用 `-KeepTemp`。
-- **RAG 包**：Linux CPU 已产（`dist/...-rag-cpu.tar.gz`，1.8G）。Windows：把 bge-m3 放到 `data\models\bge-m3`，再跑 `make_bundle.ps1 -Out dist`（默认 RAG CPU）或 `bundle_wheels.ps1 -WithRag -CpuTorch`。
+- **RAG 包**：Linux CPU 已产（`dist/...-rag-cpu.tar.gz`，1.8G）。Windows：把 bge-m3 放到 `data\models\bge-m3`，跑 `accept_windows.ps1 -WithRag -TorchVersion <ver>`（原生产包+离线安装+模型/torch+cpu/无 nvidia/embed 验证）。
 - 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`PROGRESS`/`ROUTE`/`TESTING`、`RESUME`。
 
 ### 第 3 步：C4-C6（等触发）

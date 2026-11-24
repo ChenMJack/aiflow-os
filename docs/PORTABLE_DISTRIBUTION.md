@@ -197,7 +197,7 @@ dist/
 |---|---|---|
 | Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
 | `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ Windows 真机实测（`RESULT: PASS` @ e6c8657；10 tools；隔离 profile） | 已完成 2026-11-24 |
-| RAG 配件包（`--with-rag --cpu-torch`） | ✅ Linux CPU 包已实产并验证（1.8G；10 tools；torch+cpu；无 nvidia；embed 1024 维）；Windows RAG 待产 | Windows：放 bge-m3 到 `data\models`，跑 `make_bundle.ps1 -Out dist` |
+| RAG 配件包（`--with-rag --cpu-torch`） | ✅ Linux CPU 包已实产并验证（1.8G；10 tools；torch+cpu；无 nvidia；embed 1024 维）；Windows RAG 待产 | Windows：放 bge-m3 到 `data\models`，跑 `accept_windows.ps1 -WithRag -TorchVersion <ver>`（原生产+验） |
 | 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
 
 > Windows 真机已验收；RAG 配件包不阻塞 C4-C6，已记录到 `docs/FUTURE_BACKLOG.md` 的触发条件。

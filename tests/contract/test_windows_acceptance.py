@@ -35,6 +35,12 @@ def test_accept_windows_script_covers_required_steps_and_isolation():
     assert "-KeepTemp" in text
     assert "aiflow-accept-" in text
     assert "Get-FileHash" in text
+    assert "-WithRag" in text
+    assert "-TorchVersion" in text
+    assert "-SkipEmbed" in text
+    assert "rag-cpu" in text
+    assert "embed_texts" in text
+    assert "+cpu" in text
 
 
 def test_accept_windows_avoids_ps51_quote_and_extras_pitfalls():
