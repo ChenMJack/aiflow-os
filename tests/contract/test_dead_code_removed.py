@@ -21,7 +21,11 @@ def test_locks_stub_module_removed():
 
 def test_graphs_git_merge_shim_removed():
     assert not (PACKAGE_ROOT / "graphs" / "git_merge.py").exists()
-    assert importlib.util.find_spec("aiflow.graphs.git_merge") is None
+    try:
+        spec = importlib.util.find_spec("aiflow.graphs.git_merge")
+    except ModuleNotFoundError:  # 父包 aiflow.graphs 已整体删除
+        spec = None
+    assert spec is None
 
 
 def test_no_source_references_dead_modules():
