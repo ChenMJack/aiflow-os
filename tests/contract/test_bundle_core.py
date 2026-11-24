@@ -13,15 +13,39 @@ scripts/bundle_core.sh，检查归档内容、元数据、SHA256 与脏工作区
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
+import tarfile
+import zipfile
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "bundle_core.sh"
+
+pytestmark = pytest.mark.skipif(
+    shutil.which("bash") is None, reason="bundle_core.sh requires bash"
+)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _check_sha256sums(root: Path) -> None:
+    for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split("  ", 1)
+        assert _sha256(root / name) == digest, name
+
+
+def _check_sidecar(archive: Path) -> None:
+    sidecar = archive.with_name(archive.name + ".sha256")
+    digest, name = sidecar.read_text(encoding="utf-8").split()
+    assert name == archive.name
+    assert _sha256(archive) == digest
 
 
 def _need(cmd: str) -> None:
@@ -77,7 +101,6 @@ def _run(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]
 
 def test_core_bundle_layout_and_excludes(tmp_path):
     _need("git")
-    _need("tar")
     repo = tmp_path / "repo"
     _make_repo(repo)
     out = tmp_path / "dist"
@@ -91,7 +114,8 @@ def test_core_bundle_layout_and_excludes(tmp_path):
 
     extract = tmp_path / "extract"
     extract.mkdir()
-    subprocess.run(["tar", "-xzf", str(archive), "-C", str(extract)], check=True)
+    with tarfile.open(archive) as tf:
+        tf.extractall(extract)
     root = extract / "aiflow-0.1.0"
 
     assert (root / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0"
@@ -115,17 +139,8 @@ def test_core_bundle_layout_and_excludes(tmp_path):
     ):
         assert not (root / leaked).exists(), f"should be excluded: {leaked}"
 
-    check = subprocess.run(
-        ["sha256sum", "-c", "SHA256SUMS"], cwd=root, capture_output=True, text=True
-    )
-    assert check.returncode == 0, check.stdout + check.stderr
-    sidecar = subprocess.run(
-        ["sha256sum", "-c", archive.name + ".sha256"],
-        cwd=out,
-        capture_output=True,
-        text=True,
-    )
-    assert sidecar.returncode == 0, sidecar.stdout + sidecar.stderr
+    _check_sha256sums(root)
+    _check_sidecar(archive)
 
 
 def test_core_bundle_rejects_dirty_tree(tmp_path):
@@ -142,7 +157,6 @@ def test_core_bundle_rejects_dirty_tree(tmp_path):
 
 def test_core_bundle_allow_dirty_includes_untracked_source(tmp_path):
     _need("git")
-    _need("tar")
     repo = tmp_path / "repo"
     _make_repo(repo)
     (repo / "new_module.py").write_text("x = 1\n", encoding="utf-8")
@@ -153,13 +167,13 @@ def test_core_bundle_allow_dirty_includes_untracked_source(tmp_path):
     extract = tmp_path / "extract"
     extract.mkdir()
     archive = tmp_path / "dist" / "aiflow-0.1.0-core.tar.gz"
-    subprocess.run(["tar", "-xzf", str(archive), "-C", str(extract)], check=True)
+    with tarfile.open(archive) as tf:
+        tf.extractall(extract)
     assert (extract / "aiflow-0.1.0" / "new_module.py").is_file()
 
 
 def test_core_bundle_zip_format(tmp_path):
     _need("git")
-    _need("unzip")
     repo = tmp_path / "repo"
     _make_repo(repo)
     out = tmp_path / "dist"
@@ -169,8 +183,7 @@ def test_core_bundle_zip_format(tmp_path):
 
     archive = out / "aiflow-0.1.0-core.zip"
     assert archive.is_file()
-    listing = subprocess.run(
-        ["unzip", "-l", str(archive)], capture_output=True, text=True, check=True
-    ).stdout
-    assert "aiflow-0.1.0/VERSION" in listing
-    assert "data/secret.txt" not in listing
+    with zipfile.ZipFile(archive) as zf:
+        names = zf.namelist()
+    assert "aiflow-0.1.0/VERSION" in names
+    assert "data/secret.txt" not in names

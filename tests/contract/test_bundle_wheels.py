@@ -13,9 +13,11 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -23,10 +25,26 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "bundle_wheels.sh"
 
+BASH_MISSING = pytest.mark.skipif(
+    shutil.which("bash") is None, reason="bundle_wheels.sh requires bash"
+)
 
-def _need(cmd: str) -> None:
-    if shutil.which(cmd) is None:
-        pytest.skip(f"{cmd} not available")
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _check_sha256sums(root: Path) -> None:
+    for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split("  ", 1)
+        assert _sha256(root / name) == digest, name
+
+
+def _check_sidecar(archive: Path) -> None:
+    sidecar = archive.with_name(archive.name + ".sha256")
+    digest, name = sidecar.read_text(encoding="utf-8").split()
+    assert name == archive.name
+    assert _sha256(archive) == digest
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -46,6 +64,7 @@ def _run(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]
     )
 
 
+@BASH_MISSING
 def test_dry_run_linux_plan(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
@@ -61,6 +80,7 @@ def test_dry_run_linux_plan(tmp_path):
     assert "pip setuptools wheel" in out
 
 
+@BASH_MISSING
 def test_dry_run_windows_plan_uses_cross_platform_flags(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "windows", "--python-version", "3.10",
@@ -74,6 +94,7 @@ def test_dry_run_windows_plan_uses_cross_platform_flags(tmp_path):
     assert "--only-binary=:all:" in out
 
 
+@BASH_MISSING
 def test_dry_run_with_rag_uses_rag_extras_and_dir(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
@@ -86,8 +107,8 @@ def test_dry_run_with_rag_uses_rag_extras_and_dir(tmp_path):
     assert "wheels/rag" in out
 
 
+@BASH_MISSING
 def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
-    _need("tar")
     root = _repo(tmp_path)
     src = tmp_path / "src"
     src.mkdir()
@@ -105,7 +126,8 @@ def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
 
     extract = tmp_path / "extract"
     extract.mkdir()
-    subprocess.run(["tar", "-xzf", str(archive), "-C", str(extract)], check=True)
+    with tarfile.open(archive) as tf:
+        tf.extractall(extract)
     wheels = extract / "wheels"
 
     assert (wheels / "foo-1.0-py3-none-any.whl").is_file()
@@ -123,19 +145,11 @@ def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
     assert "foo-1.0-py3-none-any.whl" in manifest
     assert (wheels / "SHA256SUMS").is_file()
 
-    check = subprocess.run(
-        ["sha256sum", "-c", "SHA256SUMS"], cwd=wheels, capture_output=True, text=True
-    )
-    assert check.returncode == 0, check.stdout + check.stderr
-    sidecar = subprocess.run(
-        ["sha256sum", "-c", archive.name + ".sha256"],
-        cwd=out,
-        capture_output=True,
-        text=True,
-    )
-    assert sidecar.returncode == 0, sidecar.stdout + sidecar.stderr
+    _check_sha256sums(wheels)
+    _check_sidecar(archive)
 
 
+@BASH_MISSING
 def test_from_dir_missing_fails(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--from-dir", str(tmp_path / "nope"), "--no-verify")

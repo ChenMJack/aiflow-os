@@ -28,6 +28,10 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "uninstall.sh"
 AIFLOW = Path(sys.executable).parent / "aiflow"
 
+BASH_MISSING = pytest.mark.skipif(
+    shutil.which("bash") is None, reason="uninstall.sh requires bash"
+)
+
 
 def _need() -> None:
     if not SCRIPT.is_file():
@@ -88,6 +92,7 @@ def _snapshot(root: Path) -> dict[str, tuple[bytes, int]]:
     return out
 
 
+@BASH_MISSING
 def test_default_is_dry_run_and_changes_nothing(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -103,6 +108,7 @@ def test_default_is_dry_run_and_changes_nothing(tmp_path):
     assert _snapshot(home) == before
 
 
+@BASH_MISSING
 def test_yes_removes_only_aiflow_and_preserves_user_assets(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -123,6 +129,7 @@ def test_yes_removes_only_aiflow_and_preserves_user_assets(tmp_path):
     assert not (skills / ".aiflow-cc-skills.json").exists()
 
 
+@BASH_MISSING
 def test_yes_is_idempotent(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -134,6 +141,7 @@ def test_yes_is_idempotent(tmp_path):
     assert second.returncode == 0, second.stderr + second.stdout
 
 
+@BASH_MISSING
 def test_pip_conf_mtime_unchanged_and_project_untouched(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -154,6 +162,7 @@ def test_pip_conf_mtime_unchanged_and_project_untouched(tmp_path):
     assert _snapshot(project) == project_before
 
 
+@BASH_MISSING
 def test_tool_dir_guard_refuses_home(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -165,6 +174,7 @@ def test_tool_dir_guard_refuses_home(tmp_path):
     assert "refus" in (r.stdout + r.stderr).lower() or "unsafe" in (r.stdout + r.stderr).lower()
 
 
+@BASH_MISSING
 def test_tool_dir_guard_refuses_non_aiflow_dir(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -178,6 +188,7 @@ def test_tool_dir_guard_refuses_non_aiflow_dir(tmp_path):
     assert (plain / "keep.txt").is_file()
 
 
+@BASH_MISSING
 def test_tool_dir_guard_refuses_relative_path(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)
@@ -190,6 +201,7 @@ def test_tool_dir_guard_refuses_relative_path(tmp_path):
     assert plain.is_dir()
 
 
+@BASH_MISSING
 def test_removes_explicit_aiflow_tool_dir(tmp_path):
     _need()
     home, _ = _prepare(tmp_path)

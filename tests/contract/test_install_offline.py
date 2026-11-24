@@ -29,6 +29,10 @@ INSTALL = REPO / "install.sh"
 PS1 = REPO / "install.ps1"
 UNINSTALL = REPO / "scripts" / "uninstall.sh"
 
+BASH_MISSING = pytest.mark.skipif(
+    shutil.which("bash") is None, reason="install.sh requires bash"
+)
+
 
 def _write_exe(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
@@ -112,6 +116,7 @@ def _meta(**overrides) -> dict:
 
 
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
 def test_offline_install_uses_no_index_and_local_cache(tmp_path):
     repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta())
     home = tmp_path / "home"
@@ -133,6 +138,7 @@ def test_offline_install_uses_no_index_and_local_cache(tmp_path):
 
 
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
 def test_offline_install_requires_wheels(tmp_path):
     repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta())
     shutil.rmtree(repo / "wheels")
@@ -147,6 +153,7 @@ def test_offline_install_requires_wheels(tmp_path):
 
 
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
 def test_offline_install_rejects_platform_mismatch(tmp_path):
     repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(os="windows", arch="amd64"))
     home = tmp_path / "home"
@@ -159,6 +166,7 @@ def test_offline_install_rejects_platform_mismatch(tmp_path):
 
 
 @pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
 def test_offline_install_skip_bundle_check(tmp_path):
     repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(os="windows", arch="amd64"))
     home = tmp_path / "home"
