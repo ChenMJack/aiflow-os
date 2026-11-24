@@ -1,6 +1,6 @@
 > 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
-> **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROUTE.md`（当前 W0-W6 路线）、`docs/OPERATING_MODEL.md`（项目接管）、`docs/PROFILES.md`（Profile v2）、`docs/WORKFLOWS.md`（真实闭环）、`docs/EVIDENCE_AND_RAG.md`（证据/数据）、`docs/archive/ROADMAP.md`（长期扩展愿景）。
+> **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROUTE.md`（当前 W0-W6 路线）、`docs/PLAYBOOK_NEW_COMPANY.md`（项目接管）、`docs/PROFILES.md`（Profile v2）、`docs/WORKFLOWS.md`（真实闭环）、`docs/EVIDENCE_AND_RAG.md`（证据/数据）、`docs/archive/ROADMAP.md`（长期扩展愿景）。
 
 # aiflow 架构（v5.0 - 感知-执行层 + 架构红线）
 
@@ -51,7 +51,7 @@ aiflow
 **三条原则**：
 
 1. **项目差异用 Profile v2 + Adapter + Capability 描述**，核心不写死任何公司/芯片/工具链知识（见 `docs/PROFILES.md`、`docs/extending.md`）。
-2. **默认 evidence 模式**：MCP 工具只返回证据，CC 负责推理；`start_workflow` 的 autonomous 模式仅用于 CLI/daemon/明确需要（见 `docs/OPERATING_MODEL.md`、`docs/EVIDENCE_AND_RAG.md`）。
+2. **默认 evidence 模式**：MCP 工具只返回证据，CC 负责推理；`start_workflow` 的 autonomous 模式仅用于 CLI/daemon/明确需要（见 `docs/PLAYBOOK_NEW_COMPANY.md`、`docs/EVIDENCE_AND_RAG.md`）。
 3. **没有 adapter 也能用**：brief + 原语（ssh/serial/run/collect）+ CC 自己分析，是永久 fallback。
 
 ---
@@ -85,7 +85,7 @@ aiflow
 - `gate.validate_answer` 定义了 6 种 gate 的 answer schema，但 `submit_gate` 从未调用
 - `workflow_requires` 读取了 YAML 的 `requires` 段，但没有任何消费方
 - `state.update_task` 支持 `token_used_delta`，但只有 2 个节点调用它，`g-token-budget` gate 在多数链路下永不触发（**P1-1 已修复，2026-11-14**）
-- `vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，`VISION.md` §2 的"低置信不作决策依据"没有 enforcement
+- `vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，`docs/archive/VISION.md` §2 的"低置信不作决策依据"没有 enforcement
 - `debug_jlink` 不检查 `returncode`，JLink 未连上时仍返回 `ok=True`
 - `ssh_run` 对 `policy.action == "ask"` 只加 warning，不阻止执行
 
@@ -303,77 +303,9 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 >
 > **2026-11-19 更新**：当前开发路线以 `docs/ROUTE.md` 为准（W0-W6：D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。本节 P0/P1/P2 是**质量债/历史路线**，不是下一轮的主线；修 P 编号不改变 W 路线。`docs/archive/ROADMAP.md` 是长期扩展愿景。
 
-### 批次 P0：安全与正确性（✅ 已完成 12/12）
+### 质量债 P0/P1/P2（✅ 全部完成）
 
-**共同特征：不修会导致设备损坏、代码污染、或安全漏洞。批次内部无依赖，可并行。**
-
-| # | 动作 | 对应审计结论 |
-|---|---|---|
-| P0-1 ✅ | `gdb_attach` 的 `process_name` 用 `shlex.quote`，或改为 `bash -c '...' -- process_name` 传参 | AD |
-| P0-2 ✅ | `scp_put` 的两处 `startswith` 改为 `Path.is_relative_to()` | AE |
-| P0-3 ✅ | `apply_patch` 失败路径也返回 `backup_dir` / `backup_manifest` / `side_effects_started`；`_restore_applied_backup` 改为检查 `side_effects_started` | AJ |
-| P0-4 ✅ | `text_patch.apply_unified_diff` 改为"全部 hunk 成功后原子替换" | L |
-| P0-5 ✅ | `deploy_ssh` 改为 scp 到同目录临时文件 + `ssh remote mv -f` | X |
-| P0-6 ✅ | `init` 删除 `.gitignore` 追加逻辑；`doctor` 删除 `pip config set` 调用 | AS / AT |
-| P0-7 ✅ | `retry_counts` 的 key 改为 `(target, retry_kind)` | AK |
-| P0-8 ✅ | `mcu_debug_crash.yaml` 的 `collect_physical` 移到 `verify` 之后 | AU |
-| P0-9 ✅ | `policy.check` 增加 `source_path` 校验（`scp_put` 的本地源文件必须在 `profile.root` 内，`scp_put` 工具入口同步补校验） | O |
-| P0-10 ✅ | `ssh_run` 在 `policy.action == "ask"` 时返回 `policy_denied`，不执行命令；`always_ask` 档必须真的阻止 | AG |
-| P0-11 ✅ | `deploy_ssh` 的 `target_dir` 用 `shlex.quote`，或改用 SFTP 的 `mkdir` / `put`（不经过远程 shell） | AA |
-| P0-12 ✅ | `default_project_policy_path` 无痕化（返回工具侧 `data/workspaces/<name>_<hash>/policy.yaml`，不在项目目录建 `.aiflow/`） | R4-2 补充 |
-
-### 批次 P1：核心承诺接线（第一轮迭代）
-
-**共同特征：它们不是"bug"，而是"文档承诺了但代码没执行"的功能。不修不会崩溃，但产品价值打折扣。**
-
-| # | 动作 | 对应审计结论 |
-|---|---|---|
-| P1-1 ✅ | token 预算完全接线（所有 LLM 节点返回 `token_used_delta`） | G |
-| P1-2 ✅ | `run_workflow_sync` 启动心跳线程（注意 SQLite 连接不能跨线程） | H |
-| P1-3 ✅ | `fn(merged)` 用线程 + `join(timeout)` 包装 | I |
-| P1-4 ✅ | `classify_symptom` 增加 schema 校验 + validate-repair-retry | W |
-| P1-5 ✅ | `skills/classify_symptom/prompt.md` 增加多标签/unknown 显式规则 | AR |
-| P1-6 ✅ | `indexer._chunk_code_file` 升级为函数边界启发式，或接入 tree-sitter | T |
-| P1-7 ✅ | `embedder.get_model()` 改为模块级单例缓存 | R |
-| P1-8 ✅ | `submit_gate` 调用 `gate.validate_answer` | R4-4 |
-| P1-9 ✅ | `gate_type` 语义化（`collect_physical` / `user_execute_script` 从 `review_diff` 改为 `gap_answer`，方案 G） | AP |
-| P1-10 ✅ | `start_workflow` 创建任务前调 `workflow_requires` 校验 | AX |
-| P1-11 ✅ | `daemon_loop` 的吞异常改为记录 + 连续失败上限（max_failures，默认 5） | A / R3-4 |
-| P1-12 ✅ | `retrieve.py` 的 RAG fallback 附加 `warnings` | S |
-| P1-13 ✅ | `debug_jlink` 检查 `returncode`；`get_default_script` 不静默回退到 `.uvprojx` 的 `<Device>` | AF / R7-4 |
-| P1-14 ✅ | 所有工具失败信息携带"可恢复建议"（`make_failure` 加 `next_actions`；`build` 6 处 / `build_keil` 9 处 / `start_workflow` 不存在时列可用 workflow；其余工具调用点留作延续） | K / R3-5 |
-| P1-15 ✅ | `CMakeAdapter.command` 分支去掉 `shell=True`，改 `shlex.split` + argv 列表；含 `;` / `&&` / `|` / `$(` / `` ` `` 等元字符直接拒绝（多命令改用 steps） | Y |
-| P1-16 ✅ | `KeilAdapter` 成功判定：构建前删除旧日志，`axf_updated` 为空时不无条件信任 `returncode==0` | Z |
-| P1-17 ✅ | `vision.analyze_image` 对 `evidence_quality` 做后置校验（`oscilloscope` + 计数/毛刺问题强制降级为 `suggestive`） | R7-7 |
-| P1-18 ✅ | `classify_symptom` 增加评估集（≥100 条口语变体 + 负面样本），标签准确率 ≥ 阈值 | R1-6 |
-| P1-19 ✅ | `user_execute_script` 降级到人工前，把自动执行失败的 `errors` 记录到 `state_dict["warnings"]` | AM |
-
-### 批次 P2：一致性与可维护性（常规迭代）
-
-| # | 动作 | 对应审计结论 |
-|---|---|---|
-| P2-1 ✅ | 删除 `locks.py` 死存根；删除 `graphs/git_merge.py` 死代码 | N / AV |
-| P2-2 ✅ | `_SELECT_RULES` / `_STATE_SUMMARIZERS` 移到 workflow YAML（selection 已由 W4-2 外置；summary 渲染器由 YAML `summary` 声明） | J |
-| P2-3 ✅ | `init` 的硬编码启发式保留为默认，允许 `profile.scan_hints` 覆盖（write_dirs/readonly_dirs/skip_dirs/project_type） | AW |
-| P2-4 ✅ | `DeployAdapter.artifact` 语义统一 | AB |
-| P2-5 ✅ | MCP 工具按 namespace 分组（W5-1 已消解：工具面 10 个，达到分组目标，不再拆子 server） | C |
-| P2-6 ✅ | `_get_api_key` 只读 `DEEPSEEK_API_KEY` | U |
-| P2-7 ✅ | `install.sh` 默认 `EXTRAS="core,dev"`（rag 需 `--with-rag`） | AZ |
-| P2-8 ✅ | `DoctorReport` 增加 `info` 状态（`env_*` 用 `info`，不计入 `ok`） | AY |
-| P2-9 ✅ | LanceDB 改为 `merge_insert` 增量更新 | V |
-| P2-10 ✅ | `generate_breakpoint_script` 的 `snippets` 从 `retrieved["results"]` 拼接；`analyze_crash_logs` 增加独立 `evidence` 参数 | AL / AN |
-| P2-11 ✅ | `collect_evidence` 的自动救场信息写入 `collect.serial_fallback` 结构化字段，不拼进 `logs_text` | AO |
-| P2-12 ✅ | `redact()` 在 alias 替换后对原始文本单独扫描内置规则 | Q |
-| P2-13 ✅ | `git_merge` 的 `ai_suggest` 要么实现，要么移除（选择移除：空壳等同 manual） | AQ |
-| P2-14 ✅ | 补 `workflows/git_merge.yaml` 或从 `_SELECT_RULES` 移除 `git_merge`（W4-2 已补 YAML + selection；选链/runner 可跑通） | AV |
-| P2-15 ✅ | `mcu-generic` 要么在 `_detect_project_type` 增加识别，要么从 `requires` 移除（选择移除：init 从不产出该类型） | BA |
-| P2-16 ✅ | `install.sh` 不再 export `PIP_INDEX_URL`；镜像/用户源经 `pip install -i` 仅作用于本次安装并打印提示 | R9-7 |
-| P2-17 ✅ | `resolve_profile_path` 增加 O(1) 索引（`WORKSPACES_DIR/index.json`），避免每次 MCP 工具调用触发线性扫描 | M |
-| P2-18 ✅ | `build_qmake` 多个 `.pro` 时返回 `make_failure`，要求用户显式配置 | AC |
-| P2-19 ✅ | `serial_read` 用 reader thread + `queue.Queue` 替代主线程轮询，让 `timeout_sec` 语义精确 | AH |
-| P2-20 ✅ | `debug_jlink.run_jlink_script` 增加 `start_new_session=True` + 超时 `os.killpg` 清理子进程组 | AI |
-
-**批次内顺序**：P0 全部完成后进入 P1；P1 全部完成后进入 P2。**不要跳批次**——P2 的问题虽然不紧急，但在 P0/P1 未完成时动它们，会掩盖真正的优先级。
+P0 12/12、P1 19/19、P2 20/20 全部完成；逐条表已归档到 `docs/archive/HISTORY.md`。当前质量债为 0；新问题记录到 `IDEAS.md` / `docs/FUTURE_BACKLOG.md`。
 
 ### P2 之后：发展路线见 `docs/archive/ROADMAP.md`
 
@@ -405,4 +337,4 @@ summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
 
 ---
 
-_最后更新：2026-11-19｜按真实项目重构运行模型：新增 §1.1（brief/doctor + Profile v2 + adapter/capability + evidence/autonomous + fallback）；§4 指向 `docs/WORKFLOWS.md`；§7 新增 evidence 数据流；§8 指向 `docs/ROUTE.md`（W0-W6），P0/P1/P2 降为质量债；§9 增加"不做通用 workflow DSL / 默认内部 DS / 33 工具 / 通用代码 RAG / 项目复制"。上一版（2026-11-18）：文档体系 CC 原生化 + §2 红线 1 澄清。_
+_最后更新：2026-11-24｜§8 P0/P1/P2 批次表归档到 `docs/archive/HISTORY.md`；文档减法（RESUME/PROGRESS 瘦身，VISION/OPERATING/知识/角色合并）。上一版（2026-11-19）：运行模型/红线。_

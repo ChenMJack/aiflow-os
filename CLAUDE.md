@@ -3,6 +3,7 @@
 > 本文件是 Claude Code 的入口，给接手的新对话 5 分钟内知道"你是谁、读什么、做什么、不做什么"。
 > 详细规则见 `CONVERSATION_RULES.md`；本文件不重复，只做入口。
 > **两个身份**：**A. 在本仓库开发 aiflow**；**B. 在用户项目里使用 aiflow**。先确认当前身份，再读对应部分。
+> **用户首次在新公司/新机器**：读 `docs/PLAYBOOK_NEW_COMPANY.md`；第一个对话做安装/注册，第二个对话懒初始化项目。角色/路由与 Stage C 设计见 `docs/PRODUCT_MODEL.md`；伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
 
 ---
 
@@ -14,16 +15,16 @@
 
 1. **全文读 `docs/WHAT_IT_IS.md`**（L0 锚点：它为什么存在、绝不做哪些、已选择哪些牺牲）
 2. **读 `RESUME.md` 顶部 + §下一轮操作**（当前断点：现在做到哪、下一步是什么；历史在 `docs/archive/HISTORY.md`，不要读）
-3. **读 `ARCHITECTURE.md` §2（架构红线）+ §3（设计原则）**，以及 `CONVERSATION_RULES.md` §零 / §一 / §三 / §四 / §八、`docs/OPERATING_MODEL.md`（工具优先/问用户/自己查/profile 闭环）、`docs/ROUTE.md`（当前 W0-W6）
+3. **读 `ARCHITECTURE.md` §2（架构红线）+ §3（设计原则）**，以及 `CONVERSATION_RULES.md` §零 / §一 / §三 / §四 / §八、`docs/PLAYBOOK_NEW_COMPANY.md`（工具优先/问用户/自己查/profile 闭环）、`docs/ROUTE.md`（当前 W0-W6）
 4. **CC 自己跑 sanity check**：关键文件是否存在、`git status --porcelain` 是否干净、P 编号总数四处是否一致、分组条数之和是否等于总数
 5. **发现不一致 → 先报告，不擅自改**（R-Meta-6）
 6. **写 `RESUME.md` 草稿，然后按 R1.6 问指挥官本轮做哪组**
 
 **读完一句话总结"读懂了什么"，再动手。**
 
-**接手读法**：L0 和本文件全文读；`RESUME.md` 只读顶部 + 下一轮操作；`ARCHITECTURE.md` 读 §2/§3；`CONVERSATION_RULES.md` 读 §零/§一/§三/§四/§八；`docs/OPERATING_MODEL.md` + `docs/ROUTE.md` 全文读；`docs/PROFILES.md`/`docs/WORKFLOWS.md`/`docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/AUDIT.md` 禁止全文（历史记录，按结论编号检索）；`docs/archive/ROADMAP.md` 是长期愿景，不是当前路线。完整表见 `CONVERSATION_RULES.md` R-Meta-12。
+**接手读法**：L0 和本文件全文读；`RESUME.md` 只读顶部 + 下一轮操作；`ARCHITECTURE.md` 读 §2/§3；`CONVERSATION_RULES.md` 读 §零/§一/§三/§四/§八；`docs/PLAYBOOK_NEW_COMPANY.md` + `docs/ROUTE.md` 全文读；`docs/PROFILES.md`/`docs/WORKFLOWS.md`/`docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/AUDIT.md` 禁止全文（历史记录，按结论编号检索）；`docs/archive/ROADMAP.md` 是长期愿景，不是当前路线。完整表见 `CONVERSATION_RULES.md` R-Meta-12。
 
-## 工具优先工作流（详见 `docs/OPERATING_MODEL.md`）
+## 工具优先工作流（详见 `docs/PLAYBOOK_NEW_COMPANY.md`）
 
 1. **先 brief/doctor**：项目类型、构建/运行/部署/调试、工具链、未知项；不要先读整个仓库。
 2. **再 tool-first**：`build → run → deploy/flash → logs → debug`；命令来自 profile，不猜。
@@ -41,7 +42,7 @@
 1. `docs/WHAT_IT_IS.md`（L0 锚点，宪法性定义）
 2. `ARCHITECTURE.md` §2 架构红线 + §3 设计原则
 3. `CONVERSATION_RULES.md` §零（元规则 R-Meta-1 ~ R-Meta-13）
-4. `docs/VISION.md` 的 G1-G8
+4. `docs/WHAT_IT_IS.md` §十 的 G1-G10（原 VISION 摘要）
 5. 其他文档
 
 **发现冲突时，先报告用户，不擅自修改任何一方**（`CONVERSATION_RULES.md` R-Meta-6）。
@@ -182,4 +183,4 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 
 ---
 
-_最后更新：2026-11-19｜W5-1：B 部分改为 MCP 10 工具 + workflow 多路复用；RAG/代码检索/低层原语走 CLI。上一版：接手读法 + 工具优先 8 条 + R37-R43。_
+_最后更新：2026-11-21｜入口新增用户首次使用指引（PLAYBOOK/CC_SKILLS/PRODUCT_MODEL）；Stage C 产品化设计基线。上一版：W5-1 MCP 10 工具。_

@@ -1,11 +1,17 @@
-# 操作模型：CC + AI 如何用 aiflow 接手一个项目
+# 操作模型（归档）
 
-> 📋 层级：L1 操作｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
+> **ARCHIVED 2026-11-24**：日常规则已并入 `docs/PLAYBOOK_NEW_COMPANY.md` §2.1；本文保留详细背景，不作为当前规范。
+>
+> 📋 层级：L1 操作｜状态：🗄️ 归档｜最后更新：2026-11-19
 > **上位文件**：`docs/WHAT_IT_IS.md`（为什么存在）、`ARCHITECTURE.md`（怎么搭）、`CONVERSATION_RULES.md`（硬规则）。
 > **本文回答**：接到一个新项目时，先做什么、什么时候用工具、什么时候问用户、什么时候自己下场、怎么把项目知识沉淀成 profile。
 > **一句话**：**先 brief/doctor 看清，再 tool-first 动手，再测试验证，最后才自己搜索；工具没有的能力，记录并补进 profile/adapter，而不是硬猜。**
 >
 > **命令状态**：`brief/run/deploy(flash)/debug/serial/collect/diff` 已可用（W1-W6-1）。当前可用命令见 `docs/ROUTE.md` §0.1。
+>
+> **新公司完整流程**：见 `docs/PLAYBOOK_NEW_COMPANY.md`（第一个对话安装/注册，第二个对话懒初始化项目）。
+> **角色/路由**：见 `docs/CC_SKILLS_AND_ROLES.md`（CC skill 层，不是多 Agent）。
+> **项目知识/外部资料**：见 `docs/PROJECT_KNOWLEDGE.md`（brief 先读 knowledge/case，再读代码）。
 
 ---
 
@@ -19,6 +25,8 @@
 ---
 
 ## 1. 接手一个项目的 7 步（固定顺序）
+
+> **懒初始化**：在公司项目的新对话里，第一步先 `brief/doctor`；没有 profile 时由 CC 执行 `aiflow init <项目根>`（工具侧写 profile），再继续。项目目录零写入。
 
 ### 第 1 步：读最小上下文（5 分钟）
 

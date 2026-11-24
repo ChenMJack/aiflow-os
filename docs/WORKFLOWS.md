@@ -2,7 +2,7 @@
 
 > 📋 层级：L1 操作｜状态：✅ 当前有效｜必读：做 W1-W3 时读｜最后更新：2026-11-19
 > **用途**：把三条真实项目路径写成可执行的闭环；新对话照着做，不需要重新摸索。
-> **上位文件**：`docs/OPERATING_MODEL.md`（先工具后测试再自己查）、`docs/PROFILES.md`（配置）、`docs/ROUTE.md`（W1-W3）。
+> **上位文件**：`docs/PLAYBOOK_NEW_COMPANY.md`（先工具后测试再自己查）、`docs/PROFILES.md`（配置）、`docs/ROUTE.md`（W1-W3）。
 
 ---
 

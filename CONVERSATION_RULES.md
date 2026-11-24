@@ -98,7 +98,7 @@
 | **必须确认** | 提交 | `git commit` | ⚠️ | 每个 P 编号完成时提交；message 含"文档同步核对"（R8.1） |
 | **必须确认** | 推送/发布 | `git push` / 发布 / 对外发送 | ❌ | 对外可见的持久副作用，每次先问 |
 | **必须确认** | 依赖 | `pip install` / 改 `pyproject.toml` / `requirements.txt` | ❌ | 先说明原因（R24） |
-| **必须确认** | 宪法级文档 | `WHAT_IT_IS.md` / `VISION.md` / `ARCHITECTURE.md` §2 / 本文件 §零 | ❌ | 按 R1.4.1 矩阵，需批准 |
+| **必须确认** | 宪法级文档 | `WHAT_IT_IS.md` / `docs/archive/VISION.md` / `ARCHITECTURE.md` §2 / 本文件 §零 | ❌ | 按 R1.4.1 矩阵，需批准 |
 | **必须确认** | 删除/覆盖 | 单文件 `rm`、`mv` / `cp` 覆盖已有文件 | ❌ | 不可逆；先备份或先问 |
 | **必须确认** | git 改写 | `git restore` / `checkout --` / `stash drop` / `commit --amend` / `rebase` | ❌ | 可能丢工作区改动或改写历史 |
 | **必须确认** | 仓库外写入 | 写 `$HOME`、`/etc`、其他项目目录 | ❌ | 只在本仓库内自主写 |
@@ -146,18 +146,20 @@
 | `ARCHITECTURE.md` | **§2 + §3 + §8**；其余定位读 | 红线、设计原则、批次 |
 | `CONVERSATION_RULES.md` | **§零 + §一 + §三 + §四 + §八**；其余按需 | 本文件 |
 | `CLAUDE.md` | **全文** | 入口 |
-| `docs/PROGRESS.md` | §1 + §2 + §3 | 批次状态与真实数字 |
+| `docs/PROGRESS.md` | §0 + §2 + §3 | 当前状态/指标/Stage C |
 | `README.md` | §5 + §6 + §7 | 接口契约 |
 | `TESTING.md` | §7 + 相关类别 | 断言映射 |
 | `DECISIONS.md` | 按 ADR 编号查 | 不全文读 |
 | `docs/archive/AUDIT.md` | **禁止全文**；按结论编号检索 | 2400+ 行，按需 |
-| `docs/ROUTE.md` | **全文** | 当前 W0-W6 路线；权威 |
-| `docs/OPERATING_MODEL.md` | **全文** | 工具优先 / 问用户 / 自己查 / profile 闭环 |
+| `docs/ROUTE.md` | **全文** | 当前 W0-W6 + Stage B/C；权威 |
+| `docs/PRODUCT_MODEL.md` | §0 + §5 + §10 | Stage C 设计/差距/路线 |
+| `docs/PLAYBOOK_NEW_COMPANY.md` | **全文** | 用户生命周期 / 工具优先 / 懒初始化 |
 | `docs/PROFILES.md` | 接手新项目时读 | Profile v2 + 真实例子 |
 | `docs/WORKFLOWS.md` | 做 W1-W3 时读 | 三条真实闭环 |
 | `docs/EVIDENCE_AND_RAG.md` | 做证据/RAG 时读 | 证据 / case / 数据 |
 | `docs/archive/ROADMAP.md` | **长期愿景；不是当前路线** | 扩展性四层 / 阶段 B-E |
 | `docs/extending.md` / `environment.md` / `DEEPSEEK_API_NOTES.md` | 按任务查 | 参考 |
+| `docs/FUTURE_BACKLOG.md` | 有角色/知识/RAG/打包新需求时读 | 伪需求/未定义/触发条件 |
 | `docs/archive/HISTORY.md` | **只在回溯时查** | 历史归档 |
 
 **"定位读"**：用 `rg -n` 找到位置后，读完整上下文（`sed -n` 区间或 `Read` 的 `offset`/`limit`），不是只看一行就动手。
@@ -181,7 +183,7 @@
 
 1. **全文读 `docs/WHAT_IT_IS.md`**（1 分钟）：知道"它为什么存在、绝不做哪些、已选择哪些牺牲"。
 2. **读 `RESUME.md` 顶部 + §下一轮操作**（1 分钟）：知道"现在在做什么、做到哪了、下一步是什么"。**环境状态见 `docs/PROGRESS.md` §4**（主开发环境 Ubuntu，代码、测试、git；Windows 只在 MCU 调试时用）。
-3. **读 `ARCHITECTURE.md` §2 + §3**（3 分钟），以及本文件 §零 / §一 / §三 / §四、`docs/OPERATING_MODEL.md`、`docs/ROUTE.md`：知道"什么不能碰、当前路线是什么、怎么执行"。
+3. **读 `ARCHITECTURE.md` §2 + §3**（3 分钟），以及本文件 §零 / §一 / §三 / §四、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`：知道"什么不能碰、当前路线是什么、怎么执行"。
 4. **做 sanity check**（5 分钟，CC 自己执行）：
    - `RESUME.md` 提到的关键文件是否存在？
    - `ARCHITECTURE.md` 提到的关键模块是否在代码里？（`rg` 定位）
@@ -264,7 +266,7 @@
 | 新增架构决策 | ① `DECISIONS.md` ADR ② `RESUME.md` | **是** |
 | 新增验收标准 | ① `TESTING.md` ② `RESUME.md` | 否 |
 | 发现新红线 | ① `ARCHITECTURE.md` §2 ② `CONVERSATION_RULES.md` §六 ③ `RESUME.md` | **是** |
-| 改 L0 承诺（`WHAT_IT_IS.md` / `VISION.md`） | ① 对应文件 ② `RESUME.md` | **是** |
+| 改 L0 承诺（`WHAT_IT_IS.md` / `docs/archive/VISION.md`） | ① 对应文件 ② `RESUME.md` | **是** |
 | 纯文档修正（不改承诺） | ① 对应文件 ② `RESUME.md` | 否 |
 | 纯代码修复（不改批次状态） | 仅 `RESUME.md` | 否 |
 
@@ -315,11 +317,11 @@ rg -n "<P 编号>" --glob "*.md" --glob "*.yaml" .
 
 | 文档位置 | 检查什么 |
 |---|---|
-| `docs/VISION.md` §1.2 G1-G8 状态列 | 该 P 编号是否改变了某能力的状态（🟡→✅ / 🔴→🟡）？ |
-| `docs/VISION.md` §5 对齐表"差距"列 | 该 P 编号是否让某行从 P0/P1/P2 变成空？ |
-| `docs/VISION.md` §3.1/§3.2 "⚠️ 当前实现状态" | 该 P 编号修复的行为是否被这条描述覆盖？ |
-| `docs/PROGRESS.md` §3 叙事表"工程完成"列 + 结尾统计句 | 该 P 编号是否让某阶段从 🟡 变 ✅？"还有 N 条 P0 未修"是否要改？ |
-| `docs/PROGRESS.md` §1 批次标题 | 该 P 编号是否让某批次的"N/M"计数变化？ |
+| `docs/archive/VISION.md` §1.2 G1-G8 状态列 | 该 P 编号是否改变了某能力的状态（🟡→✅ / 🔴→🟡）？ |
+| `docs/archive/VISION.md` §5 对齐表"差距"列 | 该 P 编号是否让某行从 P0/P1/P2 变成空？ |
+| `docs/archive/VISION.md` §3.1/§3.2 "⚠️ 当前实现状态" | 该 P 编号修复的行为是否被这条描述覆盖？ |
+| `docs/PROGRESS.md` §2/§3 指标/Stage C | 测试数、能力矩阵、C1-C6 状态是否要跟着变？ |
+| `docs/PROGRESS.md` §0 一句话状态 | P0/P1/P2、W/Stage B/C 计数是否要改？ |
 | `docs/PROGRESS.md` §2 关键指标（测试数/覆盖率/未修条数） | 数字是否要跟着变？ |
 | `README.md` §5 / §6 | 该 P 编号是否改了接口签名、安全规则或契约描述？ |
 | `DECISIONS.md` 待追加清单 / ADR 正文 | 该 P 编号是否属于"重大决策"需要追加 ADR？ |
@@ -688,7 +690,7 @@ EOF
 
 ## 八、工具优先与项目接管（CC 使用 aiflow 的规则）
 
-> 开发 aiflow 时按 §一~§七；**用 aiflow 接手一个真实项目时**，按本节执行。详细操作见 `docs/OPERATING_MODEL.md`。
+> 开发 aiflow 时按 §一~§七；**用 aiflow 接手一个真实项目时**，按本节执行。详细操作见 `docs/PLAYBOOK_NEW_COMPANY.md`。
 
 ### R37. 工具优先（tool-first）
 
@@ -748,7 +750,7 @@ EOF
 
 ### 新对话接手清单（照着做）
 
-- [ ] 读 `WHAT_IT_IS` / `RESUME` / `ARCHITECTURE §2/§3` / `OPERATING_MODEL` / `ROUTE`
+- [ ] 读 `WHAT_IT_IS` / `RESUME` / `ARCHITECTURE §2/§3` / `PLAYBOOK_NEW_COMPANY` / `ROUTE` / `PRODUCT_MODEL`（有 Stage C 任务时）
 - [ ] `brief` + `doctor`
 - [ ] 列出未知项，一次问用户
 - [ ] tool-first：build → run → deploy → logs → debug
@@ -758,4 +760,4 @@ EOF
 
 ---
 
-_最后更新：2026-11-19｜新增 §八「工具优先与项目接管」：R37 tool-first、R38 brief/doctor/profile、R39 问用户 vs 自己查、R40 profile 完善闭环、R41 证据引用、R42 Token 纪律、R43 数据/RAG；R-Meta-12 读法表接入 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG。上一版（2026-11-18）：CC 原生化重写。_
+_最后更新：2026-11-24｜R-Meta-12 读法表改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；VISION/OPERATING_MODEL 归档引用。上一版（2026-11-19）：§八工具优先。_

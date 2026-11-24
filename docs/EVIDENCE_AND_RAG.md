@@ -1,8 +1,8 @@
 # 证据、Case File、RAG 与数据：让 CC 基于事实说话
 
-> 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-19
+> 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-24
 > **用途**：定义工具如何采集、压缩、引用证据；如何沉淀项目知识（case/行业集）；如何用 RAG；如何省 token；如何做公司数据隔离。
-> **上位文件**：`docs/OPERATING_MODEL.md`、`ARCHITECTURE.md`、`docs/PROFILES.md`。
+> **上位文件**：`docs/PLAYBOOK_NEW_COMPANY.md`、`ARCHITECTURE.md`、`docs/PROFILES.md`。
 
 ---
 
@@ -224,4 +224,55 @@ data/
 
 ---
 
-_最后更新：2026-11-19｜新增证据模型、压缩规则、case file、数据布局、RAG 策略/已知问题、Token 策略、collect/env diff、安全合规。_
+## 11. 项目知识、外部资料与会话摘要
+
+> 合并自 `docs/EVIDENCE_AND_RAG.md`（2026-11-24 归档）。目标：每个对话继承上一次的知识，不重复全量分析；项目目录零写入。
+
+### 11.1 布局
+
+```
+data/workspaces/<project>_<hash>/
+├── profile.yaml / aiflow.db / ledger.jsonl
+├── project.yaml / index/symbols.jsonl
+├── artifacts/<task>/ / collect/<timestamp>/
+├── cases/<case-id>.md
+├── knowledge/
+│   ├── architecture.md    # 模块/依赖/入口/数据流
+│   ├── decisions.md       # 项目级决策
+│   ├── glossary.md        # 行业/项目术语
+│   ├── sessions/          # 对话摘要（opt-in）
+│   └── references.md      # 外部资料索引
+├── references/            # PDF/日志/图片/公司文档
+│   └── index.json         # 标题/类型/来源/日期/哈希/是否索引
+└── company/               # 可选公司级共享（data_root 下）
+```
+
+### 11.2 写入规则
+
+- **默认不自动写**会话/日志（可能含公司数据）；用户说“记录这次会话”才写。
+- 写入前 `redact()`；原子写；失败明确。
+- `case` 走 `aiflow case save`；`knowledge`/`reference` 命令待 C4 实现。
+- `reference add` 可复制到工具侧或记录原路径（公司权限允许时）。
+
+### 11.3 建议命令（C4 待实现）
+
+```bash
+aiflow knowledge add --profile <p> --kind architecture|decision|glossary|session --title ... --file ...
+aiflow knowledge list/search --profile <p>
+aiflow reference add/list/index --profile <p> [--rag]
+```
+
+### 11.4 brief 聚合与检索顺序
+
+`brief` 应输出 knowledge/references/cases/sessions 摘要与 `read_first`。CC 顺序：
+1. brief → 2. knowledge → 3. cases → 4. 代码/符号 → 5. references → 6. 网络（允许且本地不足）。
+
+### 11.5 清理与隔离
+
+- 每项目独立 workspace；公司用 `company.data_root`。
+- 换公司：`aiflow company purge --data-root <p>`（默认 dry-run）；全局 `aiflow clean`。
+- 不跨公司 RAG/知识检索；不把公司资料放个人云盘/仓库。
+
+---
+
+_最后更新：2026-11-24｜吸收 PROJECT_KNOWLEDGE（knowledge/references/sessions）；原文件归档。上一版（2026-11-19）：证据/RAG/安全。_

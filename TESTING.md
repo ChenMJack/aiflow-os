@@ -1,5 +1,5 @@
 > 📋 层级：L3 记录｜状态：🚧 初稿｜必读：按任务查｜修改权限：只追加，不修改历史
-> **用途**：把 `VISION.md` / `ARCHITECTURE.md` 的承诺，转化为可执行的测试断言。
+> **用途**：把 `docs/WHAT_IT_IS.md`（终局验收）/ `ARCHITECTURE.md` 的承诺，转化为可执行的测试断言。
 > **原则**：没有测试的承诺等于没有承诺。每条断言必须能"违约时失败"。
 > **编号约定**：每条断言末尾标注对应的 `ARCHITECTURE.md` P 编号，便于修复时定位。
 
@@ -155,7 +155,7 @@
 
 | # | 断言 | 验收 |
 |---|---|---|
-| W-0.1 | `docs/OPERATING_MODEL.md` / `ROUTE.md` / `PROFILES.md` / `WORKFLOWS.md` / `EVIDENCE_AND_RAG.md` 存在且被 README/CLAUDE 引用 | ✅ |
+| W-0.1 | `docs/PLAYBOOK_NEW_COMPANY.md` / `ROUTE.md` / `PROFILES.md` / `WORKFLOWS.md` / `EVIDENCE_AND_RAG.md` 存在且被 README/CLAUDE 引用 | ✅ |
 | W-0.2 | D8013 / D500 / HC32 三份 profile 存在，`doctor` 能解析并列出 missing/unknown | 🟡 D8013 ✅（Linux）、HC32 ✅（Windows `wirelessLed_c00b24ab`）；D500 pending（无设备） |
 | W-0.3 | `profiles/.aiflow/`、`profiles/test-upload.txt` 不再存在；`measurement.py` 无 db 时不写 CWD `.aiflow/` | ✅ `tests/unit/test_measurement.py`、`tests/contract/test_no_trace_measurement.py` |
 | W-0.4 | `E:\aiflow\test\wirelessLed\.mcp.json` / `CLAUDE.md` 已清理（需批准） | ✅ 已移至工具侧 `wirelessLed_c00b24ab/cleanup_backup_20261119/`（未删除，可恢复） |
@@ -246,6 +246,21 @@
 
 ---
 
+### Stage C：产品化（设计基线，待实现）
+
+| # | 断言 | 状态 |
+|---|---|---|
+| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP/API 选项，执行后明确提示重启；用户不手敲命令 | 🚧 docs 已落（PLAYBOOK），skill 待写 |
+| C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ⬜ 待实现 |
+| C-3 | 便携分发：本体包 + Win/Linux 配件包（core/RAG）离线安装；不碰系统 pip/配置；uninstall 可移除 MCP 条目；断网验收 | 🚧 设计见 PORTABLE_DISTRIBUTION |
+| C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
+| C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 设计见 PRODUCT_MODEL §8 |
+| C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |
+
+**验收原则**：Stage C 的每条必须有可执行验收；没有测试/演练的“设计完成”不算完成。
+
+---
+
 ### W5：证据/Token
 
 | # | 断言 | 验收 |
@@ -265,14 +280,14 @@
 
 ## 10. 文档契约
 
-- `README.md` §7 必须列出 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG。
-- `CLAUDE.md` 接手读法必须包含 OPERATING_MODEL + ROUTE。
+- `README.md` §7 必须列出核心文档：WHAT_IT_IS / ARCHITECTURE / CONVERSATION_RULES / README / CLAUDE / ROUTE / PRODUCT_MODEL；按任务文档 PROFILES / WORKFLOWS / EVIDENCE_AND_RAG / PLAYBOOK / PORTABLE / FUTURE_BACKLOG。
+- `CLAUDE.md` 接手读法必须包含 PLAYBOOK + ROUTE；用户首次使用指向 PLAYBOOK。
 - `CONVERSATION_RULES.md` §八 R37-R43 必须存在。
-- `RESUME.md` 当前任务必须指向 `docs/ROUTE.md` 的 W 编号。
-- `ARCHITECTURE.md` §1.1/§7/§8 必须指向新运行模型/数据流/路线。
+- `RESUME.md` 当前任务必须指向 `docs/ROUTE.md` 的 W/Stage 编号。
+- `ARCHITECTURE.md` §1/§7/§8 必须指向新运行模型/数据流/路线；§8 P 表已归档，不得回流。
 - `docs/archive/AUDIT.md` 顶部必须标注"历史审计，不是当前路线"。
 - 任何文档不得把旧 P0/P1/P2 写成"当前主线"。
 
 ---
 
-_最后更新：2026-11-19｜新增 §9 新路线验收（W0-W5，含 W2 IAR 7.3/W3 Keil 已实测项）与 §10 文档契约；旧 T-1~T-6 保留。上一版（2026-11-18）：P1-14/T-5.10。_
+_最后更新：2026-11-24｜Stage C 验收 C-1~C-6；文档契约改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；旧 T-1~T-6 保留。_

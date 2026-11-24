@@ -5,9 +5,7 @@
 > **本文档是"怎么用"和"接口是什么"。** 哲学、架构、路线见 `ARCHITECTURE.md`（v5.0）。进度、缺口见 `docs/PROGRESS.md`。当前断点见 `RESUME.md`。宪法性定义见 `docs/WHAT_IT_IS.md`。
 >
 > **阅读约定**：本文件描述**目标契约**。当前实现与目标的差距见 `docs/PROGRESS.md` 的批次表（P0/P1/P2）。
-> **核心承诺**（无痕、签名、安全底线）的偏差处标有 **【待修复】**，附 P0/P1 编号，便于快速定位。其余实现偏差不在此逐条标注，一律以 `docs/PROGRESS.md` 为准。
->
-> **2026-11-19 路线更新**：当前开发路线见 `docs/ROUTE.md`（W0-W6）；项目接管见 `docs/OPERATING_MODEL.md`；Profile v2 见 `docs/PROFILES.md`；三条真实闭环见 `docs/WORKFLOWS.md`；证据/RAG 见 `docs/EVIDENCE_AND_RAG.md`。本文 §5/§6 仍是接口契约；工具面 W5 会从 33 收敛到 10。
+> **2026-11-24 路线更新**：当前路线见 `docs/ROUTE.md`（W0-W6 + Stage B/C）；新公司流程见 `docs/PLAYBOOK_NEW_COMPANY.md`；产品设计见 `docs/PRODUCT_MODEL.md`；Profile v2 见 `docs/PROFILES.md`；真实闭环见 `docs/WORKFLOWS.md`；证据/知识/RAG 见 `docs/EVIDENCE_AND_RAG.md`。P0/P1/P2 已清零，历史见 `docs/archive/HISTORY.md`。
 
 ---
 
@@ -70,6 +68,8 @@ cd aiflow
 ```
 
 **说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
+
+> **新公司/新电脑的完整流程**：见 `docs/PLAYBOOK_NEW_COMPANY.md`（第一个对话安装/注册，第二个对话懒初始化项目）。便携/离线包见 `docs/PORTABLE_DISTRIBUTION.md`；角色/路由见 `docs/PRODUCT_MODEL.md`。
 
 ### 4.2 自检
 
@@ -337,32 +337,35 @@ deploy:
 
 ## 7. 参考文件索引
 
-> **接手必读按此顺序**：`docs/WHAT_IT_IS.md`（全文）→ `RESUME.md` 顶部 + §下一轮操作 → `ARCHITECTURE.md` §2/§3 → `CONVERSATION_RULES.md` §零/§一/§三/§四/§八 → `docs/OPERATING_MODEL.md` → `docs/ROUTE.md`。`docs/PROFILES.md` / `docs/WORKFLOWS.md` / `docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/HISTORY.md` 接手不读；`docs/archive/ROADMAP.md` 是长期愿景。
+> **接手必读按此顺序**：`docs/WHAT_IT_IS.md`（全文）→ `RESUME.md` 顶部 + §下一轮操作 → `ARCHITECTURE.md` §2/§3 → `CONVERSATION_RULES.md` §零/§一/§三/§四/§八 → `docs/PLAYBOOK_NEW_COMPANY.md` → `docs/ROUTE.md`。`docs/PROFILES.md` / `docs/WORKFLOWS.md` / `docs/EVIDENCE_AND_RAG.md` 按任务读；`docs/archive/HISTORY.md` 接手不读；`docs/archive/ROADMAP.md` 是长期愿景。
 >
-> **最小必读（6 份）**：`WHAT_IT_IS` → `RESUME` → `ARCHITECTURE §2/§3` → `CONVERSATION_RULES §零/§一/§三/§四/§八` → `OPERATING_MODEL` → `ROUTE`。其余按任务读，Archive 不读。
+> **最小必读（7 份）**：`WHAT_IT_IS` → `RESUME` → `ARCHITECTURE §2/§3` → `CONVERSATION_RULES §零/§一/§三/§四/§八` → `PLAYBOOK_NEW_COMPANY` → `ROUTE` → `PRODUCT_MODEL`。其余按任务读，Archive 不读。
 
 | 文件 | 层级 | 用途 |
 |---|---|---|
-| `docs/WHAT_IT_IS.md` | L0 锚点 | **宪法性定义**：它是什么、四个必须、四个不做、三组牺牲 |
-| `docs/VISION.md` | L0 终局 | 终局场景、G1-G8 可测判据、愿景 vs 现状对齐表 |
-| `ARCHITECTURE.md` | L1 架构 | **架构红线**（四大病根）、**设计原则**（10 条不重构）、五层架构、批次路线图 P0/P1/P2。**P2 之后的发展路线见 `docs/archive/ROADMAP.md`** |
-| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束，**R1 是 6 步接手 sanity check**，**R1.3 对话边界 / R1.4 文档同步协议（含扫描驱动 + 语义扫描 + P 编号总数变化检查 R1.4.5）/ R1.6 主动问分组 / R8.1 提交规则 / R12.2 测试粒度 / §八 R37-R43 工具优先**，R-Meta-1 ~ R-Meta-13 是元规则（CC 原生版） |
-| `docs/OPERATING_MODEL.md` | L1 操作 | **项目接管 7 步 / tool-first / 问用户 vs 自己查 / profile 完善闭环 / 证据 / Token / RAG** |
-| `docs/ROUTE.md` | L1 路线 | **当前唯一路线 W0-W6**；旧 P0/P1/P2 是质量债 |
-| `docs/PROFILES.md` | L2 契约 | **Profile v2 规范 + D8013/D500/HC32 真实例子 + 新项目模板** |
-| `docs/WORKFLOWS.md` | L1 操作 | **三条真实闭环**（Qt/Linux、IAR/LPC、Keil/HC32）+ 验收/失败处理 |
-| `docs/EVIDENCE_AND_RAG.md` | L1 数据 | **证据模型 / case file / 数据布局 / RAG / Token** |
-| `RESUME.md` | L2 状态 | **当前断点**：现在做到哪、下一步、阻塞点、未决问题。每轮必更；历史已移入 `docs/archive/HISTORY.md` |
-| `docs/PROGRESS.md` | L2 状态 | **整体批次状态**：D/P0/P1/P2 的完成度、真实数字、叙事完成 vs 工程完成对照 |
-| `DECISIONS.md` | L3 记录 | ADR 集合：为什么集中式编排、为什么 SQLite、为什么 Explicit Deny、为什么知识外置、为什么无痕（只追加） |
-| `TESTING.md` | L3 记录 | 6 类验收标准、38 条测试断言（34 已实现、4 待新增；只追加） |
-| `CLAUDE.md` | CC 入口 | **A 开发 aiflow + B 使用 aiflow**；含接手读法、工具优先工作流、`start_workflow` 签名、无痕边界 |
-| `docs/extending.md` | 扩展指南 | 加新工具 / 新工作流 / 新 adapter 的统一指南（合并自 `adding-*.md` 三份） |
-| `docs/environment.md` | 参考 | 多系统布局（Windows / Ubuntu 双系统、多项目）、跨平台开发与测试避坑（合并自 `multi-system.md` + `env-and-testing.md`） |
-| `docs/DEEPSEEK_API_NOTES.md` | 参考 | DeepSeek API 快照（模型名、端点、实测能力、实现状态） |
+| `docs/WHAT_IT_IS.md` | L0 锚点 | **宪法性定义 + 终局验收摘要（原 VISION）**：是什么、四个必须/不做、三组牺牲、G1-G10 |
+| `ARCHITECTURE.md` | L1 架构 | **架构红线 + 设计原则 + 五层架构**；P0/P1/P2 批次表已归档到 history |
+| `CONVERSATION_RULES.md` | L1 宪法 | 给 AI 的绝对约束、接手协议、文档同步、测试/提交规则 |
+| `README.md` | L2 契约 | 用户快速上手、接口契约、索引 |
+| `CLAUDE.md` | CC 入口 | A 开发 aiflow + B 使用 aiflow |
+| `docs/ROUTE.md` | L1 路线 | 当前 W0-W6 + Stage B/C |
+| `docs/PRODUCT_MODEL.md` | L1 产品 | Stage C 设计基线：四层模型、生命周期、能力差距、角色/打包/知识边界 |
+| `docs/PLAYBOOK_NEW_COMPANY.md` | L2 操作 | 新公司从准备到离开：第一/第二个对话、懒初始化、日常、工具完善、清理 |
+| `docs/PROFILES.md` | L2 契约 | Profile v2 + D8013/D500/HC32/TestTool/upper_pc_sim3/D86 例子 |
+| `docs/WORKFLOWS.md` | L1 操作 | 真实闭环 + 失败处理 |
+| `docs/EVIDENCE_AND_RAG.md` | L1 数据 | 证据模型/case/数据布局/项目知识/外部资料/RAG/Token |
+| `docs/PORTABLE_DISTRIBUTION.md` | L2 操作 | 本体包 + Win/Linux 配件包 + RAG 包；离线/uninstall |
+| `docs/FUTURE_BACKLOG.md` | L2 状态 | 伪需求/未定义/未来方向 + 重新评估触发条件 |
+| `RESUME.md` | L2 状态 | 当前断点（≤180 行）；历史见 archive/ROUNDS |
+| `docs/PROGRESS.md` | L2 状态 | 当前指标/能力矩阵；历史见 archive |
+| `DECISIONS.md` | L3 记录 | ADR（只追加） |
+| `TESTING.md` | L3 记录 | 验收断言映射 |
+| `docs/extending.md` | 扩展指南 | 加工具/工作流/adapter |
+| `docs/environment.md` | 参考 | 多系统/跨平台避坑 |
+| `docs/DEEPSEEK_API_NOTES.md` | 参考 | DeepSeek API 快照 |
 
-**Archive（不读）**：`docs/archive/AUDIT.md`（历史审计）、`docs/archive/HISTORY.md`（历史归档）、`docs/archive/ROADMAP.md`（长期愿景）。这些不是当前路线，只在回溯时查。
+**Archive（不读）**：`docs/archive/AUDIT.md`、`docs/archive/HISTORY.md`、`docs/archive/ROADMAP.md`、`docs/archive/VISION.md`、`docs/archive/OPERATING_MODEL_2026-11-24.md`、`docs/archive/PROJECT_KNOWLEDGE_2026-11-24.md`、`docs/archive/CC_SKILLS_AND_ROLES_2026-11-24.md`、`docs/archive/ROUNDS.md`、`docs/archive/PROGRESS_2026-11-24.md`。只在回溯时查。
 
 ---
 
-_最后更新：2026-11-19｜按新路线更新 README：顶部指向 OPERATING_MODEL/ROUTE/PROFILES/WORKFLOWS/EVIDENCE_AND_RAG；§7 索引新增 5 份核心文档，ROADMAP 改为"长期愿景"，AUDIT 标注"历史审计"；接手必读顺序更新。上一版（2026-11-18）：文档 CC 原生化。_
+_最后更新：2026-11-24｜文档减法：索引合并；VISION/OPERATING/知识/角色文档归档；新增 FUTURE_BACKLOG。_

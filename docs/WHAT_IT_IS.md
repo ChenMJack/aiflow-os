@@ -132,6 +132,25 @@ CC 是大脑，aiflow 是神经系统。aiflow 不做意图推断，不做选链
 - **数据**：工具侧 `data/workspaces/`；不写公司仓库；可 purge。
 - **新公司/新项目**：先 brief/doctor/profile，再开工；不要复制项目、不要写 `.mcp.json`/`.aiflow/`/`CLAUDE.md`。
 
+## 十、终局验收（摘要）
+
+> 详细终局场景/故障分类/对齐表见 `docs/archive/VISION.md`（2026-11-19 归档）。当前状态见 `docs/PROGRESS.md` 与 `docs/ROUTE.md`。
+
+| # | 目标 | 可测判据（摘要） |
+|---|---|---|
+| G1 | 跨项目通用 | 新项目只改 `profile.yaml`，`doctor` Ready，完成一次闭环 |
+| G2 | 精准理解意图 | 口语症状分类 ≥ 阈值，允许 `unknown` |
+| G3 | 完整闭环 | 改码→构建→部署→调试→修复→验证，除 gate 外无人工介入 |
+| G4 | 多调试场景 | x86 / SSH / crash / MCU / 物理测量各有一条端到端验证 |
+| G5 | token 可控 | 只送相关片段、分块、预算超限挂起 |
+| G6 | 动态信息闭环 | 缺现场信息主动问，答完持久化，项目零写入 |
+| G7 | 确定性优先 | 构建看 exit code，模型只建议不判定 |
+| G8 | 绝对安全无痕 | 危险动作 deny；工具可拔插；项目零污染 |
+| G9 | 项目接管舒适度 | brief ≤5 分钟 + doctor 明确 can/missing/unknown |
+| G10 | 跨公司可移植 | 只改 profile；不写公司仓库；数据可 purge；fallback 可用 |
+
+**终局最小验收**：新项目只做三件事——`init`、填机器相关路径、`doctor` Ready；此后自然语言触发闭环，项目目录全程一致，卸载后无残留。
+
 ---
 
-_最后更新：2026-11-19｜新增 §八 工具/CC 分工（brief/doctor → tool-first → 测试 → 自己查；evidence/autonomous；fallback）与 §九 通用性/可移植性（Profile v2 + Adapter + Capability；数据工具侧）。上一版（2026-11-12）：L0 锚点初版。_
+_最后更新：2026-11-24｜吸收原 VISION 的 G1-G10 摘要；VISION 详情归档到 `docs/archive/VISION.md`。上一版（2026-11-19）：§八/§九。_

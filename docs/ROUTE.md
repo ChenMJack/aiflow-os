@@ -1,15 +1,15 @@
-# 当前开发路线：W0-W6
+# 当前开发路线：W0-W6 + Stage B/C
 
-> 📋 层级：L1 路线｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
+> 📋 层级：L1 路线｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-24
 > **本文是当前开发的唯一路线。** 旧的 P0/P1/P2 是"质量债"（修已知缺陷）；`docs/archive/ROADMAP.md` 是长期扩展愿景。新对话不要拿旧 P 编号当主线。
-> **上位文件**：`docs/WHAT_IT_IS.md`、`ARCHITECTURE.md`、`docs/OPERATING_MODEL.md`。
+> **上位文件**：`docs/WHAT_IT_IS.md`、`ARCHITECTURE.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 
 ---
 
-## 0. 当前状态（2026-11-19）
+## 0. 当前状态（2026-11-21）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1（gdb PID）、G2（MCP stale 检测）完成；datasheet RAG / 行业故障集可选。
+- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1-G8 完成；Stage C 产品化设计基线已落（C1-C6 待实现）；datasheet RAG / 行业故障集可选。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
@@ -17,11 +17,12 @@
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
-- **代码**：Windows 1167 passed + 3 skipped（G8 后）；Linux 预计 1169 + 1 skipped；架构方向正确；真实缺口见 §2。
+- **Stage C 产品化（2026-11-24 设计基线）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1 onboarding/usage/role skills；C2 MCP profile 自动解析；C3 便携 bundle + uninstall；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
+- **代码**：Windows 1167 passed + 3 skipped；Linux 1169 passed + 1 skipped（G8 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
-> `docs/OPERATING_MODEL.md`/`WORKFLOWS.md` 里的 `brief/run/flash/debug/serial/collect` 是**目标命令**，W1-W6 实现。新对话不要假设它们已存在；当前可用命令如下。
+> `docs/PLAYBOOK_NEW_COMPANY.md`/`WORKFLOWS.md` 里的 `brief/run/flash/debug/serial/collect` 是**目标命令**，W1-W6 实现。新对话不要假设它们已存在；当前可用命令如下。
 
 | 目标命令 | 当前可用 | 实现阶段 |
 |---|---|---|
@@ -43,7 +44,7 @@
 
 1. **真实闭环优先**：先把 D8013 / D500 / HC32 三条真实路径跑通，再抽象通用层。
 2. **通用性靠 Profile + Adapter + Capability**：新公司/新项目只加配置/薄适配器，不改核心。
-3. **工具优先、证据优先**：见 `docs/OPERATING_MODEL.md`；默认 MCP 是 evidence 模式。
+3. **工具优先、证据优先**：见 `docs/PLAYBOOK_NEW_COMPANY.md`；默认 MCP 是 evidence 模式。
 4. **无痕**：项目知识在工具侧 `data/`；不写公司仓库；不复制项目；不改全局配置。
 5. **不扩通用框架**：不扩 workflow engine、不做多 Agent、不默认通用代码 RAG、不保留 33 个平铺工具。
 6. **没有 adapter 也能用**：`brief` + 原语（ssh/serial/run/collect）+ CC 自己分析，是永久退路。
@@ -178,6 +179,21 @@
 - datasheet RAG、行业故障集（W6-4 余项，可选）。
 - ✅ 公司数据隔离（W6-3）：per-company data root；`company purge` 只删 `<data-root>/workspaces`，默认 dry-run；加密未做。
 
+### Stage C（产品化，规划中）
+
+**目标**：新公司/新电脑，从零到日常开发，用户只回答选项与物理事实，CC 执行；项目零写入；可离线。
+
+| 组 | 内容 | 状态 |
+|---|---|---|
+| C1 | onboarding/usage/role **CC skills** + `PLAYBOOK_NEW_COMPANY.md` | 🚧 设计基线（docs 已落，skill 待写） |
+| C2 | MCP 工具按 cwd 自动解析 profile；`aiflow setup --install-cc-skills` | ⬜ 待实现 |
+| C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | 🚧 设计见 `PORTABLE_DISTRIBUTION.md` |
+| C4 | 项目知识库：knowledge/references/sessions + `aiflow knowledge/reference` | 🚧 设计见 `EVIDENCE_AND_RAG.md` |
+| C5 | 角色/路由：architect/developer/manager/qa/product + router + 回退 | 🚧 设计见 `PRODUCT_MODEL.md` |
+| C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ⬜ 待做 |
+
+**原则**：角色/分析在 CC skill 层；aiflow 只做执行/证据；不引入多 Agent；不扩 workflow DSL。
+
 ---
 
 ## 4. 冻结/后置（不要现在做）
@@ -203,7 +219,7 @@
 
 ## 6. 参考
 
-- 操作方式：`docs/OPERATING_MODEL.md`
+- 操作方式：`docs/PLAYBOOK_NEW_COMPANY.md`
 - 架构：`ARCHITECTURE.md`
 - 真实 profile：`docs/PROFILES.md`
 - 真实闭环：`docs/WORKFLOWS.md`
@@ -212,4 +228,4 @@
 
 ---
 
-_最后更新：2026-11-21｜G8 deploy 缺省默认 ssh 修复；Stage B 三切片完成；W-5.4/S1-S4/G1-G8 完成；Windows 1167 + 3 skipped。上一版：Stage B-3。_
+_最后更新：2026-11-24｜Stage C 文档减法（PRODUCT_MODEL/PLAYBOOK/PORTABLE/EVIDENCE/FUTURE_BACKLOG）；W0-W6、Stage B、G1-G8 完成；Windows 1167 + 3。_

@@ -646,6 +646,37 @@
 
 ---
 
+## ADR-041：角色/路由属于 CC skill 层，不属于 aiflow 核心（2026-11-21）
+
+- **背景**：用户希望“架构师/开发/经理/QA/产品”等视角、意图路由、项目分析能力。若做成 aiflow 内部 LLM 节点，会把“感知-执行层”变成 agent 框架，并引入多 Agent/意图推断，违背 ADR-001 与 `WHAT_IT_IS.md`。
+- **选择**：角色、路由、onboarding 放 Claude Code skills（`cc_skills/`，可安装到 `~/.claude/skills`）；aiflow 只提供 brief/evidence/knowledge/tools。角色是**同一 CC 内的视角**，不并发、不投票、不绕过 gate。
+- **理由**：Claude Code skills 原生支持渐进披露；比多 Agent 更省 token、更可控；aiflow 保持通用，换公司只换 profile/skill，不改核心。
+- **后果**：`docs/PRODUCT_MODEL.md` §8 承载角色/路由设计（原独立文档已归档）；`skills/` 继续只放 aiflow 内部 LLM prompt；新增 `cc_skills/` 放 CC skill。角色工具分配是建议，硬边界仍是 policy/gate。
+
+---
+
+## ADR-042：便携分发先做离线 wheels + 本地 venv（2026-11-21）
+
+- **背景**：用户希望“开箱即用、无网络、不污染系统”。venv 不能跨机复制；Windows/Linux 原生依赖不同；RAG/torch 体积大。
+- **选择**：
+  1. 三包模型：本体包 + Windows 配件包 + Linux 配件包；RAG 为可选大包；
+  2. 先实现**离线 wheels + 本地 venv**（`install.sh --offline` / `install.ps1 -Offline` 待补），所有依赖装进工具目录，不碰系统 pip/配置；
+  3. 内嵌 Python（python-build-standalone/Windows embeddable）作为后续变体，验证后再承诺“零 pip”；
+  4. 提供 uninstall 脚本（默认 dry-run），移除 `~/.claude.json` MCP 条目、可选删工具目录。
+- **否决**：直接承诺 venv 可跨机复制；直接上 PyInstaller（动态 workflow/skills/MCP 风险高）；自动测速偷换镜像（不可预测）。
+- **后果**：`docs/PORTABLE_DISTRIBUTION.md`；`scripts/bundle_*`/`uninstall_*` 待实现；Windows 离线安装是明确缺口。
+
+---
+
+## ADR-043：aiflow 默认不配 LLM，evidence 模式永久可用（2026-11-21）
+
+- **背景**：用户明确“aiflow 是工具，CC 才需要 API”。当前 `_get_api_key` 只读 `DEEPSEEK_API_KEY`，不读 CC/CCswitch 配置（ADR-037）。
+- **选择**：默认不配置 aiflow LLM；build/run/deploy/serial/debug/logs/collect 等确定性工具永久可用；只有显式启用 autonomous workflow 时才检查 `DEEPSEEK_API_KEY`。Onboarding 只检查环境变量是否存在，不读取/回显/写盘。
+- **理由**：去掉重复 API 配置与凭据扩散；公司禁止外发时仍可工作；保持“CC 思考、aiflow 执行”。
+- **后果**：`PLAYBOOK_NEW_COMPANY.md` 默认“不配 API”；aiflow 内部 LLM 为 opt-in；不承诺无 key 时能跑 analyze/propose 类工作流。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -656,4 +687,4 @@
 
 ---
 
-_最后更新：2026-11-20｜P2-6 追加 ADR-037（LLM API key 只读环境变量）；P2-12 ADR-036；P1-18 ADR-035；W6-2 ADR-034；W6-3 ADR-033；W6-1 ADR-032；W5-3 ADR-031；W5-2 ADR-030；W5-1 ADR-029；W4-4 ADR-028；W4-3 ADR-027；W4-2 ADR-026；W4-1 ADR-025；W3 ADR-024；W2 ADR-023；W1-5/6 ADR-022；W1-3 ADR-021；W1-2 ADR-020；W1-1 ADR-019；W0 ADR-018。_
+_最后更新：2026-11-24｜ADR-041/042/043 随文档减法落位（角色/分发/API 默认）；ADR-040 为 G6 解码。_
