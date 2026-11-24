@@ -43,8 +43,8 @@
 
 | 项 | 缺什么 | 触发 |
 |---|---|---|
-| bundle 格式 | 目录结构、版本元数据、SHA256、Windows/Linux 差异、RAG 模型许可 | ✅ C3 已定 schema v1（`aiflow-bundle/v1`，BUNDLE.json + SHA256SUMS + sidecar）；RAG 模型许可仍随 C6 评估 |
-| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本已实现（`install.ps1 -Offline`、`bundle_*.ps1`、`uninstall.ps1`）；真机验收待 `192.168.31.56` |
+| bundle 格式 | 目录结构、版本元数据、SHA256、Windows/Linux 差异、RAG 模型许可 | ✅ C3 已定 schema v1（`aiflow-bundle/v1`，BUNDLE.json + SHA256SUMS + sidecar）；bge-m3 模型许可 MIT（已确认） |
+| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本 + Windows 真机验收（`accept_windows.ps1` PASS @ e6c8657） |
 | 角色触发规则 | 关键词/意图→角色；角色切换阈值；评估集 | C5 开始 |
 | 角色工具权限 | “建议工具” vs 硬限制；是否要 hook 才限制 | C5 开始 |
 | knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | C4 开始 |
@@ -53,7 +53,7 @@
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
-| RAG 模型许可/体积 | bge-m3 分发许可、2-4GB 包 | 🚧 `--with-rag` 脚本路径就绪，本轮未产包（磁盘剩 5.3G）；随 C6 或扩容后做 |
+| RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 可省 nvidia/triton（约 4-5GB）；**尚未实产包**，磁盘约 19G 可产 |
 
 ---
 

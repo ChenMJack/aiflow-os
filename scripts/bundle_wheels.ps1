@@ -11,6 +11,8 @@ param(
     # Accept both -Extras core,dev (array) and -Extras "core,dev" (string).
     [string[]]$Extras = @("core", "dev"),
     [switch]$WithRag,
+    [switch]$CpuTorch,
+    [string]$TorchVersion = "",
     [string]$FromDir = "",
     [string]$RagFromDir = "",
     [switch]$DryRun,
@@ -18,6 +20,17 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $Extras = $Extras -join ","
+if ($RagFromDir) { $WithRag = $true }
+if ($CpuTorch -and !$WithRag) {
+    Write-Host "ERROR: -CpuTorch requires -WithRag" -ForegroundColor Red
+    exit 2
+}
+$ragSuffix = ""
+if ($WithRag) {
+    $ragSuffix = "-rag"
+    if ($CpuTorch) { $ragSuffix = "-rag-cpu" }
+}
+$bundleKind = if ($WithRag) { "rag" } else { "wheels" }
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (!$RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $ScriptDir "..")).Path }
 $RepoRoot = (Resolve-Path $RepoRoot).Path
@@ -67,6 +80,14 @@ if ($pyParts.Count -lt 2) {
     exit 1
 }
 $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
+
+if ($CpuTorch -and !$TorchVersion) {
+    $TorchVersion = (& $py -c 'import torch; print(torch.__version__.split("+")[0])' 2>$null).Trim()
+}
+if ($CpuTorch -and !$TorchVersion) {
+    Write-Host "ERROR: -CpuTorch requires -TorchVersion (or an installed torch)" -ForegroundColor Red
+    exit 2
+}
 $pyverNodot = $PythonVersion -replace '\.', ''
 
 if (!$Out) { $Out = Join-Path $RepoRoot "dist" }
@@ -78,6 +99,11 @@ $bundleRoot = Join-Path $tmp "bundle"
 $wheels = Join-Path $bundleRoot "wheels"
 $ragWheels = Join-Path $wheels "rag\wheels"
 New-Item -ItemType Directory -Force -Path $wheels | Out-Null
+$torchConstraint = ""
+if ($CpuTorch) {
+    $torchConstraint = Join-Path $tmp "torch-cpu-constraints.txt"
+    Set-Content -Path $torchConstraint -Value ("torch==" + $TorchVersion + "+cpu")
+}
 try {
     $pipBase = @("-m", "pip", "download", "--dest", $wheels, "--only-binary=:all:")
     if ($Os -ne $currentOs) {
@@ -114,6 +140,7 @@ try {
             New-Item -ItemType Directory -Force -Path $ragWheels | Out-Null
             $ragBase = @("-m", "pip", "download", "--dest", $ragWheels, "--only-binary=:all:")
             if ($Os -ne $currentOs) { $ragBase += @("--platform", $platform, "--python-version", $pyverNodot, "--implementation", "cp") }
+            if ($CpuTorch) { $ragBase += @("--extra-index-url", "https://download.pytorch.org/whl/cpu", "--constraint", $torchConstraint) }
             if ($DryRun) {
                 Write-Host "[plan] $py $($ragBase -join ' ') `".[rag]`""
             } else {
@@ -133,7 +160,7 @@ try {
         }
     }
 
-    $archive = Join-Path $Out ("aiflow-" + $Version + "-wheels-" + $Os + "-" + $Arch + "-cp" + $pyverNodot + ".zip")
+    $archive = Join-Path $Out ("aiflow-" + $Version + "-wheels-" + $Os + "-" + $Arch + "-cp" + $pyverNodot + $ragSuffix + ".zip")
     if ($DryRun) {
         Write-Host "[plan] archive=$archive"
         exit 0
@@ -146,13 +173,14 @@ try {
     $metaArgs = @(
         (Join-Path $ScriptDir "bundle_meta.py"), "write",
         "--out", (Join-Path $wheels "BUNDLE.json"),
-        "--kind", "wheels", "--version", $Version, "--repo", $RepoRoot,
+        "--kind", $bundleKind, "--version", $Version, "--repo", $RepoRoot,
         "--os", $Os, "--arch", $Arch, "--python-version", $PythonVersion,
         "--extras", $Extras, "--wheels-dir", $wheels
     )
     # PS 5.1 drops empty-string arguments to native exes; omit instead of passing "".
     if ($pipVersion) { $metaArgs += @("--pip-version", $pipVersion) }
     if ($WithRag) { $metaArgs += "--with-rag" }
+    if ($CpuTorch) { $metaArgs += "--cpu-torch" }
     & $py @metaArgs | Out-Null
     if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $wheels "BUNDLE.json"))) {
         Write-Host "ERROR: bundle_meta.py write failed" -ForegroundColor Red

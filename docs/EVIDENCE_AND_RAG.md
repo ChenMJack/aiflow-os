@@ -165,6 +165,22 @@ data/
 - **症状分类评估集（P1-18）**：`tests/evaluation/cases/symptom_cases.yaml`（126 条：口语变体 / 多标签 / 负面）；默认跑关键词基线，真实 LLM 评估用 `AIFLOW_RUN_LLM_EVAL=1`（阈值 exact ≥0.85、负面 ≥0.90）。
 - **不写死代码**：全部放 `data/`/`skills/`/`profiles/`，核心只加载。
 
+### 6.5 离线 RAG 包
+
+- 生成（CPU-only，推荐；aiflow embedder 固定 `device="cpu"`）：
+
+  ```bash
+  ./scripts/bundle_wheels.sh --os linux --python-version 3.10 --extras core,dev \
+    --with-rag --cpu-torch --out dist
+  ```
+
+- 产物：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag-cpu.tar.gz`，含
+  `wheels/rag/wheels`（CPU torch + RAG 依赖）与 `wheels/rag/models/bge-m3`。
+- 安装：解压到 `aiflow/` 后 `./install.sh --offline --with-rag`；脚本把模型复制到
+  `data/models/bge-m3`（已存在则保留）。
+- `bge-m3` 许可 MIT；CUDA 版用 `--with-rag`（不加 `--cpu-torch`），体积约多 4-5GB。
+- Windows：`bundle_wheels.ps1 -WithRag -CpuTorch`，建议在 Windows 上产。
+
 ---
 
 ## 7. Token 策略

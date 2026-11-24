@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-24；Linux/Windows 实测，RAG 包待产）｜最后更新：2026-11-24
+> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-24；Linux/Windows 实测，RAG 包待产；CPU-only 方案就绪）｜最后更新：2026-11-24
 > 上位：`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
 
@@ -9,7 +9,7 @@
 ## 1. 现实约束（先说实话）
 
 - Python venv **不能直接跨机器/跨路径复制**：里面有绝对路径；Windows/Linux 原生库也不同。
-- RAG（torch/sentence-transformers/lancedb）体积约 2-4GB；模型 bge-m3 另算。
+- RAG CPU-only 依赖约 1-2GB（无 nvidia/triton）；CUDA 版约 4-5GB；模型 bge-m3 约 2.2GB（MIT）。aiflow embedder 固定 CPU，推荐 `--cpu-torch`。
 - Windows 和 Linux 的 wheels 平台相关，必须各打一份。
 - 真正“完全不 pip”需要内嵌 Python 运行时（python-build-standalone / Windows embeddable）；这是第二阶段，不是第一步。
 - **当前状态（2026-11-24，C3 已实现）**：
@@ -17,7 +17,7 @@
   - Linux core 本体包 + wheels 配件包已**实际产出**；临时 venv 用 `--no-index` 安装后 `aiflow serve --check` = **10 tools**。
   - Windows core + wheels 包已于 2026-11-24 真机验收：`accept_windows.ps1` RESULT: PASS @ e6c8657；`install.ps1 -Offline` → 10 tools；真实 `~/.claude.json` 未变。
   - `scripts/uninstall.sh` / `uninstall.ps1` 已实现，默认 dry-run。
-  - RAG 包脚本路径已就绪（`--with-rag`），但本轮不产包（磁盘 5.3G，见 §10）。
+  - RAG 包脚本路径已就绪（`--with-rag`；推荐 `--cpu-torch`，避免拉 CUDA）；尚未实产包（磁盘已扩到 19G，见 §10）。
 
 ---
 
@@ -45,11 +45,19 @@
 | **Windows 配件包** | Windows wheels；可选内嵌 Python；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 | **Linux 配件包** | Linux wheels；可选内嵌 Python；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 
-RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`，与 core 配件分开；默认不产。
+RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`（CUDA）或 `...-rag-cpu`（CPU，推荐），与 core 配件分开；默认不产。
 
 ---
 
 ## 4. 构建脚本（已实现）
+
+### 4.0 `scripts/make_bundle.sh` / `make_bundle.ps1`（推荐入口）
+- **一条命令产齐当前平台的包**：
+  - Linux/macOS：`./scripts/make_bundle.sh --out dist` → core + 当前平台 wheels + RAG CPU（`data/models/bge-m3` 存在时）。
+  - Windows：`.\scripts\make_bundle.ps1 -Out dist`。
+- 选项：`--no-rag` 跳过 RAG；`--rag-cuda` 产 CUDA 版；`--no-verify` 跳过 core wheels 自检；`--torch-version` 指定 CPU torch。
+- 输出 `dist/SHA256SUMS` + `dist/DEPLOY.txt`（含解压/安装命令）。
+- 下面 4.1/4.2 是分步入口，排错或只产某一类包时用。
 
 ### 4.1 `scripts/bundle_core.sh` / `bundle_core.ps1`
 - 前置：`pytest -q` 通过；默认要求干净工作区（`--allow-dirty` / `-AllowDirty` 可覆盖，仍会包含未跟踪源码）。
@@ -62,12 +70,14 @@ RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`�
 ```
 
 ### 4.2 `scripts/bundle_wheels.sh` / `bundle_wheels.ps1`
-- 参数：`--os linux|windows`、`--arch`、`--python-version`、`--extras core,dev`、`--with-rag`、`--from-dir`、`--rag-from-dir`、`--format tar.gz|zip`、`--dry-run`、`--no-verify`。
+- 参数：`--os linux|windows`、`--arch`、`--python-version`、`--extras core,dev`、`--with-rag`、`--cpu-torch`、`--torch-version`、`--from-dir`、`--rag-from-dir`、`--format tar.gz|zip`、`--dry-run`、`--no-verify`。
 - 下载：`pip download --only-binary=:all:`（含 pip/setuptools/wheel）；Windows 交叉下载使用 `--platform win_amd64 --python-version 310 --implementation cp`，标注 cross，不能替代 Windows 真机验收。
 - 输出：`dist/aiflow-<version>-wheels-<os>-<arch>-cp<py>.tar.gz|zip` + `.sha256`。
 - 包内：`wheels/*.whl`、`wheels/BUNDLE.json`、`wheels/MANIFEST.txt`、`wheels/SHA256SUMS`。
 - 自检（默认）：临时 venv + `pip install --no-index --find-links wheels -e .[extras]` → `aiflow --version` + `serve --check` = 10 tools。
-- `BUNDLE.json` 字段：`schema/kind/version/os/arch/python_version/implementation/extras/with_rag/wheel_count/total_bytes/pip_version/git_commit/built_at`。
+- `BUNDLE.json` 字段：`schema/kind/version/os/arch/python_version/implementation/extras/with_rag/cpu_torch/wheel_count/total_bytes/pip_version/git_commit/built_at`。
+- RAG 包独立命名：默认 `-rag`；加 `--cpu-torch` 为 `-rag-cpu`，**不会覆盖 core wheels 包**。
+- `--cpu-torch` 使用 `https://download.pytorch.org/whl/cpu` + `torch==<ver>+cpu` 约束：aiflow embedder 固定 `device="cpu"`，不需要 CUDA；可省掉 nvidia/triton 约 4-5GB。
 
 ```bash
 # Linux core（已实测）
@@ -121,10 +131,10 @@ dist/
 │       ├── MANIFEST.txt
 │       └── SHA256SUMS
 │
-└── aiflow-0.1.0-wheels-linux-x86_64-cp310-rag.tar.gz   # 可选（默认不产）
+└── aiflow-0.1.0-wheels-linux-x86_64-cp310-rag-cpu.tar.gz   # 可选（默认不产；CUDA 版为 -rag）
     └── wheels/rag/
-        ├── wheels/*.whl
-        └── models/bge-m3/...
+        ├── wheels/*.whl          # CPU torch + RAG 依赖
+        └── models/bge-m3/...     # 约 2.2GB；install.sh --with-rag 会复制到 data/models/
 ```
 
 安装方式：解压本体包 → 解压配件包到 `aiflow/`（内容落进 `wheels/`）→ `./install.sh --offline` / `.\install.ps1 -Offline`。
@@ -135,7 +145,7 @@ dist/
 
 1. 解压本体包到工具目录（不放进公司项目）。
 2. 解压对应平台配件包到 `aiflow/`（`wheels/` 目录）。
-3. 运行 `./install.sh --offline` / `.\install.ps1 -Offline`（可选 `--skip-bundle-check` / `-SkipBundleCheck`）。
+3. 运行 `./install.sh --offline` / `.\install.ps1 -Offline`（可选 `--skip-bundle-check` / `-SkipBundleCheck`）；装了 RAG 包时加 `--with-rag` / `-WithRag`，脚本会把 `wheels/rag/models/bge-m3` 复制到工具侧 `data/models/bge-m3`（已存在则保留）。
 4. `aiflow setup`（+ 可选 `--install-cc-skills`）。
 5. `aiflow serve --check`；重启 CC。
 6. 打开公司项目 → 第二个对话懒初始化。
@@ -173,7 +183,7 @@ dist/
 - [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
 - [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
 - [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`；pytest 1254 passed + 16 skipped；入口见 `docs/WINDOWS_ACCEPTANCE.md`）。
-- [ ] RAG 包可选：脚本路径已就绪（`--with-rag`），**本轮未产包**。
+- [ ] RAG 包可选：`--with-rag` / `--cpu-torch` 脚本已就绪；**尚未实产包**（CPU-only 方案已验证可解析）。
 
 **“断网”验证口径**：本机 `unshare -n` 不可用（权限不足），因此用 `pip --no-index` 证明安装过程不访问索引；这比“拔网线”弱一档，已在验收中如实标注。
 
@@ -185,7 +195,7 @@ dist/
 |---|---|---|
 | Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
 | `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ Windows 真机实测（`RESULT: PASS` @ e6c8657；10 tools；隔离 profile） | 已完成 2026-11-24 |
-| RAG 配件包（`--with-rag`） | 🚧 脚本路径就绪，未产包 | 随 C6（datasheet/RAG 离线）或磁盘扩容后；当前 `/` 仅剩 5.3G |
+| RAG 配件包（`--with-rag --cpu-torch`） | 🚧 命名/模型落点已修，CPU-only 方案已验证，未产包 | 现在可产 Linux CPU 包（约 3-4G 含模型）；Windows 建议在 Windows 上产；磁盘 19G |
 | 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
 
 > Windows 真机已验收；RAG 配件包不阻塞 C4-C6，已记录到 `docs/FUTURE_BACKLOG.md` 的触发条件。

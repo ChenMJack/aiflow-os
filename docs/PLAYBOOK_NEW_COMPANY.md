@@ -16,7 +16,7 @@
 
 - 本体包小；配件包按需（core 小、RAG 大）。
 - Windows/Linux 配件包不能混用。
-- 打包脚本见 `docs/PORTABLE_DISTRIBUTION.md`。
+- **一键产包**：Linux `./scripts/make_bundle.sh --out dist`；Windows `.\scripts\make_bundle.ps1 -Out dist`（core + 当前平台 wheels + RAG CPU；有 `data/models/bge-m3` 时）。详见 `docs/PORTABLE_DISTRIBUTION.md` §4.0。
 - 工具更新后：先在开发机跑测试 → 重新打包配件 → push 本体/上传包 → 新公司可用同一流程。
 
 ---
@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1268+2 skipped；Windows 1254+16 skipped（2026-11-24 真机验收）
+pytest -q                   # Linux 1276+2 skipped；Windows 1254+16 skipped（2026-11-24 真机验收）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 

@@ -30,8 +30,8 @@
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
 | 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
-| 打包 | ✅ C3：`bundle_core`/`bundle_wheels`（sh/ps1）+ `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows 实测 10 tools，RAG 包待产 |
-| 测试 | Linux 1268 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 真机验收） |
+| 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows 实测 10 tools，RAG 包待产 |
+| 测试 | Linux 1276 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 真机验收） |
 
 ---
 
@@ -131,7 +131,7 @@
 | 第二个对话自动找 profile | ✅ C2：MCP 按 cwd 向上解析（嵌套取最深） | — | ✅ |
 | 公司项目里知道 aiflow 规则 | ✅ C2：`setup --install-cc-skills`（opt-in） | — | ✅ |
 | 便携分发（U 盘/云盘） | ✅ C3：core/wheels bundle + metadata/SHA256 + uninstall；Linux/Windows 实测 | RAG 包 | P0（收尾） |
-| 离线 RAG | `--with-rag` 脚本路径就绪，未产包 | RAG bundle（含 bge-m3）/ 在线回退 | P1（C6/扩盘） |
+| 离线 RAG | `--with-rag` / `--cpu-torch` / 模型复制已就绪；未实产包 | RAG bundle（含 bge-m3）/ 在线回退 | P1（现在可产） |
 | 项目知识库 | 只有 case/brief | knowledge/references/sessions + 命令 | P1 |
 | 角色/路由 | ✅ C1：基础三角色 + router | manager/product + 评估集 | C5 |
 | 多维项目分析 | brief 基础 | project dossier（结构化证据） | P1 |

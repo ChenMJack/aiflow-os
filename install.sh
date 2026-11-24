@@ -131,6 +131,21 @@ else
   python -m pip install -i "$PIP_INDEX" -e ".[$EXTRAS]"
 fi
 
+# 4.5) 离线 RAG：把配件包里的 bge-m3 放到工具侧 data/models/
+if [[ "$OFFLINE" -eq 1 && "$WITH_RAG" -eq 1 ]]; then
+  MODEL_SRC="$WHEELS_DIR/rag/models/bge-m3"
+  MODEL_DST="$PWD/data/models/bge-m3"
+  if [[ -d "$MODEL_SRC" && ! -e "$MODEL_DST" ]]; then
+    echo "[install] copying offline model to $MODEL_DST (this may take a while)"
+    mkdir -p "$(dirname "$MODEL_DST")"
+    cp -RL "$MODEL_SRC" "$MODEL_DST"
+  elif [[ -d "$MODEL_SRC" ]]; then
+    echo "[install] model already present at $MODEL_DST (kept)"
+  else
+    echo "[install] warning: no $MODEL_SRC; aiflow may try online model download" >&2
+  fi
+fi
+
 # 5) 自检
 echo "[install] self-check: aiflow --version"
 aiflow --version

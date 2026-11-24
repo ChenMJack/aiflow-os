@@ -95,6 +95,21 @@ if ($WithRag) {
 Write-Host "[3/4] Installing [$extras] dependencies (watch the progress bars)..." -ForegroundColor Yellow
 & $pythonExe -m pip install @offlineArgs -e ".[$extras]" --progress-bar on
 
+# 4.5 离线 RAG：把配件包里的 bge-m3 放到工具侧 data\models\
+if ($Offline -and $WithRag) {
+    $modelSrc = Join-Path $Wheels "rag\models\bge-m3"
+    $modelDst = Join-Path $PWD "data\models\bge-m3"
+    if ((Test-Path $modelSrc) -and !(Test-Path $modelDst)) {
+        Write-Host "[install] copying offline model to $modelDst (this may take a while)" -ForegroundColor Cyan
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $modelDst) | Out-Null
+        Copy-Item -Recurse -Force $modelSrc $modelDst
+    } elseif (Test-Path $modelSrc) {
+        Write-Host "[install] model already present at $modelDst (kept)" -ForegroundColor Cyan
+    } else {
+        Write-Host "[install] warning: no $modelSrc; aiflow may try online model download" -ForegroundColor Yellow
+    }
+}
+
 # 5. 验证
 Write-Host "[4/4] Verifying installation..." -ForegroundColor Yellow
 & $pythonExe -m aiflow.cli --version

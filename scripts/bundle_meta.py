@@ -95,6 +95,7 @@ def build_meta(
     python_version: str | None = None,
     extras: str = "",
     with_rag: bool = False,
+    cpu_torch: bool = False,
     wheel_count: int = 0,
     total_bytes: int = 0,
     pip_version: str = "",
@@ -110,6 +111,7 @@ def build_meta(
         "implementation": "cp",
         "extras": extras,
         "with_rag": bool(with_rag),
+        "cpu_torch": bool(cpu_torch),
         "wheel_count": int(wheel_count),
         "total_bytes": int(total_bytes),
         "pip_version": pip_version,
@@ -185,6 +187,7 @@ def _cli_write(args: argparse.Namespace) -> int:
         python_version=args.python_version,
         extras=args.extras,
         with_rag=args.with_rag,
+        cpu_torch=args.cpu_torch,
         wheel_count=wheel_count,
         total_bytes=total_bytes,
         pip_version=args.pip_version,
@@ -241,6 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--python-version", default=None)
     w.add_argument("--extras", default="")
     w.add_argument("--with-rag", action="store_true")
+    w.add_argument("--cpu-torch", action="store_true")
     w.add_argument("--wheels-dir", default=None)
     w.add_argument("--pip-version", default="")
     w.set_defaults(func=_cli_write)

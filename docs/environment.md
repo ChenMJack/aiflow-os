@@ -183,6 +183,7 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 2. **正确的模型搬家姿势**：
    - 必须使用 `cp -rL` 命令（解引用），将真实的物理文件拷贝到 `data/models/bge-m3` 下。**禁止使用 `cp -r`，会导致软链接断裂报错**。
 3. **容错机制**：`embedder.py` 若发现离线模型损坏，会自动降级为在线下载或 ModelScope 下载。
+4. **RAG 配件包**：`install.sh --offline --with-rag` / `install.ps1 -Offline -WithRag` 会把 `wheels/rag/models/bge-m3` 复制到 `data/models/bge-m3`（已存在则保留）；`--cpu-torch` 生成 CPU-only wheels，不拉 nvidia/triton。
 
 ---
 

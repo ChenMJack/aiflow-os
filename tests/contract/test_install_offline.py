@@ -209,6 +209,42 @@ def test_offline_install_skip_bundle_check(tmp_path):
     assert "--no-index --find-links wheels" in calls
 
 
+@pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
+def test_offline_rag_copies_model_to_tool_side(tmp_path):
+    repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(kind="rag"))
+    (repo / "wheels" / "rag" / "wheels").mkdir(parents=True)
+    model_src = repo / "wheels" / "rag" / "models" / "bge-m3"
+    model_src.mkdir(parents=True)
+    (model_src / "model.txt").write_text("model", encoding="utf-8")
+    home = tmp_path / "home"
+
+    r, calls = _run(repo, fakebin, home, "--offline", "--with-rag")
+
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert (repo / "data" / "models" / "bge-m3" / "model.txt").is_file()
+    assert "--find-links wheels/rag/wheels" in calls
+
+
+@pytest.mark.skipif(not INSTALL.is_file(), reason="install.sh missing")
+@BASH_MISSING
+def test_offline_rag_keeps_existing_model(tmp_path):
+    repo, fakebin, _ = _fake_repo(tmp_path, bundle_meta=_meta(kind="rag"))
+    model_src = repo / "wheels" / "rag" / "models" / "bge-m3"
+    model_src.mkdir(parents=True)
+    (model_src / "new.txt").write_text("new", encoding="utf-8")
+    model_dst = repo / "data" / "models" / "bge-m3"
+    model_dst.mkdir(parents=True)
+    (model_dst / "keep.txt").write_text("keep", encoding="utf-8")
+    home = tmp_path / "home"
+
+    r, _ = _run(repo, fakebin, home, "--offline", "--with-rag")
+
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert (model_dst / "keep.txt").is_file()
+    assert not (model_dst / "new.txt").exists()
+
+
 def test_ps1_declares_offline_mode_without_index():
     text = PS1.read_text(encoding="utf-8")
     assert "[switch]$Offline" in text
@@ -216,6 +252,8 @@ def test_ps1_declares_offline_mode_without_index():
     assert "--find-links" in text
     assert "PIP_CACHE_DIR" in text
     assert "Wheels" in text
+    assert "rag\\models\\bge-m3" in text
+    assert "data\\models\\bge-m3" in text
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")

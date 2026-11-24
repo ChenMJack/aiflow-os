@@ -72,6 +72,7 @@ def test_write_wheels_meta_fields(tmp_path):
         python_version="3.10",
         extras="core,dev",
         with_rag=True,
+        cpu_torch=True,
         wheel_count=3,
         total_bytes=123,
         pip_version="26.3",
@@ -81,6 +82,7 @@ def test_write_wheels_meta_fields(tmp_path):
     assert data["kind"] == "wheels"
     assert data["extras"] == "core,dev"
     assert data["with_rag"] is True
+    assert data["cpu_torch"] is True
     assert data["wheel_count"] == 3
     assert data["total_bytes"] == 123
     assert data["pip_version"] == "26.3"

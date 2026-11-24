@@ -14,6 +14,8 @@ TARGET_ARCH=""
 PYVER=""
 EXTRAS="core,dev"
 WITH_RAG=0
+CPU_TORCH=0
+TORCH_VERSION=""
 DRY_RUN=0
 DO_VERIFY=1
 FROM_DIR=""
@@ -32,6 +34,8 @@ Options:
   --python-version VER  target Python major.minor (default: current)
   --extras LIST         extras to download (default: core,dev)
   --with-rag            also bundle RAG wheels/models (large)
+  --cpu-torch           use torch CPU wheels (no CUDA; recommended for aiflow)
+  --torch-version VER   torch base version for --cpu-torch (default: installed torch)
   --from-dir DIR        pack existing *.whl instead of downloading
   --rag-from-dir DIR    pack existing RAG *.whl
   --format FMT          tar.gz (default) or zip
@@ -50,6 +54,8 @@ while [[ $# -gt 0 ]]; do
     --python-version) PYVER="$2"; shift 2 ;;
     --extras) EXTRAS="$2"; shift 2 ;;
     --with-rag) WITH_RAG=1; shift ;;
+    --cpu-torch) CPU_TORCH=1; shift ;;
+    --torch-version) TORCH_VERSION="$2"; shift 2 ;;
     --from-dir) FROM_DIR="$2"; shift 2 ;;
     --rag-from-dir) RAG_FROM_DIR="$2"; shift 2 ;;
     --format) FORMAT="$2"; shift 2 ;;
@@ -67,6 +73,24 @@ fi
 
 VERSION="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$REPO_ROOT/pyproject.toml" | head -1)"
 [[ -n "$VERSION" ]] || { echo "error: cannot determine version" >&2; exit 1; }
+
+# --rag-from-dir 隐含 --with-rag；RAG 包使用独立归档名，避免覆盖 core wheels 包。
+if [[ -n "$RAG_FROM_DIR" ]]; then
+  WITH_RAG=1
+fi
+if [[ "$CPU_TORCH" -eq 1 && "$WITH_RAG" -eq 0 ]]; then
+  echo "error: --cpu-torch requires --with-rag" >&2
+  exit 2
+fi
+RAG_SUFFIX=""
+BUNDLE_KIND="wheels"
+if [[ "$WITH_RAG" -eq 1 ]]; then
+  RAG_SUFFIX="-rag"
+  BUNDLE_KIND="rag"
+  if [[ "$CPU_TORCH" -eq 1 ]]; then
+    RAG_SUFFIX="-rag-cpu"
+  fi
+fi
 
 case "$(uname -s)" in
   Linux*) CURRENT_OS=linux ;;
@@ -109,6 +133,14 @@ if [[ -z "$PY" ]]; then
 fi
 command -v "$PY" >/dev/null 2>&1 || { echo "error: python not found: $PY" >&2; exit 1; }
 
+if [[ "$CPU_TORCH" -eq 1 && -z "$TORCH_VERSION" ]]; then
+  TORCH_VERSION="$("$PY" -c 'import torch; print(torch.__version__.split("+")[0])' 2>/dev/null || true)"
+fi
+if [[ "$CPU_TORCH" -eq 1 && -z "$TORCH_VERSION" ]]; then
+  echo "error: --cpu-torch requires --torch-version (or an installed torch)" >&2
+  exit 2
+fi
+
 if [[ -z "$PYVER" ]]; then
   PYVER="$("$PY" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 fi
@@ -125,6 +157,11 @@ BUNDLE_ROOT="$TMP/bundle"
 WHEELS="$BUNDLE_ROOT/wheels"
 RAG_WHEELS="$WHEELS/rag/wheels"
 mkdir -p "$WHEELS"
+TORCH_CONSTRAINT=""
+if [[ "$CPU_TORCH" -eq 1 ]]; then
+  TORCH_CONSTRAINT="$TMP/torch-cpu-constraints.txt"
+  printf 'torch==%s+cpu\n' "$TORCH_VERSION" > "$TORCH_CONSTRAINT"
+fi
 
 CROSS_ARGS=()
 if [[ "$TARGET_OS" != "$CURRENT_OS" ]]; then
@@ -181,6 +218,9 @@ else
   if [[ "$WITH_RAG" -eq 1 ]]; then
     mkdir -p "$RAG_WHEELS"
     RAG_BASE=("$PY" -m pip download --dest "$RAG_WHEELS" --only-binary=:all: "${CROSS_ARGS[@]}")
+    if [[ "$CPU_TORCH" -eq 1 ]]; then
+      RAG_BASE+=(--extra-index-url https://download.pytorch.org/whl/cpu --constraint "$TORCH_CONSTRAINT")
+    fi
     run_cmd "${RAG_BASE[@]}" ".[rag]"
   fi
 fi
@@ -192,8 +232,8 @@ if [[ "$WITH_RAG" -eq 1 && -d "$REPO_ROOT/data/models/bge-m3" && "$DRY_RUN" -eq 
 fi
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  ARCHIVE="$OUT_DIR/aiflow-$VERSION-wheels-$TARGET_OS-$ARCH-cp$PYVER_NODOT.$FORMAT"
-  echo "[plan] write $WHEELS/BUNDLE.json (kind=wheels os=$TARGET_OS arch=$ARCH python=$PYVER extras=$EXTRAS rag=$WITH_RAG)"
+  ARCHIVE="$OUT_DIR/aiflow-$VERSION-wheels-$TARGET_OS-$ARCH-cp$PYVER_NODOT$RAG_SUFFIX.$FORMAT"
+  echo "[plan] write $WHEELS/BUNDLE.json (kind=$BUNDLE_KIND os=$TARGET_OS arch=$ARCH python=$PYVER extras=$EXTRAS rag=$WITH_RAG)"
   echo "[plan] archive=$ARCHIVE"
   exit 0
 fi
@@ -206,7 +246,7 @@ fi
 META_ARGS=(
   "$PY" "$SCRIPT_DIR/bundle_meta.py" write
   --out "$WHEELS/BUNDLE.json"
-  --kind wheels
+  --kind "$BUNDLE_KIND"
   --version "$VERSION"
   --repo "$REPO_ROOT"
   --os "$TARGET_OS"
@@ -219,6 +259,9 @@ META_ARGS=(
 if [[ "$WITH_RAG" -eq 1 ]]; then
   META_ARGS+=(--with-rag)
 fi
+if [[ "$CPU_TORCH" -eq 1 ]]; then
+  META_ARGS+=(--cpu-torch)
+fi
 "${META_ARGS[@]}" >/dev/null
 
 (
@@ -227,7 +270,7 @@ fi
 )
 "$PY" "$SCRIPT_DIR/bundle_meta.py" sha256 --dir "$WHEELS" --out "$WHEELS/SHA256SUMS" >/dev/null
 
-ARCHIVE="$OUT_DIR/aiflow-$VERSION-wheels-$TARGET_OS-$ARCH-cp$PYVER_NODOT.$FORMAT"
+ARCHIVE="$OUT_DIR/aiflow-$VERSION-wheels-$TARGET_OS-$ARCH-cp$PYVER_NODOT$RAG_SUFFIX.$FORMAT"
 rm -f -- "$ARCHIVE" "$ARCHIVE.sha256"
 if [[ "$FORMAT" == "tar.gz" ]]; then
   tar --sort=name --owner=0 --group=0 --numeric-owner \

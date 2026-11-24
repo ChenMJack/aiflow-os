@@ -255,13 +255,14 @@
 | C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ✅ `tests/unit/test_profile_resolve_cwd.py`（7 条：精确/父目录/嵌套/索引修复/零写入）、`tests/contract/test_mcp_auto_profile.py`（21 条）、`tests/contract/test_setup_cc_skills.py`（16 条：安装/卸载/dry-run/force/权限） |
 | C-3 | 便携分发：本体包 + Win/Linux 配件包（core/RAG）离线安装；不碰系统 pip/配置；uninstall 可移除 MCP 条目；断网验收 | ✅ Linux core/wheels 实测 `--no-index` → 10 tools；Windows 真机 2026-11-24 PASS；RAG 包未产；见 `PORTABLE_DISTRIBUTION.md` §9/§10 |
 | C-3.1 | 本体包含 VERSION/BUNDLE.json/SHA256SUMS；排除 data/.venv/dist/wheels 内容/__pycache__/egg-info；脏工作区默认拒绝 | ✅ `tests/contract/test_bundle_core.py`（4 条）；`tests/contract/test_bundle_meta.py`（5 条） |
-| C-3.2 | wheels 包平台参数正确（linux 无 --platform；windows win_amd64/pyver/cp/only-binary）；`--from-dir` 可打包；BUNDLE.json/MANIFEST/SHA256SUMS 齐全；旧 pack 脚本委托新脚本 | ✅ `tests/contract/test_bundle_wheels.py`（7 条） |
-| C-3.3 | `install.sh --offline` 只用 `--no-index --find-links wheels`；PIP_CACHE_DIR 在工具目录内；平台不匹配失败、`--skip-bundle-check` 可显式跳过；`install.ps1` 声明 `-Offline` | ✅ `tests/contract/test_install_offline.py`（6 条） |
+| C-3.2 | wheels 包平台参数正确（linux 无 --platform；windows win_amd64/pyver/cp/only-binary）；`--from-dir` 可打包；BUNDLE.json/MANIFEST/SHA256SUMS 齐全；旧 pack 脚本委托新脚本 | ✅ `tests/contract/test_bundle_wheels.py`（11 条） |
+| C-3.3 | `install.sh --offline` 只用 `--no-index --find-links wheels`；PIP_CACHE_DIR 在工具目录内；平台不匹配失败、`--skip-bundle-check` 可显式跳过；`install.ps1` 声明 `-Offline` | ✅ `tests/contract/test_install_offline.py`（8 条） |
 | C-3.4 | uninstall 默认 dry-run；只删 aiflow MCP/skills；工具目录守卫（/、$HOME、相对路径、非 aiflow 目录）；pip.conf mtime 不变；幂等 | ✅ `tests/contract/test_uninstall.py`（9 条） |
 | C-3.5 | `aiflow setup --uninstall-mcp` 只删 aiflow 条目、保留其他配置、原子写/权限保留、坏 JSON 不动、dry-run 不写、与 install 互斥 | ✅ `tests/contract/test_setup_uninstall_mcp.py`（9 条） |
 | C-3.6 | Linux 真实打包 + 临时 venv `--no-index` 安装 + `serve --check` = 10 tools；sidecar SHA256 可校验 | ✅ 2026-11-24 实测：core 约 0.7MB；wheels 43 个/17MB；`aiflow 0.1.0` + 10 tools |
 | C-3.7 | Windows 真机：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` | ✅ 2026-11-24 `accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 passed + 16 skipped；离线安装 → 10 tools；uninstall 隔离 profile；真实 `~/.claude.json` 哈希未变；`tests/contract/test_windows_acceptance.py`（4 条） |
-| C-3.8 | RAG 配件包（`--with-rag`）离线安装 | ⬜ 脚本路径就绪；随 C6 或磁盘扩容 |
+| C-3.8 | RAG 配件包：独立 `-rag` / `-rag-cpu` 命名（不覆盖 core）；模型复制到 `data/models/bge-m3`；`--cpu-torch` 不拉 nvidia/triton | 🚧 代码 ✅（`test_bundle_wheels.py` / `test_install_offline.py` 覆盖）；尚未实产包 |
+| C-3.9 | 一键产包 `make_bundle.sh` / `.ps1`：core + 当前平台 wheels + RAG CPU（有模型时）+ `SHA256SUMS` / `DEPLOY.txt` | ✅ `tests/contract/test_make_bundle.py`（3 条）；Linux 实产见 `dist/` |
 | C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
 | C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |

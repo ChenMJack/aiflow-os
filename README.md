@@ -67,9 +67,17 @@ cd aiflow
 # 如需 RAG：.\install.ps1 -WithRag
 ```
 
-**说明**：`rag` 依赖（`sentence-transformers` 会拉 PyTorch，约 2GB）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
+**说明**：`rag` 依赖（`sentence-transformers`/PyTorch 等）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。aiflow embedder 固定 CPU，离线包建议加 `--cpu-torch`（不拉 nvidia/triton，省约 4-5GB）。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
 
-**离线安装（C3）**：在有网机器生成包，目标机器解压后离线装：
+**一键产包（推荐，C3）**：
+
+```bash
+./scripts/make_bundle.sh --out dist        # core + Linux wheels + RAG CPU（有 bge-m3 时）
+```
+
+Windows：`.\scripts\make_bundle.ps1 -Out dist`。产物在 `dist/`，含 `SHA256SUMS` / `DEPLOY.txt`；`--no-rag` 可跳过 RAG，`--rag-cuda` 产 CUDA 版。
+
+**分步产包（可选）**：
 
 ```bash
 ./scripts/bundle_core.sh --out dist
@@ -78,7 +86,16 @@ cd aiflow
 ./install.sh --offline
 ```
 
-Windows：`.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10`，目标机器 `.\install.ps1 -Offline`。包内带 `BUNDLE.json` / `SHA256SUMS`，详见 `docs/PORTABLE_DISTRIBUTION.md`。
+RAG（可选，推荐 CPU-only）：
+
+```bash
+./scripts/bundle_wheels.sh --os linux --python-version 3.10 --extras core,dev \
+  --with-rag --cpu-torch --out dist
+# 目标机器解压到 aiflow/wheels/ 后：
+./install.sh --offline --with-rag
+```
+
+Windows：`.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10`，目标机器 `.\install.ps1 -Offline`；RAG 加 `-WithRag -CpuTorch`。包内带 `BUNDLE.json` / `SHA256SUMS`，详见 `docs/PORTABLE_DISTRIBUTION.md`。
 
 > **新公司/新电脑的完整流程**：见 `docs/PLAYBOOK_NEW_COMPANY.md`（第一个对话安装/注册，第二个对话懒初始化项目）。便携/离线包见 `docs/PORTABLE_DISTRIBUTION.md`；角色/路由见 `docs/PRODUCT_MODEL.md`。
 
