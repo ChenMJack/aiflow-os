@@ -61,7 +61,7 @@
 
 - D86/D500 实板烧写/串口/调试；W6-2 薄 adapter 真机。
 - Windows 离线安装：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` 已于 2026-11-24 真机验收通过（`accept_windows.ps1` PASS @ e6c8657；见 `docs/WINDOWS_ACCEPTANCE.md`）。
-- RAG 配件包：`--with-rag --cpu-torch` 路径就绪（命名/模型复制已修），**尚未实产包**；磁盘约 19G，可产 Linux CPU 包。
+- RAG 配件包：Linux CPU 包已实产并验证（1.8G；10 tools；torch+cpu；无 nvidia；embed 1024）；Windows RAG 待产；磁盘约 34G 可用。
 - 扫描版 PDF OCR；行业故障集。
 - MCP server 更新需重启（G2 只检测 stale，不热重载）。
 - 基础角色 skill（architect/developer/qa）已落；manager/product、知识库、自动知识沉淀仍是设计。

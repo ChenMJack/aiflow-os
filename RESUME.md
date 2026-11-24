@@ -55,7 +55,7 @@
 - **RK3568**：`192.168.31.172`，root 免密；`main_application.service`；gdb/gdbserver 9.2；apport core。
 - **Windows**：`192.168.31.56`（DESKTOP-EHH195D）；IAR 7.3/9.2、Keil UV4 5.41、JLink V9.80；项目 `E:\Temp_MJ\D500\main\V218`、`E:\aiflow\test\wirelessLed`。
 - **真实 profile**：D8013、TestTool、upper_pc_sim3、D86（工具侧 `data/workspaces/`）；D500 模板就绪，无设备。
-- **磁盘**：`/` 约 88G，已用 66G，剩 **约 19G**；`.venv` 6.2G、`data/models` 2.2G。CPU-only RAG 包（约 3-4G 含模型）可在本机产；Windows RAG 包建议在 Windows 上产。
+- **磁盘**：`/` 约 88G，已用 50G，剩 **约 34G**（2026-11-24 清理后）；`.venv` 1.8G（CPU torch，无 nvidia/triton）、`data/models` 2.3G、`dist` 1.8G。Linux RAG CPU 包已产（1.8G）；Windows RAG 包在 Windows 上产。
 
 ## 未决问题
 
@@ -70,7 +70,7 @@
 0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
 0.9 **测试基线**：Linux **1278 passed + 2 skipped**；Windows **1254 passed + 16 skipped**（2026-11-24 真机验收）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows 真机已验收（`accept_windows.ps1` PASS @ e6c8657）；Linux RAG CPU 包已实产并验证（1.8G）；Windows RAG 待产。
-0.11 **磁盘**：`/` 剩约 19G；CPU-only RAG 包可产。`.venv` 的 CUDA 依赖对 aiflow 无用（embedder 固定 CPU），但先不删。
+0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；全量 1278 + 2 skipped，embed 1024 维正常。
 
 ## 下一轮操作
 
