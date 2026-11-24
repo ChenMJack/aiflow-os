@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1 完成，C2-C6 待实现（见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1180 passed + 1 skipped；Windows 1167 passed + 3 skipped。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2 完成，C3-C6 待实现（见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1224 passed + 1 skipped；Windows 1167 passed + 3 skipped。**
 
 ---
 
@@ -31,7 +31,7 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1180 passed + 1 skipped** | skipped 为 opt-in LLM 评估 |
+| Linux 测试 | **1224 passed + 1 skipped** | skipped 为 opt-in LLM 评估 |
 | Windows 测试 | **1167 passed + 3 skipped** | 无 bash/LLM 等 skip |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
@@ -46,8 +46,8 @@
 
 | 组 | 内容 | 状态 |
 |---|---|---|
-| C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器待 C2 |
-| C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ⬜ 待实现 |
+| C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器 C2 已实现 |
+| C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；安装器 44 条契约测试 |
 | C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | 🚧 设计见 PORTABLE |
 | C4 | knowledge/references/sessions 命令 | 🚧 设计见 EVIDENCE §11 |
 | C5 | 角色/路由扩展（architect/developer/qa…） | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
@@ -64,6 +64,7 @@
 - 扫描版 PDF OCR；行业故障集。
 - MCP server 更新需重启（G2 只检测 stale，不热重载）。
 - 基础角色 skill（architect/developer/qa）已落；manager/product、知识库、自动知识沉淀仍是设计。
+- 全量打包/uninstall（本体包、Windows `-Offline`、RAG 包）仍是 C3。
 
 ---
 

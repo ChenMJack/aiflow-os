@@ -9,30 +9,29 @@
 
 ## 当前任务
 
-**Stage C 产品化设计基线已完成（2026-11-24），并完成文档减法**：
-- 保留 2 份新设计文档：`docs/PRODUCT_MODEL.md`（四层模型/生命周期/差距/角色）、`docs/PLAYBOOK_NEW_COMPANY.md`（用户操作手册）。
-- 归档合并：VISION→WHAT_IT_IS §十；OPERATING_MODEL→PLAYBOOK §2.1；PROJECT_KNOWLEDGE→EVIDENCE_AND_RAG §11；CC_SKILLS→PRODUCT_MODEL §8；旧 RESUME/PROGRESS 快照进 `docs/archive/`。
-- 删除空 `aiflow/graphs/` 包。
-- **本轮完成：C1（onboarding/usage/role CC skills）**：新增 `cc_skills/onboarding|usage|router|roles/{architect,developer,qa}/SKILL.md` + `cc_skills/manifest.yaml` + `tests/contract/test_cc_skills_layout.py`（11 条）。
-- **下一步：C2 MCP profile 自动解析 + `aiflow setup --install-cc-skills` → C3 便携 bundle/uninstall。**
-- C4 项目知识命令、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
+**Stage C 产品化（2026-11-24）：C1/C2 完成，下一步 C3。**
+- 设计基线：`docs/PRODUCT_MODEL.md`（四层模型/生命周期/差距/角色）、`docs/PLAYBOOK_NEW_COMPANY.md`（用户操作手册）。
+- **C1（已完成）**：`cc_skills/` onboarding/usage/router + architect/developer/qa + manifest + 11 条契约测试。
+- **C2（已完成）**：MCP 9 个工具 `profile` 可选，按 cwd 向上解析（嵌套项目取最深，显式 profile 优先）；`aiflow setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试。
+- **下一步：C3 便携 bundle + uninstall。**
+- C4 项目知识、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
 
-**本轮修改文件**：
-- 新增：`cc_skills/manifest.yaml`、`cc_skills/onboarding|usage|router|roles/{architect,developer,qa}/SKILL.md`、`tests/contract/test_cc_skills_layout.py`。
-- 修复：`tests/contract/test_dead_code_removed.py`（父包删除后 `find_spec` 抛 `ModuleNotFoundError`）。
-- 文档同步：`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`TESTING.md`、`RESUME.md`。
+**本轮修改文件（C2）**：
+- 新增：`aiflow/tools/cc_skills.py`、`tests/unit/test_profile_resolve_cwd.py`、`tests/contract/test_mcp_auto_profile.py`、`tests/contract/test_setup_cc_skills.py`。
+- 修改：`aiflow/core/profile.py`（向上/嵌套解析）、`aiflow/mcp_server.py`（profile 可选 + 自动解析）、`aiflow/cli.py`（setup 参数与接线）。
+- 文档同步：`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/FUTURE_BACKLOG.md`、`README.md`、`CLAUDE.md`、`TESTING.md`、`RESUME.md`。
 
 ## 基线
 
-- Linux：`pytest -q` → **1180 passed + 1 skipped**（2026-11-24 C1 后复验；含新增 11 条 CC skills 契约测试）。
+- Linux：`pytest -q` → **1224 passed + 1 skipped**（2026-11-24 C2 后复验；C1 11 条 + C2 44 条契约测试）。
 - Windows：`pytest -q` → **1167 passed + 3 skipped**（历史基线，本轮未复验）。
-- `git status --porcelain` 为空；HEAD **`78dba7d`**，`origin/master` 已同步。
+- `git status --porcelain`：提交后应为空；HEAD = C2 本地提交；`origin/master` = `fe37847`（C1），推送待确认。
 - **MCP**：运行中 server（pid 237497，2026-11-20 启动）在文档减法前启动，`aiflow serve --check` 显示 **stale=True**；新对话前先重载/重启 CC 或 `/mcp` 重连。
 
 ## 断点
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
-- Stage C **C1 已实现**（`cc_skills/` + 契约测试）；C2-C6 待实现（C2 自动解析/安装器、C3 打包/uninstall、C4 知识库、C5 扩展角色、C6 RAG 离线）。
+- Stage C **C1/C2 已实现**；C3-C6 待实现（C3 打包/uninstall、C4 知识库、C5 扩展角色、C6 RAG 离线）。
 - W2 D500 无设备；D86 只验证 build，flash/debug/serial 未验证。
 - TestTool / D8013 板端均已停止。
 
@@ -53,8 +52,8 @@
 0.5 **D8013 target qmake 不支持 `-sysroot`**：由 kit mkspec/QT_SYSROOT 注入（ADR-019）。
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
-0.8 **同步**：`origin/master` = `78dba7d`（文档减法 + handoff 修正）；VM 地址 `.66`；Windows 的 6 个提交已在 Linux 仓库。
-0.9 **测试基线已修复**：`test_graphs_git_merge_shim_removed` 已捕获父包删除后的 `ModuleNotFoundError`；当前 **1180 passed + 1 skipped**。
+0.8 **同步**：`origin/master` = `fe37847`（C1）；C2 本地提交待推送；VM 地址 `.66`；Windows 的 6 个提交已在 Linux 仓库。
+0.9 **测试基线**：`test_graphs_git_merge_shim_removed` 已修复；C2 后 **1224 passed + 1 skipped**。
 
 ## 下一轮操作
 
@@ -65,15 +64,13 @@
 4. `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`
 5. `docs/FUTURE_BACKLOG.md`（有角色/知识/RAG 类需求时必读）
 
-### 第 2 步：C2（下一轮，不改核心）
-- MCP 工具按 cwd 自动解析 profile（支持父目录匹配、多候选报错）；
-- `aiflow setup --install-cc-skills`（opt-in，按 `cc_skills/manifest.yaml` 安装到 `~/.claude/skills/`）；
-- 安装/卸载必须可 dry-run、不覆盖用户同名技能、不写项目目录。
-
-### 第 3 步：C3 打包
+### 第 2 步：C3 打包（下一轮）
 - 先离线 wheels + 本地 venv；Windows `-Offline`；
 - 统一 `pack_wheels.sh`/`pack_offline.sh` 的重复；
-- uninstall；不污染系统。
+- uninstall（含 C2 的 `--uninstall-cc-skills`）；不污染系统。
+
+### 第 3 步：C4-C6（等触发）
+- 项目知识库、manager/product 角色、RAG 离线/OCR 按 `FUTURE_BACKLOG` 的触发条件再评估。
 
 ### 约束
 - 不把角色做成 aiflow 内部 LLM 节点；不引入多 Agent。
@@ -91,8 +88,8 @@
 
 ## 最近两轮摘要
 
-- **2026-11-24 C1**：新增 `cc_skills/`（onboarding/usage/router + architect/developer/qa）与 manifest/11 条契约测试；修复 graphs 删除后的过期测试断言；Linux 1180 + 1 skipped。
-- **2026-11-24 文档减法**：拆分 RESUME/PROGRESS 历史；合并 VISION/OPERATING/PROJECT_KNOWLEDGE/CC_SKILLS；删空 graphs；新增 FUTURE_BACKLOG。
+- **2026-11-24 C2**：MCP 9 工具 profile 可选/按 cwd 向上解析（嵌套取最深）；`setup --install-cc-skills`（manifest + sha256 + dry-run/force/uninstall + 保留 `~/.claude.json` 权限）；44 条契约测试；Linux 1224 + 1 skipped。
+- **2026-11-24 C1**：新增 `cc_skills/`（onboarding/usage/router + architect/developer/qa）与 manifest/11 条契约测试；修复 graphs 删除后的过期测试断言。
 
 ## 历史
 
@@ -106,4 +103,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-24｜C1 完成（cc_skills + 11 条契约测试）；下一步 C2（MCP profile 自动解析 + setup --install-cc-skills）；FUTURE_BACKLOG 已记录伪需求/未定义。_
+_最后更新：2026-11-24｜C1/C2 完成（CC skills + profile 自动解析 + setup 安装器）；下一步 C3（便携 bundle/uninstall）；FUTURE_BACKLOG 已记录伪需求/未定义。_

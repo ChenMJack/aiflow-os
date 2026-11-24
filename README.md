@@ -91,9 +91,14 @@ aiflow case search --profile <p> "<keyword>"  # 关键词检索病例（W6-4c）
 
 ```bash
 aiflow setup
+aiflow setup --install-cc-skills   # 可选：opt-in 安装全局 CC skills
 ```
 
 该命令会自动将 aiflow 注册到 CC 的全局配置（`~/.claude.json`）。以后无论你在任何项目目录下启动 CC，输入 `/mcp` 都能直接看到 aiflow 的工具，**无需在项目目录中添加任何多余文件**。
+
+- `--install-cc-skills`：把 `cc_skills/` 的 onboarding/usage/router/角色安装到 `~/.claude/skills/`（只写这一处；不写项目）。
+- `--dry-run`：只打印计划，不写文件；`--force`：覆盖/删除冲突技能。
+- `--uninstall-cc-skills`：只移除 aiflow 安装过、且未被用户修改的技能。
 
 ### 4.4 彻底无痕卸载
 
@@ -103,18 +108,18 @@ aiflow clean --purge --global-cache --yes
 
 该命令会自动从全局 `~/.claude.json` 注销 aiflow 服务，并彻底删除工具目录下的 `data/` 资产。卸载后产品目录纯洁如初，开发者依然可以使用 VSCode+CC+DS 正常裸跑。
 
-（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。）
+（P0-6 已修复：`clean --purge` 只清理工具侧 `data/` 和 `~/.claude.json` 注册，不触碰项目目录。已安装的 CC skills 用 `aiflow setup --uninstall-cc-skills` 移除；完整 uninstall 归 C3。）
 
 ### 4.5 第一次进新项目（按需使用）
 
 ```bash
 cd <your-project>
 aiflow init .                      # 扫描识别，profile 与 RAG 索引存到工具侧 data/
-aiflow doctor --profile <aiflow_data_path>/profile.yaml
+aiflow doctor                      # 省略 profile：按 cwd 自动解析（显式 --profile 优先）
 # 输出 === Ready === 里 Missing 为空 = 可以直接干活
 ```
 
-（P0-6 已修复：`init` 不在项目目录写入任何文件，profile 只写到工具侧 `data/workspaces/`。）
+（P0-6 已修复：`init` 不在项目目录写入任何文件，profile 只写到工具侧 `data/workspaces/`。嵌套项目取最深的 `project.root`；显式 `--profile <path>` 仍优先。）
 
 ---
 
@@ -144,14 +149,14 @@ start_workflow(
 | 键 | 类型 | 说明 |
 |---|---|---|
 | `symptom` | `str` | 用户原话（不提炼、不截断） |
-| `profile` | `str` | `profile.yaml` 绝对路径 |
+| `profile` | `str` | `profile.yaml` 绝对路径；可省略（MCP 按 cwd 自动解析），显式传入优先 |
 | `serial_port` / `baudrate` | `str` / `int` | 串口场景 |
 | `local_log_path` | `str` | 本地日志文件路径 |
 | `collect_core_dump` | `bool` | 是否采集 core dump |
 | `collect_physical` | `bool` | 是否触发物理证据采集 |
 | `build_max_retries` / `verify_max_retries` | `int` | 重试上限 |
 
-**注意**：`symptom` 和 `profile` **不在顶层参数**。`CLAUDE.md` 的调用示例与此一致。
+**注意**：`symptom` 和 `profile` **不在顶层参数**；`symptom` 必填，`profile` 可省略（MCP 按 cwd 解析；auto 工作流解析不到会报错）。`CLAUDE.md` 的调用示例与此一致。
 
 **注意**：`db` 默认值为 `None`，实际路径由 `paths.default_db_path()` 解析为 `data/workspaces/<name>_<hash>/aiflow.db`，不在 CWD。`<hash>` = md5(项目绝对路径)[:8]，与 `init` 的 workspace 目录规则一致（P0-6 已修复）。
 
@@ -294,6 +299,8 @@ deploy:
   user: root
   target_dir: /opt/dashboard
 ```
+
+**自动解析**：MCP 工具省略 `profile` 时，按调用进程 cwd 向上匹配各工作区 `project.root`；嵌套项目取最深（最具体）的 profile；显式 `profile` 永远优先。都找不到时，执行类工具返回带 `next_actions` 的失败，`brief` / `doctor` 保持 fallback。
 
 ---
 

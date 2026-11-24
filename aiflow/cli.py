@@ -320,6 +320,22 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_ledger.add_argument("--json", action="store_true")
 
     sp_setup = sub.add_parser("setup", help="register aiflow into global Claude Code config")
+    sp_setup.add_argument(
+        "--install-cc-skills", action="store_true",
+        help="install cc_skills/ into ~/.claude/skills (opt-in)",
+    )
+    sp_setup.add_argument(
+        "--uninstall-cc-skills", action="store_true",
+        help="remove aiflow-installed cc skills",
+    )
+    sp_setup.add_argument(
+        "--dry-run", action="store_true",
+        help="show planned writes without changing files",
+    )
+    sp_setup.add_argument(
+        "--force", action="store_true",
+        help="replace/remove conflicting skills",
+    )
     
     sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
     sp_clean.add_argument("--db", default=None)
@@ -725,34 +741,47 @@ def _cmd_analyze(profile: str, force: bool) -> int:
     return 0 if r.ok else 1
 
 
-def _cmd_setup() -> int:
-    """将 aiflow 注册到全局 Claude Code 配置中。"""
-    import json
-    from pathlib import Path
-    import sys
-    
-    aiflow_cmd = str(Path(sys.executable).parent / ("aiflow.exe" if sys.platform == "win32" else "aiflow"))
-    config_path = Path.home() / ".claude.json"
-    
-    data = {}
-    if config_path.exists():
-        try:
-            data = json.loads(config_path.read_text(encoding="utf-8"))
-        except Exception:
-            print("⚠️ 无法解析现有的 ~/.claude.json，将覆盖部分配置。")
-            
-    if "mcpServers" not in data:
-        data["mcpServers"] = {}
-        
-    data["mcpServers"]["aiflow"] = {
-        "command": aiflow_cmd,
-        "args": ["serve"]
-    }
-    
-    config_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"✅ 成功！aiflow 已注册到全局 CC 配置：{config_path}")
-    print("以后在任何项目下启动 CC，都能直接调用 aiflow，无需再配置 .mcp.json。")
-    return 0
+def _format_setup_result(result) -> str:
+    data = result.to_dict()
+    if result.ok:
+        payload = data.get("data", {})
+        prefix = "DRY-RUN" if payload.get("dry_run") else "OK"
+        return f"[{prefix}] " + json.dumps(payload, ensure_ascii=False)
+    return "[FAILED] " + json.dumps(data.get("errors", []), ensure_ascii=False)
+
+
+def _cmd_setup(
+    install_cc_skills: bool = False,
+    uninstall_cc_skills: bool = False,
+    dry_run: bool = False,
+    force: bool = False,
+) -> int:
+    """注册全局 MCP；可选安装/卸载全局 CC skills。"""
+    from aiflow.tools import cc_skills
+
+    if install_cc_skills and uninstall_cc_skills:
+        print(
+            "error: --install-cc-skills and --uninstall-cc-skills are mutually exclusive",
+            file=sys.stderr,
+        )
+        return 2
+
+    if uninstall_cc_skills:
+        result = cc_skills.uninstall_cc_skills(dry_run=dry_run, force=force)
+        print(_format_setup_result(result))
+        return 0 if result.ok else 1
+
+    ok = True
+    result = cc_skills.register_mcp(dry_run=dry_run)
+    print(_format_setup_result(result))
+    ok = ok and result.ok
+
+    if install_cc_skills:
+        result = cc_skills.install_cc_skills(dry_run=dry_run, force=force)
+        print(_format_setup_result(result))
+        ok = ok and result.ok
+
+    return 0 if ok else 1
 
 def _cmd_rag_index(profile: str | None, force: bool) -> int:
     if not profile:
@@ -1379,7 +1408,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ledger":
         return _cmd_ledger(args.profile, args.db, args.json)
     if args.cmd == "setup":
-        return _cmd_setup()
+        return _cmd_setup(
+            args.install_cc_skills, args.uninstall_cc_skills,
+            args.dry_run, args.force,
+        )
     if args.cmd == "clean":
         return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False), proj_root=Path.cwd())
     if args.cmd == "daemon":

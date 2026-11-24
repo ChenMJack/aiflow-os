@@ -250,8 +250,8 @@
 
 | # | 断言 | 状态 |
 |---|---|---|
-| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP/API 选项，执行后明确提示重启；用户不手敲命令 | ✅ `cc_skills/onboarding|usage|router` + 基础角色已落；`tests/contract/test_cc_skills_layout.py`（11 条）；端到端新公司演练待 C2/C3（安装器/离线包） |
-| C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ⬜ 待实现 |
+| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP/API 选项，执行后明确提示重启；用户不手敲命令 | ✅ `cc_skills/onboarding|usage|router` + 基础角色已落；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 C2 已可用；端到端新公司演练待 C3（离线包） |
+| C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ✅ `tests/unit/test_profile_resolve_cwd.py`（7 条：精确/父目录/嵌套/索引修复/零写入）、`tests/contract/test_mcp_auto_profile.py`（21 条）、`tests/contract/test_setup_cc_skills.py`（16 条：安装/卸载/dry-run/force/权限） |
 | C-3 | 便携分发：本体包 + Win/Linux 配件包（core/RAG）离线安装；不碰系统 pip/配置；uninstall 可移除 MCP 条目；断网验收 | 🚧 设计见 PORTABLE_DISTRIBUTION |
 | C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
@@ -288,7 +288,9 @@
 - `docs/archive/AUDIT.md` 顶部必须标注"历史审计，不是当前路线"。
 - 任何文档不得把旧 P0/P1/P2 写成"当前主线"。
 - `cc_skills/manifest.yaml` 必须覆盖所有 `cc_skills/**/SKILL.md`；`install_name` 唯一且带 `aiflow-` 前缀；C5 前角色只含 architect/developer/qa；技能正文不得写死公司/芯片/IP。
+- MCP 执行类工具（build/run/deploy/debug/logs/collect）省略 `profile` 时必须按 cwd 解析或返回带 `next_actions` 的清晰失败；`brief/doctor/serial` 必须保留 fallback；显式 `profile` 永远优先。
+- `aiflow setup` 默认只写 `~/.claude.json` 的 aiflow 条目；`--install-cc-skills` 才写 `~/.claude/skills/`；`--dry-run` 零写入；卸载只删 manifest 记录且未修改的技能。
 
 ---
 
-_最后更新：2026-11-24｜C-1 技能层落地（11 条契约测试）；Stage C 验收 C-1~C-6；文档契约改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；旧 T-1~T-6 保留。_
+_最后更新：2026-11-24｜C-1/C-2 落地（技能层 11 条 + C2 44 条契约测试）；Stage C 验收 C-1~C-6；文档契约改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；旧 T-1~T-6 保留。_

@@ -49,8 +49,8 @@
 | 角色工具权限 | “建议工具” vs 硬限制；是否要 hook 才限制 | C5 开始 |
 | knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | C4 开始 |
 | session summary | 何时写、写什么、默认关闭、公司合规 | C4 开始 |
-| 全局 skill 安装 | `~/.claude/skills` 写入/更新/卸载/版本 | C2 开始 |
-| 多项目 profile 解析 | cwd 匹配多个 profile 时如何选 | C2 开始 |
+| 全局 skill 安装 | ✅ C2 已实现：manifest + sha256 记录 + dry-run + force + uninstall；版本字段待需要时加 | ✅ 已完成（C2） |
+| 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
 | RAG 模型许可/体积 | bge-m3 分发许可、2-4GB 包 | C3/C6 开始 |

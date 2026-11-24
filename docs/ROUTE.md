@@ -9,7 +9,7 @@
 ## 0. 当前状态（2026-11-24）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1-G8 完成；Stage C 产品化 C1 已实现，C2-C6 待实现；datasheet RAG / 行业故障集可选。
+- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1-G8 完成；Stage C 产品化 C1/C2 已实现，C3-C6 待实现；datasheet RAG / 行业故障集可选。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
@@ -17,8 +17,8 @@
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
-- **Stage C 产品化（2026-11-24 设计基线）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1 已实现（`cc_skills/` + 契约测试）；C2 MCP profile 自动解析；C3 便携 bundle + uninstall；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1167 passed + 3 skipped；Linux 1169 passed + 1 skipped（G8 后）；架构方向正确；真实缺口见 §2。
+- **Stage C 产品化（2026-11-24 设计基线）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2 已实现（CC skills + profile 自动解析 + `setup --install-cc-skills`）；C3 便携 bundle + uninstall；C4 项目知识库；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
+- **代码**：Windows 1167 passed + 3 skipped；Linux 1224 passed + 1 skipped（C2 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -185,8 +185,8 @@
 
 | 组 | 内容 | 状态 |
 |---|---|---|
-| C1 | onboarding/usage/role **CC skills** + `PLAYBOOK_NEW_COMPANY.md` | ✅ `cc_skills/` onboarding/usage/router + architect/developer/qa；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 `--install-cc-skills` 在 C2 |
-| C2 | MCP 工具按 cwd 自动解析 profile；`aiflow setup --install-cc-skills` | ⬜ 待实现 |
+| C1 | onboarding/usage/role **CC skills** + `PLAYBOOK_NEW_COMPANY.md` | ✅ `cc_skills/` onboarding/usage/router + architect/developer/qa；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 C2 已实现 |
+| C2 | MCP 工具按 cwd 自动解析 profile；`aiflow setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；`setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试 |
 | C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | 🚧 设计见 `PORTABLE_DISTRIBUTION.md` |
 | C4 | 项目知识库：knowledge/references/sessions + `aiflow knowledge/reference` | 🚧 设计见 `EVIDENCE_AND_RAG.md` |
 | C5 | 角色/路由：architect/developer/manager/qa/product + router + 回退 | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
@@ -228,4 +228,4 @@
 
 ---
 
-_最后更新：2026-11-24｜C1 已落 `cc_skills/` + 契约测试；Stage C 文档减法（PRODUCT_MODEL/PLAYBOOK/PORTABLE/EVIDENCE/FUTURE_BACKLOG）；W0-W6、Stage B、G1-G8 完成；Windows 1167 + 3。_
+_最后更新：2026-11-24｜C1/C2 已落（CC skills + profile 自动解析 + setup 安装器）；Stage C 文档减法（PRODUCT_MODEL/PLAYBOOK/PORTABLE/EVIDENCE/FUTURE_BACKLOG）；W0-W6、Stage B、G1-G8 完成；Windows 1167 + 3。_

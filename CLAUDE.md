@@ -126,6 +126,8 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 | `collect` | 最小现场证据包（工具侧 bundle + evidence_id） |
 | `workflow` | 工作流多路复用：action=start/status/submit/cancel/list/artifacts |
 
+> 执行类工具（build/run/deploy/debug/logs/collect）的 `profile` 可省略：MCP 按 cwd 向上自动解析（嵌套项目取最深）；显式 `profile` 永远优先；解析不到会返回带 `next_actions` 的失败。
+
 ## 意图路由与强制工具调用（极其重要）
 
 ### 1. 症状传递原则：传"原话"，绝不自己提炼关键词
@@ -142,7 +144,7 @@ workflow(
 )
 ```
 
-**签名说明**：`symptom` 和 `profile` **必须在 `params` 里**，不是顶层参数。参数名写错会触发 MCP 的 `invalid_arguments` 错误。
+**签名说明**：`symptom` **必须在 `params` 里**，`profile` 可省略（MCP 按 cwd 自动解析；显式传入优先），都不是顶层参数。参数名写错会触发 MCP 的 `invalid_arguments` 错误。
 
 - **绝对禁止**：把用户的"板子跑一会儿就卡住了，ISPSoft连不上"提取成 `symptom="死机"` 或 `symptom="连接失败"`。
 - **必须做**：原封不动地把用户的长篇大论或口语化描述传给 `params.symptom`（哪怕 500 字）。aiflow 内部有专门的 LLM 语义解析模块，你只有传原话，工具才能发挥最大价值。
@@ -183,4 +185,4 @@ aiflow 是外挂增强件，不是改造工程。以下行为**禁止**：
 
 ---
 
-_最后更新：2026-11-24｜入口指向 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；文档减法后读法更新。_
+_最后更新：2026-11-24｜C2：MCP 工具可省略 profile（按 cwd 自动解析）；入口指向 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；文档减法后读法更新。_

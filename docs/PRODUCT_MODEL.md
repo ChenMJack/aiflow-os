@@ -29,9 +29,9 @@
 | LLM 节点 | `classify_symptom`、`analyze_crash`、`propose_fix` 等，可选；需要 `DEEPSEEK_API_KEY` |
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
 | 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
-| 角色 | 无；只有 LLM 节点 prompt，不是 CC 角色 |
-| 打包 | install.sh/ps1 建 venv + pip；Linux 有 `--offline`；Windows 无离线；没有正式 bundle/uninstall |
-| 测试 | Linux 1169 passed + 1 skipped；Windows 1167 passed + 3 skipped |
+| 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
+| 打包 | install.sh/ps1 建 venv + pip；Linux 有 `--offline`；Windows 无离线；没有正式 bundle/uninstall（C3） |
+| 测试 | Linux 1224 passed + 1 skipped；Windows 1167 passed + 3 skipped |
 
 ---
 
@@ -127,13 +127,13 @@
 
 | 理想能力 | 现状 | 差距 | 优先级 |
 |---|---|---|---|
-| 第一个对话向导 | 无 | onboarding skill + playbook | P0 |
-| 第二个对话自动找 profile | `resolve_profile_path` 有，MCP 未用 | MCP 按 cwd 自动解析 | P0 |
-| 公司项目里知道 aiflow 规则 | 无全局 skill | `setup --install-cc-skills` | P0 |
+| 第一个对话向导 | ✅ C1：onboarding/usage/router skills + playbook | 安装器 C2 已可用 | ✅ |
+| 第二个对话自动找 profile | ✅ C2：MCP 按 cwd 向上解析（嵌套取最深） | — | ✅ |
+| 公司项目里知道 aiflow 规则 | ✅ C2：`setup --install-cc-skills`（opt-in） | — | ✅ |
 | 便携分发（U 盘/云盘） | 只有 install 脚本 | core/RAG bundle + 校验 + uninstall | P0 |
 | 离线 RAG | Linux `--offline` 不含 RAG；Windows 无 | RAG bundle / 在线回退 | P1 |
 | 项目知识库 | 只有 case/brief | knowledge/references/sessions + 命令 | P1 |
-| 角色/路由 | 无 | CC role skills + router | P1 |
+| 角色/路由 | ✅ C1：基础三角色 + router | manager/product + 评估集 | C5 |
 | 多维项目分析 | brief 基础 | project dossier（结构化证据） | P1 |
 | 自动选择镜像 | 固定华为云 | 显式镜像列表 + 失败回退（不偷偷测速） | P2 |
 | 完全不 pip | 无 | 内嵌 Python 运行时（后续） | P2 |
@@ -235,7 +235,7 @@ cc_skills/
 
 ### 8.4 安装、更新、评估
 
-- 安装：`aiflow setup --install-cc-skills`；卸载随 `aiflow clean`/uninstall。
+- 安装：`aiflow setup --install-cc-skills`；卸载：`aiflow setup --uninstall-cc-skills`（C3 并入统一 uninstall）。
 - 更新：改 `cc_skills/roles/*/SKILL.md`，带版本/日期；重启 CC 生效。
 - 评估：给定项目+问题，检查是否先 brief/knowledge、引用证据、漏关键风险、越权；不通过不合并。
 - 新领域（kernel/driver/android/automotive/AV/RTOS）优先加 role/skill + profile/adapter，不改核心。
@@ -293,8 +293,7 @@ cc_skills/
 
 ## 12. 下一步
 
-先做 C1/C2（不需要核心大改）：
-1. onboarding/usage/role skill 草案 + playbook；
-2. MCP profile 自动解析；
-3. 用一次真实“新项目”演练整条流程；
-4. 再决定 C3 打包方案（A/B）和 RAG 包。
+C1/C2 已完成（CC skills + profile 自动解析 + setup 安装器）。下一步：
+1. C3 便携 bundle/uninstall（先 A：离线 wheels + 本地 venv；B 内嵌 Python 后置）；
+2. 用一次真实“新公司/新项目”演练整条流程；
+3. C4-C6 等 `FUTURE_BACKLOG` 触发条件。

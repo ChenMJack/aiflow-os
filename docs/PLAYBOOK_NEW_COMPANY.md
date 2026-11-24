@@ -39,7 +39,7 @@
 
 ### 1.3 全局注册（CC 问）
 - 是否执行 `aiflow setup`（写 `~/.claude.json` 的 MCP 条目；不写项目）。
-- 是否安装全局 CC skills：`aiflow setup --install-cc-skills`（usage/router/onboarding；opt-in）。C2 实现前先 `aiflow setup --help` 确认参数存在；不存在则跳过并说明。
+- 是否安装全局 CC skills：`aiflow setup --install-cc-skills`（usage/router/onboarding；opt-in；只写 `~/.claude/skills`，可用 `--uninstall-cc-skills` 移除）。
 
 ### 1.4 API（默认不配）
 - 问：aiflow 是否启用内部 LLM？
@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1180+1 skipped；Windows 1167+3 skipped（历史）
+pytest -q                   # Linux 1224+1 skipped；Windows 1167+3 skipped（历史）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -65,7 +65,7 @@ pytest -q                   # Linux 1180+1 skipped；Windows 1167+3 skipped（�
 
 CC 按下面执行（由 usage skill 约束）：
 
-1. `brief` / `doctor`（MCP；按 cwd 自动找 profile）。
+1. `brief` / `doctor`（MCP；省略 profile 时按 cwd 向上自动解析，嵌套项目取最深；显式 profile 优先）。
 2. 如果没有 profile：
    - CC 执行 `aiflow init <项目根>`（CLI；写工具侧 `data/workspaces/.../profile.yaml`）；
    - 再次 `brief` / `doctor`。
@@ -160,7 +160,7 @@ CC 的固定顺序：
 | Windows 乱码/WinError 32 | `chcp 65001`、`PYTHONIOENCODING=utf-8`；改依赖前退出 CC |
 | 无 API | evidence 模式可用；只有 autonomous workflow 需要 `DEEPSEEK_API_KEY` |
 | 公司禁止外发 | 不配 aiflow LLM；不把代码/日志发给外部；用 evidence + CC 本地推理 |
-| profile 缺失/多项目 | 按 cwd 自动解析；多候选时让用户选 |
+| profile 缺失/多项目 | 按 cwd 向上解析，嵌套项目取最深；显式 profile 覆盖；仍无 profile 时先 `aiflow init` |
 
 ---
 
