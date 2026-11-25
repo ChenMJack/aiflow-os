@@ -166,6 +166,7 @@ scan_hints:              # 可选：覆盖 init/brief 的默认扫描启发式�
 - `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
 - **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
 - `scan_hints` 只覆盖“扫描建议”，不改 adapter 行为；`init --force` 会复用已有 profile 的 `scan_hints` 并写回新 profile。
+- **qt-qmake 的 `init` 直接生成 v2 `build.host` 骨架**（`qmake`/`pro_file`/工具侧 `build_dir`），host 可直接 `build --host`；`target`/`deploy`/`serial` 仍留空，由 doctor/用户补。其它项目类型仍生成 v1。
 
 ---
 

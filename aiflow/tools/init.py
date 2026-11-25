@@ -13,10 +13,13 @@
   - 新增 `ScanResult.project_type` / `toolchain_hints` / `detected_files`
   - `_render_yaml` 按 project_type 预填 build.adapter / deploy.adapter / toolchain
   - 向后兼容：cmake 项目仍输出 `adapter: cmake`，qmake 项目仍输出 `adapter: qmake`
+  - 2026-11-25：qt-qmake 输出 v2 `build.host` 骨架（qmake/pro_file/工具侧
+    build_dir），host 可直接 `build --host`；target/deploy 仍留空待填。
 """
 from __future__ import annotations
 
 import os
+import shutil
 import time
 import pathlib
 from dataclasses import dataclass, field
@@ -333,6 +336,23 @@ def _scan(
     if not r.write_paths:
         r.gaps.append("could not infer any write_paths (add them manually)")
 
+    # qt-qmake：host 骨架可自动填；pro_file/qmake 无法唯一确定时明确提示
+    if r.project_type == "qt-qmake":
+        pros = sorted(project_dir.glob("*.pro"))
+        if not pros:
+            r.gaps.append(
+                "build.host.pro_file (no root .pro; set nested .pro path manually)"
+            )
+        elif len(pros) > 1:
+            names = ", ".join(p.name for p in pros)
+            r.gaps.append(
+                f"build.host.pro_file (multiple .pro: {names}); choose one"
+            )
+        if not shutil.which("qmake"):
+            r.gaps.append(
+                "build.host.qmake (qmake not on PATH; set absolute path)"
+            )
+
     # 按项目类型给出定制 gaps
     if r.project_type == "mcu-keil":
         r.gaps.append("build.keil.uv4_path (path to UV4.exe) must be filled in manually")
@@ -480,12 +500,95 @@ def _deploy_block(scan: ScanResult) -> str:
     )
 
 
+def _yaml_quote(value: str) -> str:
+    """把路径等字符串安全放进 YAML 双引号标量（Windows 反斜杠/引号）。"""
+    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _render_qmake_v2_yaml(
+    project_name: str,
+    scan: ScanResult,
+    abs_root: str,
+    workspace_dir: str | None,
+    scan_hints: dict[str, Any] | None = None,
+) -> str:
+    """qt-qmake 生成 v2 build.host 骨架：host 可直接 build，target/deploy 留 unknown。"""
+    root = Path(abs_root)
+    pros = sorted(root.glob("*.pro"))
+    pro_file = pros[0].name if len(pros) == 1 else ""
+    qmake = shutil.which("qmake") or ""
+    build_dir = str(Path(workspace_dir) / "build-host") if workspace_dir else ""
+    wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
+    ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
+
+    text = f"""version: 2
+
+project:
+  name: {project_name}
+  type: qt-qmake
+  root: {abs_root}
+  board: ""
+  chip: ""
+
+workspace:
+  vcs: {'git' if scan.has_git else 'none'}
+  write_paths:
+{wp}
+  readonly_paths:
+{ro}
+  allow_modify_outside_write_paths: false
+
+build:
+  host:
+    adapter: qmake
+    qmake: {_yaml_quote(qmake)}          # TODO: verify host qmake absolute path
+    pro_file: {_yaml_quote(pro_file)}    # TODO: set when empty / multiple .pro
+    spec: ""                             # empty = qmake default host spec
+    build_dir: {_yaml_quote(build_dir)}
+    target: ""                           # empty = derive from .pro TARGET
+
+deploy:
+  adapter: ssh
+  host: ""              # TODO: board IP
+  user: root
+  target_dir: ""        # TODO: target path on board
+  restart_cmd: null
+  rollback_cmd: null
+  status: needs_config
+
+telemetry:
+  - type: service_logs
+    service: ""
+  - type: dmesg
+
+capabilities:
+  unknown:
+    - build.target (no target kit / board)
+    - deploy.host (board IP)
+    - deploy.target_dir (path on board)
+    - serial port / baudrate
+    - debug target
+
+gaps: []
+"""
+    if isinstance(scan_hints, dict) and scan_hints:
+        text += "\n" + yaml.safe_dump(
+            {"scan_hints": scan_hints}, allow_unicode=True, sort_keys=False
+        )
+    return text
+
+
 def _render_yaml(
     project_name: str,
     scan: ScanResult,
     abs_root: str = "..",
     scan_hints: dict[str, Any] | None = None,
+    workspace_dir: str | None = None,
 ) -> str:
+    if scan.project_type == "qt-qmake":
+        return _render_qmake_v2_yaml(
+            project_name, scan, abs_root, workspace_dir, scan_hints
+        )
     wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
     ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
     build_block = _build_block(scan)
@@ -619,7 +722,7 @@ def init_project(
     project_name = proj.name or "unnamed"
     yaml_text = _render_yaml(
         project_name, scan, abs_root=proj.resolve().as_posix(),
-        scan_hints=effective_hints,
+        scan_hints=effective_hints, workspace_dir=str(out),
     )
     md_text = _render_md(project_name, scan)
 

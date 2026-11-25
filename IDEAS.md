@@ -12,11 +12,12 @@
 - **建议**：doctor 优先用 `MODELS_DIR`（工具侧 data/models），再回退 `~/.aiflow/models`；补一条契约测试（模型在 data/models 时 doctor 为 ok）。
 - **修复（2026-11-25）**：`aiflow/doctor/checks.py` 新增 `_find_rag_model()`，按 `aiflow.core.paths.MODELS_DIR/bge-m3` → `~/.aiflow/models/bge-m3` 顺序查找；`tests/unit/test_doctor_rag_model.py` 2 条（工具侧命中 + 旧路径回退）；全量 1230 passed + 1 skipped。
 
-### 2. `init` 生成 v1 profile，首次 `doctor` 对 qt-qmake 误报交叉编译器缺失（2026-11-25 真实项目演练发现）
+### 2. ✅ `init` 生成 v1 profile，首次 `doctor` 对 qt-qmake 误报交叉编译器缺失（已修，2026-11-25）
 
 - **现象**：`aiflow init` 对 qt-qmake 只生成 `version: 1` + `build.adapter: qmake`；随后 `doctor` 报 `build.toolchain.path (cross compiler bin dir)` 缺失，但本轮只想 host build，不需要交叉编译器。要跑 `build --host` 还必须手改为 v2。
 - **证据**：`aiflow/tools/init.py:_render_yaml` 固定 `version: 1`；`aiflow/doctor/checks.py:414-423` 对 v1 `qt-qmake` 走 `build.toolchain.path` 分支；`aiflow/core/profile.py:select_build` 要求 v2 才支持 `--host/--target`。
 - **建议**：init 对 `qt-qmake` 直接生成 v2 `build.host` 骨架（探测 qmake + pro_file + 工具侧 build_dir），或 doctor 的 v1 qt-qmake 分支区分"只做 host"；保持用户手填 board/deploy 的 unknown。
+- **修复（2026-11-25）**：`aiflow/tools/init.py` 对 `qt-qmake` 输出 v2 `build.host`（`shutil.which("qmake")`、唯一根 `.pro`、工具侧 `<workspace>/build-host`），多个/缺失 `.pro` 或 qmake 不在 PATH 时写入 gaps；`tests/unit/test_init_qmake_v2.py` 2 条（v2 骨架 + doctor 不再要求交叉编译器）；真实验证 `test_camera_qt` init → doctor 仅缺 deploy.host/target_dir；全量 1232 passed + 1 skipped。
 
 ### 3. datasheet hybrid 检索对泛化中文 query 有跨手册偏置（2026-11-25 真实项目演练观察）
 

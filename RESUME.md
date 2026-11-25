@@ -72,13 +72,13 @@
 5. **RAG**：代码 3 文件/5 块/1024 维；datasheet 2 PDF/106 页/164 块/1024 维；`SPI` 命中 HC32 p11+SI24R1 p17/36，`Si24R1 CE pin` 命中 SI24R1 p7。
 6. **缺口**：3 条记 `IDEAS.md`（doctor `rag_model` 路径误报；init v1 致 doctor 误报交叉编译器；datasheet 泛化中文 query 跨手册偏置），未擅自修。
 
-**追加（IDEAS #1 已修）**：doctor `rag_model` 改为工具侧 `data/models/bge-m3` 优先、`~/.aiflow/models` 回退；新增 2 条契约测试；全量 **1230 passed + 1 skipped**。改 `aiflow/doctor/checks.py`、`tests/unit/test_doctor_rag_model.py`。
+**追加（IDEAS #1/#2 已修）**：① doctor `rag_model` 改为工具侧 `data/models/bge-m3` 优先、`~/.aiflow/models` 回退；② qt-qmake 的 `init` 生成 v2 `build.host`（qmake/唯一 .pro/工具侧 build-dir），多个/缺失 .pro 或 qmake 不在 PATH 时写 gaps；各 +2 契约测试；全量 **1232 passed + 1 skipped**。改 `aiflow/doctor/checks.py`、`aiflow/tools/init.py`、`tests/unit/test_doctor_rag_model.py`、`tests/unit/test_init_qmake_v2.py`。
 
-**本轮修改文件**：`RESUME.md`、`IDEAS.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`；代码 `aiflow/doctor/checks.py`；测试 `tests/unit/test_doctor_rag_model.py`。工具侧新增 `data/workspaces/test_camera_qt_1a275219/` 与 `data/rag_db/test_camera_qt{,_datasheet}/`。
+**本轮修改文件**：`RESUME.md`、`IDEAS.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PROFILES.md`；代码 `aiflow/doctor/checks.py`、`aiflow/tools/init.py`；测试 `tests/unit/test_doctor_rag_model.py`、`tests/unit/test_init_qmake_v2.py`。工具侧新增 `data/workspaces/test_camera_qt_1a275219/`、`test_camera_qt_initcheck/` 与 `data/rag_db/test_camera_qt{,_datasheet}/`。
 
 ## 基线
 
-- Linux：`pytest -q` → **1230 passed + 1 skipped**（2026-11-25 C6 +2 doctor 模型路径测试后；C4 +15、C6 +16；内部 LLM 退役删减 81 条）；`-m "not slow"` → **1223 + 1 skipped / 7 deselected**（约 26s）；全量约 34s。
+- Linux：`pytest -q` → **1232 passed + 1 skipped**（2026-11-25 C6 后 +4：doctor 2 + init 2；C4 +15、C6 +16；内部 LLM 退役删减 81 条）；`-m "not slow"` → **1225 + 1 skipped / 7 deselected**（约 26s）；全量约 34s。
 - Windows：`pytest -q` → **1211 passed + 18 skipped**（2026-11-25，HEAD 7505ecd；C4/C6/LLM 退役后；Linux-only 正确 skip）。
 - `git status --porcelain`：C6 提交后为空；`origin/master` = HEAD（推送后）。
 - **MCP**：C6 未改 MCP 工具面；运行中 server 仍是旧进程，重启 CC 后生效。
@@ -87,7 +87,7 @@
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
 - Stage C **C1/C2/C3/C4/C6 已实现**；C5 按需（manager/product 与评估集）。
-- **真实项目演练（2026-11-25）**：`test_camera_qt` 全链路（brief/init/doctor/host build/knowledge/reference/RAG）通过，项目零写入；3 个缺口记 `IDEAS.md`。
+- **真实项目演练（2026-11-25）**：`test_camera_qt` 全链路（brief/init/doctor/host build/knowledge/reference/RAG）通过，项目零写入；3 个缺口记 `IDEAS.md`，其中 #1/#2 已修（+4 测试，全量 1232）。
 - C3 收尾完成：Linux/Windows core+wheels+RAG 均已实产并验收；Windows RAG PASS @ `407000a`。
 - C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试。
 - C6 完成：datasheet 页级统计/元数据、OCR 边界、hybrid 检索；HC32L110+SI24R1 离线真实验收；16 条测试；1228+1。
@@ -114,7 +114,7 @@
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
 0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
-0.9 **测试基线**：Linux **1230 passed + 1 skipped**（+2 doctor RAG 模型路径测试）；Windows **1211 passed + 18 skipped**（2026-11-25，HEAD 7505ecd；本次 +2 未在 Windows 复跑；3 条 Linux-only 已正确 skip）；`test_graphs_git_merge_shim_removed` 已修复。
+0.9 **测试基线**：Linux **1232 passed + 1 skipped**（+4：doctor 2 + init 2）；Windows **1211 passed + 18 skipped**（2026-11-25，HEAD 7505ecd；本次 +4 未在 Windows 复跑；3 条 Linux-only 已正确 skip）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证。
 0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；embed 1024 维正常。
 0.12 **C4**：knowledge add/list/search + reference add/list/index + brief read_first；15 条契约测试；全量 1212 + 1 skipped。
@@ -138,7 +138,7 @@
 - **C6（已完成，2026-11-25）**：HC32L110/SI24R1 离线索引+检索通过；扫描/混合 PDF 边界明确；OCR 不做（ADR-045）；旧 512→1024 索引用 `aiflow rag status` 检查、`rag index`/`rag index-datasheet` 重建。复跑见 `EVIDENCE_AND_RAG.md` §6.6。
 - **真实项目演练（已完成，2026-11-25）**：`/opt/App/Face_app/0_testcam/test_camera_qt`；brief（无 profile）→ init（工具侧 v1）→ 手填 v2 host kit → doctor → host build 0 → knowledge/reference → brief read_first → 代码 RAG（3 文件/5 块）→ datasheet RAG（2 PDF/106 页/164 块/1024 维）；项目 6 文件哈希前后一致，`pip.conf` mtime 未变；仓库仅 `RESUME.md`/`IDEAS.md` 改动。
 - **C5（按需）**：manager/product 角色 + 评估集；只有真实管理/产品任务时才做。
-- **下一步建议**：评估 `IDEAS.md` #2（init v1→v2 host 骨架）；或在另一个真实项目上继续 Phase 3-4 演练；C5 等真实管理/产品任务。
+- **下一步建议**：`IDEAS.md` #3 仅观察（datasheet 检索偏置）；可在另一个真实项目上继续 Phase 3-4 演练；C5 等真实管理/产品任务。
 
 ### 约束
 - 不把角色做成 aiflow 内部 LLM 节点；不引入多 Agent。
@@ -158,7 +158,7 @@
 
 ## 最近几轮摘要
 
-- **2026-11-25 真实项目演练**：`/opt/App/Face_app/0_testcam/test_camera_qt` 走通 brief（无 profile）→ init → 填 v2 host kit → doctor → host build（exit 0）→ knowledge/reference → brief read_first → 代码 RAG（3 文件/5 块/1024 维）→ datasheet RAG（HC32L110+SI24R1 106 页/164 块/1024 维，SPI/CE 命中）；项目 6 文件哈希前后一致、`pip.conf` mtime 未变；发现 3 个缺口（`IDEAS.md` #1-#3），其中 #1（doctor `rag_model` 路径）已修并 +2 测试，全量 1230 + 1 skipped。
+- **2026-11-25 真实项目演练**：`/opt/App/Face_app/0_testcam/test_camera_qt` 走通 brief（无 profile）→ init → 填 v2 host kit → doctor → host build（exit 0）→ knowledge/reference → brief read_first → 代码 RAG（3 文件/5 块/1024 维）→ datasheet RAG（HC32L110+SI24R1 106 页/164 块/1024 维，SPI/CE 命中）；项目 6 文件哈希前后一致、`pip.conf` mtime 未变；发现 3 个缺口（`IDEAS.md` #1-#3），其中 #1（doctor `rag_model` 路径）、#2（init v1→v2 host 骨架）已修并各 +2 测试，全量 1232 + 1 skipped。
 - **2026-11-25 C6 Windows 复验**：`accept_windows.ps1 -WithRag` PASS @ 7505ecd；pytest 1211 + 18 skipped；wirelessLed 的 references 拷入 HC32L110+SI24R1，离线索引 106 页/164 块/1024 维，检索命中与 Linux 一致。
 - **2026-11-25 C6**：修复 `embed_query`；datasheet 页级统计/`datasheet_meta.json`/分块 overlap；扫描→`not_implemented`+`ocr_required`、混合→`partial`；检索向量+关键词重排；旧 512→1024 迁移（manifest v2/`rag status`/自动重建）；HC32L110+SI24R1 离线 106 页/164 块真实验收；16 条测试；全量 1228 + 1 skipped。
 - **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1212 + 1 skipped；项目零写入，company purge 覆盖。
@@ -178,4 +178,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜真实项目演练完成（test_camera_qt，项目零写入）；IDEAS #1（doctor `rag_model` 路径）已修 +2 测试，全量 1230 + 1 skipped；下一步评估 IDEAS #2 或继续 Phase 3-4/C5。_
+_最后更新：2026-11-25｜真实项目演练完成（test_camera_qt，项目零写入）；IDEAS #1（doctor `rag_model` 路径）、#2（init v1→v2 host 骨架）已修，各 +2 测试，全量 1232 + 1 skipped；下一步 IDEAS #3 观察或继续 Phase 3-4/C5。_

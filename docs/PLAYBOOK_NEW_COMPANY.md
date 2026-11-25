@@ -50,7 +50,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1230+1 skipped；Windows 1211+18 skipped（2026-11-25 HEAD 7505ecd；doctor +2 未复跑）
+pytest -q                   # Linux 1232+1 skipped；Windows 1211+18 skipped（2026-11-25 HEAD 7505ecd；doctor/init +4 未复跑）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -75,7 +75,7 @@ CC 按下面执行（由 usage skill 约束）：
    - board / chip / probe
    - deploy host / service / target_dir
    - serial port / baudrate
-4. 填 profile；保证 `build_dir` 在工具侧。
+4. 填 profile；保证 `build_dir` 在工具侧。qt-qmake 的 `init` 已生成 v2 host 骨架，只需补 target/deploy/serial。
 5. `doctor` 到 Missing 明确（能修就修；不能就标 unknown）。
 6. 可选 host build 冒烟；**不自动 flash/deploy**。
 7. 可选沉淀：`aiflow case save` / `aiflow knowledge add` / `aiflow reference add`；进入需求。
