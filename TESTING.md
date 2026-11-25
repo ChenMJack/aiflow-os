@@ -116,7 +116,7 @@
 | T-6.1 | `classify_symptom` 在 LLM 返回非法标签时，`tags` 被过滤为合法子集，且 `warnings` 记录被过滤的标签 | P1-4 | `tests/unit/test_classify_symptom_schema.py` | ✅ |
 | T-6.2 | `classify_symptom` 在首次 JSON 解析失败时，附解析错误重试一次（validate-repair-retry） | P1-4 | `tests/unit/test_classify_symptom_schema.py`（合并入 T-6.1） | ✅ |
 | T-6.3 | `retrieve_context` 在 RAG 不可用（import 失败 / search_code 异常或 ok=False / 空结果）时，`warnings` 分别含 `rag_unavailable` / `rag_failed` / `rag_empty`，而不是空成功 | P1-12 | `tests/unit/test_retrieve_rag_fallback_warning.py` | ✅ |
-| T-6.4 | `classify_symptom` 评估集（126 条：口语变体/多标签/负面）标签准确率 ≥ 阈值；真实 LLM 实测 exact 0.873、负面 0.958（2026-11-20，`AIFLOW_RUN_LLM_EVAL=1`） | P1-18 | `tests/evaluation/test_symptom_classification.py`（4 条：数据契约/指标自测/离线基线/opt-in LLM） | ✅ |
+| T-6.4 | `classify_symptom` 评估集（126 条：口语变体/多标签/负面）标签准确率 ≥ 阈值；真实 LLM 实测 exact 0.873、负面 0.958（2026-11-20，`AIFLOW_ENABLE_LLM=1` + `AIFLOW_RUN_LLM_EVAL=1`） | P1-18 | `tests/evaluation/test_symptom_classification.py`（4 条：数据契约/指标自测/离线基线/opt-in LLM） | ✅ |
 | T-6.5 | `classify_symptom` 的 prompt 含多标签/unknown 显式规则（结构完整性测试，4 条） | P1-5 | `tests/unit/test_classify_prompt_rules.py` | ✅ |
 | T-6.6 | RAG 代码分块按函数边界：C/C++ 大括号函数/多行签名不跨 50 行切断；注释/字符串大括号不误判；`namespace`/`extern "C"` 包装层保留函数边界；Python 顶层 def/class + 装饰器跟随；无边界文件回退 50 行窗口 | P1-6 | `tests/unit/test_rag_indexer_chunking.py`（12 条） | ✅ |
 | T-6.7 | `get_model()` 进程内只加载一次；加载失败不缓存、下次重试；`embed_texts()` 复用模型但每次 encode；并发只加载一次 | P1-7 | `tests/unit/test_embedder_cache.py`（4 条） | ✅ |
@@ -139,6 +139,16 @@
 ---
 
 ## 8. 更新纪律
+
+### 8.1 测试分层（2026-11-25）
+
+- **默认全量**：`pytest -q`（含 `slow`；真实 LLM 评估仍 opt-in skip），约 33s，1294 passed + 2 skipped。
+- **快速回路**：`pytest -q -m "not slow"`，跳过 7 条 slow，约 27s，1287 passed + 2 skipped。
+- **契约回路**：`pytest -q tests/contract tests/evaluation`，约 11s（3 条离线评估；真实 LLM 仍 skip）。
+- **真实 LLM 评估**：`AIFLOW_ENABLE_LLM=1 AIFLOW_RUN_LLM_EVAL=1 pytest -q tests/evaluation`——会消耗 API，只在明确要评估时开。
+- markers `slow` / `llm` 定义在 `pyproject.toml`；**默认全量不排除 slow**，提交前仍跑全量。
+- **默认测试不调用 aiflow API**：去掉/替换 key、甚至设 `AIFLOW_ENABLE_LLM=1` 时，未 mock 的真实客户端也会被 conftest 护栏拦截；只有 `AIFLOW_ENABLE_LLM=1` + `AIFLOW_RUN_LLM_EVAL=1` 的 `llm` 评估测试会真实调用。
+
 
 - **每条断言必须能"违约时失败"**。不能写成"验证一下大概没问题"。
 - **每条断言必须标注对应测试文件**。没有测试文件的断言，视为未实现。

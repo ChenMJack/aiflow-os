@@ -49,7 +49,7 @@
 
 ## 基线
 
-- Linux：`pytest -q` → **1293 passed + 2 skipped**（2026-11-25 C4 后复验；C3 1278+2 → C4 +15）。
+- Linux：`pytest -q` → **1294 passed + 2 skipped**（2026-11-25 C4 后复验；C4 +15 + LLM gate 1）；`pytest -m "not slow"` → **1287 passed + 2 skipped, 7 deselected**（约 27s）；全量约 33s。
 - Windows：`pytest -q` → **1261 passed + 19 skipped**（2026-11-25；Git Bash 可见；3 条 Linux-only wheels 测试已正确 skip；proc_decode 偶发已加一次重试）。bash 不可见时 **1243 passed + 37 skipped**。
 - `git status --porcelain`：提交后为空；HEAD = C4 提交；`origin/master` = HEAD（推送后）。
 - **MCP**：运行中 server（pid 324550，2026-11-25 重启）`aiflow serve --check` 显示 **stale=False**，10 tools。
@@ -59,7 +59,8 @@
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
 - Stage C **C1/C2/C3/C4 已实现**；C5/C6 待实现（C5 扩展角色、C6 datasheet 真实 PDF/OCR）。
 - C3 收尾完成：Linux/Windows core+wheels+RAG 均已实产并验收；Windows RAG PASS @ `407000a`。
-- C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试；1293+2。
+- C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试；1294+2。
+- **测试/API 修复（2026-11-25）**：3 个测试未 mock `classify_symptom`/`analyze_crash_logs`/`propose_fix`，已修；conftest 默认禁止真实 OpenAI 客户端；新增运行时硬开关 `AIFLOW_ENABLE_LLM=1`（默认关闭，key 在也不调用）；审计日志为空；全量 45s→33s，快速 27s。
 - W2 D500 无设备；D86 只验证 build，flash/debug/serial 未验证。
 - TestTool / D8013 板端均已停止。
 
@@ -82,10 +83,10 @@
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
 0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
-0.9 **测试基线**：Linux **1293 passed + 2 skipped**；Windows **1261 passed + 19 skipped**（2026-11-25；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
+0.9 **测试基线**：Linux **1294 passed + 2 skipped**；Windows **1261 passed + 19 skipped**（2026-11-25；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证。
 0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；embed 1024 维正常。
-0.12 **C4**：knowledge add/list/search + reference add/list/index + brief read_first；15 条契约测试；全量 1293 + 2 skipped。
+0.12 **C4**：knowledge add/list/search + reference add/list/index + brief read_first；15 条契约测试；全量 1294 + 2 skipped。
 
 ## 下一轮操作
 
@@ -123,7 +124,7 @@
 
 ## 最近几轮摘要
 
-- **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1293 + 2 skipped；项目零写入，company purge 覆盖。
+- **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1294 + 2 skipped；项目零写入，company purge 覆盖。
 - **2026-11-25 Windows RAG 收尾**：Windows RAG CPU 包 1.7G（SHA256 `b7b88a24...`）；`accept_windows.ps1 -WithRag` PASS @ 407000a；torch 2.14.1+cpu；embed 1024；新增 `scripts/zip_util.ps1`（tar.exe/Zip64），修 `accept_windows.ps1` 的 PS 5.1 switch/引号问题；pytest 1261 + 19 skipped；Linux 代码/`.sh` 未改。
 - **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；55 条契约测试（含 RAG 命名/模型复制/CPU torch/pigz）；Linux 包实测 10 tools；`pytest` 1278 + 2 skipped；Linux RAG CPU 包实产并验证（1.8G），Windows RAG 后续于 2026-11-25 完成。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
 - **2026-11-24 C2**：MCP 9 工具 profile 可选/按 cwd 向上解析（嵌套取最深）；`setup --install-cc-skills`（manifest + sha256 + dry-run/force/uninstall + 保留 `~/.claude.json` 权限）；44 条契约测试；Linux 1224 + 1 skipped。
@@ -140,4 +141,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜C1-C4 完成（C3 双平台 RAG 验收；C4 knowledge/reference/brief read_first；1293 + 2 skipped）；下一步 C6 真实 PDF，再按需 C5。_
+_最后更新：2026-11-25｜C1-C4 完成（C3 双平台 RAG 验收；C4 knowledge/reference/brief read_first；1294 + 2 skipped）；下一步 C6 真实 PDF，再按需 C5。_

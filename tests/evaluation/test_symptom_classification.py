@@ -226,9 +226,10 @@ def test_keyword_baseline_floor() -> None:
 # 4. 真实 LLM 评估（opt-in）
 # ---------------------------------------------------------------------------
 
+@pytest.mark.llm
 @pytest.mark.skipif(
-    os.environ.get("AIFLOW_RUN_LLM_EVAL") != "1",
-    reason="opt-in: set AIFLOW_RUN_LLM_EVAL=1 to call the real LLM",
+    os.environ.get("AIFLOW_RUN_LLM_EVAL") != "1" or os.environ.get("AIFLOW_ENABLE_LLM") != "1",
+    reason="opt-in: set AIFLOW_ENABLE_LLM=1 and AIFLOW_RUN_LLM_EVAL=1 to call the real LLM",
 )
 def test_real_llm_accuracy_meets_threshold() -> None:
     from aiflow.core import llm

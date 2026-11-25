@@ -13,7 +13,7 @@
 2. **角色、分析视角、意图路由属于 CC 的 skill 层，不属于 aiflow 核心。** aiflow 提供证据、工具、profile、知识库；CC 带着角色去思考和调用。
 3. **不把角色做成 aiflow 内部 LLM 节点，也不引入多 Agent。** 单 CC + 多角色视角，比多 Agent 更可控、更省 token；与 ADR-001 一致。
 4. **便携分发先做“离线 wheels + 本地 venv”，不先承诺“完全不 pip”。** 内嵌 Python 运行时是后续变体；在未验证前不吹“零安装”。
-5. **aiflow 默认不配 API。** CC 负责推理；aiflow 只在显式启用 autonomous workflow 时才需要 `DEEPSEEK_API_KEY`，且不读 CC/CCswitch 配置。
+5. **aiflow 默认不配 API，且默认硬关闭。** CC 负责推理；aiflow 只有在 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY` 都显式设置时才可能调用内部 LLM；不读 CC/CCswitch 配置。
 6. **项目知识、外部资料、会话记录都放工具侧 workspace；公司数据不离开公司。** 知识沉淀必须可脱敏、可 purge。
 
 ---
@@ -26,12 +26,12 @@
 | CLI | build/run/deploy/serial/debug/logs/collect/case/company/diff/ledger/policy/rag/... |
 | 已验证闭环 | D8013 Qt/Linux 全链路；HC32 Keil/JLink 真机；D86 IAR build；TestTool Qt/C++；upper_pc_sim3 Python host |
 | 工作流 | `mcu_debug_crash`、`qt_debug_crash`、`git_merge`；确定性链路 + gate |
-| LLM 节点 | `classify_symptom`、`analyze_crash`、`propose_fix` 等，可选；需要 `DEEPSEEK_API_KEY` |
+| LLM 节点 | `classify_symptom`、`analyze_crash`、`propose_fix` 等，可选；**默认硬关闭**；需 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY` |
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
 | 知识 | ✅ C4：knowledge（architecture/decisions/glossary/sessions）+ references/index + brief read_first；case 已有 |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
 | 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows core+wheels+RAG 实测 10 tools |
-| 测试 | Linux 1293 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 真机验收） |
+| 测试 | Linux 1294 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 真机验收） |
 
 ---
 
@@ -49,7 +49,7 @@
 1. **第一个对话不能使用 MCP**：MCP 注册后必须重启/重连 CC。第一个对话只能用 CLI 安装/注册；结束时明确提示重启。
 2. **项目初始化应“懒执行”**：第二个对话收到需求后，先检查 profile；没有就由 CC 调 `aiflow init`（CLI）生成工具侧 profile，再 `brief/doctor`。不需要把“项目初始化”单独拆成一个 Phase。
 3. **第二个对话不会自动知道 aiflow 的规则**：需要（a）MCP 工具按 cwd 自动解析 profile；（b）全局 usage skill 教 CC 规则。否则它只会看到一个工具列表，不会遵守 tool-first/无痕/角色。
-4. **API 不能自动共享**：CC 的 key 在 CCswitch；aiflow 只读 `DEEPSEEK_API_KEY`。默认不配 aiflow LLM，CC 推理即可。
+4. **API 不能自动共享**：CC 的 key 在 CCswitch；aiflow 只读 `DEEPSEEK_API_KEY`。默认不配且硬关闭 aiflow LLM（`AIFLOW_ENABLE_LLM=1` 才开），CC 推理即可。
 5. **不要承诺“完全不 pip/零安装”直到验证**：venv 不可直接跨机搬；Windows/Linux 原生依赖不同。先用离线 wheels + 本地 venv，把“零 pip”作为后续变体。
 6. **知识沉淀默认不要自动写**：会话摘要/日志可能含公司数据；必须显式触发、脱敏、可 purge。
 7. **“用户心理/行业分析”不能凭空**：工具能提供文档/配置/issue/README 证据；没有资料就明确 unknown，不能假装懂行业。
@@ -93,7 +93,7 @@
 2. 选安装：core / core+dev / +RAG；在线 / 离线 bundle；
 3. 安装到工具目录本地 venv；不碰系统 pip/配置；
 4. `aiflow setup` 注册 MCP（可选装全局 usage skill）；
-5. 问 aiflow 是否启用内部 LLM：默认否；只检查 `DEEPSEEK_API_KEY` 是否存在；
+5. 问 aiflow 是否启用内部 LLM：默认否；只有用户明确要 autonomous LLM 时才设 `AIFLOW_ENABLE_LLM=1`；默认不读/不设 key；
 6. `aiflow serve --check` + 测试子集；
 7. 提示：重启 CC。
 

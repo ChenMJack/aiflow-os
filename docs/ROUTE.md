@@ -18,7 +18,7 @@
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
 - **Stage C 产品化（2026-11-25，C1-C4 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3/C4 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux/Windows core+wheels+RAG 实测，Windows RAG PASS @ 407000a）；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收）；Linux 1293 passed + 2 skipped（C4 后）；架构方向正确；真实缺口见 §2。
+- **代码**：Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收）；Linux 1294 passed + 2 skipped（C4 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -229,4 +229,4 @@
 
 ---
 
-_最后更新：2026-11-25｜C1/C2/C3/C4 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux 1293 + 2 skipped；Windows 1261 + 19 skipped，core+wheels+RAG 真机验收 PASS）；W0-W6、Stage B、G1-G8 完成。_
+_最后更新：2026-11-25｜C1/C2/C3/C4 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux 1294 + 2 skipped；Windows 1261 + 19 skipped，core+wheels+RAG 真机验收 PASS）；W0-W6、Stage B、G1-G8 完成。_

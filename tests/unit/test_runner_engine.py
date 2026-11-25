@@ -42,7 +42,8 @@ def test_resolve_qt_goes_to_engine():
 
 def test_qt_workflow_via_runner_stops_at_review_diff(db, local_log):
     discover_nodes()
-    with patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
+    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
+         patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
         mock_llm.return_value = {
             "ok": True, "model": "m", "hypothesis": "null deref",
             "suspected_causes": [], "next_steps": [], "tokens_used": 10,

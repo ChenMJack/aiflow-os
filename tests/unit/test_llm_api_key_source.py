@@ -83,7 +83,15 @@ def test_env_wins_even_with_config(monkeypatch, tmp_path) -> None:
 
 
 def test_get_client_without_key_raises(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("AIFLOW_ENABLE_LLM", "1")
     _clear_env(monkeypatch)
     _isolate_home(monkeypatch, tmp_path)
     with pytest.raises(llm.LLMNotConfigured):
+        llm._get_client()
+
+def test_get_client_requires_enable_flag(monkeypatch) -> None:
+    """默认关闭：key 存在但未显式 AIFLOW_ENABLE_LLM=1 时，不创建客户端。"""
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-fake")
+    monkeypatch.delenv("AIFLOW_ENABLE_LLM", raising=False)
+    with pytest.raises(llm.LLMNotConfigured, match="AIFLOW_ENABLE_LLM"):
         llm._get_client()

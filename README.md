@@ -67,7 +67,7 @@ cd aiflow
 # 如需 RAG：.\install.ps1 -WithRag
 ```
 
-**说明**：`rag` 依赖（`sentence-transformers`/PyTorch 等）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。aiflow embedder 固定 CPU，离线包建议加 `--cpu-torch`（不拉 nvidia/triton，省约 4-5GB）。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
+**说明**：aiflow 默认不调用任何 LLM/API；内部 LLM 需要显式 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY`，默认硬关闭。`rag` 依赖（`sentence-transformers`/PyTorch 等）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。aiflow embedder 固定 CPU，离线包建议加 `--cpu-torch`（不拉 nvidia/triton，省约 4-5GB）。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
 
 **一键产包（推荐，C3）**：
 

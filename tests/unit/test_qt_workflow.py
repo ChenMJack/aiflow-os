@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from aiflow.core.workflow_engine import discover_nodes, get_workflow
+
 
 
 def _drive(workflow, initial_state, gates=None):
@@ -38,7 +41,8 @@ def test_qt_workflow_runs_to_review_diff_gate(tmp_path):
         "params": {"local_log_path": str(log), "symptom": "segfault"},
     }
 
-    with patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
+    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
+         patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
         mock_llm.return_value = {
             "ok": True, "model": "m", "hypothesis": "null deref",
             "suspected_causes": [], "next_steps": [], "tokens_used": 10,
@@ -85,7 +89,8 @@ def test_qt_workflow_after_gate_accept_reaches_end(tmp_path):
     (tmp_path / ".aiflow").mkdir(exist_ok=True)
     state.init_db(initial["db_path"])
 
-    with patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
+    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
+         patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
         mock_llm.return_value = {
             "ok": False, "model": None, "hypothesis": "", "suspected_causes": [],
             "next_steps": [], "tokens_used": 0, "raw": "", "error": "not set",

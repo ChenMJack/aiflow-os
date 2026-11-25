@@ -36,7 +36,7 @@ def test_localhost_run_missing_command():
 
 def test_localhost_run_timeout():
     r = LocalHost().run(
-        [sys.executable, "-c", "import time; time.sleep(2)"], timeout=1,
+        [sys.executable, "-c", "import time; time.sleep(0.8)"], timeout=0.3,
     )
     assert not r.ok
     assert r.errors[0].type == "timeout"

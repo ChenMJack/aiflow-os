@@ -33,3 +33,7 @@ include = ["aiflow*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "slow: long-running test; run in full suite (pytest -q) or skip with -m 'not slow'",
+    "llm: opt-in real LLM evaluation; requires AIFLOW_RUN_LLM_EVAL=1",
+]

@@ -571,7 +571,7 @@
 - **选项**：
   - A. 每次 CI 调真实 LLM；
   - B. 只用关键词基线；
-  - C. 双层：数据集契约 + 关键词基线默认执行；真实 LLM 评估 opt-in（`AIFLOW_RUN_LLM_EVAL=1`），阈值 exact ≥0.85、负面 ≥0.90。
+  - C. 双层：数据集契约 + 关键词基线默认执行；真实 LLM 评估 opt-in（`AIFLOW_ENABLE_LLM=1` + `AIFLOW_RUN_LLM_EVAL=1`），阈值 exact ≥0.85、负面 ≥0.90。
 - **选择**：C。
 - **理由**：A 不稳定且有外发/成本；B 无法验证 LLM 本身。C 让 CI 有确定性回归下限，又把真实 LLM 验收保留为可重复的显式命令；没有测量就不声称达标。
 - **后果**：新增 `tests/evaluation/`（126 条数据 + 指标 harness + 4 条测试）；`skills/symptom_keywords/default.yaml` 补 `comm_failure` 词表；2026-11-20 实测 exact 0.873 / 负面 0.958（110/126）。模型或 prompt 变更后需重跑 opt-in 评估。
@@ -675,6 +675,7 @@
 - **选择**：默认不配置 aiflow LLM；build/run/deploy/serial/debug/logs/collect 等确定性工具永久可用；只有显式启用 autonomous workflow 时才检查 `DEEPSEEK_API_KEY`。Onboarding 只检查环境变量是否存在，不读取/回显/写盘。
 - **理由**：去掉重复 API 配置与凭据扩散；公司禁止外发时仍可工作；保持“CC 思考、aiflow 执行”。
 - **后果**：`PLAYBOOK_NEW_COMPANY.md` 默认“不配 API”；aiflow 内部 LLM 为 opt-in；不承诺无 key 时能跑 analyze/propose 类工作流。
+- **实现状态（2026-11-25）**：新增硬开关 `AIFLOW_ENABLE_LLM=1`；默认即使 `DEEPSEEK_API_KEY` 存在也不创建客户端。测试侧另有 conftest 护栏，未 mock 的真实客户端会直接失败。
 
 ---
 

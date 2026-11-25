@@ -124,6 +124,7 @@ def test_detect_is_callable_and_returns_bool():
     assert isinstance(result, bool)
 
 
+@pytest.mark.slow
 def test_doctor_exposes_adapter_capabilities():
     from aiflow.doctor.checks import run_doctor
 

@@ -31,3 +31,22 @@ def isolate_aiflow_data():
     else:
         os.environ["AIFLOW_DATA_DIR"] = old_env
     shutil.rmtree(sandbox, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def block_real_llm(request, monkeypatch):
+    """默认测试禁止创建真实 OpenAI 客户端；需要真实 LLM 的测试标 @pytest.mark.llm。"""
+    if request.node.get_closest_marker("llm"):
+        return
+    try:
+        import aiflow.core.llm as llm
+    except ImportError:
+        return
+
+    def _blocked(*args, **kwargs):
+        raise RuntimeError(
+            "real LLM client disabled in tests; mock aiflow.core.llm.* "
+            "(or mark the test with @pytest.mark.llm for opt-in)"
+        )
+
+    monkeypatch.setattr(llm, "OpenAI", _blocked)

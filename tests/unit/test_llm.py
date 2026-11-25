@@ -8,6 +8,7 @@ from aiflow.core import llm
 
 
 def test_analyze_crash_logs_not_configured(monkeypatch):
+    monkeypatch.setenv("AIFLOW_ENABLE_LLM", "1")
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     # Mock 掉本地配置读取，保证测试环境隔离且不发真实请求
     with patch("aiflow.core.llm._get_api_key", return_value=None):
@@ -18,6 +19,7 @@ def test_analyze_crash_logs_not_configured(monkeypatch):
 
 @patch("aiflow.core.llm.OpenAI")
 def test_analyze_crash_logs_success(mock_openai_cls, monkeypatch):
+    monkeypatch.setenv("AIFLOW_ENABLE_LLM", "1")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-fake")
     
     mock_client = MagicMock()
@@ -48,6 +50,7 @@ def test_analyze_crash_logs_success(mock_openai_cls, monkeypatch):
 def test_analyze_crash_logs_separates_evidence(mock_openai_cls, monkeypatch):
     """P2-10（AN）：evidence 必须是独立参数，进入独立 untrusted 块，不拼进 symptom。"""
     assert "evidence" in inspect.signature(llm.analyze_crash_logs).parameters
+    monkeypatch.setenv("AIFLOW_ENABLE_LLM", "1")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-fake")
     mock_client = MagicMock()
     mock_openai_cls.return_value = mock_client
@@ -80,6 +83,7 @@ def test_analyze_crash_logs_separates_evidence(mock_openai_cls, monkeypatch):
 
 @patch("aiflow.core.llm.OpenAI")
 def test_analyze_crash_logs_invalid_json(mock_openai_cls, monkeypatch):
+    monkeypatch.setenv("AIFLOW_ENABLE_LLM", "1")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-fake")
     mock_client = MagicMock()
     mock_openai_cls.return_value = mock_client

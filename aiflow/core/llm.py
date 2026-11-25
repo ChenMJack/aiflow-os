@@ -39,6 +39,13 @@ def _get_api_key() -> str | None:
 def _get_client(beta: bool = False) -> OpenAI:
     if OpenAI is None:
         raise LLMNotConfigured("openai package is not installed. Run: pip install openai")
+    # 默认关闭：即使 DEEPSEEK_API_KEY 存在，也不创建客户端。
+    # 只有显式 AIFLOW_ENABLE_LLM=1（+ key）才允许 autonomous/vision 等内部 LLM。
+    if os.environ.get("AIFLOW_ENABLE_LLM") != "1":
+        raise LLMNotConfigured(
+            "aiflow internal LLM is disabled by default. "
+            "Set AIFLOW_ENABLE_LLM=1 (and DEEPSEEK_API_KEY) only for autonomous workflows."
+        )
     api_key = _get_api_key()
     if not api_key:
         raise LLMNotConfigured("API Key not found. Please set DEEPSEEK_API_KEY.")

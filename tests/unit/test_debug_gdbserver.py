@@ -22,6 +22,11 @@ def _allow():
     return PolicyDecision(action="allow", mode="allow", reason="test-allow")
 
 
+@pytest.fixture(autouse=True)
+def _no_settle(monkeypatch):
+    monkeypatch.setattr(dgs.time, "sleep", lambda *_: None)
+
+
 def _fn(name):
     fn = getattr(dgs, name, None)
     if fn is None:

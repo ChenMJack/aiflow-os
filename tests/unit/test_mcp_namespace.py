@@ -5,6 +5,10 @@ import json
 import subprocess
 import sys
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 
 def _server_info(env_value):
     env_setup = "" if env_value is None else f"import os; os.environ['AIFLOW_MCP_NAMESPACE']={env_value!r};"

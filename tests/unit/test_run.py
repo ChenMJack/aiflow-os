@@ -15,6 +15,11 @@ from aiflow.core.result import PolicyDecision, Status
 from aiflow.tools import run as run_mod
 
 
+@pytest.fixture(autouse=True)
+def _no_settle(monkeypatch):
+    monkeypatch.setattr(run_mod.time, "sleep", lambda *_: None)
+
+
 def _fn(name):
     fn = getattr(run_mod, name, None)
     if fn is None:

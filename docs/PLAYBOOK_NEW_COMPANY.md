@@ -44,14 +44,14 @@
 ### 1.4 API（默认不配）
 - 问：aiflow 是否启用内部 LLM？
   - **默认否**：evidence 模式；CC 负责推理；build/run/deploy/serial/debug/logs/collect 可用。
-  - 是：只检查环境变量 `DEEPSEEK_API_KEY` 是否存在；CC **不读取、不回显、不写盘**。没有就让用户自己在系统环境变量里设。
-- 说明：CC/CCswitch 的 key 不会自动给 aiflow；aiflow 不读 CC 配置（ADR-037）。
+  - 是：必须同时设 `AIFLOW_ENABLE_LLM=1` 和 `DEEPSEEK_API_KEY`；CC **不读取、不回显、不写盘**。
+- 说明：CC/CCswitch 的 key 不会自动给 aiflow；aiflow 不读 CC 配置（ADR-037）。默认 evidence/测试都不使用 aiflow key；只有显式 `AIFLOW_ENABLE_LLM=1` 才可能调用内部 LLM。
 
 ### 1.5 自检与重启
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1293+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
+pytest -q                   # Linux 1294+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -161,7 +161,7 @@ CC 的固定顺序：
 | 工具返回 `server stale` | 代码已变；重启 CC/MCP server |
 | 下载慢/失败 | 换镜像（显式 `PIP_INDEX_URL`）；不要偷偷测速；离线包 |
 | Windows 乱码/WinError 32 | `chcp 65001`、`PYTHONIOENCODING=utf-8`；改依赖前退出 CC |
-| 无 API | evidence 模式可用；只有 autonomous workflow 需要 `DEEPSEEK_API_KEY` |
+| 无 API | evidence 模式可用；默认硬关闭内部 LLM；只有 autonomous workflow 显式设 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY` 才用 |
 | 公司禁止外发 | 不配 aiflow LLM；不把代码/日志发给外部；用 evidence + CC 本地推理 |
 | profile 缺失/多项目 | 按 cwd 向上解析，嵌套项目取最深；显式 profile 覆盖；仍无 profile 时先 `aiflow init` |
 

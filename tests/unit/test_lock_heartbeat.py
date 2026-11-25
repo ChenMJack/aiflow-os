@@ -70,6 +70,7 @@ def test_heartbeat_called_during_slow_node(db, monkeypatch):
 
 # ---------- T-2.5-2: lease_expires_at 被延长 ----------
 
+@pytest.mark.slow
 def test_lease_expires_at_extended(db, monkeypatch):
     real_heartbeat = state.heartbeat
     leases = []
