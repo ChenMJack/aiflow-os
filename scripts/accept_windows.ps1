@@ -111,7 +111,7 @@ if ($WithRag) {
         Fail "WithRag requires data\models\bge-m3; copy it from Linux/USB first"
     }
     if (!$TorchVersion) {
-        $tv = (& $py -c 'import torch; print(torch.__version__.split("+")[0])' 2>$null).Trim()
+        $tv = (& $py -c 'import torch; print(torch.__version__.split(chr(43))[0])' 2>$null).Trim()
         if ($LASTEXITCODE -ne 0 -or !$tv) {
             Fail "WithRag needs -TorchVersion (e.g. 2.14.1) because .venv has no torch"
         }
@@ -177,7 +177,8 @@ try {
     Step "4/7" "install.ps1 -Offline$(if ($WithRag) { ' -WithRag' })"
     $installArgs = @("-Offline")
     if ($WithRag) { $installArgs += "-WithRag" }
-    & (Join-Path $coreDir "install.ps1") @installArgs
+    # PS 5.1 array splatting does not bind named switch parameters; pass them explicitly.
+    & (Join-Path $coreDir "install.ps1") -Offline:($installArgs -contains "-Offline") -WithRag:($installArgs -contains "-WithRag")
     if ($LASTEXITCODE -ne 0) {
         Pop-Location
         Fail "install.ps1 failed"
@@ -218,7 +219,8 @@ try {
             Fail "CUDA packages present in RAG install: $nv"
         }
         if (!$SkipEmbed) {
-            $dim = (& $venvPython -c 'from aiflow.cognition.rag.embedder import embed_texts; print(len(embed_texts(["hello"])[0]))').Trim()
+            # PS 5.1 strips embedded double quotes from native args; feed text via stdin.
+            $dim = ("hello" | & $venvPython -c 'from aiflow.cognition.rag.embedder import embed_texts; print(len(embed_texts([input()])[0]))').Trim()
             Write-Host "embedding_dim: $dim"
             if ($dim -ne "1024") {
                 Pop-Location
