@@ -32,6 +32,7 @@ if ($WithRag) {
 }
 $bundleKind = if ($WithRag) { "rag" } else { "wheels" }
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $ScriptDir "zip_util.ps1")
 if (!$RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $ScriptDir "..")).Path }
 $RepoRoot = (Resolve-Path $RepoRoot).Path
 
@@ -198,7 +199,7 @@ try {
     }
 
     Remove-Item -Force -ErrorAction SilentlyContinue $archive, ($archive + ".sha256")
-    Compress-Archive -Path $wheels -DestinationPath $archive -Force
+    New-AiflowZipArchive -Path $wheels -DestinationPath $archive -Force
     $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLower()
     Set-Content -Path ($archive + ".sha256") -Value ($hash + "  " + (Split-Path -Leaf $archive))
 

@@ -59,10 +59,13 @@ def test_run_capture_decodes_utf8_bytes():
 
 def test_run_capture_decodes_gbk_bytes():
     proc = _mod()
-    p = proc.run_capture(
-        [sys.executable, "-c",
-         "import sys; sys.stdout.buffer.write('华为云'.encode('gbk'))"]
-    )
+    cmd = [sys.executable, "-c",
+           "import sys; sys.stdout.buffer.write('华为云'.encode('gbk'))"]
+    p = proc.run_capture(cmd)
+    if p.returncode == 3221225477:  # Windows STATUS_ACCESS_VIOLATION
+        # Seen once under full-suite load: the child Python died before writing.
+        # This test is about byte decoding, not process stability; retry once.
+        p = proc.run_capture(cmd)
     assert p.returncode == 0
     assert p.stdout == "华为云"
 

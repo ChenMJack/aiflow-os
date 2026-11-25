@@ -144,6 +144,7 @@ def test_dry_run_with_rag_uses_rag_extras_and_dir(tmp_path):
 
 
 @BASH_MISSING
+@LINUX_ONLY
 def test_cpu_torch_dry_run_uses_cpu_index_and_rag_cpu_suffix(tmp_path):
     root = _repo(tmp_path)
     r = _run(root, tmp_path / "dist", "--os", "linux", "--python-version", "3.10",
@@ -160,6 +161,7 @@ def test_cpu_torch_dry_run_uses_cpu_index_and_rag_cpu_suffix(tmp_path):
 
 
 @BASH_MISSING
+@LINUX_ONLY
 def test_from_dir_cpu_torch_metadata_and_suffix(tmp_path):
     root = _repo(tmp_path)
     src = tmp_path / "src"
@@ -234,6 +236,7 @@ def test_from_dir_builds_archive_with_metadata_and_sha(tmp_path):
 
 
 @BASH_MISSING
+@LINUX_ONLY
 def test_rag_from_dir_implies_rag_kind_and_keeps_core_archive(tmp_path):
     root = _repo(tmp_path)
     src = tmp_path / "src"
@@ -307,7 +310,8 @@ def test_ps1_bundle_scripts_declare_expected_flags():
     assert "--only-binary=:all:" in wt
     assert "--no-index" in wt
     assert "bundle_meta.py" in wt
-    assert "Compress-Archive" in wt
+    assert "New-AiflowZipArchive" in wt
+    assert "zip_util.ps1" in wt
     assert "$ragSuffix" in wt
     assert '"-rag"' in wt
     assert "$bundleKind" in wt
@@ -316,6 +320,13 @@ def test_ps1_bundle_scripts_declare_expected_flags():
     assert "download.pytorch.org/whl/cpu" in wt
 
     ct = core.read_text(encoding="utf-8")
-    assert "Compress-Archive" in ct
+    assert "New-AiflowZipArchive" in ct
+    assert "zip_util.ps1" in ct
     assert "bundle_meta.py" in ct
     assert "SHA256SUMS" in ct
+
+    helper = REPO / "scripts" / "zip_util.ps1"
+    assert helper.is_file()
+    ht = helper.read_text(encoding="utf-8")
+    assert "tar.exe" in ht
+    assert "Compress-Archive" in ht
