@@ -83,7 +83,7 @@ if ($pyParts.Count -lt 2) {
 $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
 
 if ($CpuTorch -and !$TorchVersion) {
-    $TorchVersion = (& $py -c 'import torch; print(torch.__version__.split("+")[0])' 2>$null).Trim()
+    $TorchVersion = (& $py -c 'import torch; print(torch.__version__.split(chr(43))[0])' 2>$null).Trim()
 }
 if ($CpuTorch -and !$TorchVersion) {
     Write-Host "ERROR: -CpuTorch requires -TorchVersion (or an installed torch)" -ForegroundColor Red

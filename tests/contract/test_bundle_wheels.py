@@ -318,6 +318,9 @@ def test_ps1_bundle_scripts_declare_expected_flags():
     assert "$CpuTorch" in wt
     assert "--cpu-torch" in wt
     assert "download.pytorch.org/whl/cpu" in wt
+    # PS 5.1 strips embedded double quotes from native args.
+    assert 'torch.__version__.split("+")' not in wt
+    assert "torch.__version__.split(chr(43))" in wt
 
     ct = core.read_text(encoding="utf-8")
     assert "New-AiflowZipArchive" in ct

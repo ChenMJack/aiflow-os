@@ -44,12 +44,20 @@ def test_make_bundle_ps1_orchestrates_all_parts():
     assert "bundle_core.ps1" in text
     assert "bundle_wheels.ps1" in text
     assert "-WithRag" in text
-    assert "-CpuTorch" in text
+    assert '$ragArgs["WithRag"] = $true' in text
+    assert '$ragArgs["CpuTorch"] = $true' in text
     assert "data\\models\\bge-m3" in text
     assert "SHA256SUMS" in text
     assert "DEPLOY.txt" in text
     assert "install.ps1 -Offline" in text
     assert "-NoRag" in text
+    # PS 5.1 strips embedded double quotes from native args.
+    assert 'print(f"{sys.version_info' not in text
+    assert "str(sys.version_info.major)+chr(46)" in text
+    # PS 5.1 array splatting does not bind named parameters; use hashtables.
+    assert "$wheelArgs = @{" in text
+    assert "$ragArgs = $wheelArgs.Clone()" in text
+    assert "$wheelArgs = @(" not in text
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")

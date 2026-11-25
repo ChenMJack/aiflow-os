@@ -26,7 +26,7 @@ if (!$version) {
 
 $py = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 if (!(Test-Path $py)) { $py = "python" }
-$pyver = (& $py -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")').Trim()
+$pyver = (& $py -c 'import sys; print(str(sys.version_info.major)+chr(46)+str(sys.version_info.minor))').Trim()
 if ($LASTEXITCODE -ne 0 -or !$pyver) {
     Write-Host "ERROR: cannot determine Python version" -ForegroundColor Red
     exit 1
@@ -47,11 +47,14 @@ Write-Host "=== aiflow make_bundle: version=$version os=windows python=$pyver ou
 & (Join-Path $ScriptDir "bundle_core.ps1") -RepoRoot $RepoRoot -Out $Out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$wheelArgs = @(
-    "-RepoRoot", $RepoRoot, "-Os", "windows", "-PythonVersion", $pyver,
-    "-Extras", "core,dev", "-Out", $Out
-)
-if ($NoVerify) { $wheelArgs += "-NoVerify" }
+$wheelArgs = @{
+    RepoRoot = $RepoRoot
+    Os = "windows"
+    PythonVersion = $pyver
+    Extras = "core,dev"
+    Out = $Out
+}
+if ($NoVerify) { $wheelArgs["NoVerify"] = $true }
 & (Join-Path $ScriptDir "bundle_wheels.ps1") @wheelArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -59,10 +62,11 @@ $ragBuilt = $false
 if (!$NoRag) {
     $model = Join-Path $RepoRoot "data\models\bge-m3"
     if (Test-Path $model) {
-        $ragArgs = $wheelArgs + @("-WithRag")
+        $ragArgs = $wheelArgs.Clone()
+        $ragArgs["WithRag"] = $true
         if (!$RagCuda) {
-            $ragArgs += "-CpuTorch"
-            if ($TorchVersion) { $ragArgs += @("-TorchVersion", $TorchVersion) }
+            $ragArgs["CpuTorch"] = $true
+            if ($TorchVersion) { $ragArgs["TorchVersion"] = $TorchVersion }
         }
         & (Join-Path $ScriptDir "bundle_wheels.ps1") @ragArgs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
