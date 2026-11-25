@@ -1,4 +1,4 @@
-> 📋 层级：L1 宪法｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
+> 📋 层级：L1 宪法｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-25
 > **适用对象**：Claude Code（CC，能执行命令、读写文件的 agent）。
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）、`ARCHITECTURE.md`（架构红线与设计原则）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 > **版本说明**：本文件已从"网页对话式开发规则"重写为 **CC 原生规则**。旧版（要求用户复制粘贴、给用户执行命令、四反引号包裹等）见 git 历史（2026-11-18 之前的 commit）。旧规则编号映射见 §七。
@@ -19,7 +19,7 @@
 
 绝不允许在核心代码中写死任何领域知识：行业词汇、芯片型号、项目类型、目录约定、路径、口语、症状标签、工作流选择规则——全部外置。
 
-外置位置：项目配置 → `profile.yaml`；领域思考 → `skills/<name>/prompt.md`；工序 → `workflows/*.yaml`；工具链差异 → `adapters`；症状词表 → `skills/symptom_keywords/*.yaml`。
+外置位置：项目配置 → `profile.yaml`；领域思考 → `cc_skills/`（CC 角色/路由；内部 LLM 已退役）；确定性知识 → `skills/`（case 模板/症状词表）；工序 → `workflows/*.yaml`；工具链差异 → `adapters`。
 
 **判断标准**：这次改动改的是"加载/调度/执行"，还是"知识"？如果是知识，它就不该进 Python。
 
@@ -739,7 +739,7 @@ EOF
 - 日志/串口/构建输出只取摘要 + 关键行 + 尾部；完整内容落 artifact。
 - MCP 只保留 10 个高层工具；低层原语走 CLI。
 - 默认 evidence 模式；只有 CLI/daemon/明确需要时才用 autonomous workflow。
-- 记录 session ledger（输出字节 / 内部 LLM token / 重试次数），验证是否真的省。
+- 记录 session ledger（输出字节 / 重试次数；`llm_tokens` 为历史字段，恒 0），验证是否真的省。
 
 ### R43. 数据与 RAG
 
@@ -760,4 +760,4 @@ EOF
 
 ---
 
-_最后更新：2026-11-24｜R-Meta-12 读法表改为 PLAYBOOK/PRODUCT_MODEL/FUTURE_BACKLOG；VISION/OPERATING_MODEL 归档引用。上一版（2026-11-19）：§八工具优先。_
+_最后更新：2026-11-25｜清理 LLM 退役后的 skill prompt 路径引用（改为 `cc_skills/` + `skills/`）；R42 ledger 措辞。上一版（2026-11-24）：R-Meta-12 读法表。_

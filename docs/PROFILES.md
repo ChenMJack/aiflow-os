@@ -1,6 +1,6 @@
 # Profile v2：项目配置规范与真实例子
 
-> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-19
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-25
 > **用途**：把"一个项目怎么构建、怎么运行、怎么部署、怎么调试、用什么探针、日志在哪"写成声明式配置。换公司/换项目只换 profile，不改核心代码。
 > **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml`（工具侧），**不写公司仓库**。
 
@@ -535,4 +535,4 @@ capabilities:
 
 ---
 
-_最后更新：2026-11-20｜W6-3：`Profile.company` / per-company workspace / `aiflow company purge`。上一版：W4 brief/adapter/Profile v2。_
+_最后更新：2026-11-25｜qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge；上一版 W4 brief/adapter/Profile v2。_

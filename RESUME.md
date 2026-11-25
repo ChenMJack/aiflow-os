@@ -72,9 +72,9 @@
 5. **RAG**：代码 3 文件/5 块/1024 维；datasheet 2 PDF/106 页/164 块/1024 维；`SPI` 命中 HC32 p11+SI24R1 p17/36，`Si24R1 CE pin` 命中 SI24R1 p7。
 6. **缺口**：3 条记 `IDEAS.md`（doctor `rag_model` 路径误报；init v1 致 doctor 误报交叉编译器；datasheet 泛化中文 query 跨手册偏置），未擅自修。
 
-**追加（IDEAS #1/#2 已修）**：① doctor `rag_model` 改为工具侧 `data/models/bge-m3` 优先、`~/.aiflow/models` 回退；② qt-qmake 的 `init` 生成 v2 `build.host`（qmake/唯一 .pro/工具侧 build-dir），多个/缺失 .pro 或 qmake 不在 PATH 时写 gaps；各 +2 契约测试；全量 **1232 passed + 1 skipped**。改 `aiflow/doctor/checks.py`、`aiflow/tools/init.py`、`tests/unit/test_doctor_rag_model.py`、`tests/unit/test_init_qmake_v2.py`。
+**追加（IDEAS #1/#2 已修 + 文档清理）**：① doctor `rag_model` 改为工具侧 `data/models/bge-m3` 优先、`~/.aiflow/models` 回退；② qt-qmake 的 `init` 生成 v2 `build.host`（qmake/唯一 .pro/工具侧 build-dir），多个/缺失 .pro 或 qmake 不在 PATH 时写 gaps；各 +2 契约测试；全量 **1232 passed + 1 skipped**。文档清理：TESTING 旧计数 1212→1232、头/脚日期、`skills/<name>/prompt.md`→`cc_skills/`+`skills/`（WHAT_IT_IS/ARCHITECTURE §2/CONVERSATION_RULES §零，指挥官批准）。
 
-**本轮修改文件**：`RESUME.md`、`IDEAS.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PROFILES.md`；代码 `aiflow/doctor/checks.py`、`aiflow/tools/init.py`；测试 `tests/unit/test_doctor_rag_model.py`、`tests/unit/test_init_qmake_v2.py`。工具侧新增 `data/workspaces/test_camera_qt_1a275219/`、`test_camera_qt_initcheck/` 与 `data/rag_db/test_camera_qt{,_datasheet}/`。
+**本轮修改文件**：`RESUME.md`、`IDEAS.md`、`README.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`TESTING.md`、`docs/WHAT_IT_IS.md`、`docs/WORKFLOWS.md`、`docs/FUTURE_BACKLOG.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PROFILES.md`；代码 `aiflow/doctor/checks.py`、`aiflow/tools/init.py`；测试 `tests/unit/test_doctor_rag_model.py`、`tests/unit/test_init_qmake_v2.py`。工具侧新增 `data/workspaces/test_camera_qt_1a275219/`、`test_camera_qt_initcheck/` 与 `data/rag_db/test_camera_qt{,_datasheet}/`。
 
 ## 基线
 
@@ -178,4 +178,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜真实项目演练完成（test_camera_qt，项目零写入）；IDEAS #1（doctor `rag_model` 路径）、#2（init v1→v2 host 骨架）已修，各 +2 测试，全量 1232 + 1 skipped；下一步 IDEAS #3 观察或继续 Phase 3-4/C5。_
+_最后更新：2026-11-25｜真实项目演练完成（test_camera_qt，项目零写入）；IDEAS #1/#2 已修，各 +2 测试，全量 1232 + 1 skipped；文档清理完成（TESTING 计数、头/脚日期、skills prompt 引用→cc_skills/skills）；下一步 IDEAS #3/#4 观察或继续 Phase 3-4/C5。_

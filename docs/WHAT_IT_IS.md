@@ -47,7 +47,8 @@ AI 必须能通过 aiflow 读到真实硬件状态，而不是靠猜代码。串
 ### 4. 知识外置
 **代码只做三件事：加载、调度、执行。代码绝不"知道"任何领域知识。**
 - 项目配置 → `profile.yaml`
-- 领域思考 → `skills/<name>/prompt.md`
+- 领域思考 → `cc_skills/`（CC 角色/路由；2026-11-25 内部 LLM 退役）
+- 确定性知识 → `skills/`（case 模板/症状词表）
 - 工序 → `workflows/*.yaml`
 - 工具链差异 → adapters
 
@@ -153,4 +154,4 @@ CC 是大脑，aiflow 是神经系统。aiflow 不做意图推断，不做选链
 
 ---
 
-_最后更新：2026-11-24｜吸收原 VISION 的 G1-G10 摘要；VISION 详情归档到 `docs/archive/VISION.md`。上一版（2026-11-19）：§八/§九。_
+_最后更新：2026-11-25｜§四知识外置改为 `cc_skills/`（领域思考）+ `skills/`（确定性知识），对应内部 LLM 退役；G1-G10 摘要来自原 VISION（详情 `docs/archive/VISION.md`）。_

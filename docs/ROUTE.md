@@ -181,7 +181,7 @@
 - datasheet RAG、行业故障集（W6-4 余项，可选）。
 - ✅ 公司数据隔离（W6-3）：per-company data root；`company purge` 只删 `<data-root>/workspaces`，默认 dry-run；加密未做。
 
-### Stage C（产品化，C1-C4 已完成）
+### Stage C（产品化，C1-C4/C6 已完成，C5 按需）
 
 **目标**：新公司/新电脑，从零到日常开发，用户只回答选项与物理事实，CC 执行；项目零写入；可离线。
 

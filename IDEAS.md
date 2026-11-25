@@ -1,6 +1,6 @@
 # IDEAS：想法缓冲区
 
-> 层级：L2 状态｜状态：🚧 待评估｜必读：否｜最后更新：2026-11-20
+> 层级：L2 状态｜状态：🚧 待评估｜必读：否｜最后更新：2026-11-25
 > 规则：看到不相关 bug / 异味 / 改进点，只记录 + 报告，不擅自开工（`CONVERSATION_RULES.md` R-Meta-11）。
 
 ## 待评估
@@ -24,4 +24,9 @@
 - **现象**：`rag search-datasheet "CE CSN 引脚控制"` 前三名全是 HC32L110 页面；改成 `"Si24R1 CE pin"` 后第一名命中 SI24R1 第 7 页 Pin Information。
 - **证据**：两次检索的 `keyword_score` / `page` 输出（工具侧 `data/rag_db/test_camera_qt_datasheet`）。
 - **建议**：不是 bug，但可评估"query 中的型号 token → 手册名加权"或按文件分组展示；等真实检索痛点再动。
+
+### 4. `core/skill.py` 的 `prompt.md` 加载器在 LLM 退役后无调用方（2026-11-25 文档清理发现）
+
+- **现象**：`load_skill_prompt` / `list_skills` 仍有单测，但 `aiflow/` 内无调用方；`skills/` 下只有 case 模板/症状词表，无 `prompt.md`。
+- **建议**：评估删除或改造为确定性模板加载器；本轮只清理文档引用，不动代码。
 

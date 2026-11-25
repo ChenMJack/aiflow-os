@@ -337,4 +337,4 @@ exit
 
 ---
 
-_最后更新：2026-11-19｜W4-2：新增 §4.1 workflow selection/requires 契约（选链外置、profile_fields_any）；上一版新增 D8013 / D500 IAR / HC32 Keil 三条真实闭环。_
+_最后更新：2026-11-25｜内部 LLM 退役后 debug workflow 改为 evidence-only；W4-2 selection/requires 契约；D8013 / D500 IAR / HC32 Keil 三条真实闭环。_

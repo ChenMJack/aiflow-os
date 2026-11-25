@@ -122,7 +122,7 @@
 | 契约 | `test_gate.py`（仅 schema 定义）、`test_submit_gate_validation.py`（T-5.1）、`test_workflow_requires.py`（T-5.2）、`test_jlink_returncode.py`（T-5.4）、`test_keil_success_detection.py`（T-5.6）、`test_failure_recoverable_hints.py`（T-5.10）、`test_profile_index.py`（T-5.13，P2-17）、`test_rag_index_incremental.py`（T-5.14，P2-9）、`test_dead_code_removed.py`（T-5.15，P2-1）、`test_deploy_artifact_contract.py`（T-5.16，P2-4）、`test_build_qmake.py`（T-5.17，P2-18）、`test_mcp_surface.py`/`test_mcp_namespace.py`（T-5.19，P2-5）、`test_workflow_engine.py`/`test_runner.py`（T-5.20，P2-14）、`test_project_type_mapping.py`（T-5.21，P2-15）、`test_gate.py`/`test_git_merge_nodes.py`（T-5.22，P2-13）、`test_summary_externalized.py`（T-5.23，P2-2）、`test_init_scan_hints.py`（T-5.24，P2-3）、`test_install_defaults.py`（T-5.25，P2-7）、`test_doctor_info_status.py`（T-5.26，P2-8）、`test_collect_serial_fallback.py`（T-5.27，P2-11）、`test_install_pip_index.py`（T-5.28，P2-16）、`test_proc_decode.py`（T-5.41，G6）、`test_profile_empty_adapter.py`（T-5.42，G7）、`test_profile_no_deploy.py`（T-5.43，G8） | T-5.5 | 1 条 |
 | 认知/检索 | `test_retrieve.py`、`test_retrieve_rag_fallback_warning.py`（T-6.3）、`test_rag_indexer_chunking.py`（T-6.6，P1-6）、`test_embedder_cache.py`（T-6.7，P1-7） | 无 | 内部 LLM 分类已退役 |
 
-**断言表随内部 LLM 退役已删减；当前以 `pytest -q` 实际结果为准（1212 passed + 1 skipped）。**
+**断言表随内部 LLM 退役已删减；当前以 `pytest -q` 实际结果为准（1232 passed + 1 skipped，2026-11-25）。**
 
 ---
 
@@ -130,8 +130,8 @@
 
 ### 8.1 测试分层（2026-11-25）
 
-- **默认全量**：`pytest -q`（含 `slow`），约 31s，**1212 passed + 1 skipped**。
-- **快速回路**：`pytest -q -m "not slow"`，跳过 7 条 slow，约 26s，**1205 passed + 1 skipped**。
+- **默认全量**：`pytest -q`（含 `slow`），约 34s，**1232 passed + 1 skipped**。
+- **快速回路**：`pytest -q -m "not slow"`，跳过 7 条 slow，约 27s，**1225 passed + 1 skipped**。
 - **契约回路**：`pytest -q tests/contract`，约 11s。
 - markers `slow` 定义在 `pyproject.toml`；**默认全量不排除 slow**，提交前仍跑全量。
 - **aiflow 不调用任何 LLM/API**：内部 LLM 已退役（2026-11-25）；测试中不再有真实 LLM 客户端创建。
@@ -244,11 +244,11 @@
 
 ---
 
-### Stage C：产品化（C1-C4 已实现，C5-C6 待实现）
+### Stage C：产品化（C1-C4/C6 已实现，C5 按需）
 
 | # | 断言 | 状态 |
 |---|---|---|
-| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP 选项，执行后明确提示重启；用户不手敲命令 | ✅ `cc_skills/onboarding|usage|router` + 基础角色已落；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 C2 已可用；C3 离线包已可支撑端到端演练（真实新公司演练待做） |
+| C-1 | 第一个对话：onboarding skill 检测 OS/Python/离线包，给安装/RAG/MCP 选项，执行后明确提示重启；用户不手敲命令 | ✅ `cc_skills/onboarding|usage|router` + 基础角色已落；`tests/contract/test_cc_skills_layout.py`（11 条）；安装器 C2 已可用；C3 离线包已可支撑；真实项目 Phase 1-2 演练 2026-11-25（test_camera_qt，项目零写入） |
 | C-2 | 第二个对话：MCP 按 cwd 自动解析 profile；无 profile 时 CC 执行 `aiflow init` 后继续；公司项目零写入 | ✅ `tests/unit/test_profile_resolve_cwd.py`（7 条：精确/父目录/嵌套/索引修复/零写入）、`tests/contract/test_mcp_auto_profile.py`（21 条）、`tests/contract/test_setup_cc_skills.py`（16 条：安装/卸载/dry-run/force/权限） |
 | C-3 | 便携分发：本体包 + Win/Linux 配件包（core/RAG）离线安装；不碰系统 pip/配置；uninstall 可移除 MCP 条目；断网验收 | ✅ Linux core/wheels 实测 `--no-index` → 10 tools；Windows core+wheels 2026-11-24 PASS、RAG 2026-11-25 PASS @ 407000a；RAG 双平台已产；见 `PORTABLE_DISTRIBUTION.md` §9/§10 |
 | C-3.1 | 本体包含 VERSION/BUNDLE.json/SHA256SUMS；排除 data/.venv/dist/wheels 内容/__pycache__/egg-info；脏工作区默认拒绝 | ✅ `tests/contract/test_bundle_core.py`（4 条）；`tests/contract/test_bundle_meta.py`（5 条） |

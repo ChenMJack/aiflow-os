@@ -1,4 +1,4 @@
-> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-19
+> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-25
 > **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
 > **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROUTE.md`（当前 W0-W6 路线）、`docs/PLAYBOOK_NEW_COMPANY.md`（项目接管）、`docs/PROFILES.md`（Profile v2）、`docs/WORKFLOWS.md`（真实闭环）、`docs/EVIDENCE_AND_RAG.md`（证据/数据）、`docs/archive/ROADMAP.md`（长期扩展愿景）。
 
@@ -132,17 +132,17 @@ aiflow
 - `summary._STATE_SUMMARIZERS` 硬编码 workflow 名称字典
 - `init._WRITE_HINTS` / `_READONLY_HINTS` 硬编码目录名（`kernel` / `third_party` / `src`）
 - `init._detect_project_type` 硬编码 `*.uvprojx` / `*.ewp` / `arm-none-eabi` 特征
-- `evidence.py` 的 `check("mcu_dead", ...)` 标签名与 `classify_symptom` 的 prompt 枚举无契约绑定
+- `evidence.py` 的 `check("mcu_dead", ...)` 标签名与 `classify_symptom` 的 prompt 枚举无契约绑定（`classify_symptom` 已随 2026-11-25 内部 LLM 退役删除，保留为历史教训）
 
 **红线**：
 - **代码只做三件事**：加载配置、调度节点、执行原子操作。
 - **代码绝不"知道"任何领域知识**：芯片型号、工具链差异、项目类型、目录约定、症状标签、工作流选择规则——全部外置。
 - **领域知识的外置位置**：
   - 项目配置 → `profile.yaml`
-  - 领域思考 → `skills/<name>/prompt.md`
+  - 领域思考 → `cc_skills/`（CC 角色/路由；内部 LLM 已退役）
   - 工序 → `workflows/*.yaml`
   - 工具链差异 → `adapters`（每个 adapter 只认识自己的工具链）
-  - 症状词表 → `skills/symptom_keywords/*.yaml`
+  - 确定性知识 → `skills/`（症状词表 `symptom_keywords/*.yaml`、case 模板 `case_file/template.md`）
 - **新增项目类型、新增工序、新增领域，都不应改 Python 代码**。
 - **判断标准**：这次改动改的是"加载/调度/执行"，还是"知识"？如果是知识，它就应该进配置，不进 Python。
 
