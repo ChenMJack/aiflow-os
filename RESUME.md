@@ -62,6 +62,20 @@
 - 文档同步：`README.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PRODUCT_MODEL.md`、`TESTING.md`、`docs/FUTURE_BACKLOG.md`、`DECISIONS.md`（ADR-042 实现状态）、`RESUME.md`。
 - 产物（`dist/`，已被 .gitignore 忽略，不入库）：Linux `aiflow-0.1.0-core.tar.gz`（约 0.7MB）、`aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz`（17MB/43 wheels）；Windows `aiflow-0.1.0-core.zip`（约 0.9MB）、`aiflow-0.1.0-wheels-windows-x86_64-cp312.zip`（约 22.6MB/43 wheels）+ 各自 `.sha256`。
 
+## 本轮完成（2026-11-25，真实项目演练）
+
+**任务**：真实 Qt 工程 `/opt/App/Face_app/0_testcam/test_camera_qt` 演练 Phase 1-2；项目零写入。
+
+**结果（全部通过）**：
+1. **零写入**：项目 6 文件路径/大小/mtime 哈希 `a4816a6f...` 前后一致，无 `build/`；`pip.conf` mtime 未变。
+2. **brief/init**：无 profile brief 识别 `qt-qmake` 并给出 init 命令；`aiflow init` 生成工具侧 `data/workspaces/test_camera_qt_1a275219/profile.yaml`（v1），未写项目。
+3. **profile/doctor/build**：手填 v2 host kit（`/usr/bin/qmake`、`test_camera_qt.pro`、`linux-g++`、工具侧 `build-host`）；doctor can_run build/deploy、missing deploy.host/target_dir、unknown 5 项；`build --host` exit 0，产物 47,040 B ELF。
+4. **knowledge/reference**：4 条 knowledge + 2 本 PDF（默认只记路径，`2/2 rag_eligible`）；`brief read_first` 聚合 knowledge/references/session。
+5. **RAG**：代码 3 文件/5 块/1024 维；datasheet 2 PDF/106 页/164 块/1024 维；`SPI` 命中 HC32 p11+SI24R1 p17/36，`Si24R1 CE pin` 命中 SI24R1 p7。
+6. **缺口**：3 条记 `IDEAS.md`（doctor `rag_model` 路径误报；init v1 致 doctor 误报交叉编译器；datasheet 泛化中文 query 跨手册偏置），未擅自修。
+
+**本轮修改文件**：`RESUME.md`、`IDEAS.md`；未改代码/测试。工具侧新增 `data/workspaces/test_camera_qt_1a275219/` 与 `data/rag_db/test_camera_qt{,_datasheet}/`。
+
 ## 基线
 
 - Linux：`pytest -q` → **1228 passed + 1 skipped**（2026-11-25 C6 后；C4 +15、C6 +16；内部 LLM 退役删减 81 条）；`-m "not slow"` → **1221 + 1 skipped / 7 deselected**（约 26s）；全量约 34s。
@@ -73,6 +87,7 @@
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
 - Stage C **C1/C2/C3/C4/C6 已实现**；C5 按需（manager/product 与评估集）。
+- **真实项目演练（2026-11-25）**：`test_camera_qt` 全链路（brief/init/doctor/host build/knowledge/reference/RAG）通过，项目零写入；3 个缺口记 `IDEAS.md`。
 - C3 收尾完成：Linux/Windows core+wheels+RAG 均已实产并验收；Windows RAG PASS @ `407000a`。
 - C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试。
 - C6 完成：datasheet 页级统计/元数据、OCR 边界、hybrid 检索；HC32L110+SI24R1 离线真实验收；16 条测试；1228+1。
@@ -119,10 +134,11 @@
 - **RAG 包**：Linux CPU 1.8G、Windows RAG CPU 1.7G，均已实产并离线安装验证。Windows 需先把 bge-m3 放到 `data\models\bge-m3`；`bundle_wheels.ps1` 现在用 `scripts/zip_util.ps1`（tar.exe/Zip64）处理 >2GB 包。
 - 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`WINDOWS_ACCEPTANCE.md`、`EVIDENCE_AND_RAG.md` §6.5、`TESTING`/`PROGRESS`/`ROUTE`、`RESUME`。
 
-### 第 3 步：C6 已完成 / C5 按需
+### 第 3 步：C6 / 真实项目演练已完成；C5 按需
 - **C6（已完成，2026-11-25）**：HC32L110/SI24R1 离线索引+检索通过；扫描/混合 PDF 边界明确；OCR 不做（ADR-045）；旧 512→1024 索引用 `aiflow rag status` 检查、`rag index`/`rag index-datasheet` 重建。复跑见 `EVIDENCE_AND_RAG.md` §6.6。
+- **真实项目演练（已完成，2026-11-25）**：`/opt/App/Face_app/0_testcam/test_camera_qt`；brief（无 profile）→ init（工具侧 v1）→ 手填 v2 host kit → doctor → host build 0 → knowledge/reference → brief read_first → 代码 RAG（3 文件/5 块）→ datasheet RAG（2 PDF/106 页/164 块/1024 维）；项目 6 文件哈希前后一致，`pip.conf` mtime 未变；仓库仅 `RESUME.md`/`IDEAS.md` 改动。
 - **C5（按需）**：manager/product 角色 + 评估集；只有真实管理/产品任务时才做。
-- **下一步建议**：真实新公司/新项目演练整条 C1→C4→C6 流程，或按真实项目触发 C5。
+- **下一步建议**：先评估 `IDEAS.md` #1/#2（doctor `rag_model` 路径、init v1→v2 host 骨架）；或在另一个真实项目上继续 Phase 3-4 演练；C5 等真实管理/产品任务。
 
 ### 约束
 - 不把角色做成 aiflow 内部 LLM 节点；不引入多 Agent。
@@ -142,6 +158,7 @@
 
 ## 最近几轮摘要
 
+- **2026-11-25 真实项目演练**：`/opt/App/Face_app/0_testcam/test_camera_qt` 走通 brief（无 profile）→ init → 填 v2 host kit → doctor → host build（exit 0）→ knowledge/reference → brief read_first → 代码 RAG（3 文件/5 块/1024 维）→ datasheet RAG（HC32L110+SI24R1 106 页/164 块/1024 维，SPI/CE 命中）；项目 6 文件哈希前后一致、`pip.conf` mtime 未变；发现并记录 3 个缺口（`IDEAS.md` #1-#3），未改代码。
 - **2026-11-25 C6 Windows 复验**：`accept_windows.ps1 -WithRag` PASS @ 7505ecd；pytest 1211 + 18 skipped；wirelessLed 的 references 拷入 HC32L110+SI24R1，离线索引 106 页/164 块/1024 维，检索命中与 Linux 一致。
 - **2026-11-25 C6**：修复 `embed_query`；datasheet 页级统计/`datasheet_meta.json`/分块 overlap；扫描→`not_implemented`+`ocr_required`、混合→`partial`；检索向量+关键词重排；旧 512→1024 迁移（manifest v2/`rag status`/自动重建）；HC32L110+SI24R1 离线 106 页/164 块真实验收；16 条测试；全量 1228 + 1 skipped。
 - **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1212 + 1 skipped；项目零写入，company purge 覆盖。
@@ -161,4 +178,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜C1-C4、C6 完成（datasheet 真实 PDF/离线/hybrid 检索 + OCR 边界 + 512→1024 迁移；1228 + 1 skipped）；下一步 C5 按需或真实新公司演练。_
+_最后更新：2026-11-25｜真实项目演练完成（test_camera_qt：brief/init/doctor/host build/knowledge/reference/RAG，项目零写入；基线 1228 + 1 skipped）；3 个缺口记 `IDEAS.md`；下一步评估 IDEAS #1/#2 或继续 Phase 3-4/C5。_

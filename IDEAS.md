@@ -5,5 +5,21 @@
 
 ## 待评估
 
-（暂无）
+### 1. `doctor` 的 `rag_model` 检查路径与 embedder 不一致（2026-11-25 真实项目演练发现）
+
+- **现象**：`data/models/bge-m3`（2.2G）存在、`aiflow rag index/search/index-datasheet` 均成功（1024 维），但 `aiflow doctor --profile <p>` 仍报 `[!] rag_model 缺少 bge-m3 模型`。
+- **证据**：`aiflow/doctor/checks.py:94` 检查 `Path.home()/".aiflow"/"models"/"bge-m3"`；`aiflow/cognition/rag/embedder.py:52` 使用 `<repo_root>/data/models/bge-m3`；`aiflow/core/paths.py:20` 定义 `MODELS_DIR = DATA_DIR / "models"`。
+- **建议**：doctor 优先用 `MODELS_DIR`（工具侧 data/models），再回退 `~/.aiflow/models`；补一条契约测试（模型在 data/models 时 doctor 为 ok）。
+
+### 2. `init` 生成 v1 profile，首次 `doctor` 对 qt-qmake 误报交叉编译器缺失（2026-11-25 真实项目演练发现）
+
+- **现象**：`aiflow init` 对 qt-qmake 只生成 `version: 1` + `build.adapter: qmake`；随后 `doctor` 报 `build.toolchain.path (cross compiler bin dir)` 缺失，但本轮只想 host build，不需要交叉编译器。要跑 `build --host` 还必须手改为 v2。
+- **证据**：`aiflow/tools/init.py:_render_yaml` 固定 `version: 1`；`aiflow/doctor/checks.py:414-423` 对 v1 `qt-qmake` 走 `build.toolchain.path` 分支；`aiflow/core/profile.py:select_build` 要求 v2 才支持 `--host/--target`。
+- **建议**：init 对 `qt-qmake` 直接生成 v2 `build.host` 骨架（探测 qmake + pro_file + 工具侧 build_dir），或 doctor 的 v1 qt-qmake 分支区分"只做 host"；保持用户手填 board/deploy 的 unknown。
+
+### 3. datasheet hybrid 检索对泛化中文 query 有跨手册偏置（2026-11-25 真实项目演练观察）
+
+- **现象**：`rag search-datasheet "CE CSN 引脚控制"` 前三名全是 HC32L110 页面；改成 `"Si24R1 CE pin"` 后第一名命中 SI24R1 第 7 页 Pin Information。
+- **证据**：两次检索的 `keyword_score` / `page` 输出（工具侧 `data/rag_db/test_camera_qt_datasheet`）。
+- **建议**：不是 bug，但可评估"query 中的型号 token → 手册名加权"或按文件分组展示；等真实检索痛点再动。
 
