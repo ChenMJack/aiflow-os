@@ -31,7 +31,7 @@
 | 知识 | ✅ C4：knowledge（architecture/decisions/glossary/sessions）+ references/index + brief read_first；case 已有 |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
 | 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows core+wheels+RAG 实测 10 tools |
-| 测试 | Linux 1228 passed + 1 skipped；Windows 1211 passed + 18 skipped（2026-11-25 HEAD 7505ecd；含 C6 Windows 复验） |
+| 测试 | Linux 1230 passed + 1 skipped（含 doctor +2）；Windows 1211 passed + 18 skipped（2026-11-25 HEAD 7505ecd；含 C6 Windows 复验；doctor +2 未复跑） |
 
 ---
 

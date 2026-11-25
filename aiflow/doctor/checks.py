@@ -73,6 +73,20 @@ class DoctorReport:
 # 本机检查
 # ---------------------------------------------------------------------------
 
+def _find_rag_model() -> Path | None:
+    """按 embedder 的真实顺序定位 bge-m3：工具侧 data/models 优先，旧 ~/.aiflow 回退。"""
+    from aiflow.core.paths import MODELS_DIR
+
+    candidates = [
+        Path(MODELS_DIR) / "bge-m3",
+        Path.home() / ".aiflow" / "models" / "bge-m3",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def check_local(report: DoctorReport) -> None:
     py_ver = platform.python_version()
     if sys.version_info >= (3, 10):
@@ -91,8 +105,8 @@ def check_local(report: DoctorReport) -> None:
         import sentence_transformers
         report.add("rag_deps", "ok", "RAG 依赖已安装")
         
-        model_path = Path.home() / ".aiflow" / "models" / "bge-m3"
-        if model_path.exists():
+        model_path = _find_rag_model()
+        if model_path is not None:
             report.add("rag_model", "ok", f"RAG 模型已就位: {model_path}")
         else:
             report.add("rag_model", "warn", "缺少 bge-m3 模型，将在首次检索时自动下载。建议设置 HF_ENDPOINT=https://hf-mirror.com")

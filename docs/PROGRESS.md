@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3/C4/C6 完成（C5 按需，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1228 passed + 1 skipped；Windows 1211 passed + 18 skipped（2026-11-25 HEAD 7505ecd；C4/C6/LLM 后；Windows C6 复验通过）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3/C4/C6 完成（C5 按需，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1230 passed + 1 skipped（含 doctor +2）；Windows 1211 passed + 18 skipped（2026-11-25 HEAD 7505ecd；C4/C6/LLM 后；Windows C6 复验通过；本次 +2 未在 Windows 复跑）。**
 
 ---
 
@@ -31,8 +31,8 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1228 passed + 1 skipped**（全量 ~34s；C6 +16） | skipped 为 Windows-only；C3 55 + C4 15 + C6 16；内部 LLM 退役删减 81 条 |
-| Windows 测试 | **1211 passed + 18 skipped** | 2026-11-25 HEAD 7505ecd；C4/C6/LLM 后复验；Linux-only 正确 skip |
+| Linux 测试 | **1230 passed + 1 skipped**（全量 ~33s；C6 +16、doctor +2） | skipped 为 Windows-only；C3 55 + C4 15 + C6 16 + doctor 2；内部 LLM 退役删减 81 条 |
+| Windows 测试 | **1211 passed + 18 skipped** | 2026-11-25 HEAD 7505ecd；C4/C6/LLM 后复验；Linux-only 正确 skip；doctor +2 未在 Windows 复跑 |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
 | 真实 profile | D8013 / TestTool / upper_pc_sim3 / D86 | 工具侧 `data/workspaces/`；D500 模板 |

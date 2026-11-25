@@ -5,11 +5,12 @@
 
 ## 待评估
 
-### 1. `doctor` 的 `rag_model` 检查路径与 embedder 不一致（2026-11-25 真实项目演练发现）
+### 1. ✅ `doctor` 的 `rag_model` 检查路径与 embedder 不一致（已修，2026-11-25）
 
 - **现象**：`data/models/bge-m3`（2.2G）存在、`aiflow rag index/search/index-datasheet` 均成功（1024 维），但 `aiflow doctor --profile <p>` 仍报 `[!] rag_model 缺少 bge-m3 模型`。
 - **证据**：`aiflow/doctor/checks.py:94` 检查 `Path.home()/".aiflow"/"models"/"bge-m3"`；`aiflow/cognition/rag/embedder.py:52` 使用 `<repo_root>/data/models/bge-m3`；`aiflow/core/paths.py:20` 定义 `MODELS_DIR = DATA_DIR / "models"`。
 - **建议**：doctor 优先用 `MODELS_DIR`（工具侧 data/models），再回退 `~/.aiflow/models`；补一条契约测试（模型在 data/models 时 doctor 为 ok）。
+- **修复（2026-11-25）**：`aiflow/doctor/checks.py` 新增 `_find_rag_model()`，按 `aiflow.core.paths.MODELS_DIR/bge-m3` → `~/.aiflow/models/bge-m3` 顺序查找；`tests/unit/test_doctor_rag_model.py` 2 条（工具侧命中 + 旧路径回退）；全量 1230 passed + 1 skipped。
 
 ### 2. `init` 生成 v1 profile，首次 `doctor` 对 qt-qmake 误报交叉编译器缺失（2026-11-25 真实项目演练发现）
 
