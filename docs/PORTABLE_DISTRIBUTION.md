@@ -55,7 +55,7 @@ RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`�
 ### 4.0 `scripts/make_bundle.sh` / `make_bundle.ps1`（推荐入口）
 - **一条命令产齐当前平台的包**：
   - Linux/macOS：`./scripts/make_bundle.sh --out dist` → core + 当前平台 wheels + RAG CPU（`data/models/bge-m3` 存在时）。
-  - Windows：`.\scripts\make_bundle.ps1 -Out dist`。
+  - Windows：`.\scripts\make_bundle.ps1 -Out dist`。2026-11-25 实测：`-NoRag` 产 core+wheels；默认产 RAG CPU 1.7G；`SHA256SUMS`/`DEPLOY.txt` 齐全。
 - 选项：`--no-rag` 跳过 RAG；`--rag-cuda` 产 CUDA 版；`--no-verify` 跳过 core wheels 自检；`--torch-version` 指定 CPU torch。
 - 压缩：Linux 下自动优先 `pigz`（多核 gzip），没有则回退 `gzip`；RAG 包的 bge-m3 模型约 2.2GB，是主要耗时项。
 - 输出 `dist/SHA256SUMS` + `dist/DEPLOY.txt`（含解压/安装命令）。

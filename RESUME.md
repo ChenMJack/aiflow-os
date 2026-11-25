@@ -24,7 +24,7 @@
   - **Windows core+wheels 真机（2026-11-24）**：`accept_windows.ps1` RESULT: PASS @ e6c8657；pytest 1254 passed + 16 skipped；`install.ps1 -Offline` → 10 tools；uninstall 隔离 profile；真实 `~/.claude.json` 哈希未变。
   - **RAG 打包修复（2026-11-24）**：RAG 包独立 `-rag` / `-rag-cpu` 命名（不再覆盖 core wheels）；`install.sh --with-rag` / `install.ps1 -WithRag` 自动把 `wheels/rag/models/bge-m3` 复制到 `data/models/bge-m3`；`--cpu-torch` 用 CPU 索引+约束，不拉 nvidia/triton。
   - **Windows RAG CPU 包（2026-11-25）**：`dist/aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip` 1.7G；离线 `accept_windows.ps1 -WithRag -TorchVersion 2.14.1` → RESULT: PASS @ `407000a`；`torch 2.14.1+cpu`；无 nvidia/triton；`embed_texts` 1024 维 norm=1.0；模型从 Linux `model.safetensors` 拷入并校验 SHA256；真实 `~/.claude.json` 未变。
-  - **Windows 打包/测试修复（2026-11-25）**：新增 `scripts/zip_util.ps1`（`tar.exe`/Zip64 优先，`Compress-Archive` 仅作小包回退），`bundle_wheels.ps1` / `bundle_core.ps1` 改用它；`accept_windows.ps1` 修复 PS 5.1 数组 splatting 与内嵌双引号；3 条 Linux-only wheels 测试补 `LINUX_ONLY` 门控（Linux 仍运行）；proc_decode GBK 测试对 Windows `0xC0000005` 重试一次。
+  - **Windows 打包/测试修复（2026-11-25）**：新增 `scripts/zip_util.ps1`（`tar.exe`/Zip64 优先，`Compress-Archive` 仅作小包回退），`bundle_wheels.ps1` / `bundle_core.ps1` 改用它；`accept_windows.ps1` 修复 PS 5.1 数组 splatting 与内嵌双引号；`make_bundle.ps1` / `bundle_wheels.ps1` 修复 PS 5.1 引号与命名 splatting（`make_bundle.ps1 -NoRag` / 带 RAG 均已实测）；3 条 Linux-only wheels 测试补 `LINUX_ONLY` 门控（Linux 仍运行）；proc_decode GBK 测试对 Windows `0xC0000005` 重试一次。
   - **RAG 状态**：Linux CPU 包（1.8G）与 Windows RAG CPU 包（1.7G）均已实产并验证。
 - C4 项目知识、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
 
