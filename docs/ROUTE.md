@@ -1,6 +1,6 @@
 # 当前开发路线：W0-W6 + Stage B/C
 
-> 📋 层级：L1 路线｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-24
+> 📋 层级：L1 路线｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-25
 > **本文是当前开发的唯一路线。** 旧的 P0/P1/P2 是"质量债"（修已知缺陷）；`docs/archive/ROADMAP.md` 是长期扩展愿景。新对话不要拿旧 P 编号当主线。
 > **上位文件**：`docs/WHAT_IT_IS.md`、`ARCHITECTURE.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 
@@ -9,7 +9,7 @@
 ## 0. 当前状态（2026-11-25）
 
 - **文档**：已完成 CC 原生化（`CONVERSATION_RULES.md`、`CLAUDE.md`），本次按新路线重构文档体系。
-- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1-G8 完成；Stage C 产品化 C1/C2/C3/C4 已实现，C5-C6 待实现；datasheet RAG / 行业故障集可选。
+- **质量债**：P0 12/12、P1 19/19、P2 20/20 全部完成（脱敏/API key/JLink 进程组/serial reader/profile 索引/RAG 增量/死代码清理/deploy artifact/多 .pro/snippets 与 evidence/MCP 工具面/git_merge 工作流/mcu-generic 声明/ai_suggest 空壳/摘要渲染器/scan_hints/install 默认/doctor info/串口救场结构化/install pip 源）。W6-4 case 复用（save/list/show/search）、W-5.4 autonomous 回放基线、S1-S4、G1-G8 完成；Stage C 产品化 C1/C2/C3/C4/C6 已实现，C5 按需；datasheet RAG 真实验收完成（HC32L110/SI24R1 离线）。
 - **真实环境已验证**：
   - **D8013 Qt/Linux**：`/opt/App/Temp/V025/FIRMWARE/D8013`，qmake；host Qt 5.14.2 / target TQ3568 Qt 5.15.4；目标板 RK3568 `192.168.31.172`，`main_application.service`，gdbserver 9.2，apport core。
   - **D500 IAR/LPC**：`E:\Temp_MJ\D500\main\V218\PRJ\D500.ewp`，LPC1765，配置 `Flash`/`Debuf_Flash`；IAR 7.3 headless 构建 0 errors（IAR 9.2 缺 `core_cmFunc.h`）。
@@ -17,8 +17,8 @@
   - **Check_Rk/TestTool（Stage B 首切片）**：`/opt/App/Check_Rk/v1/TestTool/TestTool`，Qt qmake；只加工具侧 profile 即完成 host/target build、SSH deploy、systemd transient unit、GUI 窗口（详见 `docs/PROFILES.md` §3.4）。
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
-- **Stage C 产品化（2026-11-25，C1-C4 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3/C4 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux/Windows core+wheels+RAG 实测，Windows RAG PASS @ 407000a）；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收）；Linux 1212 passed + 1 skipped（C4 后）；架构方向正确；真实缺口见 §2。
+- **Stage C 产品化（2026-11-25，C1-C4、C6 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3/C4 已实现；C6 datasheet/RAG 真实 PDF 验证完成（HC32L110 69 页 + SI24R1 37 页，离线索引 164 块、检索命中、OCR 边界明确；见 `EVIDENCE_AND_RAG.md` §6.6）；C5 角色/路由按需。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
+- **代码**：Linux 1228 passed + 1 skipped（C6 后，2026-11-25）；Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收；LLM 退役 + C6 后需重跑）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -35,6 +35,7 @@
 | `aiflow debug` | `aiflow debug --profile <p> [--pid/--process]`（gdbserver + 交叉 gdb） | ✅ W1-5 |
 | `aiflow serial` | `aiflow serial --port/--baudrate/--list`（或读 profile telemetry） | ✅ W3 HC32 COM17/9600 真机 |
 | `aiflow collect` | `aiflow collect --profile <p> [--include ...]`（工具侧 bundle + evidence_id） | ✅ W5-1 |
+| `aiflow rag` | `aiflow rag index/search`（代码）；`index-datasheet/search-datasheet --path <pdf\|dir>`（PDF，向量+关键词重排，OCR 边界）；`status`（维度/stale/next_action；旧 512→1024 自动迁移） | ✅ C6（真实 HC32L110/SI24R1 离线验收 + 旧索引迁移） |
 | `aiflow diff` | `aiflow diff <dev-bundle> <field-bundle> [--json]`（versions/profile/evidence 差异 + next_actions） | ✅ W6-1 |
 | `aiflow company` | `aiflow company show --profile <p>` / `aiflow company purge --data-root <p> [--yes]`（per-company root；purge 默认 dry-run） | ✅ W6-3 |
 | 打包/卸载脚本 | `scripts/bundle_core.sh/.ps1`、`bundle_wheels.sh/.ps1`、`uninstall.sh/.ps1`、`accept_windows.ps1`、`zip_util.ps1`；`install.sh --offline` / `install.ps1 -Offline`；`aiflow setup --uninstall-mcp` | ✅ C3（Linux/Windows 实测；Windows core+wheels PASS @ e6c8657，RAG PASS @ 407000a） |
@@ -191,7 +192,7 @@
 | C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | ✅ core + wheels（Linux/Windows 实测离线 10 tools；Windows `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（Windows PASS @ 407000a）；`make_bundle.sh/.ps1` 一键产包；uninstall 默认 dry-run。见 `PORTABLE_DISTRIBUTION.md` |
 | C4 | 项目知识库：knowledge/references/sessions + `aiflow knowledge/reference` | ✅ `knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制）、brief 聚合 `read_first`；脱敏/原子写/公司 purge；15 条契约测试 |
 | C5 | 角色/路由：architect/developer/manager/qa/product + router + 回退 | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
-| C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ⬜ 待做 |
+| C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ✅ 修复 `embed_query` 缺失；真实 HC32L110+SI24R1 离线索引 164 块/106 页；混合检索（向量+关键词重排）；扫描/混合 PDF 显式 `ocr_required`/`partial`；**旧 512→1024 维度迁移**（`rag status` + 代码索引自动重建）；OCR 不做（ADR-045）；16 条新测试 |
 
 **原则**：角色/分析在 CC skill 层；aiflow 只做执行/证据；不引入多 Agent；不扩 workflow DSL。
 

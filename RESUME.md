@@ -1,6 +1,6 @@
 # RESUME：中断恢复点
 
-> 层级：L2 状态｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-24
+> 层级：L2 状态｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-25
 > 用途：让下一个对话 5 分钟内知道“现在做到哪、下一步、有什么阻塞”。
 > **历史**：旧轮次 → `docs/archive/ROUNDS.md`；P0/P1/P2 批次 → `docs/archive/HISTORY.md`；接手不读。
 > **未来待评估**：`docs/FUTURE_BACKLOG.md`（伪需求/未定义/未来方向；到触发条件先读再问）。
@@ -9,7 +9,7 @@
 
 ## 当前任务
 
-**Stage C 产品化（2026-11-25）：C1/C2/C3/C4 完成（含 Windows RAG 真机验收 + 项目知识库），下一步 C6 真实 PDF / C5 角色。**
+**Stage C 产品化（2026-11-25）：C1/C2/C3/C4/C6 完成（含 Windows RAG 真机验收、项目知识库、HC32L110/SI24R1 真实 PDF 离线验收），下一步 C5 按需或真实新公司演练。**
 - 设计基线：`docs/PRODUCT_MODEL.md`（四层模型/生命周期/差距/角色）、`docs/PLAYBOOK_NEW_COMPANY.md`（用户操作手册）、`docs/PORTABLE_DISTRIBUTION.md`（便携分发）。
 - **C1（已完成）**：`cc_skills/` onboarding/usage/router + architect/developer/qa + manifest + 11 条契约测试。
 - **C2（已完成）**：MCP 9 个工具 `profile` 可选，按 cwd 向上解析（嵌套项目取最深，显式 profile 优先）；`aiflow setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试。
@@ -27,9 +27,23 @@
   - **Windows 打包/测试修复（2026-11-25）**：新增 `scripts/zip_util.ps1`（`tar.exe`/Zip64 优先，`Compress-Archive` 仅作小包回退），`bundle_wheels.ps1` / `bundle_core.ps1` 改用它；`accept_windows.ps1` 修复 PS 5.1 数组 splatting 与内嵌双引号；`make_bundle.ps1` / `bundle_wheels.ps1` 修复 PS 5.1 引号与命名 splatting（`make_bundle.ps1 -NoRag` / 带 RAG 均已实测）；3 条 Linux-only wheels 测试补 `LINUX_ONLY` 门控（Linux 仍运行）；proc_decode GBK 测试对 Windows `0xC0000005` 重试一次。
   - **RAG 状态**：Linux CPU 包（1.8G）与 Windows RAG CPU 包（1.7G）均已实产并验证。
 - **C4（已完成，2026-11-25）**：`aiflow/tools/knowledge.py`（architecture/decision/glossary/session；redact/原子写）、`aiflow/tools/reference.py`（引用登记；默认只记路径，`--copy` 才复制；index 只刷元数据）、CLI `knowledge add/list/search` + `reference add/list/index`、`brief` 聚合 `read_first`；15 条 C4 契约测试；项目目录零写入，company purge 覆盖。
-- C5 角色扩展、C6 RAG 真实 PDF/OCR 待做。
+- **C6（已完成，2026-11-25）**：
+  - 修复 `embed_query` 缺失：`rag search` 与 `rag search-datasheet` 不再 ImportError；
+  - datasheet 索引输出页级统计（total/with_text/without_text/empty_pages/kind/chunks）并写 `datasheet_meta.json`；分块优先在换行/中文句号断开并保留 100 字符 overlap；
+  - 纯扫描 PDF → `status=not_implemented` + `ocr_required=true`，不创建表；混合 PDF → `partial` + 空页 warnings；检索对 OCR-only 明确拒绝并给 `next_actions`；
+  - 检索改为向量召回 + 确定性关键词重排（`score` hybrid，附 `vector_distance`/`keyword_score`）；
+  - 旧 512→1024 维度迁移：代码 manifest v2（model 签名）、表维度不一致自动整表重建；`aiflow rag status` 报告维度/stale/`next_action`；检索维度不匹配给明确重建命令；
+  - 真实验收：HC32L110 中文 69 页 + SI24R1 英文 37 页，离线索引 106 页/164 块（CPU 250s），SPI/引脚/NVIC/存储映射/ADC/SPI 命令/RF_CH/CE-CSN 命中；GPIO 寄存器级内容不在该数据手册，作为证据边界记录；本地旧 512 代码索引已实测重建为 1024；
+  - 16 条新测试；全量 1228 + 1 skipped。
+- C5 角色扩展按需（manager/product 与评估集）。
 
-**本轮修改文件（C4，2026-11-25）**：
+**本轮修改文件（C6，2026-11-25）**：
+- 修改：`aiflow/cognition/rag/embedder.py`（`embed_query`/`model_signature`）、`indexer.py`（页级统计/元数据/分块/OCR 边界/manifest v2/维度迁移）、`retriever.py`（检索入口/OCR 拒绝/关键词重排/维度检查/`rag_status`）、`aiflow/cli.py`（`rag status`）。
+- 新增/修改测试：`tests/unit/test_rag_datasheet.py`（15 条）、`tests/unit/test_rag_index_incremental.py`（+1 条迁移测试）。
+- 文档：`docs/EVIDENCE_AND_RAG.md` §6.3/§6.6/§10/§11、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PRODUCT_MODEL.md`、`TESTING.md`、`docs/FUTURE_BACKLOG.md`、`DECISIONS.md`（ADR-045）、`README.md`、`cc_skills/usage/SKILL.md`、`RESUME.md`。
+- 真实验收产物（tool-side）：`data/workspaces/test-crash-app_0ad5e77e/{references,c6_index.log}`、`data/rag_db/test-crash-app_datasheet/`（106 页/164 块 + `datasheet_meta.json`）、`data/rag_db/test-crash-app/`（代码索引已从 512 迁到 1024）、`data/workspaces/ocr_probe/`（合成扫描 PDF 边界验证）。
+
+**上一轮修改文件（C4，2026-11-25）**：
 - 新增：`aiflow/tools/knowledge.py`、`aiflow/tools/reference.py`；`tests/contract/test_knowledge.py`、`test_reference.py`、`test_brief_knowledge.py`。
 - 修改：`aiflow/cli.py`（knowledge/reference 命令 + profile 自动解析）、`aiflow/tools/brief.py`（knowledge 摘要 + read_first）。
 - 文档：`docs/EVIDENCE_AND_RAG.md` §11、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PRODUCT_MODEL.md`、`TESTING.md`、`docs/FUTURE_BACKLOG.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`README.md`、`CLAUDE.md`、`cc_skills/usage/SKILL.md`、`RESUME.md`。
@@ -49,18 +63,19 @@
 
 ## 基线
 
-- Linux：`pytest -q` → **1212 passed + 1 skipped**（2026-11-25 C4 后复验；C4 +15；内部 LLM 退役删减 81 条）；`pytest -m "not slow"` → **1205 passed + 1 skipped, 7 deselected**（约 26s）；全量约 31s。
-- Windows：`pytest -q` → **1261 passed + 19 skipped**（2026-11-25；Git Bash 可见；3 条 Linux-only wheels 测试已正确 skip；proc_decode 偶发已加一次重试）。bash 不可见时 **1243 passed + 37 skipped**。
-- `git status --porcelain`：提交后为空；HEAD = C4 提交；`origin/master` = HEAD（推送后）。
-- **MCP**：运行中 server（pid 324550，2026-11-25 重启）`aiflow serve --check` 显示 **stale=False**，10 tools。
+- Linux：`pytest -q` → **1228 passed + 1 skipped**（2026-11-25 C6 后；C4 +15、C6 +16；内部 LLM 退役删减 81 条）；`-m "not slow"` → **1221 + 1 skipped / 7 deselected**（约 26s）；全量约 34s。
+- Windows：`pytest -q` → **1261 passed + 19 skipped**（2026-11-25 C3；LLM 退役/C6 后需重跑；Linux-only 3 条正确 skip）。bash 不可见时 **1243 passed + 37 skipped**。
+- `git status --porcelain`：C6 提交后为空；`origin/master` = HEAD（推送后）。
+- **MCP**：C6 未改 MCP 工具面；运行中 server 仍是旧进程，重启 CC 后生效。
 
 ## 断点
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
-- Stage C **C1/C2/C3/C4 已实现**；C5/C6 待实现（C5 扩展角色、C6 datasheet 真实 PDF/OCR）。
+- Stage C **C1/C2/C3/C4/C6 已实现**；C5 按需（manager/product 与评估集）。
 - C3 收尾完成：Linux/Windows core+wheels+RAG 均已实产并验收；Windows RAG PASS @ `407000a`。
-- C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试；1212+1。
-- **内部 LLM 退役（2026-11-25）**：删除 `core/llm.py`、`tools/vision.py`、LLM 节点（classify/analyze LLM/propose_fix/generate_jlink/collect_physical vision）与 prompts；debug workflows 改为 evidence-only；移除 `openai` core 依赖；全量 1212 + 1 skipped，快速 1205 + 1。
+- C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试。
+- C6 完成：datasheet 页级统计/元数据、OCR 边界、hybrid 检索；HC32L110+SI24R1 离线真实验收；16 条测试；1228+1。
+- **内部 LLM 退役（2026-11-25）**：删除 `core/llm.py`、`tools/vision.py`、LLM 节点与 prompts；debug workflows 改为 evidence-only；移除 `openai` core 依赖。
 - W2 D500 无设备；D86 只验证 build，flash/debug/serial 未验证。
 - TestTool / D8013 板端均已停止。
 
@@ -103,9 +118,10 @@
 - **RAG 包**：Linux CPU 1.8G、Windows RAG CPU 1.7G，均已实产并离线安装验证。Windows 需先把 bge-m3 放到 `data\models\bge-m3`；`bundle_wheels.ps1` 现在用 `scripts/zip_util.ps1`（tar.exe/Zip64）处理 >2GB 包。
 - 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`WINDOWS_ACCEPTANCE.md`、`EVIDENCE_AND_RAG.md` §6.5、`TESTING`/`PROGRESS`/`ROUTE`、`RESUME`。
 
-### 第 3 步：C6 / C5（按触发）
-- **C6（建议先做）**：用真实 PDF（HC32L110/SI24R1）跑 `aiflow rag index-datasheet` / `search-datasheet`；先判断文本型/扫描型，再决定 OCR 边界。
+### 第 3 步：C6 已完成 / C5 按需
+- **C6（已完成，2026-11-25）**：HC32L110/SI24R1 离线索引+检索通过；扫描/混合 PDF 边界明确；OCR 不做（ADR-045）；旧 512→1024 索引用 `aiflow rag status` 检查、`rag index`/`rag index-datasheet` 重建。复跑见 `EVIDENCE_AND_RAG.md` §6.6。
 - **C5（按需）**：manager/product 角色 + 评估集；只有真实管理/产品任务时才做。
+- **下一步建议**：真实新公司/新项目演练整条 C1→C4→C6 流程，或按真实项目触发 C5。
 
 ### 约束
 - 不把角色做成 aiflow 内部 LLM 节点；不引入多 Agent。
@@ -120,10 +136,12 @@
 - 打开 CC 后读 `PLAYBOOK_NEW_COMPANY.md`；第二个对话第一句“用 aiflow 初始化这个项目”。
 - 只加 profile；Python 无 build adapter 时用 `run --host` + fallback，不改核心。
 - C3 Windows 脚本：`scripts\bundle_wheels.ps1`、`scripts\bundle_core.ps1`、`scripts\uninstall.ps1`、`scripts\accept_windows.ps1`、`scripts\zip_util.ps1`；runbook `docs/WINDOWS_ACCEPTANCE.md`。2026-11-24 core+wheels PASS @ e6c8657；2026-11-25 RAG PASS @ 407000a（torch 2.14.1+cpu / embed 1024）。PS 5.1 参数已显式传递、内嵌双引号已避开；>2GB 归档走 `zip_util.ps1`（tar.exe）。
+- **C6 后 Windows 旧索引迁移**：先 `aiflow rag status <profile>`；`code` stale → `aiflow rag index <profile>`（自动整表重建）；`datasheet` stale → `aiflow rag index-datasheet <profile> --path <refs>`；没有旧索引则无需处理。Windows `pytest -q` 需在拉取 LLM 退役 + C6 后重跑（预计新增 16 条，Linux 基线 1228 + 1 skipped）。
 - 详细历史见 `docs/archive/ROUNDS.md` 的 Windows 交接节。
 
 ## 最近几轮摘要
 
+- **2026-11-25 C6**：修复 `embed_query`；datasheet 页级统计/`datasheet_meta.json`/分块 overlap；扫描→`not_implemented`+`ocr_required`、混合→`partial`；检索向量+关键词重排；旧 512→1024 迁移（manifest v2/`rag status`/自动重建）；HC32L110+SI24R1 离线 106 页/164 块真实验收；16 条测试；全量 1228 + 1 skipped。
 - **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1212 + 1 skipped；项目零写入，company purge 覆盖。
 - **2026-11-25 Windows RAG 收尾**：Windows RAG CPU 包 1.7G（SHA256 `b7b88a24...`）；`accept_windows.ps1 -WithRag` PASS @ 407000a；torch 2.14.1+cpu；embed 1024；新增 `scripts/zip_util.ps1`（tar.exe/Zip64），修 `accept_windows.ps1` 的 PS 5.1 switch/引号问题；pytest 1261 + 19 skipped；Linux 代码/`.sh` 未改。
 - **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；55 条契约测试（含 RAG 命名/模型复制/CPU torch/pigz）；Linux 包实测 10 tools；`pytest` 1278 + 2 skipped；Linux RAG CPU 包实产并验证（1.8G），Windows RAG 后续于 2026-11-25 完成。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
@@ -141,4 +159,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜C1-C4 完成（C3 双平台 RAG 验收；C4 knowledge/reference/brief read_first；1212 + 1 skipped）；下一步 C6 真实 PDF，再按需 C5。_
+_最后更新：2026-11-25｜C1-C4、C6 完成（datasheet 真实 PDF/离线/hybrid 检索 + OCR 边界 + 512→1024 迁移；1228 + 1 skipped）；下一步 C5 按需或真实新公司演练。_

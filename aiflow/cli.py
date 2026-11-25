@@ -278,6 +278,9 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rag_search_ds.add_argument("query", help="search query")
     sp_rag_search_ds.add_argument("--top-k", type=int, default=5)
 
+    sp_rag_status = rag_sub.add_parser("status", help="show RAG index status and embedding dimension")
+    sp_rag_status.add_argument("profile", nargs="?", default=None, help="path to profile.yaml")
+
     sp_rag_search = rag_sub.add_parser("search", help="search RAG knowledge base")
     sp_rag_search.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_search.add_argument("query", help="search query")
@@ -1021,6 +1024,21 @@ def _cmd_rag_search_ds(profile: str | None, query: str, top_k: int) -> int:
     print(r.to_json())
     return 0 if r.ok else 1
 
+def _cmd_rag_status(profile: str | None) -> int:
+    if not profile:
+        from aiflow.core.profile import resolve_profile_path
+        p = resolve_profile_path()
+        if not p:
+            print("❌ 当前目录未找到关联的 profile.yaml，请先执行 aiflow init .")
+            return 1
+        profile = str(p)
+        print(f"🔍 自动找到当前项目配置: {profile}")
+    from aiflow.cognition.rag.retriever import rag_status
+    r = rag_status(profile)
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_retrieve(profile: str, query: str, top_k: int) -> int:
     from aiflow.cognition.retrieve import retrieve_context
     r = retrieve_context(profile, query, top_k=top_k)
@@ -1560,6 +1578,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_rag_index_ds(args.profile, getattr(args, "path", None))
         if args.rag_cmd == "search-datasheet":
             return _cmd_rag_search_ds(args.profile, args.query, args.top_k)
+        if args.rag_cmd == "status":
+            return _cmd_rag_status(args.profile)
         parser.parse_args(["rag", "--help"])
         return 2
     if args.cmd == "start":

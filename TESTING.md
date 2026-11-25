@@ -269,7 +269,14 @@
 | C-4.5 | brief 聚合 knowledge/references/cases/sessions + read_first；无 profile fallback 不强制 knowledge | ✅ `test_brief_knowledge.py` |
 | C-4.6 | company purge 覆盖 workspace 内的 knowledge/references/cases；默认 dry-run | ✅ `test_knowledge.py::test_company_purge_removes_knowledge` |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
-| C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |
+| C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ✅ HC32L110 69 页 + SI24R1 37 页离线索引 106 页/164 块、检索命中；OCR 边界 `not_implemented`/`partial`；旧 512→1024 迁移；`tests/unit/test_rag_datasheet.py`（15）+ `test_rag_index_incremental.py`（+1）；见 `EVIDENCE_AND_RAG.md` §6.6 |
+| C-6.1 | `embed_query` 存在且与 `embed_texts` 同模型/同归一化；`rag search` / `rag search-datasheet` 不再 ImportError | ✅ `test_rag_datasheet.py::test_embed_query_uses_embed_texts` + `test_search_code_uses_embed_query` |
+| C-6.2 | 文本型 PDF：页级统计（total/with_text/without_text/empty_pages/kind/chunks）+ `datasheet_meta.json`（版本/模型/维度/sha256） | ✅ `test_text_pdf_reports_pages_and_writes_metadata` |
+| C-6.3 | 纯扫描 PDF：`not_implemented` + `ocr_required` + 不建表 + 检索拒绝；混合 PDF：`partial` + 空页 warnings + 文本页可检索 | ✅ `test_scanned_pdf_returns_ocr_required_not_success`、`test_mixed_pdf_indexes_text_and_warns_about_empty_pages`、`test_search_datasheet_refuses_ocr_only_index` |
+| C-6.4 | 显式路径缺失报错；目录索引兼容大小写 `.PDF`；无 PDF 明确 `no_pdf_found` | ✅ `test_missing_explicit_path_fails`、`test_directory_indexes_uppercase_and_lowercase_pdfs`、`test_no_pdf_found_is_explicit` |
+| C-6.5 | 检索结果带 file/page/snippet；关键词重排提升 `RF_CH` 等精确标识符；`score`/`vector_distance`/`keyword_score` 可解释 | ✅ `test_search_datasheet_returns_file_page_snippet_and_meta`、`test_keyword_rerank_promotes_exact_register_name` |
+| C-6.6 | 离线：`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` 下索引+检索使用本地 bge-m3 | ✅ 2026-11-25 实跑 106 页/164 块；见 `EVIDENCE_AND_RAG.md` §6.6 |
+| C-6.7 | 旧索引维度迁移：`rag status` 报 `vector_dim`/stale/next_action；代码索引 manifest v1 或表维度 512 时自动整表重建；检索维度不匹配给明确错误 | ✅ `test_rag_index_incremental.py::test_model_signature_change_forces_full_rebuild`、`test_rag_datasheet.py::test_search_code_reports_dimension_mismatch`、`test_rag_status_reports_stale_and_fresh_indexes`；本地 512 索引实测重建为 1024 |
 
 **验收原则**：Stage C 的每条必须有可执行验收；没有测试/演练的“设计完成”不算完成。
 

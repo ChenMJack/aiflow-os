@@ -99,10 +99,11 @@ def project(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "lancedb", fake_lancedb)
 
     embed_calls: list[list[str]] = []
+    embed_state = {"dim": 4}
 
     def fake_embed(texts):
         embed_calls.append(list(texts))
-        return [[0.1, 0.2, 0.3, 0.4] for _ in texts]
+        return [[0.1] * embed_state["dim"] for _ in texts]
 
     monkeypatch.setattr(embedder, "embed_texts", fake_embed)
     return {
@@ -110,6 +111,7 @@ def project(tmp_path, monkeypatch):
         "root": proj,
         "dbs": dbs,
         "embed_calls": embed_calls,
+        "embed_state": embed_state,
         "db_dir": tmp_path / "data" / "rag_db" / "demo",
     }
 
@@ -181,3 +183,27 @@ def test_removed_file_rows_are_deleted(project):
         (project["db_dir"] / "index_manifest.json").read_text(encoding="utf-8")
     )
     assert "b.py" not in manifest["files"]
+
+
+def test_model_signature_change_forces_full_rebuild(project, monkeypatch):
+    """C6：旧 512 维索引遇到新 1024 维模型时必须整表重建，而不是跳过/merge。"""
+    monkeypatch.setattr(
+        embedder, "model_signature",
+        lambda: {"name": "fake", "dim": project["embed_state"]["dim"]},
+    )
+    assert indexer.build_index(str(project["path"])).ok
+    first_embed_calls = len(project["embed_calls"])
+    assert all(len(row["vector"]) == 4 for row in _table(project).rows)
+
+    project["embed_state"]["dim"] = 8
+    r = indexer.build_index(str(project["path"]))
+
+    assert r.ok, r.errors
+    assert len(project["embed_calls"]) > first_embed_calls, "模型变化必须重新向量化"
+    assert all(len(row["vector"]) == 8 for row in _table(project).rows)
+    assert "code_chunks" in _db(project).dropped
+    manifest = json.loads(
+        (project["db_dir"] / "index_manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["version"] == 2
+    assert manifest["model"] == {"name": "fake", "dim": 8}

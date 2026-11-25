@@ -269,7 +269,7 @@ cc_skills/
   - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall——✅ 已实现（Linux/Windows core+wheels+RAG 实测；Windows RAG PASS @ 407000a）
   - C4 项目知识库（knowledge/references/sessions）——✅ 已实现
   - C5 CC 角色/路由 skill
-  - C6 datasheet/RAG 离线与真实验证
+  - C6 datasheet/RAG 离线与真实验证——✅ 已实现（HC32L110/SI24R1 真实 PDF 离线索引+检索；OCR 边界；ADR-045）
 - **Stage D：领域扩展**（按项目驱动，不预先大而全）
   - Linux kernel/driver/device tree、Android、automotive/AV、CAN/LIN、RTOS、异构/多核、算法/音视频
   - 每种只加 profile/薄 adapter/skill；不改核心
@@ -292,7 +292,7 @@ cc_skills/
 
 ## 12. 下一步
 
-C1/C2/C3/C4 已完成（CC skills + profile 自动解析 + setup 安装器 + 便携 bundle/uninstall + 项目知识库）。下一步：
-1. C6：用真实 PDF（HC32L110/SI24R1）验证 datasheet RAG；再决定 OCR 边界；
-2. C5：manager/product 角色与评估集，等真实管理/产品任务；
-3. 用一次真实“新公司/新项目”演练整条流程。
+C1/C2/C3/C4/C6 已完成（CC skills + profile 自动解析 + setup 安装器 + 便携 bundle/uninstall + 项目知识库 + datasheet RAG 真实验收）。下一步：
+1. C5：manager/product 角色与评估集，等真实管理/产品任务；
+2. 用一次真实“新公司/新项目”演练整条流程；
+3. OCR 只有真实扫描版手册成为常态时才重新评估（ADR-045）。

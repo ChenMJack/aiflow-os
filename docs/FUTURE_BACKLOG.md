@@ -52,7 +52,7 @@
 | 全局 skill 安装 | ✅ C2 已实现：manifest + sha256 记录 + dry-run + force + uninstall；版本字段待需要时加 | ✅ 已完成（C2） |
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | ✅ C4：都在 workspace 内；company purge 删除整个 workspaces（dry-run） |
-| RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
+| RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | ✅ C6 已决定暂不做（ADR-045）：纯扫描 → `not_implemented` + `ocr_required`；只有真实扫描版手册成为常态时再评估 tesseract/PaddleOCR |
 | RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 省 nvidia/triton；**Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（Windows PASS @ 407000a；torch 2.14.1+cpu；embed 1024） |
 
 ---
@@ -68,7 +68,7 @@
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。
 - **工具更新分发**：git pull vs bundle 覆盖 vs 版本化增量。
-- **C3 收尾排期（2026-11-25 更新）**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；RAG 配件包双平台已完成。**C4 已实现（2026-11-25）**；下一步 C6 真实 PDF / C5 角色。
+- **C3-C4、C6 完成（2026-11-25）**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；C4 knowledge/reference；C6 HC32L110/SI24R1 真实 PDF 离线验收 + OCR 边界。下一步 C5 角色（按需）或真实新公司演练。
 
 ---
 

@@ -57,7 +57,8 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 7. 知识顺序
 
-`brief` → 项目知识（knowledge/references，若已有；`aiflow knowledge list/search`、`aiflow reference list/index`）→ case → 代码/符号检索 → 外部 datasheet → 网络（仅按全局 WebSearch 规定，本地能答不联网）。
+`brief` → 项目知识（knowledge/references，若已有；`aiflow knowledge list/search`、`aiflow reference list/index`）→ case → 代码/符号检索 → 外部 datasheet（`aiflow rag index-datasheet --path <pdf|dir>` / `search-datasheet`；纯扫描 PDF 会返回 `ocr_required`，不要当成功）→ 网络（仅按全局 WebSearch 规定，本地能答不联网）。
+- 检索报 `index_dim != model_dim`：先 `aiflow rag status <profile>`；代码索引用 `aiflow rag index`（自动重建），datasheet 用 `rag index-datasheet --path ...` 重建。
 
 ## 8. 反模式
 

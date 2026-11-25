@@ -695,6 +695,23 @@
 
 ---
 
+## ADR-045：datasheet RAG 暂不做 OCR，扫描/混合 PDF 显式降级（2026-11-25）
+
+- **背景**：C6 用真实手册（HC32L110 中文 69 页、SI24R1 英文 37 页）验收 datasheet RAG。发现两类问题：① `rag search` / `rag search-datasheet` 引用的 `embed_query` 根本不存在，检索入口一直 ImportError；② 旧索引对无文本页静默跳过，纯扫描 PDF 返回“成功但零文本”，无法区分“没索引”和“手册是图片”。
+- **选择**：
+  1. 补 `embed_query`，检索入口与索引共用 bge-m3/normalize；
+  2. 每个 PDF 输出页级统计（total/with_text/without_text/empty_pages/kind/chunks）并原子写 `datasheet_meta.json`；
+  3. 纯扫描 PDF → `status=not_implemented`、`exit_code=3`、`ocr_required=true`，不创建 LanceDB 表；`search-datasheet` 直接拒绝并给 `next_actions`；
+  4. 混合 PDF → 文本页正常索引，`status=partial`，warnings 列出空页；
+  5. **不引入 OCR**（tesseract/PaddleOCR 及中文模型、体积、准确率、维护成本均未验证）；需要时外部 OCR 后导出文本型 PDF 再索引；
+  6. 检索改为“向量召回 + 确定性关键词重排”（`score` hybrid，附 `vector_distance`/`keyword_score`），解决 `RF_CH`/`P00` 等精确标识符被纯向量排序压后；
+  7. 旧索引迁移：代码 manifest 升 v2（`version/model/files`），模型签名从 `data/models/bge-m3/config.json` 读取；manifest v1、模型变化、或表 `vector_dim` 与当前模型不一致 → `rag index` 自动整表重建；`aiflow rag status` 只读报告维度/stale/`next_action`；检索遇到维度不匹配返回明确重建命令。
+- **否决**：静默跳过空页（用户会误以为能查）；把所有 PDF 都送 OCR（成本/依赖/公司合规）；用 LLM 改写查询（ADR-044 已退役内部 LLM）。
+- **后果**：`EVIDENCE_AND_RAG.md` §6.3/§6.6；扫描版手册的能力边界诚实暴露；旧 512 维索引通过 `rag status` + `rag index` 迁移（Windows/Linux 同逻辑）；datasheet 索引仍是每次全量重建（手册更新频率低）；`prof.name` 索引目录隔离问题仍未改。
+- **复评条件**：真实项目中扫描版手册成为常态，且能接受 OCR 依赖/体积/准确率成本时，再单独评估 OCR（优先外置工具，不塞进 aiflow 核心）。
+
+---
+
 ## ADR-006 及以后：待追加
 
 以下决策尚未正式记录为 ADR，等对应批次完成后追加：
@@ -705,4 +722,4 @@
 
 ---
 
-_最后更新：2026-11-24｜ADR-041/042/043 随文档减法落位（角色/分发/API 默认）；ADR-040 为 G6 解码。_
+_最后更新：2026-11-25｜ADR-045 datasheet RAG OCR 边界/混合检索；ADR-044 内部 LLM 退役。_

@@ -5,7 +5,7 @@
 > **本文档是"怎么用"和"接口是什么"。** 哲学、架构、路线见 `ARCHITECTURE.md`（v5.0）。进度、缺口见 `docs/PROGRESS.md`。当前断点见 `RESUME.md`。宪法性定义见 `docs/WHAT_IT_IS.md`。
 >
 > **阅读约定**：本文件描述**目标契约**。当前实现与目标的差距见 `docs/PROGRESS.md` 的批次表（P0/P1/P2）。
-> **2026-11-25 路线更新**：当前路线见 `docs/ROUTE.md`（W0-W6 + Stage B/C；Windows core+wheels+RAG 已真机验收）；新公司流程见 `docs/PLAYBOOK_NEW_COMPANY.md`；产品设计见 `docs/PRODUCT_MODEL.md`；Profile v2 见 `docs/PROFILES.md`；真实闭环见 `docs/WORKFLOWS.md`；证据/知识/RAG 见 `docs/EVIDENCE_AND_RAG.md`。P0/P1/P2 已清零，历史见 `docs/archive/HISTORY.md`。
+> **2026-11-25 路线更新**：当前路线见 `docs/ROUTE.md`（W0-W6 + Stage B/C；Windows core+wheels+RAG 已真机验收；C6 datasheet RAG 已用 HC32L110/SI24R1 真实 PDF 离线验收）；新公司流程见 `docs/PLAYBOOK_NEW_COMPANY.md`；产品设计见 `docs/PRODUCT_MODEL.md`；Profile v2 见 `docs/PROFILES.md`；真实闭环见 `docs/WORKFLOWS.md`；证据/知识/RAG 见 `docs/EVIDENCE_AND_RAG.md`。P0/P1/P2 已清零，历史见 `docs/archive/HISTORY.md`。
 
 ---
 

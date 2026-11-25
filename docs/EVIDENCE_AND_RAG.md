@@ -1,6 +1,6 @@
 # 证据、Case File、RAG 与数据：让 CC 基于事实说话
 
-> 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-24
+> 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-25
 > **用途**：定义工具如何采集、压缩、引用证据；如何沉淀项目知识（case/行业集）；如何用 RAG；如何省 token；如何做公司数据隔离。
 > **上位文件**：`docs/PLAYBOOK_NEW_COMPANY.md`、`ARCHITECTURE.md`、`docs/PROFILES.md`。
 
@@ -137,7 +137,7 @@ data/
 
 1. **brief + 符号索引 + 定向检索**：大多数代码问题够用；token 最省。
 2. **case file 检索**：相似症状/历史修复。
-3. **datasheet RAG**：寄存器/引脚/时序；扫描版 PDF 需 OCR，未做前标注。
+3. **datasheet RAG**：寄存器/引脚/时序；向量召回 + 确定性关键词重排；扫描版 PDF 明确标注 `ocr_required`（OCR 未做，ADR-045）。
 4. **行业故障集**：同类项目/芯片/工具链的已知问题。
 5. **通用代码语义 RAG**：最后考虑；CC 的定向检索通常更准。
 
@@ -152,9 +152,11 @@ data/
 
 - ✅ 函数边界分块（P1-6，2026-11-20）：C/C++ 大括号、Python def/class；无边界文件回退 50 行窗口；tree-sitter 未引入。
 - ✅ embedder 模块级单例缓存（P1-7，2026-11-20）：进程内只加载一次；失败不缓存、下次重试。
-- LanceDB `drop_table+create_table` 全量重建 → 增量/原子替换。
-- 索引目录用 `prof.name` → 改用 workspace hash，避免同名项目串数据。
-- 扫描版 PDF 无 OCR → 标注/后续。
+- ✅ `search-datasheet` / `search` 的 `embed_query` 缺失（C6，2026-11-25）：检索入口曾直接 ImportError；已补 `embed_query` 与回归测试。
+- ✅ 扫描版 PDF 无 OCR（C6，2026-11-25）：不再静默返回空成功；纯扫描 → `not_implemented` + `ocr_required`，混合 → `partial` + 空页 warnings；OCR 本身仍不做（ADR-045）。
+- ✅ 旧 512 维索引迁移（C6，2026-11-25）：`aiflow rag status` 报告每个索引的 `vector_dim`；代码索引 manifest v1/模型签名变化/表维度不一致 → 自动整表重建；datasheet 仍全量重建；检索遇到维度不匹配直接给重建命令。
+- LanceDB `drop_table+create_table` 全量重建：代码索引已增量；datasheet 索引仍每次全量重建（手册更新频率低，可接受）。
+- 索引目录用 `prof.name` → 改用 workspace hash，避免同名项目串数据（尚未改；C6 未触发）。
 
 ### 6.4 数据集/行业集
 
@@ -180,6 +182,55 @@ data/
   `data/models/bge-m3`（已存在则保留）。
 - `bge-m3` 许可 MIT；CUDA 版用 `--with-rag`（不加 `--cpu-torch`），体积约多 4-5GB。
 - Windows（2026-11-25 实测）：`bundle_wheels.ps1 -WithRag -CpuTorch` 产 1.7G zip；`accept_windows.ps1 -WithRag -TorchVersion 2.14.1` PASS @ `407000a`；`torch 2.14.1+cpu`；`embed_texts` 1024 维；>2GB 归档走 `scripts/zip_util.ps1`（`tar.exe`/Zip64）。
+
+### 6.6 C6 真实 PDF / 离线验收（2026-11-25）
+
+**样本**：HC32L110 中文数据手册 Rev2.6（69 页，文本型）+ SI24R1 英文规格书 Rev1.2（37 页，文本型）。先用 `aiflow reference add --copy` 放入工具侧 `references/`，再索引该目录。
+
+**索引**（离线）：
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  aiflow rag index-datasheet <profile> --path <workspace>/references
+```
+
+结果：`status=ready`、`files_indexed=2`、`pages_total=106`、`pages_with_text=106`、`chunks_indexed=164`；`bge-m3` dim 1024；CPU 约 250s。元数据写入 `data/rag_db/<profile>_datasheet/datasheet_meta.json`（每文件 sha256/页数/空页/kind/chunks）。
+
+**旧索引迁移（512 → 1024）**：
+
+```bash
+aiflow rag status <profile>                 # 看每个索引的 vector_dim / stale / next_action
+aiflow rag index <profile>                  # 代码索引：manifest v1/模型变化/维度不一致 → 自动整表重建
+aiflow rag index-datasheet <profile> --path <pdf-or-dir>   # datasheet：始终全量重建
+```
+
+- 模型签名从 `data/models/bge-m3/config.json` 的 `hidden_size` 读取（当前 1024），不加载模型。
+- 代码索引 manifest 现在是 v2（`version/model/files`）；旧 v1 或 512 维表会被识别为 stale。
+- `rag search` / `search-datasheet` 遇到旧维度不匹配时不再抛裸 LanceDB 错误，而是返回 `index_dim` / `model_dim` / `next_action`。
+- Windows 与 Linux 同一逻辑；Windows 旧 `data\rag_db` 同样先跑 `aiflow rag status`，再按提示重建。
+
+**检索**（离线，top-3，hybrid = 向量距离 − 0.20×关键词命中）：
+
+| 查询 | 命中 |
+|---|---|
+| HC32 `SPI 时序 参数` | p54（SPI 时序图/参数），p53（SPI 特性表） |
+| HC32 `引脚定义 P00 P01` | p20（引脚功能说明），p18（引脚配置） |
+| HC32 `中断 优先级 NVIC` | p8（NVIC 章节） |
+| HC32 `存储区映射 地址` | p25（存储区映射图） |
+| HC32 `ADC 时钟频率 寄存器` | p48（ADC_CR0 分频） |
+| SI24R1 `SPI command register address` | p17（SPI Interface），p18（命令表） |
+| SI24R1 `RF_CH register channel 2402` | p21（寄存器位说明，含 2402） |
+| SI24R1 `CE CSN pin function` | p7（Pin Information） |
+| SI24R1 `output power setting` | p26（电气特性输出功率表；RF_SETUP 寄存器页 p20 需更精确查询） |
+
+**诚实边界**：`GPIO 寄存器` 在这份 69 页数据手册中没有寄存器级章节（只有复用/引脚/框图），系统返回相关概述页而非编造寄存器地址；需要完整用户手册。这也说明 datasheet RAG 的证据边界由**手册内容**决定，不是“有索引就什么都能答”。
+
+**OCR 边界（C6 决策，ADR-045）**：
+
+- 纯扫描/图片 PDF：`status=not_implemented`、`exit_code=3`、`ocr_required=true`；不创建 LanceDB 表，但写 `datasheet_meta.json`；`search-datasheet` 直接拒绝并给 `next_actions`。
+- 混合 PDF：文本页正常索引，`status=partial`，warnings 列出空页；不静默跳过。
+- **不做 OCR**：不引入 tesseract/PaddleOCR、不新增依赖；需要时外部 OCR 后导出文本型 PDF 再索引。
+- 检索打分：`score` 为 hybrid（越小越相关），同时返回 `vector_distance` / `keyword_score`；关键词重排解决 `RF_CH` / `P00` 这类精确标识符被纯向量排序压后的问题。
 
 ---
 
@@ -233,7 +284,7 @@ data/
 - [ ] 每个工具结果有 `evidence_id`/`source`/`confidence`/`artifact`。
 - [ ] 构建/日志/栈有压缩摘要 + 完整 artifact。
 - [ ] case file 可检索；相似症状能复用。
-- [ ] datasheet RAG 能回答寄存器/引脚问题；扫描版 PDF 标注。
+- [x] datasheet RAG 能回答寄存器/引脚问题（C6 真实验收见 §6.6；HC32L110/SI24R1 离线索引+检索）；扫描版 PDF 明确 `not_implemented` + `ocr_required`。
 - [ ] `data/` 布局清晰；换公司可 purge；项目目录零写入。
 - [x] session ledger 已记录 D8013 只读基线（4 calls / 14,478B / 0 tokens）；与 W1 的下降对比仍缺历史记账。
 - [ ] 不泄露密钥/客户数据。
@@ -268,7 +319,7 @@ data/workspaces/<project>_<hash>/
 - 写入前 `redact()`；原子写；失败明确。
 - `case` 走 `aiflow case save`；`knowledge`/`reference` 已由 C4 实现（2026-11-25）。
 - `reference add` 默认只记录原路径，不复制公司文件；显式 `--copy` 才复制到工具侧 `references/`。
-- `reference index` 只刷新元数据（大小/哈希/是否存在/是否 PDF）；不建 RAG（C6）。
+- `reference index` 只刷新元数据（大小/哈希/是否存在/是否 PDF）；不自动建 RAG。C6 起需要显式运行 `aiflow rag index-datasheet --path <references 目录>`。
 
 ### 11.3 命令（C4 已实现）
 

@@ -182,3 +182,29 @@ cd "$E2E\aiflow-0.1.0"
   - `aiflow-0.1.0-wheels-windows-x86_64-cp312.zip`（22M，`4149a6f941c023b079dd8a3f04d716a9f5d99ad47e749e4ff17fafd7477e7b62`）
   - `aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip`（1.7G，`b7b88a2458cca023324ed35e0ab6148659dc5cdda9e39cc7c2d3a204833d039e`）
 - 模型：`data/models/bge-m3/model.safetensors`，2,271,064,456 B，SHA256 `993b2248881724788dcab8c644a91dfd63584b6e5604ff2037cb5541e1e38e7e`
+---
+
+## 9. C6 后旧 RAG 索引迁移（2026-11-25）
+
+当前 embedding 是 `bge-m3` 1024 维；旧版本可能留有 512 维索引。旧索引在 `rag search` / `search-datasheet` 会明确报 `index_dim != model_dim`，不会静默返回错结果。
+
+拉取最新代码后：
+
+```powershell
+chcp 65001
+$env:PYTHONIOENCODING="utf-8"
+.\.venv\Scripts\activate
+
+# 1) 先看每个索引的维度/stale/next_action（只读）
+aiflow rag status <profile.yaml>
+
+# 2) 代码索引：自动识别 v1 manifest / 512 维表并整表重建
+aiflow rag index <profile.yaml>
+
+# 3) datasheet：每次全量重建；路径指向工具侧 references 或 PDF 目录
+aiflow rag index-datasheet <profile.yaml> --path <workspace>\references
+```
+
+- 若 `rag status` 显示 `stale=false` 或 `exists=false`，无需处理。
+- `ocr_required=true` 的 datasheet 不是维度问题，需外部 OCR 后导出文本型 PDF。
+- Windows 全量测试：`.\.venv\Scripts\python.exe -m pytest -q`；RAG 环境有 pymupdf 会跑 C6 新测试，core-only 会按 `importorskip` 跳过。

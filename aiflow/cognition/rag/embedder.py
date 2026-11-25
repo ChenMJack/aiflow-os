@@ -2,6 +2,7 @@
 位置：aiflow/cognition/rag/embedder.py —— 负责加载 bge-m3 并生成向量。
 """
 from __future__ import annotations
+import json
 import os
 import threading
 from pathlib import Path
@@ -11,6 +12,28 @@ from typing import Any
 _MODEL_CACHE: dict[str, Any] = {}
 _MODEL_LOCK = threading.Lock()
 _CACHE_KEY = "bge-m3"
+_MODEL_NAME = "bge-m3"
+_FALLBACK_DIM = 1024
+
+
+def model_signature() -> dict[str, Any]:
+    """返回当前 embedding 模型签名（名称 + 维度），不加载模型。
+
+    C6 迁移：旧索引可能来自 512 维模型。写入/比较 manifest 前先读本地
+    `data/models/bge-m3/config.json` 的 hidden_size；缺失时回退 bge-m3 已知维度。
+    """
+    dim = _FALLBACK_DIM
+    root = Path(__file__).resolve().parent.parent.parent.parent
+    cfg_path = root / "data" / "models" / _MODEL_NAME / "config.json"
+    try:
+        with open(cfg_path, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        value = cfg.get("hidden_size")
+        if isinstance(value, int) and value > 0:
+            dim = value
+    except (OSError, ValueError):
+        pass
+    return {"name": _MODEL_NAME, "dim": dim}
 
 
 def _load_model() -> Any:
@@ -66,3 +89,13 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     model = get_model()
     embeddings = model.encode(texts, normalize_embeddings=True)
     return embeddings.tolist()
+
+
+def embed_query(query: str) -> list[float]:
+    """把单条检索词转化为向量。
+
+    C6 修复：search_code / search_datasheet 一直引用本函数，但实现缺失，
+    导致代码 RAG 与 datasheet RAG 的检索入口直接 ImportError。
+    与 embed_texts 共用同一模型、同一 normalize 设置，保证索引/查询同空间。
+    """
+    return embed_texts([query])[0]
