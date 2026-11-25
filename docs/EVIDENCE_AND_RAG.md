@@ -179,7 +179,7 @@ data/
 - 安装：解压到 `aiflow/` 后 `./install.sh --offline --with-rag`；脚本把模型复制到
   `data/models/bge-m3`（已存在则保留）。
 - `bge-m3` 许可 MIT；CUDA 版用 `--with-rag`（不加 `--cpu-torch`），体积约多 4-5GB。
-- Windows：`bundle_wheels.ps1 -WithRag -CpuTorch`，建议在 Windows 上产。
+- Windows（2026-11-25 实测）：`bundle_wheels.ps1 -WithRag -CpuTorch` 产 1.7G zip；`accept_windows.ps1 -WithRag -TorchVersion 2.14.1` PASS @ `407000a`；`torch 2.14.1+cpu`；`embed_texts` 1024 维；>2GB 归档走 `scripts/zip_util.ps1`（`tar.exe`/Zip64）。
 
 ---
 

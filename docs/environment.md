@@ -138,6 +138,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 
 1. **pip 大包下载提速**：
    - 默认的清华源常常无法下载 `torch` / `lancedb` 等大包。`install.ps1` 在未设置 `PIP_INDEX_URL` 时，本次安装使用**华为云镜像**（实测满速 10MB/s+）；只通过 `pip install -i` 传参，不覆盖全局环境。RAG 依赖需 `.\install.ps1 -WithRag` 显式启用。
+   - Windows 打包 >2GB：PS 5.1 `Compress-Archive` 会报“流太长”；`bundle_wheels.ps1` / `bundle_core.ps1` 已改用 `scripts/zip_util.ps1`（`tar.exe`/Zip64）。
 2. **bge-m3 大模型极速下载**：
    - 工具已内置 `modelscope`，优先从阿里云内网拉取模型，**严禁在 Windows 下依赖 HuggingFace 直连**。
    - 如果模型损坏（如缺少 `model_type` 字段），删除 `data/models/bge-m3` 目录重跑即可自动修复。

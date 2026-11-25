@@ -1,9 +1,9 @@
 # Windows 真机验收（C3）
 
-> 层级：L2 操作｜状态：✅ 2026-11-24 Windows 真机通过｜最后更新：2026-11-24
-> 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` C-3.7。
+> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过｜最后更新：2026-11-25
+> 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` C-3.7/C-3.8。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
-> 结果：`RESULT: PASS` @ `e6c8657`；pytest 1254 passed + 16 skipped；离线安装 → 10 tools；真实 `~/.claude.json` 哈希未变。
+> 结果：`RESULT: PASS` @ `407000a`；pytest 1261 passed + 19 skipped；离线安装 → 10 tools；RAG `torch 2.14.1+cpu` / `embed_texts` 1024 维；真实 `~/.claude.json` 哈希未变。
 
 ---
 
@@ -12,8 +12,8 @@
 - Windows 10/11，PowerShell 5.1+；
 - Python 3.10+（`python` 在 PATH；建议仓库已有 `.venv`）；
 - git；
-- 联网（构建 wheels 需要 `pip download`）；**无网**时先用 `-WheelsDir` 指定已下载的 wheels 目录；
-- RAG 验收：先把 bge-m3 放到 `data\models\bge-m3`（从 Linux 拷，或从 Linux RAG 包里的 `wheels/rag/models` 解出来）；
+- 联网（构建 wheels 需要 `pip download`）；**无网**时先用 `-WheelsDir` 指定已下载的 wheels 目录（仅 core；`-WithRag` 不支持 `-WheelsDir`）；完全离线构建可设 `PIP_NO_INDEX=1` + `PIP_FIND_LINKS=<wheels 目录>`；
+- RAG 验收：先把 bge-m3 放到 `data\models\bge-m3`（从 Linux 拷 `model.safetensors`，或从 Linux RAG 包里的 `wheels/rag/models` 解出来）；
 - 仓库路径按实际，示例为 `E:\aiflow\aiflow-git`。
 
 ---
@@ -60,6 +60,9 @@ python -m pytest -q             # 无 FAIL 即可；bash 相关测试会自动 s
 # 内存紧时：-SkipEmbed（仍检查模型 / torch +cpu / 无 nvidia）
 ```
 
+> RAG 包含 2.2G 模型，zip >2GB；Windows 脚本使用 `scripts/zip_util.ps1`（`tar.exe`/Zip64），
+> 不再依赖 `Compress-Archive`（PS 5.1 对 >2GB 报“流太长”）。
+
 ---
 
 ## 3. 脚本实际检查什么（对应 C-3.7）
@@ -67,7 +70,7 @@ python -m pytest -q             # 无 FAIL 即可；bash 相关测试会自动 s
 | 步骤 | 检查 |
 |---|---|
 | 1 | `pytest -q` 无 FAIL（Windows 无 Git Bash 时 shell 测试 skip） |
-| 2 | `bundle_wheels.ps1` 生成 Windows wheels + `BUNDLE.json`/`SHA256SUMS`；`bundle_core.ps1` 生成本体 zip |
+| 2 | `bundle_wheels.ps1` 生成 Windows wheels + `BUNDLE.json`/`SHA256SUMS`；`bundle_core.ps1` 生成本体 zip；两者经 `scripts/zip_util.ps1`（`tar.exe`/Zip64）打包 |
 | 3 | 两个 zip 解压到 `%TEMP%\aiflow-accept-<时间>` |
 | 4 | `install.ps1 -Offline` 成功（`--no-index`，不联网） |
 | 5 | `aiflow --version`；`aiflow serve --check` = **10 tools** |
@@ -94,7 +97,15 @@ HEAD: <commit>
 temp: C:\Users\...\Temp\aiflow-accept-...
 ```
 
-即通过。若 `RESULT: FAIL`：
+即通过。RAG 验收的附加输出：
+
+```text
+[5b/7] RAG checks: model + torch +cpu + no nvidia + embed
+torch: 2.14.1+cpu
+embedding_dim: 1024
+```
+
+若 `RESULT: FAIL`：
 
 - 记录失败步骤（`[N/7]`）、完整报错、`HEAD`；
 - 脚本会保留临时目录并打印路径；
@@ -154,6 +165,20 @@ cd "$E2E\aiflow-0.1.0"
 ## 7. 边界
 
 - 默认验收 **core + core,dev**；加 `-WithRag` 验收 RAG（需先放 bge-m3）。
-- `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。
+- `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。`-WithRag` 不支持 `-WheelsDir`。
 - 内嵌 Python（零 pip）不在本轮；仍需要系统 Python 3.10+。
-- 已回填：`RESULT: PASS` + `HEAD e6c8657` 已写入 `RESUME.md`、`PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md`、`PROGRESS.md`、`ROUTE.md`（2026-11-24）。
+- 2026-11-25 RAG 验收：`RESULT: PASS` @ `407000a`；Windows RAG CPU zip 1.7G；`torch 2.14.1+cpu`；`embedding_dim 1024`；真实 `~/.claude.json` 未变。
+- 已回填：`RESUME.md`、`PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md`、`PROGRESS.md`、`ROUTE.md`、`EVIDENCE_AND_RAG.md` §6.5（2026-11-25）。
+
+---
+
+## 8. 2026-11-25 RAG 验收记录
+
+- HEAD：`407000a`（基线 `359df9b` + 本地修复提交；已推送）
+- 构建：`PIP_NO_INDEX=1 PIP_FIND_LINKS=E:\aiflow\rag-offline-wheels`，完全离线
+- 结果：`RESULT: PASS`；`torch 2.14.1+cpu`；`embedding_dim 1024`；10 tools；真实 `~/.claude.json` 哈希未变
+- 产物：
+  - `aiflow-0.1.0-core.zip`（952K，`57705f051fdf8a45b248895b8c2bbaf826cb12543f6b04a512805fbfe6033738`）
+  - `aiflow-0.1.0-wheels-windows-x86_64-cp312.zip`（22M，`4149a6f941c023b079dd8a3f04d716a9f5d99ad47e749e4ff17fafd7477e7b62`）
+  - `aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip`（1.7G，`b7b88a2458cca023324ed35e0ab6148659dc5cdda9e39cc7c2d3a204833d039e`）
+- 模型：`data/models/bge-m3/model.safetensors`，2,271,064,456 B，SHA256 `993b2248881724788dcab8c644a91dfd63584b6e5604ff2037cb5541e1e38e7e`

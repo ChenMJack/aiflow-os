@@ -1,6 +1,6 @@
 # 整体状态与指标
 
-> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-11-24
+> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-11-25
 > 用途：只记录**当前真实状态/指标/能力**；历史批次（P0/P1/P2）见 `docs/archive/HISTORY.md`，旧快照见 `docs/archive/PROGRESS_2026-11-24.md`。
 > 当前断点/下一步见 `RESUME.md`；路线见 `docs/ROUTE.md`。
 
@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1278 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 C3 Windows 真机验收）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1278 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 C3 Windows RAG 真机验收）。**
 
 ---
 
@@ -32,7 +32,7 @@
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
 | Linux 测试 | **1278 passed + 2 skipped** | skipped 为 opt-in LLM 评估；C3 新增 55 条 |
-| Windows 测试 | **1254 passed + 16 skipped** | 2026-11-24 C3 Windows 真机验收；Linux-only/zip/LLM 等 skip |
+| Windows 测试 | **1261 passed + 19 skipped** | 2026-11-25 复验；Linux-only 3 条已正确 skip；proc_decode 偶发已加一次重试 |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
 | 真实 profile | D8013 / TestTool / upper_pc_sim3 / D86 | 工具侧 `data/workspaces/`；D500 模板 |
@@ -48,7 +48,7 @@
 |---|---|---|
 | C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器 C2 已实现 |
 | C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；安装器 44 条契约测试 |
-| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools；Windows 真机 `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 已实产并验证**（1.8G，10 tools + 1024 维 embed），Windows RAG 待产；`make_bundle.sh/.ps1` 一键产包（core+wheels+RAG CPU）；uninstall 默认 dry-run；55 条契约测试 + Windows 平台兼容修复 |
+| C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools；Windows 真机 `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（10 tools + 1024 维 embed；Windows PASS @ 407000a）；`make_bundle.sh/.ps1` 一键产包（core+wheels+RAG CPU）；uninstall 默认 dry-run；55 条契约测试 + Windows 平台兼容修复（Zip64/PS 5.1） |
 | C4 | knowledge/references/sessions 命令 | 🚧 设计见 EVIDENCE §11 |
 | C5 | 角色/路由扩展（architect/developer/qa…） | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
 | C6 | datasheet/RAG 离线/真实 PDF/OCR | ⬜ 待做 |
@@ -60,8 +60,8 @@
 ## 4. 已知缺口
 
 - D86/D500 实板烧写/串口/调试；W6-2 薄 adapter 真机。
-- Windows 离线安装：`install.ps1 -Offline` / `bundle_*.ps1` / `uninstall.ps1` 已于 2026-11-24 真机验收通过（`accept_windows.ps1` PASS @ e6c8657；见 `docs/WINDOWS_ACCEPTANCE.md`）。
-- RAG 配件包：Linux CPU 包已实产并验证（1.8G；10 tools；torch+cpu；无 nvidia；embed 1024）；Windows RAG 待产；磁盘约 34G 可用。
+- Windows 离线安装：core+wheels 2026-11-24 PASS @ e6c8657；RAG 2026-11-25 PASS @ 407000a（`torch 2.14.1+cpu`；embed 1024；见 `docs/WINDOWS_ACCEPTANCE.md`）。
+- RAG 配件包：Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证；磁盘约 34G 可用。
 - 扫描版 PDF OCR；行业故障集。
 - MCP server 更新需重启（G2 只检测 stale，不热重载）。
 - 基础角色 skill（architect/developer/qa）已落；manager/product、知识库、自动知识沉淀仍是设计。

@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1278+2 skipped；Windows 1254+16 skipped（2026-11-24 真机验收）
+pytest -q                   # Linux 1278+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -173,5 +173,5 @@ CC 的固定顺序：
 - 第一个对话结束能明确“重启后可用”。
 - 第二个对话第一句能完成项目初始化/侦察，第二句能直接提需求。
 - 公司项目 `git status` 全程干净（除批准的 apply）。
-- 离线包可在无网络机器安装（Linux 已实测：`--no-index` → 10 tools；Windows `-Offline` 待真机验收）；uninstall 后无残留。
-- RAG 配件包为可选项，本轮未产包（见 `PORTABLE_DISTRIBUTION.md` §10 排期）。
+- 离线包可在无网络机器安装（Linux 已实测：`--no-index` → 10 tools；Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a）；uninstall 后无残留。
+- RAG 配件包为可选项，Linux CPU 1.8G / Windows RAG CPU 1.7G 均已实产并验证（见 `PORTABLE_DISTRIBUTION.md` §9/§10）。

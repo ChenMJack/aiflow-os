@@ -44,7 +44,7 @@
 | 项 | 缺什么 | 触发 |
 |---|---|---|
 | bundle 格式 | 目录结构、版本元数据、SHA256、Windows/Linux 差异、RAG 模型许可 | ✅ C3 已定 schema v1（`aiflow-bundle/v1`，BUNDLE.json + SHA256SUMS + sidecar）；bge-m3 模型许可 MIT（已确认） |
-| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本 + Windows 真机验收（`accept_windows.ps1` PASS @ e6c8657） |
+| Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本 + Windows 真机验收（core+wheels PASS @ e6c8657；RAG PASS @ 407000a） |
 | 角色触发规则 | 关键词/意图→角色；角色切换阈值；评估集 | C5 开始 |
 | 角色工具权限 | “建议工具” vs 硬限制；是否要 hook 才限制 | C5 开始 |
 | knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | C4 开始 |
@@ -53,7 +53,7 @@
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
 | 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
-| RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 省 nvidia/triton；**Linux CPU 包已实产并验证（1.8G）**；Windows RAG 待产 |
+| RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 省 nvidia/triton；**Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（Windows PASS @ 407000a；torch 2.14.1+cpu；embed 1024） |
 
 ---
 
@@ -68,7 +68,7 @@
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。
 - **工具更新分发**：git pull vs bundle 覆盖 vs 版本化增量。
-- **C3 收尾排期（2026-11-24 确认）**：Windows 真机验收已完成（`accept_windows.ps1` PASS @ e6c8657）；RAG 配件包（C6 或扩盘后）。RAG 不阻塞 C4-C6。
+- **C3 收尾排期（2026-11-25 更新）**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；RAG 配件包双平台已完成。C4-C6 按触发条件。
 
 ---
 

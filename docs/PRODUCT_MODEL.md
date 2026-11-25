@@ -30,8 +30,8 @@
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
 | 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
-| 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows 实测 10 tools，RAG 包待产 |
-| 测试 | Linux 1278 passed + 2 skipped；Windows 1254 passed + 16 skipped（2026-11-24 真机验收） |
+| 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows core+wheels+RAG 实测 10 tools |
+| 测试 | Linux 1278 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 真机验收） |
 
 ---
 
@@ -131,7 +131,7 @@
 | 第二个对话自动找 profile | ✅ C2：MCP 按 cwd 向上解析（嵌套取最深） | — | ✅ |
 | 公司项目里知道 aiflow 规则 | ✅ C2：`setup --install-cc-skills`（opt-in） | — | ✅ |
 | 便携分发（U 盘/云盘） | ✅ C3：core/wheels bundle + metadata/SHA256 + uninstall；Linux/Windows 实测 | RAG 包 | P0（收尾） |
-| 离线 RAG | ✅ Linux CPU 包已实产并验证；Windows RAG 待产 | RAG bundle（含 bge-m3）/ 在线回退 | P1（Windows 待产） |
+| 离线 RAG | ✅ Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证 | RAG bundle（含 bge-m3）/ 在线回退 | ✅（2026-11-25） |
 | 项目知识库 | 只有 case/brief | knowledge/references/sessions + 命令 | P1 |
 | 角色/路由 | ✅ C1：基础三角色 + router | manager/product + 评估集 | C5 |
 | 多维项目分析 | brief 基础 | project dossier（结构化证据） | P1 |
@@ -148,7 +148,7 @@
 3. **Linux 配件包**：Linux wheels + 可选内嵌 Python + RAG 模型；离线安装。
 
 **两层实现**：
-- **A. 离线 wheels + 本地 venv（✅ C3 已实现）**：仍会 pip，但只装进工具目录、无网络、无系统污染；可验证、可维护。Linux/Windows 实测 10 tools；RAG 包待产。
+- **A. 离线 wheels + 本地 venv（✅ C3 已实现）**：仍会 pip，但只装进工具目录、无网络、无系统污染；可验证、可维护。Linux/Windows core+wheels+RAG 实测 10 tools。
 - **B. 内嵌 Python（后做）**：真正零 pip；用 python-build-standalone/Windows embeddable；原生库/torch 需逐项验证。
 
 **原则**：
@@ -267,7 +267,7 @@ cc_skills/
 - **Stage C：产品化**
   - C1 onboarding skill + playbook
   - C2 MCP profile 自动解析 + 全局 usage skill
-  - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall——✅ 已实现（Linux/Windows 实测；RAG 包待产）
+  - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall——✅ 已实现（Linux/Windows core+wheels+RAG 实测；Windows RAG PASS @ 407000a）
   - C4 项目知识库（knowledge/references/sessions）
   - C5 CC 角色/路由 skill
   - C6 datasheet/RAG 离线与真实验证
