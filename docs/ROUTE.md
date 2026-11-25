@@ -18,7 +18,7 @@
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
 - **Stage C 产品化（2026-11-25，C1-C4、C6 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3/C4 已实现；C6 datasheet/RAG 真实 PDF 验证完成（HC32L110 69 页 + SI24R1 37 页，离线索引 164 块、检索命中、OCR 边界明确；见 `EVIDENCE_AND_RAG.md` §6.6）；C5 角色/路由按需。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Linux 1228 passed + 1 skipped（C6 后，2026-11-25）；Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收；LLM 退役 + C6 后需重跑）；架构方向正确；真实缺口见 §2。
+- **代码**：Linux 1228 passed + 1 skipped（C6 后，2026-11-25）；Windows 1211 passed + 18 skipped（2026-11-25 HEAD 7505ecd；C6 复验）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -192,7 +192,7 @@
 | C3 | 便携分发：本体包 + Win/Linux 配件包 + RAG 包 + uninstall | ✅ core + wheels（Linux/Windows 实测离线 10 tools；Windows `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（Windows PASS @ 407000a）；`make_bundle.sh/.ps1` 一键产包；uninstall 默认 dry-run。见 `PORTABLE_DISTRIBUTION.md` |
 | C4 | 项目知识库：knowledge/references/sessions + `aiflow knowledge/reference` | ✅ `knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制）、brief 聚合 `read_first`；脱敏/原子写/公司 purge；15 条契约测试 |
 | C5 | 角色/路由：architect/developer/manager/qa/product + router + 回退 | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
-| C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ✅ 修复 `embed_query` 缺失；真实 HC32L110+SI24R1 离线索引 164 块/106 页；混合检索（向量+关键词重排）；扫描/混合 PDF 显式 `ocr_required`/`partial`；**旧 512→1024 维度迁移**（`rag status` + 代码索引自动重建）；OCR 不做（ADR-045）；16 条新测试 |
+| C6 | datasheet/RAG 离线包 + 真实 PDF 验证 + OCR 边界 | ✅ 修复 `embed_query` 缺失；真实 HC32L110+SI24R1 离线索引 164 块/106 页；混合检索（向量+关键词重排）；扫描/混合 PDF 显式 `ocr_required`/`partial`；**旧 512→1024 维度迁移**（`rag status` + 代码索引自动重建）；OCR 不做（ADR-045）；16 条新测试；**Windows 复验 2026-11-25（7505ecd）**：106 页/164 块/1024 维、检索一致 |
 
 **原则**：角色/分析在 CC skill 层；aiflow 只做执行/证据；不引入多 Agent；不扩 workflow DSL。
 
@@ -230,4 +230,4 @@
 
 ---
 
-_最后更新：2026-11-25｜C1/C2/C3/C4 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux 1212 + 1 skipped；Windows 1261 + 19 skipped，core+wheels+RAG 真机验收 PASS）；W0-W6、Stage B、G1-G8 完成。_
+_最后更新：2026-11-25｜C1/C2/C3/C4/C6 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库 + datasheet RAG；Linux 1228 + 1 skipped；Windows 1211 + 18 skipped，core+wheels+RAG 与 C6 复验 PASS @ 7505ecd）；W0-W6、Stage B、G1-G8 完成。_

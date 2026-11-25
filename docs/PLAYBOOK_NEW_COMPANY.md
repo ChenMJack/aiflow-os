@@ -50,7 +50,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1212+1 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
+pytest -q                   # Linux 1228+1 skipped；Windows 1211+18 skipped（2026-11-25 HEAD 7505ecd）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 

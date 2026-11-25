@@ -196,6 +196,8 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
 
 结果：`status=ready`、`files_indexed=2`、`pages_total=106`、`pages_with_text=106`、`chunks_indexed=164`；`bge-m3` dim 1024；CPU 约 250s。元数据写入 `data/rag_db/<profile>_datasheet/datasheet_meta.json`（每文件 sha256/页数/空页/kind/chunks）。
 
+**Windows 复验（2026-11-25，HEAD `7505ecd`）**：同一组 HC32L110/SI24R1 经 `reference add --copy` 放入 `wirelessLed_c00b24ab/references`；离线索引 `ready`、106 页/164 块、dim 1024、207s；检索命中与 Linux 一致（SPI p54/p53、引脚 p20/p18、NVIC p8、存储区 p25、ADC p48、SI24R1 SPI p17/p18、RF_CH p21、CE/CSN p7）；`output power setting` top-3 落 p27，p26 未进前三；`GPIO 寄存器` 返回概述页，无寄存器地址编造。
+
 **旧索引迁移（512 → 1024）**：
 
 ```bash

@@ -35,6 +35,7 @@
   - 旧 512→1024 维度迁移：代码 manifest v2（model 签名）、表维度不一致自动整表重建；`aiflow rag status` 报告维度/stale/`next_action`；检索维度不匹配给明确重建命令；
   - 真实验收：HC32L110 中文 69 页 + SI24R1 英文 37 页，离线索引 106 页/164 块（CPU 250s），SPI/引脚/NVIC/存储映射/ADC/SPI 命令/RF_CH/CE-CSN 命中；GPIO 寄存器级内容不在该数据手册，作为证据边界记录；本地旧 512 代码索引已实测重建为 1024；
   - 16 条新测试；全量 1228 + 1 skipped。
+  - **Windows 复验（2026-11-25，HEAD 7505ecd）**：`accept_windows.ps1 -WithRag` PASS；pytest 1211 + 18 skipped；wirelessLed 的 references 拷入 HC32L110+SI24R1，离线索引 106 页/164 块/1024 维，检索命中与 Linux 一致；`rag status` code 107/1024、datasheet 164/1024。
 - C5 角色扩展按需（manager/product 与评估集）。
 
 **本轮修改文件（C6，2026-11-25）**：
@@ -64,7 +65,7 @@
 ## 基线
 
 - Linux：`pytest -q` → **1228 passed + 1 skipped**（2026-11-25 C6 后；C4 +15、C6 +16；内部 LLM 退役删减 81 条）；`-m "not slow"` → **1221 + 1 skipped / 7 deselected**（约 26s）；全量约 34s。
-- Windows：`pytest -q` → **1261 passed + 19 skipped**（2026-11-25 C3；LLM 退役/C6 后需重跑；Linux-only 3 条正确 skip）。bash 不可见时 **1243 passed + 37 skipped**。
+- Windows：`pytest -q` → **1211 passed + 18 skipped**（2026-11-25，HEAD 7505ecd；C4/C6/LLM 退役后；Linux-only 正确 skip）。
 - `git status --porcelain`：C6 提交后为空；`origin/master` = HEAD（推送后）。
 - **MCP**：C6 未改 MCP 工具面；运行中 server 仍是旧进程，重启 CC 后生效。
 
@@ -98,7 +99,7 @@
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
 0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
-0.9 **测试基线**：Linux **1212 passed + 1 skipped**；Windows **1261 passed + 19 skipped**（2026-11-25；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
+0.9 **测试基线**：Linux **1228 passed + 1 skipped**；Windows **1211 passed + 18 skipped**（2026-11-25，HEAD 7505ecd；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证。
 0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；embed 1024 维正常。
 0.12 **C4**：knowledge add/list/search + reference add/list/index + brief read_first；15 条契约测试；全量 1212 + 1 skipped。
@@ -113,7 +114,7 @@
 5. `docs/FUTURE_BACKLOG.md`（有角色/知识/RAG/打包新需求时必读）
 
 ### 第 2 步：C4 已完成
-- **Windows 真机**：✅ 2026-11-24 core+wheels 通过（`RESULT: PASS` @ e6c8657）；✅ 2026-11-25 RAG 通过（`RESULT: PASS` @ 407000a；pytest 1261 + 19 skipped；`torch 2.14.1+cpu`；`embedding_dim 1024`）。复跑入口 `.\scripts\accept_windows.ps1`；RAG 加 `-WithRag -TorchVersion 2.14.1`；无网用 `-WheelsDir <dir>`（仅 core），快速验证用 `-SkipTests`，保留临时目录用 `-KeepTemp`。
+- **Windows 真机**：✅ 2026-11-24 core+wheels 通过（`RESULT: PASS` @ e6c8657）；✅ 2026-11-25 RAG 通过（`RESULT: PASS` @ 407000a；pytest 1261 + 19 skipped；`torch 2.14.1+cpu`；`embedding_dim 1024`）；✅ 2026-11-25 C6 复验通过（`RESULT: PASS` @ 7505ecd；pytest 1211 + 18 skipped；wirelessLed 2 PDF 106 页/164 块/1024 维）。复跑入口 `.\scripts\accept_windows.ps1`；RAG 加 `-WithRag -TorchVersion 2.14.1`；无网用 `-WheelsDir <dir>`（仅 core），快速验证用 `-SkipTests`，保留临时目录用 `-KeepTemp`。
 - **C4 状态**：knowledge/reference/brief 已落；C4 契约 15 条；项目目录零写入；company purge 覆盖。
 - **RAG 包**：Linux CPU 1.8G、Windows RAG CPU 1.7G，均已实产并离线安装验证。Windows 需先把 bge-m3 放到 `data\models\bge-m3`；`bundle_wheels.ps1` 现在用 `scripts/zip_util.ps1`（tar.exe/Zip64）处理 >2GB 包。
 - 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`WINDOWS_ACCEPTANCE.md`、`EVIDENCE_AND_RAG.md` §6.5、`TESTING`/`PROGRESS`/`ROUTE`、`RESUME`。
@@ -141,6 +142,7 @@
 
 ## 最近几轮摘要
 
+- **2026-11-25 C6 Windows 复验**：`accept_windows.ps1 -WithRag` PASS @ 7505ecd；pytest 1211 + 18 skipped；wirelessLed 的 references 拷入 HC32L110+SI24R1，离线索引 106 页/164 块/1024 维，检索命中与 Linux 一致。
 - **2026-11-25 C6**：修复 `embed_query`；datasheet 页级统计/`datasheet_meta.json`/分块 overlap；扫描→`not_implemented`+`ocr_required`、混合→`partial`；检索向量+关键词重排；旧 512→1024 迁移（manifest v2/`rag status`/自动重建）；HC32L110+SI24R1 离线 106 页/164 块真实验收；16 条测试；全量 1228 + 1 skipped。
 - **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1212 + 1 skipped；项目零写入，company purge 覆盖。
 - **2026-11-25 Windows RAG 收尾**：Windows RAG CPU 包 1.7G（SHA256 `b7b88a24...`）；`accept_windows.ps1 -WithRag` PASS @ 407000a；torch 2.14.1+cpu；embed 1024；新增 `scripts/zip_util.ps1`（tar.exe/Zip64），修 `accept_windows.ps1` 的 PS 5.1 switch/引号问题；pytest 1261 + 19 skipped；Linux 代码/`.sh` 未改。
