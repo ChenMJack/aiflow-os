@@ -1,7 +1,7 @@
 """RAG 检索。
 位置：aiflow/cognition/rag/retriever.py —— 混合检索（向量 + FTS），返回结果。
 依赖：lancedb、embedder.py。
-被依赖：aiflow/cli.py、aiflow/core/llm.py。
+被依赖：aiflow/cli.py。
 """
 from __future__ import annotations
 import time

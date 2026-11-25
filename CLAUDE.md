@@ -147,7 +147,7 @@ workflow(
 **签名说明**：`symptom` **必须在 `params` 里**，`profile` 可省略（MCP 按 cwd 自动解析；显式传入优先），都不是顶层参数。参数名写错会触发 MCP 的 `invalid_arguments` 错误。
 
 - **绝对禁止**：把用户的"板子跑一会儿就卡住了，ISPSoft连不上"提取成 `symptom="死机"` 或 `symptom="连接失败"`。
-- **必须做**：原封不动地把用户的长篇大论或口语化描述传给 `params.symptom`（哪怕 500 字）。aiflow 内部有可选的 LLM 语义解析（默认硬关闭；只有 `AIFLOW_ENABLE_LLM=1` + key 才启用；关闭时回退关键词规则），你只有传原话，工具才能发挥最大价值。
+- **必须做**：原封不动地把用户的长篇大论或口语化描述传给 `params.symptom`（哪怕 500 字）。aiflow 不做内部 LLM 语义解析（2026-11-25 退役）；它用确定性关键词/证据矩阵处理症状，你只有传原话，规则/证据才准确。
 - **后续操作**：`workflow(action="status", task_id=...)` 查状态；`workflow(action="submit", task_id=..., gate_id=..., answer=...)` 提交 gate；`workflow(action="cancel"/"list"/"artifacts", ...)` 对应取消/列表/产物。
 
 ### 2. 编译与部署

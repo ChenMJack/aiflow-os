@@ -1,5 +1,5 @@
 """retrieve_context：用 query 检索相关代码片段（符号优先 + 源码行兜底）。
-位置：aiflow/cognition/retrieve.py —— 认知层检索入口，给 LLM 送"相关代码"而非全项目。
+位置：aiflow/cognition/retrieve.py —— 认知层检索入口，给 CC 送"相关代码"而非全项目。
 依赖：core/profile.py、core/project_knowledge.py、cognition/analyze.py 的源码遍历。
 被依赖：cli.py 的 retrieve 子命令、mcp_server.py 的 retrieve_context 工具。
 """

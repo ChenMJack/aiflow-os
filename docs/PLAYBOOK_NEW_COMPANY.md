@@ -1,6 +1,6 @@
 # 新公司使用手册（从准备到离开）
 
-> 层级：L2 操作｜状态：🚧 设计基线｜必读：用户首次使用｜最后更新：2026-11-24
+> 层级：L2 操作｜状态：🚧 设计基线｜必读：用户首次使用｜最后更新：2026-11-25
 > 上位：`docs/PRODUCT_MODEL.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/FUTURE_BACKLOG.md`。
 > 目标：**用户不敲命令**；CC 给选项、执行、验证；公司项目全程不知道 aiflow 存在。
 
@@ -41,17 +41,16 @@
 - 是否执行 `aiflow setup`（写 `~/.claude.json` 的 MCP 条目；不写项目）。
 - 是否安装全局 CC skills：`aiflow setup --install-cc-skills`（usage/router/onboarding；opt-in；只写 `~/.claude/skills`，可用 `--uninstall-cc-skills` 移除）。
 
-### 1.4 API（默认不配）
-- 问：aiflow 是否启用内部 LLM？
-  - **默认否**：evidence 模式；CC 负责推理；build/run/deploy/serial/debug/logs/collect 可用。
-  - 是：必须同时设 `AIFLOW_ENABLE_LLM=1` 和 `DEEPSEEK_API_KEY`；CC **不读取、不回显、不写盘**。
-- 说明：CC/CCswitch 的 key 不会自动给 aiflow；aiflow 不读 CC 配置（ADR-037）。默认 evidence/测试都不使用 aiflow key；只有显式 `AIFLOW_ENABLE_LLM=1` 才可能调用内部 LLM。
+### 1.4 API（aiflow 不需要）
+- aiflow **不调用任何 LLM/API**；内部 LLM 已退役（2026-11-25）。
+- 不需要配置 `DEEPSEEK_API_KEY`，也不会读取 CC/CCswitch 的 key。
+- evidence 模式：CC 负责推理；build/run/deploy/serial/debug/logs/collect 可用。
 
 ### 1.5 自检与重启
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1294+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
+pytest -q                   # Linux 1212+1 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -148,7 +147,7 @@ CC 的固定顺序：
    - `aiflow company purge --data-root <p>`（默认 dry-run，`--yes` 才删）；
    - 全局 `aiflow clean`（dry-run；`--global-cache` 清 `~/.aiflow`）。
 5. 删除为测试复制到工具侧的项目副本（如果有）。
-6. 共享电脑上清除 `DEEPSEEK_API_KEY`。
+6. 如曾设置过 `DEEPSEEK_API_KEY`，可清除；aiflow 已不使用。
 7. 只带走：aiflow 源码/模板/脱敏 case；不带公司项目、日志、profile 中的 IP/路径。
 
 ---
@@ -161,8 +160,8 @@ CC 的固定顺序：
 | 工具返回 `server stale` | 代码已变；重启 CC/MCP server |
 | 下载慢/失败 | 换镜像（显式 `PIP_INDEX_URL`）；不要偷偷测速；离线包 |
 | Windows 乱码/WinError 32 | `chcp 65001`、`PYTHONIOENCODING=utf-8`；改依赖前退出 CC |
-| 无 API | evidence 模式可用；默认硬关闭内部 LLM；只有 autonomous workflow 显式设 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY` 才用 |
-| 公司禁止外发 | 不配 aiflow LLM；不把代码/日志发给外部；用 evidence + CC 本地推理 |
+| 无 API | evidence 模式可用；aiflow 本来就不调用 LLM/API |
+| 公司禁止外发 | aiflow 不用 LLM；不把代码/日志发给外部；用 evidence + CC 本地推理 |
 | profile 缺失/多项目 | 按 cwd 向上解析，嵌套项目取最深；显式 profile 覆盖；仍无 profile 时先 `aiflow init` |
 
 ---

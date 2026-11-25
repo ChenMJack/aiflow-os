@@ -52,50 +52,11 @@ def test_collect_evidence_writes_artifact(mock_logs, db, profile_file):
     assert Path(delta["collect"]["log_path"]).exists()
 
 
-@patch("aiflow.core.llm.analyze_crash_logs")
-def test_analyze_with_llm_mock(mock_llm, db, tmp_path):
-    mock_llm.return_value = {
-        "ok": True, "model": "deepseek-chat",
-        "hypothesis": "Segfault caused by null pointer",
-        "suspected_causes": ["null deref"],
-        "next_steps": ["check line 42"],
-        "tokens_used": 150, "raw": "{}", "error": None,
-    }
-    log = _write_log(tmp_path, "line a\nsegfault at 0x0\nline c\n")
-    tid = state.create_task(db, "debug_crash", "p").data["task_id"]
-    delta = debug_crash.node_analyze_crash({
-        "db_path": db, "task_id": tid, "params": {},
-        "collect": {"log_path": log},
-    })
-    a = delta["analyze"]
-    assert a["rule_hits"] == 1
-    assert a["llm_ok"] is True
-    assert a["hypothesis"] == "Segfault caused by null pointer"
-    assert a["tokens_used"] == 150
-    assert state.get_task(db, tid).data["token_used"] == 150
-
-
-@patch("aiflow.core.llm.analyze_crash_logs")
-def test_analyze_llm_not_configured(mock_llm, db, tmp_path):
-    mock_llm.return_value = {
-        "ok": False, "model": None, "hypothesis": "",
-        "suspected_causes": [], "next_steps": [],
-        "tokens_used": 0, "raw": "", "error": "not set",
-    }
-    log = _write_log(tmp_path, "all good\n")
-    tid = state.create_task(db, "debug_crash", "p").data["task_id"]
-    delta = debug_crash.node_analyze_crash({
-        "db_path": db, "task_id": tid, "params": {},
-        "collect": {"log_path": log},
-    })
-    assert delta["analyze"]["llm_ok"] is False
-
-
 def test_review_gate_returns_pending_gate():
     delta = debug_crash.node_review_gate({
         "collect": {"log_path": "/tmp/x.log", "line_count": 5, "service": "ssh", "tool_ok": True},
-        "analyze": {"rule_hits": 1, "llm_ok": True, "hypothesis": "null pointer",
-                    "tokens_used": 100, "pattern_types": ["segfault"]},
+        "analyze": {"rule_hits": 1, "hypothesis": "null pointer",
+                    "pattern_types": ["segfault"]},
         "gates": {},
     })
     assert "_gate" in delta
@@ -108,7 +69,7 @@ def test_review_gate_returns_pending_gate():
 def test_review_gate_skips_when_already_answered():
     delta = debug_crash.node_review_gate({
         "collect": {"log_path": "/tmp/x.log", "line_count": 5, "service": "ssh", "tool_ok": True},
-        "analyze": {"rule_hits": 1, "llm_ok": True, "hypothesis": "x", "tokens_used": 100},
+        "analyze": {"rule_hits": 1, "hypothesis": "x"},
         "gates": {"g-review": {"value": "accept"}},
     })
     assert delta == {}

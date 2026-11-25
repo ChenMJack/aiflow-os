@@ -143,13 +143,12 @@ def test_skill_bodies_do_not_hardcode_company_knowledge():
     assert not hits, f"CC skills 不应写死公司/芯片/IP: {hits}"
 
 
-def test_onboarding_covers_install_register_api_restart():
+def test_onboarding_covers_install_register_restart():
     text = (CC_SKILLS / "onboarding" / "SKILL.md").read_text(encoding="utf-8")
     for phrase in (
         "install.sh",
         "aiflow setup",
         "--install-cc-skills",
-        "DEEPSEEK_API_KEY",
         "serve --check",
         "重启 CC",
         "不写",

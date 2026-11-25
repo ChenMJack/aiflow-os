@@ -45,13 +45,9 @@ def _state_summary_debug_crash(state: dict[str, Any]) -> list[str]:
         pats = analyze.get("pattern_types") or []
         if pats:
             lines.append(f"- 命中类型: {', '.join(pats)}")
-        if analyze.get("llm_ok"):
-            lines.append(f"- LLM 分析: 已参与（{analyze.get('tokens_used', 0)} tokens）")
-            hyp = analyze.get("hypothesis", "")
-            if hyp:
-                lines.append(f"- LLM 假设: {hyp}")
-        else:
-            lines.append("- LLM 分析: 未参与或失败")
+        hyp = analyze.get("hypothesis", "")
+        if hyp:
+            lines.append(f"- 假设: {hyp}")
     return lines
 
 
@@ -111,9 +107,6 @@ def _state_summary_qt_debug_crash(state: dict[str, Any]) -> list[str]:
     analyze = state.get("analyze", {}) or {}
     if analyze.get("hypothesis"):
         out.append(f"- 分析假设: {analyze['hypothesis']}")
-    if analyze.get("tokens_used"):
-        out.append(f"- 分析 token: {analyze['tokens_used']}")
-
     patch = state.get("patch", "")
     if patch:
         pf = state.get("propose_fix", {}) or {}

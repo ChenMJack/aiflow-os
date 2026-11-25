@@ -1340,7 +1340,7 @@ def _cmd_ledger(profile: str | None, db: str | None, as_json: bool) -> int:
     print(f"ledger: {summary['path']}")
     print(f"tool calls:   {summary['tool_calls']}")
     print(f"output bytes: {summary['output_bytes']}")
-    print(f"llm tokens:   {summary['llm_tokens']}")
+    print(f"llm tokens (legacy): {summary['llm_tokens']}")
     print(f"retries:      {summary['retries']}")
     if summary["by_tool"]:
         print("by tool:")

@@ -1,6 +1,6 @@
 ---
 name: aiflow-onboarding
-description: 第一次在新电脑/新公司使用 aiflow：检查环境、选择安装方式、注册 MCP、处理 API 与重启 CC。
+description: 第一次在新电脑/新公司使用 aiflow：检查环境、选择安装方式、注册 MCP、重启 CC。
 ---
 
 # aiflow onboarding（第一个对话）
@@ -14,7 +14,7 @@ description: 第一次在新电脑/新公司使用 aiflow：检查环境、选�
 - 第一个对话**还没有 MCP**；只能走 CLI。注册后必须重启 CC/重载窗口，MCP 才会出现。
 - 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改 `.gitignore`。
 - 不改全局 `pip.conf` / 终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（可选、可卸载）。
-- aiflow 默认不配 LLM；不要读取、回显或写盘任何 API key。
+- aiflow 不调用任何 LLM/API；不需要读取、回显或写盘 API key。
 
 ## 1. 检查（只读）
 
@@ -39,11 +39,11 @@ description: 第一次在新电脑/新公司使用 aiflow：检查环境、选�
 - 安装只进工具目录 `.venv`；不碰系统 pip。
 - 注册：`aiflow setup`；装 skills：`aiflow setup --install-cc-skills`（若可用）。
 
-## 4. API（默认不配）
+## 4. API（aiflow 不需要）
 
-- 默认 evidence 模式：CC 推理，aiflow 只提供工具与证据。
-- 只有用户明确要 autonomous workflow 时，才检查环境变量 `DEEPSEEK_API_KEY` 是否存在；不读取内容、不回显、不写盘。
-- CC/CCswitch 的 key 不会自动共享；aiflow 不读 CC 配置。
+- aiflow 不调用 LLM/API；内部 LLM 已退役（2026-11-25）。
+- 不需要配置 `DEEPSEEK_API_KEY`，也不读取 CC/CCswitch 的 key。
+- evidence 模式：CC 推理，aiflow 只提供工具与证据。
 
 ## 5. 自检
 

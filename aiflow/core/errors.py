@@ -19,7 +19,6 @@ class ErrorType(str, Enum):
     PERMISSION = "permission"
     TIMEOUT = "timeout"
     CANCELLED = "cancelled"
-    LLM_SCHEMA = "llm_schema"
     POLICY_DENIED = "policy_denied"
     WORKSPACE_DENIED = "workspace_denied"
     UNKNOWN = "unknown"
@@ -40,7 +39,6 @@ class RetryPolicy:
 #   go_fix_code       回到修复节点（build 失败专用）
 #   retry             原地重试
 #   retry_then_pause  deploy 重试一次后仍失败则暂停
-#   retry_then_degrade llm_schema 重试两次后降级
 #   gate_or_stop      workspace_denied 走 override gate 或结束
 _POLICIES: dict[ErrorType, RetryPolicy] = {
     ErrorType.ENV:               RetryPolicy(False, 0, False, "pause"),
@@ -50,7 +48,6 @@ _POLICIES: dict[ErrorType, RetryPolicy] = {
     ErrorType.PERMISSION:        RetryPolicy(False, 0, False, "pause"),
     ErrorType.TIMEOUT:           RetryPolicy(False, 0, False, "pause"),
     ErrorType.CANCELLED:         RetryPolicy(False, 0, False, "stop"),
-    ErrorType.LLM_SCHEMA:        RetryPolicy(True,  2, False, "retry_then_degrade"),
     ErrorType.POLICY_DENIED:     RetryPolicy(False, 0, False, "stop"),
     ErrorType.WORKSPACE_DENIED:  RetryPolicy(False, 0, False, "gate_or_stop"),
     ErrorType.UNKNOWN:           RetryPolicy(False, 0, False, "pause"),

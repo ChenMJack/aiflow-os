@@ -2,7 +2,7 @@
 
 位置：aiflow/core/skill.py —— 从 skills/<name>/prompt.md 加载 prompt。
 依赖：标准库。
-被依赖：aiflow/core/llm.py（懒加载，找不到则 fallback 到硬编码）。
+被依赖：workflow/节点按需加载；缺 prompt 时返回 None。
 
 设计（阶段 8 最小实现）：
   - 只做 prompt 外置，不做完整 skill 库

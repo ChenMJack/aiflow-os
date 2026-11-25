@@ -45,7 +45,7 @@ def _load_keywords() -> dict[str, tuple[str, ...]]:
 
     yaml_path = root / "skills" / "symptom_keywords" / "default.yaml"
     if not yaml_path.exists():
-        # 如果没有配置文件，返回空，依靠 LLM 兜底
+        # 如果没有配置文件，返回空（无证据源）
         return {}
 
     try:
@@ -71,19 +71,14 @@ def select_evidence(
     symptom: str,
     log_text: str,
     params: dict[str, Any] | None = None,
-    semantic_tags: list[str] | None = None,
 ) -> list[EvidenceRequest]:
     """返回按 priority 排序、去重后的证据请求列表；空列表 = Fast Track 不采调试器。"""
     params = params or {}
     ptype = (project_type or "").strip()
     sym = symptom or ""
     log_empty = len((log_text or "").strip()) < 10
-    tags = set(semantic_tags or [])
 
-    # 优先使用 LLM 标签，如果没有标签才走词表兜底
-    def check(cond_tag: str, cond_kw: str) -> bool:
-        if tags:
-            return cond_tag in tags
+    def check(_cond_tag: str, cond_kw: str) -> bool:
         return _hit(sym, cond_kw)
 
     if check("fast_track", "fast_track"):
@@ -152,14 +147,6 @@ def select_evidence(
                 requires_context=["service_name"],
                 optional=True,
             ))
-
-    if check("physical", "physical") or params.get("collect_physical"):
-        out.append(EvidenceRequest(
-            source="vision",
-            reason="症状涉及物理量/仪器读数，需用户提供图片",
-            priority=5,
-            optional=True,
-        ))
 
     seen: set[str] = set()
     uniq: list[EvidenceRequest] = []

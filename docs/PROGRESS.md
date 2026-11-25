@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3/C4 完成（C5-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1294 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 C3 Windows RAG 真机验收）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3/C4 完成（C5-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1212 passed + 1 skipped；Windows 1261 passed + 19 skipped（2026-11-25 C3 Windows RAG 真机验收）。**
 
 ---
 
@@ -31,7 +31,7 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1294 passed + 2 skipped**（全量 ~33s）；快速 `-m "not slow"` **1287 + 2 skipped / 7 deselected**（~27s） | skipped 为 Windows-only + opt-in LLM 评估；C3 55 + C4 15 + LLM gate 1 |
+| Linux 测试 | **1212 passed + 1 skipped**（全量 ~31s）；快速 `-m "not slow"` **1205 + 1 skipped / 7 deselected**（~26s） | skipped 为 Windows-only；C3 55 + C4 15；内部 LLM 退役删减 81 条 |
 | Windows 测试 | **1261 passed + 19 skipped** | 2026-11-25 复验；Linux-only 3 条已正确 skip；proc_decode 偶发已加一次重试 |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |

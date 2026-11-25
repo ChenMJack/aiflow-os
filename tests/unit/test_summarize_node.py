@@ -45,12 +45,11 @@ def test_summarize_missing_task_returns_not_ok(tmp_path):
 def test_qt_summary_retrieved_and_analyze():
     lines = _state_summary_qt_debug_crash({
         "retrieved": {"ok": True, "count": 7},
-        "analyze": {"hypothesis": "null deref", "tokens_used": 120},
+        "analyze": {"hypothesis": "null deref"},
     })
     text = "\n".join(lines)
     assert "检索代码片段: 7" in text
     assert "null deref" in text
-    assert "120" in text
 
 
 def test_qt_summary_patch_and_apply():

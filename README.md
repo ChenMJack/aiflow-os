@@ -67,7 +67,7 @@ cd aiflow
 # 如需 RAG：.\install.ps1 -WithRag
 ```
 
-**说明**：aiflow 默认不调用任何 LLM/API；内部 LLM 需要显式 `AIFLOW_ENABLE_LLM=1` + `DEEPSEEK_API_KEY`，默认硬关闭。`rag` 依赖（`sentence-transformers`/PyTorch 等）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。aiflow embedder 固定 CPU，离线包建议加 `--cpu-torch`（不拉 nvidia/triton，省约 4-5GB）。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
+**说明**：aiflow 不调用任何 LLM/API；内部 LLM 已于 2026-11-25 退役，不需要 API key。`rag` 依赖（`sentence-transformers`/PyTorch 等）通过 `--with-rag` / `-WithRag` 显式启用，不默认装。aiflow embedder 固定 CPU，离线包建议加 `--cpu-torch`（不拉 nvidia/triton，省约 4-5GB）。pip 镜像/用户源只作用于本次安装，不覆盖全局环境。
 
 **一键产包（推荐，C3）**：
 
@@ -105,7 +105,7 @@ Windows：`.\scripts\bundle_wheels.ps1 -Os windows -PythonVersion 3.10`，目标
 source .venv/bin/activate
 aiflow --version                   # 0.1.0
 aiflow serve --check               # 10 tools + 运行中 server 的代码指纹/stale（G2）
-aiflow ledger --json               # session ledger：输出字节 / LLM token / 重试（W5-2）
+aiflow ledger --json               # session ledger：输出字节 / 重试（llm_tokens 历史字段恒 0）
 aiflow diff <dev-bundle> <field>   # collect bundle 环境对比（W6-1）
 aiflow company show --profile <p>  # per-company data root / workspace（W6-3）
 aiflow case save --profile <p> --title ... --symptom ...  # 工具侧病例（W6-4a）
@@ -216,7 +216,7 @@ start_workflow(
 }
 ```
 
-**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | `llm_schema` | `policy_denied` | `workspace_denied` | `workflow` | `unknown`。**`workflow` 类型**（区分工作流定义错误 vs 节点执行错误）已由 P1-14 补齐：`start_workflow` 前置检查 workflow 存在性，不存在时 `errors=[{"type": "workflow", ...}]` + `next_actions` 列可用 workflow。
+**错误类型枚举**：`env` | `build` | `deploy` | `network` | `permission` | `timeout` | `cancelled` | | `policy_denied` | `workspace_denied` | `workflow` | `unknown`。**`workflow` 类型**（区分工作流定义错误 vs 节点执行错误）已由 P1-14 补齐：`start_workflow` 前置检查 workflow 存在性，不存在时 `errors=[{"type": "workflow", ...}]` + `next_actions` 列可用 workflow。
 
 ### 5.3 Task 状态枚举与状态机
 
@@ -405,7 +405,7 @@ deploy:
 | `TESTING.md` | L3 记录 | 验收断言映射 |
 | `docs/extending.md` | 扩展指南 | 加工具/工作流/adapter |
 | `docs/environment.md` | 参考 | 多系统/跨平台避坑 |
-| `docs/DEEPSEEK_API_NOTES.md` | 参考 | DeepSeek API 快照 |
+| `docs/DEEPSEEK_API_NOTES.md` | 历史 | DeepSeek API 快照（aiflow 已不使用） |
 
 **Archive（不读）**：`docs/archive/AUDIT.md`、`docs/archive/HISTORY.md`、`docs/archive/ROADMAP.md`、`docs/archive/VISION.md`、`docs/archive/OPERATING_MODEL_2026-11-24.md`、`docs/archive/PROJECT_KNOWLEDGE_2026-11-24.md`、`docs/archive/CC_SKILLS_AND_ROLES_2026-11-24.md`、`docs/archive/ROUNDS.md`、`docs/archive/PROGRESS_2026-11-24.md`。只在回溯时查。
 

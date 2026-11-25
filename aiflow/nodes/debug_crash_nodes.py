@@ -1,6 +1,6 @@
 """debug_crash 的 4 个节点（从 graphs/debug_crash.py 原样搬入并注册）。
 位置：aiflow/nodes/debug_crash_nodes.py —— 阶段 9 起节点统一在 nodes/，由 engine 注册。
-依赖：core/llm.py、core/state.py、tools/telemetry.py、core/workflow_engine.py。
+依赖：core/state.py、tools/telemetry.py、core/workflow_engine.py。
 被依赖：core/runner.py（经 engine 或 graphs shim）、tests。
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from aiflow.core import llm, state
+from aiflow.core import state
 from aiflow.core.workflow_engine import register_node
 from aiflow.tools.telemetry import service_logs
 from aiflow.tools.serial import serial_read
@@ -179,10 +179,6 @@ def _collect_one_evidence(
                 else:
                     entry["error"] = "journalctl and dmesg both failed"
 
-        elif req.source == "vision":
-            entry["skipped"] = True
-            entry["error"] = "vision evidence handled by collect_physical node"
-
         else:
             entry["error"] = f"unknown evidence source: {req.source}"
     except Exception as e:
@@ -328,19 +324,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     symptom = state_dict["params"].get("symptom", "")
     
-    # 阶段 16：优先使用 LLM 解析语义标签，实现零硬编码
-    semantic_tags = []
-    if symptom.strip():
-        try:
-            from aiflow.core.llm import classify_symptom
-            tag_result = classify_symptom(ptype, symptom)
-            if tag_result.get("ok"):
-                semantic_tags = tag_result.get("tags", [])
-                if semantic_tags:
-                    state_dict.setdefault("warnings", []).append(f"LLM语义解析命中: {semantic_tags}")
-        except Exception as e:
-            state_dict.setdefault("warnings", []).append(f"LLM语义解析失败，回退至关键词规则: {e}")
-
     from aiflow.core.evidence import select_evidence
     if state_dict["params"].get("local_log_path"):
         # 离线回放：只分析给定日志，不再 attach gdb / 拉 journalctl（S4）
@@ -350,7 +333,7 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         )
     else:
         requests = select_evidence(
-            ptype, symptom, text, state_dict["params"] or {}, semantic_tags
+            ptype, symptom, text, state_dict["params"] or {}
         )
 
     evidence_package: dict[str, Any] = {"ptype": ptype, "sources": []}
@@ -369,7 +352,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
                 "ok": False,
                 "reason": "empty log and all evidence sources failed",
                 "rule_hits": 0,
-                "llm_ok": False,
                 "evidence_package": evidence_package,
                 "warnings": state_dict.get("warnings", []),
                 "hypothesis": "【拦截】日志为空，且所有自动证据采集均失败。请检查串口连接、调试器连接、设备电源。",
@@ -402,37 +384,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     rule_hypothesis = "未发现明显崩溃关键字" if not hits else f"规则命中 {len(hits)} 处，类型: {sorted(seen_types)}"
 
-    symptom = state_dict["params"].get("symptom", "")
-    
-    # 提取硬件背景，防止 LLM 瞎猜（如把射频配网猜成 Wi-Fi/BLE）
-    profile_path = state_dict["params"].get("profile")
-    hw_context = ""
-    if profile_path:
-        try:
-            from aiflow.core.profile import load_profile
-            prof = load_profile(profile_path)
-            ptype = prof.raw.get("project", {}).get("type", "")
-            chip = prof.raw.get("project", {}).get("chip", "")
-            board = prof.raw.get("project", {}).get("board", "")
-            if ptype or chip:
-                hw_context = f"[硬件背景：{ptype} | 芯片: {chip} | 板子: {board}] "
-        except Exception:
-            pass
-
-    # 提取 JLink 等物理现场证据，供大模型参考
-    evidence_context = ""
-    if evidence_package and "sources" in evidence_package:
-        for src in evidence_package["sources"]:
-            if src.get("ok") and src.get("raw"):
-                evidence_context += f"\n\n=== [{src['source']}] 物理现场寄存器/堆栈 ===\n{src['raw']}"
-    
-    combined_symptom = f"{hw_context}{symptom}"
-    # P2-10（AN）：证据作为独立参数传入，不拼进 symptom，保持症状/证据边界。
-    llm_result = llm.analyze_crash_logs(
-        text, symptom=combined_symptom, evidence=evidence_context
-    )
-    tokens_used = llm_result.get("tokens_used", 0)
-
     analysis = {
         "ok": True,
         "rule_hits": len(hits),
@@ -440,20 +391,10 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         "hits": hits[:20],
         "suspect_lines": suspect_lines,
         "rule_hypothesis": rule_hypothesis,
-        "llm_ok": llm_result.get("ok", False),
-        "llm_hypothesis": llm_result.get("hypothesis", ""),
-        "llm_causes": llm_result.get("suspected_causes", []),
-        "llm_next_steps": llm_result.get("next_steps", []),
-        "llm_error": llm_result.get("error"),
-        "tokens_used": tokens_used,
+        "hypothesis": rule_hypothesis,
         "evidence_package": evidence_package,
         "warnings": state_dict.get("warnings", []),
     }
-
-    if analysis["llm_ok"] and analysis["llm_hypothesis"]:
-        analysis["hypothesis"] = analysis["llm_hypothesis"]
-    else:
-        analysis["hypothesis"] = rule_hypothesis
 
     art_dir = _artifact_dir(db_path, task_id)
     analysis_path = art_dir / "analysis.json"
@@ -462,9 +403,6 @@ def node_analyze_crash(state_dict: dict[str, Any]) -> dict[str, Any]:
         db_path, task_id, node="analyze_crash", type="analysis",
         path=str(analysis_path), size_bytes=analysis_path.stat().st_size,
     )
-
-    if tokens_used > 0:
-        state.update_task(db_path, task_id, token_used_delta=tokens_used)
 
     return {"analyze": analysis}
 
@@ -476,12 +414,10 @@ def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     collect = state_dict.get("collect", {})
     analyze = state_dict.get("analyze", {})
-    llm_ok = analyze.get("llm_ok", False)
 
     text = (
         f"已采集 {collect.get('line_count', 0)} 行日志；"
-        f"规则命中 {analyze.get('rule_hits', 0)} 处；"
-        f"LLM {'已分析' if llm_ok else '未参与'}。\n"
+        f"规则命中 {analyze.get('rule_hits', 0)} 处。\n"
         f"假设：{analyze.get('hypothesis', 'N/A')}\n继续吗？"
     )
 
@@ -492,7 +428,7 @@ def node_review_gate(state_dict: dict[str, Any]) -> dict[str, Any]:
             "question": {
                 "text": text,
                 "artifact_ref": collect.get("log_path"),
-                "context_summary": f"service={collect.get('service')}, tokens={analyze.get('tokens_used', 0)}",
+                "context_summary": f"service={collect.get('service')}",
             },
             "options": [
                 {"value": "accept", "label": "继续"},

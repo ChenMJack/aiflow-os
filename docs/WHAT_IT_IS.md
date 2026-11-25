@@ -121,7 +121,7 @@ CC 是大脑，aiflow 是神经系统。aiflow 不做意图推断，不做选链
 5. 未知项一次问用户；工具没有的能力，记录并完善 profile/adapter。
 
 - 默认 **evidence 模式**：工具返回结构化证据，CC 推理。
-- **autonomous workflow** 可选，用于 CLI/daemon/明确需要。
+- **evidence workflow** 可选，用于 CLI/daemon 的确定性证据链；内部 LLM 已退役，分析/补丁由 CC 完成。
 - **没有 adapter 也能用**：brief + 原语 + CC 分析，是永久 fallback。
 
 ## 九、通用性与可移植性

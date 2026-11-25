@@ -13,13 +13,13 @@ from aiflow.core.errors import (
 
 def test_all_error_types_count():
     # §5.1 枚举共 11 种
-    assert len(all_error_types()) == 11
+    assert len(all_error_types()) == 10
 
 
 def test_enum_values_match_contract_strings():
     expected = {
         "env", "build", "deploy", "network", "permission", "timeout",
-        "cancelled", "llm_schema", "policy_denied", "workspace_denied", "unknown",
+        "cancelled", "policy_denied", "workspace_denied", "unknown",
     }
     assert {e.value for e in ErrorType} == expected
 
@@ -39,7 +39,6 @@ def test_every_type_has_policy():
         (ErrorType.PERMISSION,       False, 0, False, "pause"),
         (ErrorType.TIMEOUT,          False, 0, False, "pause"),
         (ErrorType.CANCELLED,        False, 0, False, "stop"),
-        (ErrorType.LLM_SCHEMA,       True,  2, False, "retry_then_degrade"),
         (ErrorType.POLICY_DENIED,    False, 0, False, "stop"),
         (ErrorType.WORKSPACE_DENIED, False, 0, False, "gate_or_stop"),
         (ErrorType.UNKNOWN,          False, 0, False, "pause"),

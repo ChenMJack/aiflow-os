@@ -1,8 +1,6 @@
 """runner 接 engine 与 token_budget 刹车的测试（阶段 9 切片 7）。"""
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 
 from aiflow.core import runner, state
@@ -34,33 +32,26 @@ def test_resolve_qt_goes_to_engine():
     discover_nodes()
     wf = runner._resolve_workflow("qt_debug_crash")
     assert wf is not None
-    assert len(wf) == 13
+    assert len(wf) == 5
     assert wf[0][0] == "collect_evidence"
 
 
 # ---------- qt 工作流经 runner 跑到 gate ----------
 
-def test_qt_workflow_via_runner_stops_at_review_diff(db, local_log):
+def test_qt_workflow_via_runner_completes_evidence_only(db, local_log):
     discover_nodes()
-    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
-         patch("aiflow.core.llm.analyze_crash_logs") as mock_llm:
-        mock_llm.return_value = {
-            "ok": True, "model": "m", "hypothesis": "null deref",
-            "suspected_causes": [], "next_steps": [], "tokens_used": 10,
-            "raw": "{}", "error": None,
-        }
-        tid = state.create_task(
-            db, "qt_debug_crash", "p",
-            params={"local_log_path": local_log, "symptom": "segfault"},
-        ).data["task_id"]
-        out = runner.run_workflow_sync(db, tid, "qt_debug_crash")
+    tid = state.create_task(
+        db, "qt_debug_crash", "p",
+        params={"local_log_path": local_log, "symptom": "segfault"},
+    ).data["task_id"]
+    out = runner.run_workflow_sync(db, tid, "qt_debug_crash")
 
-    assert out["status"] == "awaiting_input"
-    assert out["current_node"] == "review_diff"
-    assert out["pending_gate"]["gate_id"] == "g-review-diff"
-    # 骨架节点已透传
+    assert out["status"] == "succeeded"
+    assert out.get("pending_gate") is None
     t = state.get_task(db, tid)
-    assert t.data["state"].get("located", {}).get("skipped") is True
+    st = t.data["state"]
+    assert st["analyze"]["ok"] is True
+    assert st["summarize"]["ok"] is True
 
 
 # ---------- token_budget 刹车 ----------

@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-core = ["mcp>=2.3,<3", "pyyaml>=6.0", "openai>=1.0", "pyserial>=3.5"]
+core = ["mcp>=2.3,<3", "pyyaml>=6.0", "pyserial>=3.5"]
 graph = ["langgraph>=0.2"]
 retrieval = ["lancedb"]
 rag = [
@@ -35,5 +35,4 @@ include = ["aiflow*"]
 testpaths = ["tests"]
 markers = [
     "slow: long-running test; run in full suite (pytest -q) or skip with -m 'not slow'",
-    "llm: opt-in real LLM evaluation; requires AIFLOW_RUN_LLM_EVAL=1",
 ]

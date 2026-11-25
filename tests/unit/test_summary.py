@@ -58,7 +58,7 @@ def test_debug_crash_state_section(db):
     state.update_task(db, tid, state={
         "collect": {"service": "ssh", "line_count": 42, "log_path": "/tmp/x"},
         "analyze": {"rule_hits": 3, "pattern_types": ["segfault"],
-                    "llm_ok": True, "tokens_used": 200, "hypothesis": "null ptr"},
+                    "hypothesis": "null ptr"},
     }, status="succeeded", finished=True)
     text = summary.generate_summary(db, tid)
     assert "日志行数: 42" in text

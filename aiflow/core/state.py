@@ -250,7 +250,7 @@ def update_task(
                 errors=[{"type": "unknown", "message": f"task not found: {task_id}"}],
                 task_id=task_id,
             )
-    # W5-2：内部 LLM token 统一在 state 写入点记账（JSONL 在 db 同目录）
+    # W5-2 历史字段：llm_tokens（内部 LLM 已退役；当前无生产者）
     if token_used_delta:
         try:
             from aiflow.core import ledger

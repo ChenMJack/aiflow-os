@@ -49,10 +49,10 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 6. 症状与工作流
 
-- 用户说“修 bug / 排错 / 死机”：把**用户原话**放进
+- 用户说“修 bug / 排错 / 死机”：优先用 `collect`/`serial`/`debug`/`logs` 取证，CC 自己分析；需要一次性证据链时可用
   `workflow(action="start", mode="autonomous", intent="debug_crash", params={"symptom": "<原话>", "profile": "<绝对路径>"})`。
-- 不提炼关键词、不改写成“死机/连接失败”这种短标签。
-- 默认 evidence 模式；只有明确 autonomous 才启动工作流。
+- workflow 只做确定性证据链（collect → retrieve → analyze 规则 → locate → summarize），**不调 LLM、不生成补丁、不自动烧写**；分析和修复由 CC 完成。
+- 不提炼关键词、不改写成“死机/连接失败”这种短标签；把**用户原话**交给 aiflow 的关键词/证据矩阵。
 - 参数名必须放在 `params` 里，写错会触发 `invalid_arguments`。
 
 ## 7. 知识顺序

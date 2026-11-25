@@ -1,6 +1,6 @@
 # 真实闭环：工具应该怎样接手、构建、运行、调试
 
-> 📋 层级：L1 操作｜状态：✅ 当前有效｜必读：做 W1-W3 时读｜最后更新：2026-11-19
+> 📋 层级：L1 操作｜状态：✅ 当前有效｜必读：做 W1-W3 时读｜最后更新：2026-11-25
 > **用途**：把三条真实项目路径写成可执行的闭环；新对话照着做，不需要重新摸索。
 > **上位文件**：`docs/PLAYBOOK_NEW_COMPANY.md`（先工具后测试再自己查）、`docs/PROFILES.md`（配置）、`docs/ROUTE.md`（W1-W3）。
 
@@ -9,7 +9,7 @@
 ## 0. 两种模式
 
 - **evidence（默认）**：工具只做 brief/doctor/build/run/deploy/serial/debug/logs，返回结构化证据；CC 负责分析/决策。
-- **autonomous（可选）**：CLI/daemon 用 `start_workflow` 跑闭环；MCP 侧必须显式 `workflow(action="start", mode="autonomous", ...)`（默认 evidence 不启动工作流）。只在无人值守/明确需要时用，避免和 CC 重复烧 token。
+- **evidence workflow（可选）**：CLI/daemon 可用 `start_workflow` 跑确定性证据链（collect → retrieve → analyze(规则) → locate → summarize）；MCP 侧必须显式 `workflow(action="start", mode="autonomous", ...)`。**不调 LLM、不生成补丁、不自动烧写**；CC 负责分析/修复。
 
 **所有闭环的共同原则**：
 1. 先 `brief`/`doctor`，再动手。

@@ -63,7 +63,7 @@
 - **uv / python-build-standalone** 做真正便携运行时，替代 venv。
 - **独立 `aiflow-skills` 仓库**，避免工具本体膨胀。
 - **知识用 Markdown + SQLite index**，而不是全量 RAG。
-- **项目分析用确定性 dossier + CC 角色解读**，而不是 aiflow 内部 LLM 总结。
+- **项目分析用确定性 dossier + CC 角色解读**；aiflow 内部 LLM 已于 2026-11-25 退役。
 - **Ask/Fallback 规则做成 skill**，而不是长文档。
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。

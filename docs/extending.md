@@ -364,7 +364,7 @@ def test_meson_runs(tmp_path):
 - ❌ 节点未在 `nodes/__init__.py` 中导入，导致 `get_workflow` 报 `unregistered node(s)`
 - ❌ 返回非 dict（必须返回 dict）
 - ❌ 修改了 `state_dict["completed_nodes"]`（runner 负责维护，不要去动）
-- ❌ 在节点内部写死业务硬逻辑，且不留配置或 LLM 语义接口
+- ❌ 在节点内部写死业务硬逻辑，且不留配置/证据接口
 - ❌ gate_type 全部用 `review_diff`（应按语义选择，见 §2.2）
 
 ### 加 adapter

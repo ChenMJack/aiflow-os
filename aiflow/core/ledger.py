@@ -1,8 +1,8 @@
-"""会话台账（W5-2）：工具输出字节 / 内部 LLM token / 重试次数。
+"""会话台账（W5-2）：工具输出字节 / 重试次数（llm_tokens 为历史字段）。
 
 位置：aiflow/core/ledger.py
 依赖：标准库、aiflow.core.paths（懒加载）、aiflow.core.profile（懒加载）。
-被依赖：mcp_server.py（工具事件）、state.py（llm_tokens）、runner.py（retry）、cli.py（汇总）。
+被依赖：mcp_server.py（工具事件）、runner.py（retry）、cli.py（汇总）；llm_tokens 为历史字段。
 
 存储：data/workspaces/<name>_<hash>/ledger.jsonl（工具侧）；绝不写项目目录。
 """

@@ -18,7 +18,7 @@
   - **upper_pc_sim3（Stage B 第 2 切片）**：HC32 上位机，PyQt5；工具侧副本 `E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；只加 profile 即完成 brief/doctor/run --host（详见 `docs/PROFILES.md` §3.5）。
   - **D86（Stage B 第 3 切片）**：IAR / LPC17xx / C；工具侧副本 `E:\aiflow\test\D86\V009`（含上级 `lib/`、`Font/`）；只加 profile 完成 brief/doctor/build（IAR 7.3，0 errors；详见 `docs/PROFILES.md` §3.6）。
 - **Stage C 产品化（2026-11-25，C1-C4 已实现）**：目标是把“新公司从零到日常”变成 CC 驱动的流程；设计见 `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/EVIDENCE_AND_RAG.md`。C1/C2/C3/C4 已实现（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux/Windows core+wheels+RAG 实测，Windows RAG PASS @ 407000a）；C5 角色/路由；C6 datasheet/RAG 离线真实验证。伪需求/未定义见 `docs/FUTURE_BACKLOG.md`。
-- **代码**：Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收）；Linux 1294 passed + 2 skipped（C4 后）；架构方向正确；真实缺口见 §2。
+- **代码**：Windows 1261 passed + 19 skipped（2026-11-25 C3 RAG 真机验收）；Linux 1212 passed + 1 skipped（C4 后）；架构方向正确；真实缺口见 §2。
 
 ### 0.1 命令状态（目标 vs 当前）
 
@@ -155,13 +155,13 @@
 
 ### W5（3-5 天）：证据模式 + Token
 
-**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，autonomous 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/内部 LLM token/重试，`aiflow ledger` 汇总）；W5-3 ✅（P1-11 daemon 连续失败上限 + P1-19 JLink warnings + init 生成文档无 `.aiflow` 指引）。**W5 完成**；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens）；W-5.4 autonomous 回放基线已记录（2026-11-20：10,113 tokens / +1 MCP call / 0 retries，到达 review gate）；W1 历史对比仍不可数值化。
+**当前状态（2026-11-19）**：W5-1 ✅（MCP 10 工具 + workflow 多路复用 + collect + 低层 CLI）；W5-2 ✅（MCP `workflow(action="start")` 默认 evidence，workflow 需显式 `mode="autonomous"`；session ledger 记录工具输出字节/重试；内部 LLM 已退役）；W5-3 ✅（P1-11 daemon 连续失败上限 + P1-19 JLink warnings + init 生成文档无 `.aiflow` 指引）。**W5 完成**；D8013 只读取证基线已记录（4 calls/14,478B/0 tokens）；W-5.4 autonomous 回放基线已记录（2026-11-20：10,113 tokens / +1 MCP call / 0 retries，到达 review gate）；W1 历史对比仍不可数值化。
 
 **目标**：默认不重复烧 token，工具面可控。
 
 - ✅ MCP 33 → 10（W5-1）：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；其余 CLI。
 - evidence 模式默认；autonomous 模式仅 CLI/daemon。
-- ✅ session ledger（W5-2）：工具输出字节、内部 LLM token、重试次数；`aiflow ledger --json`。
+- ✅ session ledger（W5-2）：工具输出字节、重试次数；`llm_tokens` 为历史字段；`aiflow ledger --json`。
 - 修安全/无痕剩余项。
 
 **验收**：
@@ -229,4 +229,4 @@
 
 ---
 
-_最后更新：2026-11-25｜C1/C2/C3/C4 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux 1294 + 2 skipped；Windows 1261 + 19 skipped，core+wheels+RAG 真机验收 PASS）；W0-W6、Stage B、G1-G8 完成。_
+_最后更新：2026-11-25｜C1/C2/C3/C4 已落（CC skills + profile 自动解析 + 便携 bundle/uninstall + 项目知识库；Linux 1212 + 1 skipped；Windows 1261 + 19 skipped，core+wheels+RAG 真机验收 PASS）；W0-W6、Stage B、G1-G8 完成。_

@@ -20,9 +20,9 @@ def test_locate_no_profile_skipped():
 
 
 def test_locate_no_causes_skipped():
-    out = qn.node_locate(_state(analyze={"hypothesis": "H", "llm_causes": []}))
+    out = qn.node_locate(_state(analyze={"hypothesis": ""}))
     assert out["located"]["skipped"] is True
-    assert "no llm_causes" in out["located"]["reason"]
+    assert "no rule hypothesis" in out["located"]["reason"]
 
 
 def test_locate_missing_analyze_skipped():
@@ -46,7 +46,7 @@ def test_locate_queries_with_causes():
         captured["top_k"] = top_k
         return fake
 
-    st = _state(analyze={"llm_causes": ["null deref", "missing init"]})
+    st = _state(analyze={"hypothesis": "null deref missing init"})
     with patch.object(qn, "_retrieve_tool", side_effect=fake_retrieve):
         out = qn.node_locate(st)
 
@@ -62,7 +62,7 @@ def test_locate_queries_with_causes():
 def test_locate_retrieve_failure_not_blocking():
     fake = make_failure("retrieve_context", errors=[{"type": "env", "message": "no usable tokens"}])
     with patch.object(qn, "_retrieve_tool", return_value=fake):
-        out = qn.node_locate(_state(analyze={"llm_causes": ["空指针"]}))
+        out = qn.node_locate(_state(analyze={"hypothesis": "空指针"}))
     loc = out["located"]
     # 失败但不抛异常、不阻塞流程
     assert loc["ok"] is False
@@ -78,7 +78,7 @@ def test_locate_filters_empty_causes():
         captured["query"] = query
         return fake
 
-    st = _state(analyze={"llm_causes": ["", "real cause", None]})
+    st = _state(analyze={"hypothesis": "real cause"})
     with patch.object(qn, "_retrieve_tool", side_effect=fake_retrieve):
         qn.node_locate(st)
     assert captured["query"] == "real cause"

@@ -25,7 +25,7 @@ description: 把用户意图路由到 1-2 个角色与对应工具；无匹配�
 |---|---|---|
 | onboarding | 无（读 aiflow-onboarding） | CLI 安装/注册；无 MCP |
 | init / recon | developer | `brief`、`doctor`；无 profile 时 `aiflow init` |
-| debug | developer →（必要时）qa | `collect`、`serial`、`debug`、`logs`；autonomous 需显式 |
+| debug | developer →（必要时）qa | `collect`、`serial`、`debug`、`logs`；workflow 为确定性证据链，可选 |
 | build / deploy | developer | `build`、`run`、`deploy` |
 | analyze / architecture | architect | `brief`、`aiflow analyze`、`aiflow retrieve`、`logs` |
 | review | architect + qa | `brief`、`aiflow retrieve`、`aiflow diff`、`logs` |

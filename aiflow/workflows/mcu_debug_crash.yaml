@@ -1,6 +1,6 @@
 version: 1
 name: mcu_debug_crash
-display_name: "MCU 修 bug 闭环"
+display_name: "MCU 证据闭环（CC 负责分析/修复）"
 # P2-2：摘要渲染器由 workflow 声明，核心不按 workflow 名硬编码。
 summary: debug_crash
 selection:
@@ -19,20 +19,4 @@ nodes:
   - retrieve_context
   - analyze_crash
   - locate
-  - generate_breakpoint_script
-  - user_execute_script
-  - propose_fix
-  - review_diff
-  - apply_patch
-  - build_cross
-  - deploy
-  - verify
-  - collect_physical
   - summarize
-gates:
-  review_diff:
-    type: review_diff
-    question: "这个 patch 可以接受吗？烧写到实机验证？"
-  verify_failed:
-    type: review_diff
-    question: "验证失败，重试还是回滚？"

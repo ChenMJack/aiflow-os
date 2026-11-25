@@ -34,16 +34,6 @@ def test_linux_hang_triggers_gdb_first():
     assert r and r[0].source == "gdb"
 
 
-def test_physical_keyword_triggers_vision():
-    r = select_evidence("mcu-keil", "I2C 不通，示波器看波形", "log", {})
-    assert any(x.source == "vision" for x in r)
-
-
-def test_params_collect_physical_triggers_vision():
-    r = select_evidence("linux-arm", "普通问题", "log", {"collect_physical": True})
-    assert any(x.source == "vision" for x in r)
-
-
 def test_priority_order_and_no_duplicate_sources():
     r = select_evidence("linux-arm", "闪退 波形", "", {})
     sources = [x.source for x in r]

@@ -171,8 +171,8 @@ aiflow
 ### 原则 5：脱敏的内置密钥规则
 `redact.py` 的 Bearer / AWS / GitHub / JWT 规则覆盖完整。P2-12 已改为**安全优先**：内置密钥规则先扫原始文本，alias/custom 之后再扫一遍，避免 alias 拆分密钥导致漏扫（结论 Q）；不要为了"更全"而加一堆通用正则（会误杀）。
 
-### 原则 6：prompt 外置到 `skills/`
-`skills/<name>/prompt.md` 的加载机制是正确的，`analyze_crash` 和 `propose_fix` 的 prompt 质量也高。**只需强化 `classify_symptom` 的 prompt**（增加"多标签全部列出"和"不确定时返回 unknown"），不要为了"更灵活"而把 prompt 内联回 Python。
+### 原则 6：知识外置到 `skills/` / `cc_skills/`
+aiflow 内部不再有 LLM prompt（2026-11-25 退役）；`skills/` 保留 case 模板、症状词表等确定性知识，`cc_skills/` 是给 CC 的角色/路由知识。不要把领域知识内联回 Python。
 
 ### 原则 7：6 种 gate_type 的定义
 `gate.py` 定义的 6 种类型（`review_diff` / `conflict_strategy` / `push_approval` / `gap_answer` / `hardware_anomaly` / `workspace_override`）本身是好的。**问题在节点层滥用**（`user_execute_script` 和 `collect_physical` 都用了 `review_diff`）。保留类型定义，修节点层的使用（结论 AP）。
@@ -188,53 +188,40 @@ aiflow
 
 ---
 
-## 4. 核心工作流：基于实际证据的动态调节
+## 4. 证据工作流：确定性采集，CC 分析与修复
 
-> **2026-11-19 更新**：当前真实闭环以 `docs/WORKFLOWS.md` 为准（D8013 Qt/Linux、D500 IAR/LPC、HC32 Keil）。下面的两条链是历史/autonomous 模式示意；tool-first 的 evidence 模式不强制走完整链。
+> **2026-11-25 更新**：内部 LLM 已退役。工作流只做确定性证据采集/规则分析/汇总；
+> 分析、补丁、构建/部署决策由 CC 调用工具完成。
 
-不要用大炮打蚊子，也不要让用户来"适应工具"。由 CC 理解意图后，aiflow 进行动态调度：
-- **Fast Track（快轨）**：简单编译报错、语法错误 → 直接 `build` 抓错 → 轻量 LLM 生成 Patch。
-- **Deep Track（深链）**：多线程冲突、无响应、实机死机 → 走完整闭环（代码检索 → 多源硬件证据采集 → 分析 → 烧写 → 验证）。
+- **evidence（默认）**：CC 调 brief/doctor/build/run/deploy/serial/debug/logs/collect，直接拿结构化证据。
+- **evidence workflow（可选）**：`workflow(action="start")` 可跑确定性的 collect → retrieve → analyze(规则) → locate → summarize；不生成补丁、不自动烧写。
+- **Fast Track / Deep Track 仍由 CC 判断**：简单编译错误直接 `build` 看 exit code；复杂现场用 `collect`/`serial`/`debug` 取证。
 
-### 4.1 链 1：Qt-Linux 改码调试闭环
-`collect_evidence` → `retrieve_context` → `analyze_crash` → `locate` → `propose_fix` → `review_diff`(gate) → `apply_patch` → `build_x86` → `build_cross` → `deploy` → `verify` → `collect_physical` → `summarize`。
+### 4.1 Qt/Linux 证据工作流
+`collect_evidence` → `retrieve_context` → `analyze_crash`（规则） → `locate` → `summarize`。
+之后由 CC 读 `analysis.json`/artifact，决定是否改码，再用 `build`/`deploy`/`debug` 工具验证。
 
-**循环**：编译失败回 `propose_fix`（3 次，`build_max_retries`）；验证失败回 `propose_fix`（2 次，`verify_max_retries`）。
+### 4.2 MCU 证据工作流
+`collect_evidence`（串口/JLink/日志） → `retrieve_context` → `analyze_crash`（规则） → `locate` → `summarize`。
+JLink 脚本生成/补丁生成已退役；CC 通过 `serial`/`debug`/`deploy` 工具直接操作。
 
-**注意**：`collect_physical` 在 `verify` **之后**，只在 verify 失败但用户放行时才触发。
+### 4.3 重试与 gate 的语义
 
-### 4.2 链 2：MCU 烧写断点调试闭环
-`collect_evidence`(串口/RTT) → `retrieve_context` → `analyze_crash` → `locate` → `generate_breakpoint_script` → `user_execute_script`(JLink 自动执行，失败降级人工) → `propose_fix` → `review_diff`(gate) → `apply_patch` → `build_cross`(Keil/IAR) → `deploy` → `verify` → `collect_physical` → `summarize`。
-
-**注意**：`collect_physical` 在 `verify` **之后**（P0-8 已修复，2026-11-14；此前 `mcu_debug_crash.yaml` 误放在 `analyze_crash` 之后）。
-
-### 4.3 重试与 gate 的语义（必须在实现层对齐）
-
-| 场景 | 回退目标 | 独立计数键 | 上限参数 |
-|---|---|---|---|
-| 编译失败 | `propose_fix` | `retry_counts[("propose_fix", "build")]` | `build_max_retries`（默认 3） |
-| 验证失败 | `propose_fix` | `retry_counts[("propose_fix", "verify")]` | `verify_max_retries`（默认 2） |
-| 补丁应用失败 | `propose_fix` | `retry_counts[("propose_fix", "apply")]` | `build_max_retries`（默认 3） |
-
-**关键**：三类失败**不共享计数**。这是红线 3 的具体化。
+debug 证据工作流不包含自动 patch/build/deploy，因此没有 `propose_fix` 自动重试环。`apply_patch`/`build_*`/`verify` 节点与 runner 重试机制仍保留给**自定义 YAML**，但默认产品路径不启用。
 
 ---
 
-## 5. token 经济学（G5）：诚实说明当前状态
+## 5. token 经济学（G5）：内部 LLM 退役后的状态
 
-**目标**：避免把整个工程 200k+ tokens 一股脑塞给 CC。单次任务闭环控制在 20k–50k 内。
+**目标**：避免把整个工程 200k+ tokens 一股脑塞给 CC；单次任务闭环控制在 20k–50k 内。
 
-**三道控制**：
-1. **入口控制**：无源码模块、二进制库、大文件不读。
-2. **检索控制**：`retrieve_context` / `rag_search_code` 只返回必要片段，渐进式分析。
-3. **预算刹车**：节点后检查 `token_used`，超限挂起并拉起 `g-token-budget` gate。
+**当前控制**：
+1. **入口控制**：无源码模块、二进制库、大文件不读（`_MAX_FILE_BYTES`）。
+2. **检索控制**：`retrieve_context` / RAG search 只返回必要片段。
+3. **证据压缩**：`collect` / `brief` / `case` 返回摘要 + artifact，由 CC 按需读。
+4. **内部 LLM**：2026-11-25 退役；aiflow 不再产生 `llm_tokens`，token 预算 gate 仅作为自定义节点的通用机制保留。
 
-**当前状态（必须诚实标注）**：
-- 入口控制 ✅ 已实现（`_MAX_FILE_BYTES` 限制）。
-- 检索控制 🟡 部分（固定 50 行分块，符号索引不跨行）。
-- 预算刹车 🟡 数据接线已完成（P1-1，2026-11-14：`generate_breakpoint_script` / `collect_physical` 已累加，连同 `analyze_crash` / `propose_fix` 共 4 个 LLM 节点全部接线）；`g-token-budget` gate 的集成触发测试待补（T-3.2）。
-
-**P0 批次完成后，P1 阶段必须完成（P1-1 已于 2026-11-14 完成）**：所有 LLM 调用节点返回 `token_used_delta`，`runner` 统一累加进 `tasks.token_used`（对应 P1-1）。
+**诚实边界**：aiflow 不再替 CC 做 LLM 分析/补丁；token 控制由 CC 的上下文管理与工具的证据压缩负责。
 
 ---
 
@@ -272,7 +259,7 @@ aiflow
   → CC 分析、决策、提问
 ```
 
-**autonomous 模式（可选，CLI/daemon/明确需要时）**：下面的历史链路。
+**evidence workflow（可选，CLI/daemon/明确需要时）**：确定性证据链。
 
 ```text
 用户："板子跑一会儿就闪退，报 139"（甚至更口语化）
@@ -284,13 +271,11 @@ aiflow 选链 -> acquire_lock -> 动态选源（Symptom -> Evidence 映射）
   ↓
 collect_evidence（拉串口/日志）+ jlink/gdb（按需自动抓现场）
   ↓
-analyze_crash（LLM 结合确定性现场分析）
+retrieve_context -> analyze_crash（规则） -> locate -> summarize
   ↓
-propose_fix（调 DS）-> review_diff gate
+release_lock（analysis/artifact 交给 CC）
   ↓
-[用户 accept] -> apply_patch -> build -> deploy -> verify
-  ↓
-summarize -> release_lock（将本次经验沉淀至 data/rag_symptom）
+CC 自己分析、改码，再用 build/deploy/debug 工具验证
 ```
 
 **注意**：`start_workflow` 的实际签名是 `(name, project, params, db, intent)`，`symptom` 和 `profile` 在 `params` 里。`CLAUDE.md` 的示例必须与此对齐，否则 CC 按文档调用会触发 `invalid_arguments`。
@@ -330,11 +315,11 @@ P0 12/12、P1 19/19、P2 20/20 全部完成；逐条表已归档到 `docs/archiv
 - **不做"更智能的意图推断"**（aiflow 只做被动机执行，CC 是大脑）。
 - **不做"永不犯错"的承诺**——只承诺"犯错了能被发现"（可观测、可验证、可回滚）。
 - **不做通用 workflow DSL / 通用 workflow engine 扩写**——只保留薄模板（autonomous 可选）。
-- **不在默认 MCP 模式调用内部 DS**——evidence-first；autonomous 仅 CLI/daemon/明确需要。
+- **不保留内部 LLM**——evidence-first；分析/补丁由 CC 完成（2026-11-25 退役）。
 - **不保留 33 个平铺 MCP 工具**——目标 10 个高层工具 + CLI（见 `docs/ROUTE.md` W5）。
 - **不把通用代码 RAG 作为默认路径**——先 brief / 符号索引 / case / datasheet（见 `docs/EVIDENCE_AND_RAG.md`）。
 - **不复制公司项目进 aiflow；不改公司 `.ewp`/`.uvprojx`/`.gitignore`**——Profile 指向原路径，无痕。
 
 ---
 
-_最后更新：2026-11-24｜§8 P0/P1/P2 批次表归档到 `docs/archive/HISTORY.md`；文档减法（RESUME/PROGRESS 瘦身，VISION/OPERATING/知识/角色合并）。上一版（2026-11-19）：运行模型/红线。_
+_最后更新：2026-11-25｜§8 P0/P1/P2 批次表归档到 `docs/archive/HISTORY.md`；文档减法（RESUME/PROGRESS 瘦身，VISION/OPERATING/知识/角色合并）。上一版（2026-11-19）：运行模型/红线。_

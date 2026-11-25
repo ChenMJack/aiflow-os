@@ -1,7 +1,6 @@
 """测试 workflow_name=auto 自动选链。"""
 import os
 import time
-from unittest.mock import patch
 
 import pytest
 from aiflow.core import state, runner
@@ -66,35 +65,19 @@ def _wait_status(db, tid, timeout=2.0):
 
 def test_auto_selects_qt_for_linux(db, profile_linux, monkeypatch):
     monkeypatch.setattr("aiflow.daemon.is_daemon_running", lambda x: False)
-    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
-         patch("aiflow.core.llm.analyze_crash_logs", return_value={
-             "ok": True, "model": "mock", "hypothesis": "", "suspected_causes": [],
-             "next_steps": [], "tokens_used": 0, "raw": "{}", "error": None,
-         }), \
-         patch("aiflow.core.llm.propose_fix", return_value={
-             "ok": True, "patch": "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n", "tokens_used": 0,
-         }):
-        r = runner.start_workflow(db, "auto", "p", params={"profile": profile_linux})
-        assert r.ok, r.to_dict()
-        tid = r.data["task_id"]
-        t = _wait_status(db, tid)
+    r = runner.start_workflow(db, "auto", "p", params={"profile": profile_linux})
+    assert r.ok, r.to_dict()
+    tid = r.data["task_id"]
+    t = _wait_status(db, tid)
     assert t["workflow_name"] == "qt_debug_crash", f"got {t['workflow_name']}"
 
 
 def test_auto_selects_mcu_for_keil(db, profile_mcu, monkeypatch):
     monkeypatch.setattr("aiflow.daemon.is_daemon_running", lambda x: False)
-    with patch("aiflow.core.llm.classify_symptom", return_value={"ok": True, "tags": [], "warnings": []}), \
-         patch("aiflow.core.llm.analyze_crash_logs", return_value={
-             "ok": True, "model": "mock", "hypothesis": "", "suspected_causes": [],
-             "next_steps": [], "tokens_used": 0, "raw": "{}", "error": None,
-         }), \
-         patch("aiflow.core.llm.propose_fix", return_value={
-             "ok": True, "patch": "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n", "tokens_used": 0,
-         }):
-        r = runner.start_workflow(db, "auto", "p", params={"profile": profile_mcu})
-        assert r.ok, r.to_dict()
-        tid = r.data["task_id"]
-        t = _wait_status(db, tid)
+    r = runner.start_workflow(db, "auto", "p", params={"profile": profile_mcu})
+    assert r.ok, r.to_dict()
+    tid = r.data["task_id"]
+    t = _wait_status(db, tid)
     assert t["workflow_name"] == "mcu_debug_crash", f"got {t['workflow_name']}"
 
 

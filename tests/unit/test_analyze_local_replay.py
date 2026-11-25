@@ -26,22 +26,6 @@ def test_local_log_path_skips_select_evidence(tmp_path, monkeypatch):
         raise AssertionError("select_evidence must not run for local_log_path replay")
 
     monkeypatch.setattr("aiflow.core.evidence.select_evidence", _boom)
-    monkeypatch.setattr(
-        "aiflow.core.llm.classify_symptom",
-        lambda ptype, symptom: {"ok": False, "error": "skipped in test"},
-    )
-    monkeypatch.setattr(
-        debug_crash_nodes.llm,
-        "analyze_crash_logs",
-        lambda *a, **k: {
-            "ok": True,
-            "tokens_used": 1,
-            "hypothesis": "test hypothesis",
-            "suspected_causes": [],
-            "next_steps": [],
-        },
-    )
-
     delta = debug_crash_nodes.node_analyze_crash({
         "db_path": db_path,
         "task_id": tid,

@@ -1,7 +1,7 @@
 """T-5.27（P2-11）：collect_evidence 的串口自动救场信息进结构化字段。
 
 结论 AO：`[Aiflow 自动救场: ...]` 被拼进 `logs_text`，污染
-`service_logs.txt` 和后续 LLM 输入。救场事实应写入
+`service_logs.txt` 和后续分析输入。救场事实应写入
 `collect.serial_fallback`，硬件日志保持原样。
 """
 from pathlib import Path

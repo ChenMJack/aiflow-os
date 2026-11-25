@@ -1,10 +1,10 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-14
+> 📋 层级：L3 记录｜状态：🚫 历史（aiflow 内部 LLM 已退役）｜必读：否｜最后更新：2026-11-25
 
 # DeepSeek API 知识备忘
 
 > **用途**：记录 DeepSeek API 的当前状态，避免每次换对话重新搜索、或用错模型名。
 > **信息时效**：2026-11-05 联网搜索 + 本地真调验证。API 可能变化，**标 ✅ 的是实测通过，标 📄 的是官方文档所述但本项目未验证**。
-> **代码里的实际行为以 `aiflow/core/llm.py` 为准。**
+> **2026-11-25 起 aiflow 不再调用 LLM/API，本文仅作历史参考；CC 的 DeepSeek 配置与此无关。**
 
 ---
 
@@ -18,7 +18,7 @@
 | Beta 端点（前缀续写等） | `https://api.deepseek.com/beta` | ✅ |
 | Anthropic 格式端点 | `https://api.deepseek.com/anthropic`（`claude-opus*` 映射 v4-pro） | 📄 |
 
-**aiflow 用法**：`llm.py` 的 `_MODEL_DEFAULT = "deepseek-flash"`，`_get_client(beta=True)` 走 Beta 端点。不再用 `deepseek-chat` 别名。
+**历史用法（2026-11-25 前）**：`llm.py` 的 `_MODEL_DEFAULT = "deepseek-flash"`，`_get_client(beta=True)` 走 Beta 端点。现已退役。
 
 ---
 
@@ -26,8 +26,8 @@
 
 | 能力 | 用法 | aiflow 用在哪 |
 |---|---|---|
-| **JSON 模式** | `response_format={"type": "json_object"}` | `analyze_crash_logs`、`classify_symptom` 语义路由（已用） |
-| **前缀续写** | Beta 端点 + `messages` 里 assistant 加 `{"content": "```diff\n", "prefix": true}` + `stop=["```"]`，输出即裸 diff | `propose_fix`（已用） |
+| **JSON 模式** | `response_format={"type": "json_object"}` | 历史：`analyze_crash_logs`、`classify_symptom`（已退役） |
+| **前缀续写** | Beta 端点 + `messages` 里 assistant 加 `{"content": "```diff\n", "prefix": true}` + `stop=["```"]`，输出即裸 diff | 历史：`propose_fix`（已退役） |
 | **reasoning_effort** | `reasoning_effort="low"` 参数，轻任务省思考 token | `analyze_crash_logs`（已用 low） |
 | 前缀续写输出质量 | 实测返回合法 unified diff（`--- a/`、`+++ b/` 齐） | — |
 
@@ -50,9 +50,9 @@
 | 节点/工具 | 模型 | 特殊参数/策略 | 实现状态 |
 |---|---|---|---|
 | `analyze_crash` | deepseek-flash | JSON 模式 + reasoning_effort=low | ✅ 已实现 |
-| `propose_fix` | deepseek-flash | Beta 前缀续写 + stop=["```"]，失败退回普通调用 | ✅ 已实现 |
-| `classify_symptom` | deepseek-flash | **JSON 模式**，将用户原话转化为标准化标签 | ✅ 已实现；schema 校验 + validate-repair-retry 已接线（P1-4 ✅，2026-11-16） |
-| 视觉分析 | deepseek-flash | 图片输入，附加置信度约束（防幻觉） | ✅ 已实现；`evidence_quality` 的 enforcement 已由 P1-17 完成（2026-11-16，`vision.py` 后置校验：oscilloscope + conclusive → suggestive） |
+| `propose_fix` | deepseek-flash | Beta 前缀续写 + stop=["```"] | 🚫 已退役（代码已删除） |
+| `classify_symptom` | deepseek-flash | **JSON 模式**，将用户原话转化为标准化标签 | 🚫 已退役（代码已删除；当前用关键词/证据矩阵） |
+| 视觉分析 | deepseek-flash | 图片输入，附加置信度约束 | 🚫 已退役（`vision.py` 已删除；CC 可自行看图） |
 
 ---
 
@@ -60,7 +60,7 @@
 
 - 单次任务 5 次 DS 调用量级：几千到几万 tokens，费用几毛到几块。
 - **token 预算**：`runner` 的**目标行为**是超 `params.token_budget`（默认 50000）挂 `g-token-budget` gate；`llm` 层不做预算判断，由 runner 统一管。
-- **当前实现状态（P1-1 已修复，2026-11-14）**：`tasks.token_used` 的数据累加已完全接线——`analyze_crash` / `propose_fix` / `generate_breakpoint_script` / `collect_physical` 四个 LLM 节点全部通过 `state.update_task(..., token_used_delta=...)` 累加。`g-token-budget` gate 的数据前提已满足；gate 的集成触发测试待补（`TESTING.md` T-3.2）。
+- **历史实现状态（2026-11-25 前）**：`tasks.token_used` 的数据累加已完全接线——`analyze_crash` / `propose_fix` / `generate_breakpoint_script` / `collect_physical` 四个 LLM 节点全部通过 `state.update_task(..., token_used_delta=...)` 累加。`g-token-budget` gate 的数据前提已满足；gate 的集成触发测试待补（`TESTING.md` T-3.2）。
 
 ---
 
@@ -72,4 +72,4 @@
 
 - **2026-11-14**：P1-1 完成，§5 "当前实现偏差"改为"当前实现状态（已修复）"——4 个 LLM 节点（`analyze_crash` / `propose_fix` / `generate_breakpoint_script` / `collect_physical`）全部接线 `token_used_delta`。
 
-**文档结束。模型行为以 `aiflow/core/llm.py` 和真调为准。**
+**文档结束。本文仅历史参考；aiflow 已不调用 LLM。**

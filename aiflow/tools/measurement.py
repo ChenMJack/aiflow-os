@@ -8,7 +8,7 @@ MCU 调试场景：CC 在对话中发现需要物理测量（示波器波形、�
     工具记录。图节点真要阻塞等用户时用 gate（hardware_anomaly 或新增
     physical_measurement gate type），不走本工具。
   - 支持"请求"（observed=""）和"结果"（observed 填）两种记录状态。
-  - 附件（图片/CSV/日志）只记录路径，不复制不编码，留给后续 LLM 输入侧
+  - 附件（图片/CSV/日志）只记录路径，不复制不编码，留给 CC 取证
     处理。这是"埋钩子不实现"原则（README §9）。
   - task_id 可选：有 → 落 artifacts 目录 + DB artifact 表（进审计）；
     无 → 落全局 measurements 目录，只落文件不入 DB（临时测量）。

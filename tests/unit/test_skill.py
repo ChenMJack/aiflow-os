@@ -72,11 +72,3 @@ def test_list_skills(tmp_path):
 
 def test_list_skills_missing_dir_returns_empty(tmp_path):
     assert skill.list_skills(skills_root=tmp_path / "nope") == []
-
-
-def test_real_analyze_crash_skill_exists():
-    """仓库里真的存在 analyze_crash/prompt.md（阶段 8 落地验证）。"""
-    text = skill.load_skill_prompt("analyze_crash")
-    assert text is not None
-    assert "untrusted_data" in text
-    assert "hypothesis" in text

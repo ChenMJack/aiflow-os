@@ -18,7 +18,7 @@ from typing import Any
 
 from aiflow.core.proc import run_capture
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
-from aiflow.core import llm, policy, state
+from aiflow.core import policy, state
 from aiflow.core.text_patch import apply_unified_diff
 from aiflow.core.profile import load_profile
 from aiflow.core.workflow_engine import register_node
@@ -114,7 +114,7 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
 
     流程：解析路径 → 逐路径 workspace 检查（越界 deny 不动文件）→
           写 artifact → 备份原文件 → git apply --recount --check 预验 → git apply --recount 真应用。
-    --recount：LLM 生成的 patch 行号常不准，按上下文重新计算（端到端真机发现）。
+    --recount：CC/外部生成的 patch 行号可能不准，按上下文重新计算。
     不自动 commit：verify 失败会回 propose_fix，_apply_retry 根据 applied_patch.side_effects_started
     判断是否需要恢复备份（P0-3：失败路径也携带补偿信息，成功/失败都标 side_effects_started）。
     """
@@ -329,72 +329,6 @@ def node_build_cross(state_dict: dict[str, Any]) -> dict[str, Any]:
     }}
 
 
-@register_node("propose_fix")
-def node_propose_fix(state_dict: dict[str, Any]) -> dict[str, Any]:
-    """真节点：症状 + 分析假设 + 已检索代码 → 调 DS 生成 unified diff。
-
-    无 profile → skipped；DS 失败/无合法 diff → 抛异常（防止带未修复代码去 build/deploy）。
-    patch 写入 state["patch"]，供 apply_patch 应用（review_diff 展示 patch 留下一轮）。
-    """
-    params = state_dict.get("params", {})
-    profile_path = params.get("profile")
-    if not profile_path:
-        return {"propose_fix": {"ok": False, "skipped": True, "reason": "no profile in params"}}
-
-    symptom = params.get("symptom", "")
-    analyze = state_dict.get("analyze", {}) or {}
-    hypothesis = analyze.get("hypothesis", "")
-    # snippets 合并两轮检索：首轮 symptom 检索 + locate 的二次检索（llm_causes），按 file:line 去重。
-    # 中文 symptom 首轮检索会失败，此时 locate 的英文 causes 检索结果是唯一来源。
-    snippets: list[dict] = []
-    seen: set[tuple[str, int]] = set()
-    for src_key in ("retrieved", "located"):
-        block = state_dict.get(src_key, {}) or {}
-        if not block.get("ok"):
-            continue
-        for s in block.get("results", []):
-            key = (str(s.get("file", "")), int(s.get("line", 0)))
-            if key in seen:
-                continue
-            seen.add(key)
-            snippets.append(s)
-
-    r = llm.propose_fix(symptom, hypothesis, snippets)
-    tokens = int(r.get("tokens_used", 0) or 0)
-
-    db_path = state_dict.get("db_path")
-    task_id = state_dict.get("task_id")
-    if tokens > 0 and db_path and task_id:
-        state.update_task(db_path, task_id, token_used_delta=tokens)
-
-    if not r.get("ok"):
-        raise RuntimeError(f"propose_fix failed: {r.get('error', 'unknown')}")
-    patch = r.get("patch", "")
-    if not patch:
-        raise RuntimeError("propose_fix produced empty patch")
-
-    patch_path = None
-    if db_path and task_id:
-        art_dir = Path(db_path).resolve().parent / "artifacts" / task_id
-        art_dir.mkdir(parents=True, exist_ok=True)
-        patch_path = art_dir / "proposed.patch"
-        patch_path.write_text(patch, encoding="utf-8")
-        state.write_artifact(
-            db_path, task_id, node="propose_fix", type="patch",
-            path=str(patch_path), size_bytes=len(patch.encode("utf-8")),
-        )
-
-    return {
-        "patch": patch,
-        "propose_fix": {
-            "ok": True,
-            "model": r.get("model"),
-            "tokens_used": tokens,
-            "artifact": str(patch_path) if patch_path else None,
-        },
-    }
-
-
 @register_node("deploy")
 def node_deploy(state_dict: dict[str, Any]) -> dict[str, Any]:
     """部署/烧写：复用 deploy dispatcher。rebuild=False（工作流前面已 build_cross）。
@@ -448,10 +382,10 @@ def node_summarize(state_dict: dict[str, Any]) -> dict[str, Any]:
 
 @register_node("locate")
 def node_locate(state_dict: dict[str, Any]) -> dict[str, Any]:
-    """二次定位：用 analyze.llm_causes（可疑原因）再检索一轮，与首轮 symptom 检索互补。
+    """二次定位：用 analyze.hypothesis（规则假设）再检索一轮，与首轮 symptom 检索互补。
 
     无 profile / 无可疑原因 → skipped；检索失败（如原因为纯中文）→ ok=False 但不阻塞，
-    首轮 retrieved 结果仍在，propose_fix 照用。不花 token。
+    首轮 retrieved 结果仍在，供 CC 分析使用。
     """
     params = state_dict.get("params", {})
     profile_path = params.get("profile")
@@ -459,10 +393,9 @@ def node_locate(state_dict: dict[str, Any]) -> dict[str, Any]:
         return {"located": {"ok": False, "skipped": True, "reason": "no profile in params"}}
 
     analyze = state_dict.get("analyze", {}) or {}
-    causes = analyze.get("llm_causes") or []
-    query = " ".join(str(c) for c in causes if c).strip()
+    query = str(analyze.get("hypothesis") or analyze.get("rule_hypothesis") or "").strip()
     if not query:
-        return {"located": {"ok": False, "skipped": True, "reason": "no llm_causes to locate"}}
+        return {"located": {"ok": False, "skipped": True, "reason": "no rule hypothesis to locate"}}
 
     r = _retrieve_tool(profile_path, query, top_k=5)
     if not r.ok:
@@ -516,7 +449,6 @@ def node_review_diff(state_dict: dict[str, Any]) -> dict[str, Any]:
                 "text": "\n".join(lines),
                 "artifact_ref": artifact_ref,
                 "context_summary": (
-                    f"tokens={analyze.get('tokens_used', 0)}, "
                     f"not_implemented={len(not_impl)}, "
                     f"patch_chars={len(patch)}"
                 ),

@@ -162,7 +162,7 @@ data/
 - **芯片集**：LPC1765 / HC32L110 / RK3568 的 datasheet 摘要、寄存器、外设坑。
 - **工具链集**：IAR 7.3 vs 9.2、Keil ARMCC、Qt kit、JLink device、OpenOCD。
 - **症状集**：口语症状 → 证据源 → 根因（脱敏）。
-- **症状分类评估集（P1-18）**：`tests/evaluation/cases/symptom_cases.yaml`（126 条：口语变体 / 多标签 / 负面）；默认跑关键词基线，真实 LLM 评估用 `AIFLOW_ENABLE_LLM=1` + `AIFLOW_RUN_LLM_EVAL=1`（阈值 exact ≥0.85、负面 ≥0.90）；默认不跑。
+- **症状分类**：内部 LLM 分类已退役（2026-11-25）；当前使用 `skills/symptom_keywords/` 的确定性关键词/证据矩阵。
 - **不写死代码**：全部放 `data/`/`skills/`/`profiles/`，核心只加载。
 
 ### 6.5 离线 RAG 包
@@ -190,10 +190,10 @@ data/
 3. **工具面 10 个**（W5-1 已达成）：`brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow`；其余走 CLI。减少 schema 常驻开销（原 33 个约 3.3k-8.9k tokens）。
 4. **evidence 模式**：默认不调内部 DS；避免 CC+DS 双推理。
 5. **定向测试**：`pytest <file>` 而不是全量；不截断输出。
-6. **session ledger**（W5-2 已实现）：记录工具输出字节/内部 LLM token/重试次数到工具侧 `ledger.jsonl`；`aiflow ledger --json` 汇总。
+6. **session ledger**（W5-2 已实现）：记录工具输出字节/重试次数到工具侧 `ledger.jsonl`；`llm_tokens` 为历史字段（内部 LLM 已退役，当前恒 0）。
 
 **D8013 只读取证基线（2026-11-19）**：`brief + doctor + collect + logs` → 4 tool calls、14,478 output bytes、0 内部 LLM tokens、0 retries。
-**D8013 autonomous 回放基线（2026-11-20，W-5.4）**：`qt_debug_crash` 用已有 journal 回放，到达 `review_diff` gate → 10,113 LLM tokens（analyze 6,719 + propose 3,394）、+1 MCP call、+334 output bytes、0 retries、998-char patch；检索 10 条 / 二次定位 5 条。W1 autonomous 历史基线缺失，不伪造数值对比；run#1 无索引时 failed（7,488 tokens）。
+**D8013 autonomous 回放基线（2026-11-20，W-5.4，历史；内部 LLM 已退役）**：`qt_debug_crash` 用已有 journal 回放，到达 `review_diff` gate → 10,113 LLM tokens（analyze 6,719 + propose 3,394）、+1 MCP call、+334 output bytes、0 retries、998-char patch；检索 10 条 / 二次定位 5 条。W1 autonomous 历史基线缺失，不伪造数值对比；run#1 无索引时 failed（7,488 tokens）。
 7. **必要时才 RAG**：不要把 RAG 当默认第一步。
 
 ---

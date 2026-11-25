@@ -576,6 +576,7 @@
 - **理由**：A 不稳定且有外发/成本；B 无法验证 LLM 本身。C 让 CI 有确定性回归下限，又把真实 LLM 验收保留为可重复的显式命令；没有测量就不声称达标。
 - **后果**：新增 `tests/evaluation/`（126 条数据 + 指标 harness + 4 条测试）；`skills/symptom_keywords/default.yaml` 补 `comm_failure` 词表；2026-11-20 实测 exact 0.873 / 负面 0.958（110/126）。模型或 prompt 变更后需重跑 opt-in 评估。
 - **复评条件**：若接入 CI 专用脱敏 LLM 端点，可把 opt-in 改为固定门禁；若阈值长期无余量，优先改 prompt/数据，不降阈值。
+- **状态（2026-11-25）**：随 ADR-044 退役；评估集与 opt-in LLM 测试已删除。
 
 ---
 
@@ -606,6 +607,7 @@
 - **理由**：aiflow 不应消费其他工具的凭据；显式环境变量让"是否配置了 LLM"可诊断、可审计。专用变量留到确有需要时再加。
 - **后果**：`_get_api_key` 一行实现；错误信息改为 "Please set DEEPSEEK_API_KEY."；不再读取任何本地配置文件。使用 CC 内嵌 token 的旧用法需显式 `export DEEPSEEK_API_KEY=...`。
 - **复评条件**：若需要多供应商，引入 `AIFLOW_LLM_API_KEY` / `AIFLOW_LLM_BASE_URL`，仍不读第三方配置文件。
+- **状态（2026-11-25）**：随 ADR-044 退役；aiflow 不再读取任何 key。
 
 ---
 
@@ -651,7 +653,7 @@
 - **背景**：用户希望“架构师/开发/经理/QA/产品”等视角、意图路由、项目分析能力。若做成 aiflow 内部 LLM 节点，会把“感知-执行层”变成 agent 框架，并引入多 Agent/意图推断，违背 ADR-001 与 `WHAT_IT_IS.md`。
 - **选择**：角色、路由、onboarding 放 Claude Code skills（`cc_skills/`，可安装到 `~/.claude/skills`）；aiflow 只提供 brief/evidence/knowledge/tools。角色是**同一 CC 内的视角**，不并发、不投票、不绕过 gate。
 - **理由**：Claude Code skills 原生支持渐进披露；比多 Agent 更省 token、更可控；aiflow 保持通用，换公司只换 profile/skill，不改核心。
-- **后果**：`docs/PRODUCT_MODEL.md` §8 承载角色/路由设计（原独立文档已归档）；`skills/` 继续只放 aiflow 内部 LLM prompt；新增 `cc_skills/` 放 CC skill。角色工具分配是建议，硬边界仍是 policy/gate。
+- **后果**：`docs/PRODUCT_MODEL.md` §8 承载角色/路由设计（原独立文档已归档）；`skills/` 只放 case 模板/症状词表等确定性知识；`cc_skills/` 放 CC skill；内部 LLM 已由 ADR-044 退役。角色工具分配是建议，硬边界仍是 policy/gate。
 
 ---
 
@@ -675,7 +677,21 @@
 - **选择**：默认不配置 aiflow LLM；build/run/deploy/serial/debug/logs/collect 等确定性工具永久可用；只有显式启用 autonomous workflow 时才检查 `DEEPSEEK_API_KEY`。Onboarding 只检查环境变量是否存在，不读取/回显/写盘。
 - **理由**：去掉重复 API 配置与凭据扩散；公司禁止外发时仍可工作；保持“CC 思考、aiflow 执行”。
 - **后果**：`PLAYBOOK_NEW_COMPANY.md` 默认“不配 API”；aiflow 内部 LLM 为 opt-in；不承诺无 key 时能跑 analyze/propose 类工作流。
-- **实现状态（2026-11-25）**：新增硬开关 `AIFLOW_ENABLE_LLM=1`；默认即使 `DEEPSEEK_API_KEY` 存在也不创建客户端。测试侧另有 conftest 护栏，未 mock 的真实客户端会直接失败。
+- **实现状态（2026-11-25）**：先加 `AIFLOW_ENABLE_LLM=1` 硬开关；同日进一步由 **ADR-044 取代**（内部 LLM 已退役）。
+
+---
+
+## ADR-044：退役内部 LLM，aiflow 只做证据/执行（2026-11-25）
+
+- **背景**：aiflow 的定位是“感知-执行层”，CC 才是大脑。实测内部 LLM 未被日常使用；C3/C4 的测试里还出现了 5 条未 mock 的真实 API 调用（有 key 时才暴露），说明它带来成本、凭据与测试风险，而 autonomous patch 仍要过 review gate，无法真正无人闭环。
+- **选择**：
+  1. 删除 `aiflow/core/llm.py`、`aiflow/tools/vision.py`、LLM-only 节点（LLM 版 classify/analyze、propose_fix、generate_jlink_script、vision collect_physical）与对应 prompts；
+  2. debug workflows 改为确定性证据链：`collect_evidence → retrieve_context → analyze_crash(规则) → locate → summarize`；分析/补丁/构建/部署决策由 CC 调用工具完成；
+  3. 移除 `openai` core 依赖；保留 `apply_patch`/`build_*`/`deploy`/`verify`/gate 等确定性节点给自定义 YAML；
+  4. 测试删除 LLM/视觉/分类/eval 专属断言，保留证据、检索、构建、部署、串口、调试、gate 等契约。
+- **否决**：保留默认关闭的内部 LLM（依赖/测试/误用面仍在）；多 Agent；把分析搬进 aiflow。
+- **后果**：aiflow 默认与唯一路径都不调用 API；不需要 `DEEPSEEK_API_KEY`；`autonomous workflow` 变成确定性证据链，不再自动生成补丁。文档/测试/依赖同步删减。
+- **复评条件**：只有出现明确的无人值守批量回归场景、且允许外发/有预算时，才考虑把 LLM 放到 CI/上层调度，而不是重新塞回 aiflow 核心。
 
 ---
 
