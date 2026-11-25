@@ -111,6 +111,10 @@ aiflow company show --profile <p>  # per-company data root / workspace（W6-3）
 aiflow case save --profile <p> --title ... --symptom ...  # 工具侧病例（W6-4a）
 aiflow case list --profile <p> / case show --profile <p> <id>  # 病例检索（W6-4b）
 aiflow case search --profile <p> "<keyword>"  # 关键词检索病例（W6-4c）
+aiflow knowledge add --profile <p> --kind architecture|decision|glossary|session --title ... --file ...  # 项目知识（C4）
+aiflow knowledge list/search --profile <p>  # 知识检索（C4）
+aiflow reference add --profile <p> --path <file> [--copy]  # 外部资料索引；默认只记路径
+aiflow reference list/index --profile <p>  # 资料列表 / 刷新元数据（C4）
 ```
 
 ### 4.3 接入 CC（绝对无痕幽灵模式）

@@ -28,10 +28,10 @@
 | 工作流 | `mcu_debug_crash`、`qt_debug_crash`、`git_merge`；确定性链路 + gate |
 | LLM 节点 | `classify_symptom`、`analyze_crash`、`propose_fix` 等，可选；需要 `DEEPSEEK_API_KEY` |
 | 数据 | 工具侧 `data/workspaces/<name>_<hash>/`：profile/db/artifacts/cases/index/ledger |
-| 知识 | 有 case、brief、符号索引；**没有统一的架构/决策/术语/外部资料/会话摘要知识层** |
+| 知识 | ✅ C4：knowledge（architecture/decisions/glossary/sessions）+ references/index + brief read_first；case 已有 |
 | 角色 | 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 待 C5 |
 | 打包 | ✅ C3：`make_bundle` 一键（core+wheels+RAG CPU）/ `bundle_core`/`bundle_wheels` + `install.sh --offline` / `install.ps1 -Offline` + `uninstall.sh/.ps1`；Linux/Windows core+wheels+RAG 实测 10 tools |
-| 测试 | Linux 1278 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 真机验收） |
+| 测试 | Linux 1293 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 真机验收） |
 
 ---
 
@@ -132,7 +132,7 @@
 | 公司项目里知道 aiflow 规则 | ✅ C2：`setup --install-cc-skills`（opt-in） | — | ✅ |
 | 便携分发（U 盘/云盘） | ✅ C3：core/wheels bundle + metadata/SHA256 + uninstall；Linux/Windows 实测 | RAG 包 | P0（收尾） |
 | 离线 RAG | ✅ Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证 | RAG bundle（含 bge-m3）/ 在线回退 | ✅（2026-11-25） |
-| 项目知识库 | 只有 case/brief | knowledge/references/sessions + 命令 | P1 |
+| 项目知识库 | ✅ C4：knowledge/references/sessions + 命令 + brief read_first | 自动知识沉淀仍默认关闭 | ✅ |
 | 角色/路由 | ✅ C1：基础三角色 + router | manager/product + 评估集 | C5 |
 | 多维项目分析 | brief 基础 | project dossier（结构化证据） | P1 |
 | 自动选择镜像 | 固定华为云 | 显式镜像列表 + 失败回退（不偷偷测速） | P2 |
@@ -172,14 +172,13 @@ knowledge/
   decisions.md         # 项目级决策（为什么这样）
   glossary.md          # 行业/项目术语
   sessions/            # 每次对话摘要（opt-in）
-  references/          # 外部资料索引（芯片手册/公司文档/日志）
-references/            # 实际 PDF/日志/图片（按权限）
+references/            # 实际 PDF/日志/图片（按权限）+ index.json
 ```
 
-- `brief` 输出应包含 knowledge/references 摘要与“先读这里”的提示。
+- ✅ `brief` 已输出 knowledge/references/cases/sessions 摘要与 `read_first`。
 - CC 检索顺序：brief → knowledge → cases → 代码/符号 → 外部资料 → 网络。
 - 会话摘要、日志、case 必须脱敏；公司数据不得进个人云盘。
-- 提供 `aiflow knowledge add/list/search`、`aiflow reference add/list/index`（待实现）。
+- ✅ C4 提供 `aiflow knowledge add/list/search`、`aiflow reference add/list/index`；reference 默认只记路径，`--copy` 才复制。
 - datasheet RAG 可以索引 `references/`；扫描版 OCR 未做前明确标注。
 
 详见 `docs/EVIDENCE_AND_RAG.md`。
@@ -268,7 +267,7 @@ cc_skills/
   - C1 onboarding skill + playbook
   - C2 MCP profile 自动解析 + 全局 usage skill
   - C3 便携 bundle（core/RAG，Win/Linux）+ uninstall——✅ 已实现（Linux/Windows core+wheels+RAG 实测；Windows RAG PASS @ 407000a）
-  - C4 项目知识库（knowledge/references/sessions）
+  - C4 项目知识库（knowledge/references/sessions）——✅ 已实现
   - C5 CC 角色/路由 skill
   - C6 datasheet/RAG 离线与真实验证
 - **Stage D：领域扩展**（按项目驱动，不预先大而全）
@@ -293,7 +292,7 @@ cc_skills/
 
 ## 12. 下一步
 
-C1/C2/C3 已完成（CC skills + profile 自动解析 + setup 安装器 + 便携 bundle/uninstall）。下一步：
-1. C3 收尾：RAG 配件包（Windows 真机已验收；见 `PORTABLE_DISTRIBUTION.md` §10）；
-2. 用一次真实“新公司/新项目”演练整条流程；
-3. C4-C6 等 `FUTURE_BACKLOG` 触发条件。
+C1/C2/C3/C4 已完成（CC skills + profile 自动解析 + setup 安装器 + 便携 bundle/uninstall + 项目知识库）。下一步：
+1. C6：用真实 PDF（HC32L110/SI24R1）验证 datasheet RAG；再决定 OCR 边界；
+2. C5：manager/product 角色与评估集，等真实管理/产品任务；
+3. 用一次真实“新公司/新项目”演练整条流程。

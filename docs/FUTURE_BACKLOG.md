@@ -10,7 +10,7 @@
 
 满足任一条件时，AI 必须主动读本文件并问用户：
 
-1. **C1-C3 完成**（onboarding/usage skill、profile 自动解析、便携 bundle/uninstall）——✅ 2026-11-24 已完成；下一次触发看 C4-C6 或真实项目；
+1. **C1-C3 完成**（onboarding/usage skill、profile 自动解析、便携 bundle/uninstall）——✅ 2026-11-24 已完成；下一次触发看 C5-C6 或真实项目；
 2. 完成 **2-3 个真实项目**（Stage B 类似切片）后；
 3. 用户提出“角色/知识库/RAG/多 Agent/自动进化”等新需求时；
 4. 某条 backlog 被真实项目反复触发（≥2 次）。
@@ -47,11 +47,11 @@
 | Windows 离线安装 | `install.ps1 -Offline`、wheels 生成、PowerShell 校验 | ✅ 脚本 + Windows 真机验收（core+wheels PASS @ e6c8657；RAG PASS @ 407000a） |
 | 角色触发规则 | 关键词/意图→角色；角色切换阈值；评估集 | C5 开始 |
 | 角色工具权限 | “建议工具” vs 硬限制；是否要 hook 才限制 | C5 开始 |
-| knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | C4 开始 |
-| session summary | 何时写、写什么、默认关闭、公司合规 | C4 开始 |
+| knowledge schema | 文件格式、frontmatter、索引、保留期、脱敏规则 | ✅ C4：Markdown 章节 + session frontmatter + references/index.json；redact/原子写 |
+| session summary | 何时写、写什么、默认关闭、公司合规 | ✅ C4：`knowledge add --kind session` 手动写入；不自动写 |
 | 全局 skill 安装 | ✅ C2 已实现：manifest + sha256 记录 + dry-run + force + uninstall；版本字段待需要时加 | ✅ 已完成（C2） |
 | 多项目 profile 解析 | ✅ C2：按 cwd 向上取最深；显式 profile 优先；同 root 多副本按索引确定 | ✅ 已完成（C2） |
-| 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | C4 开始 |
+| 公司数据隔离 | knowledge/references 与 company.data_root/purge 的关系 | ✅ C4：都在 workspace 内；company purge 删除整个 workspaces（dry-run） |
 | RAG OCR | 扫描版 PDF 的 OCR 方案/成本 | C6 开始 |
 | RAG 模型许可/体积 | bge-m3 分发许可、包体积 | ✅ 许可 MIT；`--cpu-torch` 省 nvidia/triton；**Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（Windows PASS @ 407000a；torch 2.14.1+cpu；embed 1024） |
 
@@ -68,7 +68,7 @@
 - **多角色顺序编排**（architect→developer→qa）是否需要显式声明。
 - **公司内网镜像/私有 PyPI** 的配置方式（不改全局配置）。
 - **工具更新分发**：git pull vs bundle 覆盖 vs 版本化增量。
-- **C3 收尾排期（2026-11-25 更新）**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；RAG 配件包双平台已完成。C4-C6 按触发条件。
+- **C3 收尾排期（2026-11-25 更新）**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；RAG 配件包双平台已完成。**C4 已实现（2026-11-25）**；下一步 C6 真实 PDF / C5 角色。
 
 ---
 

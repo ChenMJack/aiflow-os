@@ -57,7 +57,7 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 7. 知识顺序
 
-`brief` → 项目知识（knowledge/references，若已有）→ case → 代码/符号检索 → 外部 datasheet → 网络（仅按全局 WebSearch 规定，本地能答不联网）。
+`brief` → 项目知识（knowledge/references，若已有；`aiflow knowledge list/search`、`aiflow reference list/index`）→ case → 代码/符号检索 → 外部 datasheet → 网络（仅按全局 WebSearch 规定，本地能答不联网）。
 
 ## 8. 反模式
 

@@ -9,7 +9,7 @@
 
 ## 当前任务
 
-**Stage C 产品化（2026-11-25）：C1/C2/C3 完成（含 Windows RAG 真机验收），下一步 C4-C6 按触发条件。**
+**Stage C 产品化（2026-11-25）：C1/C2/C3/C4 完成（含 Windows RAG 真机验收 + 项目知识库），下一步 C6 真实 PDF / C5 角色。**
 - 设计基线：`docs/PRODUCT_MODEL.md`（四层模型/生命周期/差距/角色）、`docs/PLAYBOOK_NEW_COMPANY.md`（用户操作手册）、`docs/PORTABLE_DISTRIBUTION.md`（便携分发）。
 - **C1（已完成）**：`cc_skills/` onboarding/usage/router + architect/developer/qa + manifest + 11 条契约测试。
 - **C2（已完成）**：MCP 9 个工具 `profile` 可选，按 cwd 向上解析（嵌套项目取最深，显式 profile 优先）；`aiflow setup --install-cc-skills/--uninstall-cc-skills/--dry-run/--force`；44 条契约测试。
@@ -26,9 +26,15 @@
   - **Windows RAG CPU 包（2026-11-25）**：`dist/aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip` 1.7G；离线 `accept_windows.ps1 -WithRag -TorchVersion 2.14.1` → RESULT: PASS @ `407000a`；`torch 2.14.1+cpu`；无 nvidia/triton；`embed_texts` 1024 维 norm=1.0；模型从 Linux `model.safetensors` 拷入并校验 SHA256；真实 `~/.claude.json` 未变。
   - **Windows 打包/测试修复（2026-11-25）**：新增 `scripts/zip_util.ps1`（`tar.exe`/Zip64 优先，`Compress-Archive` 仅作小包回退），`bundle_wheels.ps1` / `bundle_core.ps1` 改用它；`accept_windows.ps1` 修复 PS 5.1 数组 splatting 与内嵌双引号；`make_bundle.ps1` / `bundle_wheels.ps1` 修复 PS 5.1 引号与命名 splatting（`make_bundle.ps1 -NoRag` / 带 RAG 均已实测）；3 条 Linux-only wheels 测试补 `LINUX_ONLY` 门控（Linux 仍运行）；proc_decode GBK 测试对 Windows `0xC0000005` 重试一次。
   - **RAG 状态**：Linux CPU 包（1.8G）与 Windows RAG CPU 包（1.7G）均已实产并验证。
-- C4 项目知识、C5 角色扩展、C6 RAG 离线/OCR 先不做，等 `FUTURE_BACKLOG` 触发条件。
+- **C4（已完成，2026-11-25）**：`aiflow/tools/knowledge.py`（architecture/decision/glossary/session；redact/原子写）、`aiflow/tools/reference.py`（引用登记；默认只记路径，`--copy` 才复制；index 只刷元数据）、CLI `knowledge add/list/search` + `reference add/list/index`、`brief` 聚合 `read_first`；15 条 C4 契约测试；项目目录零写入，company purge 覆盖。
+- C5 角色扩展、C6 RAG 真实 PDF/OCR 待做。
 
-**本轮修改文件（2026-11-25 Windows RAG 收尾）**：
+**本轮修改文件（C4，2026-11-25）**：
+- 新增：`aiflow/tools/knowledge.py`、`aiflow/tools/reference.py`；`tests/contract/test_knowledge.py`、`test_reference.py`、`test_brief_knowledge.py`。
+- 修改：`aiflow/cli.py`（knowledge/reference 命令 + profile 自动解析）、`aiflow/tools/brief.py`（knowledge 摘要 + read_first）。
+- 文档：`docs/EVIDENCE_AND_RAG.md` §11、`docs/ROUTE.md`、`docs/PROGRESS.md`、`docs/PRODUCT_MODEL.md`、`TESTING.md`、`docs/FUTURE_BACKLOG.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/PORTABLE_DISTRIBUTION.md`、`README.md`、`CLAUDE.md`、`cc_skills/usage/SKILL.md`、`RESUME.md`。
+
+**上一轮修改文件（2026-11-25 Windows RAG 收尾）**：
 - 新增：`scripts/zip_util.ps1`。
 - 修改：`scripts/bundle_wheels.ps1`、`scripts/bundle_core.ps1`、`scripts/accept_windows.ps1`、`tests/contract/test_bundle_wheels.py`、`tests/contract/test_proc_decode.py`。
 - 文档：`RESUME.md`、`docs/WINDOWS_ACCEPTANCE.md`、`docs/PORTABLE_DISTRIBUTION.md`、`TESTING.md`、`docs/PROGRESS.md`、`docs/ROUTE.md`、`docs/PRODUCT_MODEL.md`、`docs/FUTURE_BACKLOG.md`、`DECISIONS.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/environment.md`。
@@ -43,16 +49,17 @@
 
 ## 基线
 
-- Linux：`pytest -q` → **1278 passed + 2 skipped**（2026-11-24 C3 后复验；本轮仅 Windows 侧脚本/测试门控，Linux 代码与 `.sh` 未改）。
+- Linux：`pytest -q` → **1293 passed + 2 skipped**（2026-11-25 C4 后复验；C3 1278+2 → C4 +15）。
 - Windows：`pytest -q` → **1261 passed + 19 skipped**（2026-11-25；Git Bash 可见；3 条 Linux-only wheels 测试已正确 skip；proc_decode 偶发已加一次重试）。bash 不可见时 **1243 passed + 37 skipped**。
-- `git status --porcelain`：为空；验收 HEAD = `407000a`（基线 `359df9b` + 2 个本地修复提交）；已推送 `master`（含本文档提交）。
-- **MCP**：运行中 server（pid 288000，2026-11-24 启动）在 C3 代码改动后 `aiflow serve --check` 显示 **stale=True**；新对话前先重启 CC / `/mcp` 重连。
+- `git status --porcelain`：提交后为空；HEAD = C4 提交；`origin/master` = HEAD（推送后）。
+- **MCP**：运行中 server（pid 324550，2026-11-25 重启）`aiflow serve --check` 显示 **stale=False**，10 tools。
 
 ## 断点
 
 - P0/P1/P2 全清零；W0-W6、Stage B 三切片、W-5.4、S1-S4、G1-G8 完成。
-- Stage C **C1/C2/C3 已实现**；C4-C6 待实现（C4 知识库、C5 扩展角色、C6 RAG 离线）。
+- Stage C **C1/C2/C3/C4 已实现**；C5/C6 待实现（C5 扩展角色、C6 datasheet 真实 PDF/OCR）。
 - C3 收尾完成：Linux/Windows core+wheels+RAG 均已实产并验收；Windows RAG PASS @ `407000a`。
+- C4 完成：knowledge/reference 命令 + brief read_first；15 条契约测试；1293+2。
 - W2 D500 无设备；D86 只验证 build，flash/debug/serial 未验证。
 - TestTool / D8013 板端均已停止。
 
@@ -75,9 +82,10 @@
 0.6 **G7**：显式空 `build.adapter` 不再默认 cmake（T-5.42）。
 0.7 **G8**：无 `deploy` 段不再默认 ssh（T-5.43）。
 0.8 **同步**：`origin/master` = HEAD（已推送；功能分支已合并删除）；VM 地址 `.178`；Windows 的提交已在 Linux 仓库。
-0.9 **测试基线**：Linux **1278 passed + 2 skipped**；Windows **1261 passed + 19 skipped**（2026-11-25；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
+0.9 **测试基线**：Linux **1293 passed + 2 skipped**；Windows **1261 passed + 19 skipped**（2026-11-25；3 条 Linux-only 已正确 skip；proc_decode 偶发已加一次重试）；`test_graphs_git_merge_shim_removed` 已修复。
 0.10 **C3 收尾**：Windows core+wheels PASS @ e6c8657、RAG PASS @ 407000a；Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证。
-0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；全量 1278 + 2 skipped，embed 1024 维正常。
+0.11 **磁盘/环境**：`/` 剩约 34G；`.venv` 已从 CUDA torch 换成 `torch 2.14.1+cpu`，删除 nvidia/triton（6.2G→1.8G）；embed 1024 维正常。
+0.12 **C4**：knowledge add/list/search + reference add/list/index + brief read_first；15 条契约测试；全量 1293 + 2 skipped。
 
 ## 下一轮操作
 
@@ -88,13 +96,15 @@
 4. `docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`、`docs/ROUTE.md`、`docs/PORTABLE_DISTRIBUTION.md`
 5. `docs/FUTURE_BACKLOG.md`（有角色/知识/RAG/打包新需求时必读）
 
-### 第 2 步：C3 收尾
+### 第 2 步：C4 已完成
 - **Windows 真机**：✅ 2026-11-24 core+wheels 通过（`RESULT: PASS` @ e6c8657）；✅ 2026-11-25 RAG 通过（`RESULT: PASS` @ 407000a；pytest 1261 + 19 skipped；`torch 2.14.1+cpu`；`embedding_dim 1024`）。复跑入口 `.\scripts\accept_windows.ps1`；RAG 加 `-WithRag -TorchVersion 2.14.1`；无网用 `-WheelsDir <dir>`（仅 core），快速验证用 `-SkipTests`，保留临时目录用 `-KeepTemp`。
+- **C4 状态**：knowledge/reference/brief 已落；C4 契约 15 条；项目目录零写入；company purge 覆盖。
 - **RAG 包**：Linux CPU 1.8G、Windows RAG CPU 1.7G，均已实产并离线安装验证。Windows 需先把 bge-m3 放到 `data\models\bge-m3`；`bundle_wheels.ps1` 现在用 `scripts/zip_util.ps1`（tar.exe/Zip64）处理 >2GB 包。
 - 文档已回填：`PORTABLE_DISTRIBUTION.md` §9/§10、`WINDOWS_ACCEPTANCE.md`、`EVIDENCE_AND_RAG.md` §6.5、`TESTING`/`PROGRESS`/`ROUTE`、`RESUME`。
 
-### 第 3 步：C4-C6（等触发）
-- 项目知识库、manager/product 角色、RAG 离线/OCR 按 `FUTURE_BACKLOG` 的触发条件再评估。
+### 第 3 步：C6 / C5（按触发）
+- **C6（建议先做）**：用真实 PDF（HC32L110/SI24R1）跑 `aiflow rag index-datasheet` / `search-datasheet`；先判断文本型/扫描型，再决定 OCR 边界。
+- **C5（按需）**：manager/product 角色 + 评估集；只有真实管理/产品任务时才做。
 
 ### 约束
 - 不把角色做成 aiflow 内部 LLM 节点；不引入多 Agent。
@@ -113,6 +123,7 @@
 
 ## 最近几轮摘要
 
+- **2026-11-25 C4**：`knowledge add/list/search`（architecture/decision/glossary/session）、`reference add/list/index`（默认只记路径，`--copy` 才复制；index 只刷元数据）、`brief` 聚合 `read_first`；15 条契约测试；全量 1293 + 2 skipped；项目零写入，company purge 覆盖。
 - **2026-11-25 Windows RAG 收尾**：Windows RAG CPU 包 1.7G（SHA256 `b7b88a24...`）；`accept_windows.ps1 -WithRag` PASS @ 407000a；torch 2.14.1+cpu；embed 1024；新增 `scripts/zip_util.ps1`（tar.exe/Zip64），修 `accept_windows.ps1` 的 PS 5.1 switch/引号问题；pytest 1261 + 19 skipped；Linux 代码/`.sh` 未改。
 - **2026-11-24 C3**：便携 bundle（core/wheels + metadata + SHA256 + 临时 venv 离线自检）、`install.sh --offline` 增强、`install.ps1 -Offline`、`setup --uninstall-mcp`、`scripts/uninstall.sh/.ps1`（默认 dry-run + 工具目录守卫）；55 条契约测试（含 RAG 命名/模型复制/CPU torch/pigz）；Linux 包实测 10 tools；`pytest` 1278 + 2 skipped；Linux RAG CPU 包实产并验证（1.8G），Windows RAG 后续于 2026-11-25 完成。**Windows 真机 `accept_windows.ps1` PASS @ e6c8657，1254 passed + 16 skipped**。
 - **2026-11-24 C2**：MCP 9 工具 profile 可选/按 cwd 向上解析（嵌套取最深）；`setup --install-cc-skills`（manifest + sha256 + dry-run/force/uninstall + 保留 `~/.claude.json` 权限）；44 条契约测试；Linux 1224 + 1 skipped。
@@ -129,4 +140,4 @@
 
 _本文件每轮对话结束前必须更新。_
 
-_最后更新：2026-11-25｜C3 收尾完成（Linux/Windows core+wheels+RAG；Windows RAG `accept_windows.ps1 -WithRag` PASS @ 407000a，torch 2.14.1+cpu，embed 1024）；下一步 C4-C6 按触发条件。_
+_最后更新：2026-11-25｜C1-C4 完成（C3 双平台 RAG 验收；C4 knowledge/reference/brief read_first；1293 + 2 skipped）；下一步 C6 真实 PDF，再按需 C5。_

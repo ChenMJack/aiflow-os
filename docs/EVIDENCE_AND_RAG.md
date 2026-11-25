@@ -256,8 +256,7 @@ data/workspaces/<project>_<hash>/
 │   ├── architecture.md    # 模块/依赖/入口/数据流
 │   ├── decisions.md       # 项目级决策
 │   ├── glossary.md        # 行业/项目术语
-│   ├── sessions/          # 对话摘要（opt-in）
-│   └── references.md      # 外部资料索引
+│   └── sessions/          # 对话摘要（opt-in）
 ├── references/            # PDF/日志/图片/公司文档
 │   └── index.json         # 标题/类型/来源/日期/哈希/是否索引
 └── company/               # 可选公司级共享（data_root 下）
@@ -267,28 +266,36 @@ data/workspaces/<project>_<hash>/
 
 - **默认不自动写**会话/日志（可能含公司数据）；用户说“记录这次会话”才写。
 - 写入前 `redact()`；原子写；失败明确。
-- `case` 走 `aiflow case save`；`knowledge`/`reference` 命令待 C4 实现。
-- `reference add` 可复制到工具侧或记录原路径（公司权限允许时）。
+- `case` 走 `aiflow case save`；`knowledge`/`reference` 已由 C4 实现（2026-11-25）。
+- `reference add` 默认只记录原路径，不复制公司文件；显式 `--copy` 才复制到工具侧 `references/`。
+- `reference index` 只刷新元数据（大小/哈希/是否存在/是否 PDF）；不建 RAG（C6）。
 
-### 11.3 建议命令（C4 待实现）
+### 11.3 命令（C4 已实现）
 
 ```bash
-aiflow knowledge add --profile <p> --kind architecture|decision|glossary|session --title ... --file ...
-aiflow knowledge list/search --profile <p>
-aiflow reference add/list/index --profile <p> [--rag]
+# 省略 --profile 时按 cwd 向上解析
+aiflow knowledge add --profile <p> --kind architecture|decision|glossary|session \
+  --title ... --file <md> [--source ...] [--json]
+aiflow knowledge list --profile <p> [--json]
+aiflow knowledge search --profile <p> "<keyword>" [--limit N] [--json]
+
+aiflow reference add --profile <p> --path <file> [--title ...] \
+  [--type datasheet|doc|log|image|other] [--copy] [--json]
+aiflow reference list --profile <p> [--json]
+aiflow reference index --profile <p> [--json]   # 只刷新元数据，不建 RAG
 ```
 
 ### 11.4 brief 聚合与检索顺序
 
-`brief` 应输出 knowledge/references/cases/sessions 摘要与 `read_first`。CC 顺序：
+`brief` 已输出 `knowledge` 摘要（files/sessions/references/cases）与 `read_first`（真实工具侧路径）。CC 顺序：
 1. brief → 2. knowledge → 3. cases → 4. 代码/符号 → 5. references → 6. 网络（允许且本地不足）。
 
 ### 11.5 清理与隔离
 
-- 每项目独立 workspace；公司用 `company.data_root`。
-- 换公司：`aiflow company purge --data-root <p>`（默认 dry-run）；全局 `aiflow clean`。
+- 每项目独立 workspace；公司用 `company.data_root`；knowledge/references/cases 都在 workspace 内。
+- 换公司：`aiflow company purge --data-root <p>`（默认 dry-run；删除整个 workspaces）；全局 `aiflow clean`。
 - 不跨公司 RAG/知识检索；不把公司资料放个人云盘/仓库。
 
 ---
 
-_最后更新：2026-11-24｜吸收 PROJECT_KNOWLEDGE（knowledge/references/sessions）；原文件归档。上一版（2026-11-19）：证据/RAG/安全。_
+_最后更新：2026-11-25｜C4 knowledge/reference 命令与 brief read_first 已实现；reference 默认只记路径、--copy 才复制；company purge 覆盖整 workspace。_

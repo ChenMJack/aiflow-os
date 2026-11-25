@@ -247,7 +247,7 @@
 
 ---
 
-### Stage C：产品化（C1-C3 已实现，C4-C6 待实现）
+### Stage C：产品化（C1-C4 已实现，C5-C6 待实现）
 
 | # | 断言 | 状态 |
 |---|---|---|
@@ -264,7 +264,13 @@
 | C-3.8 | RAG 配件包：独立 `-rag` / `-rag-cpu` 命名（不覆盖 core）；模型复制到 `data/models/bge-m3`；`--cpu-torch` 不拉 nvidia/triton | ✅ Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证（10 tools；`torch 2.14.1+cpu`；无 nvidia；embed 1024 维 norm=1.0；Windows PASS @ 407000a） |
 | C-3.9 | 一键产包 `make_bundle.sh` / `.ps1`：core + 当前平台 wheels + RAG CPU（有模型时）+ `SHA256SUMS` / `DEPLOY.txt`；自动优先 pigz；DEPLOY 只写当前平台 | ✅ `tests/contract/test_make_bundle.py`（3 条）+ bundle 脚本 pigz 静态断言；Linux 实产见 `dist/` |
 | C-3.10 | Windows >2GB 归档：`Compress-Archive` 2GB 限制由 `scripts/zip_util.ps1`（`tar.exe`/Zip64）解决；`accept_windows.ps1` PS 5.1 switch/引号修复；`make_bundle.ps1` / `bundle_wheels.ps1` 引号与 splatting 修复；Linux-only wheels 测试补 `LINUX_ONLY` | ✅ Windows RAG PASS @ 407000a；`make_bundle.ps1 -NoRag` / 带 RAG 实测；pytest 1261 + 19 skipped；Linux `.sh`/源码未改 |
-| C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | 🚧 设计见 EVIDENCE_AND_RAG §11 |
+| C-4 | 项目知识库：knowledge/references/sessions 写入工具侧、可脱敏、可 purge；`brief` 聚合 read_first；项目目录不变 | ✅ `tests/contract/test_knowledge.py`（7）、`test_reference.py`（6）、`test_brief_knowledge.py`（2）；共 15 条 |
+| C-4.1 | knowledge add（architecture/decision/glossary 追加章节、session 独立文件）；redact；原子写；项目零写入 | ✅ `test_knowledge.py` |
+| C-4.2 | knowledge list/search 只读；CLI `--json` | ✅ `test_knowledge.py` |
+| C-4.3 | reference add 默认只记路径，`--copy` 才复制；index.json 原子写；重复登记幂等 | ✅ `test_reference.py` |
+| C-4.4 | reference index 只刷新元数据（大小/哈希/缺失/PDF 标记），不建 RAG | ✅ `test_reference.py` |
+| C-4.5 | brief 聚合 knowledge/references/cases/sessions + read_first；无 profile fallback 不强制 knowledge | ✅ `test_brief_knowledge.py` |
+| C-4.6 | company purge 覆盖 workspace 内的 knowledge/references/cases；默认 dry-run | ✅ `test_knowledge.py::test_company_purge_removes_knowledge` |
 | C-5 | CC 角色/路由：architect/developer/manager/qa/product skill；按意图选角色与工具；无匹配回退；不是多 Agent | 🚧 基础三角色（architect/developer/qa）+ router 已落（C1）；manager/product 与评估集待 C5 |
 | C-6 | datasheet/RAG：真实 PDF 索引/检索；扫描版 OCR 未做时明确标注；RAG 离线包可安装 | ⬜ 待做 |
 

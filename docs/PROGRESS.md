@@ -8,7 +8,7 @@
 
 ## 0. 一句话状态
 
-**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3 完成（C4-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1278 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 C3 Windows RAG 真机验收）。**
+**P0/P1/P2 全清零 ｜ W0-W6 完成 ｜ Stage B 三切片完成（TestTool Qt / upper_pc_sim3 Python / D86 IAR） ｜ Stage C C1/C2/C3/C4 完成（C5-C6 待实现，见 ROUTE） ｜ MCP 10 工具 ｜ Linux 1293 passed + 2 skipped；Windows 1261 passed + 19 skipped（2026-11-25 C3 Windows RAG 真机验收）。**
 
 ---
 
@@ -31,7 +31,7 @@
 
 | 指标 | 当前真实值 | 备注 |
 |---|---|---|
-| Linux 测试 | **1278 passed + 2 skipped** | skipped 为 opt-in LLM 评估；C3 新增 55 条 |
+| Linux 测试 | **1293 passed + 2 skipped** | skipped 为 opt-in LLM 评估；C3 新增 55 条 + C4 新增 15 条 |
 | Windows 测试 | **1261 passed + 19 skipped** | 2026-11-25 复验；Linux-only 3 条已正确 skip；proc_decode 偶发已加一次重试 |
 | MCP 工具数 | **10** | brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow |
 | CLI 顶层子命令 | 按 `aiflow --help` | case/company/diff/rag/ledger/... |
@@ -49,11 +49,11 @@
 | C1 | onboarding/usage/role CC skills + PLAYBOOK | ✅ `cc_skills/` + manifest；11 条契约测试；安装器 C2 已实现 |
 | C2 | MCP profile 自动解析 + `setup --install-cc-skills` | ✅ 父目录/嵌套解析（取最深）；9 个 MCP 工具 profile 可选；安装器 44 条契约测试 |
 | C3 | 便携 bundle（core/RAG，Win/Linux）+ uninstall | ✅ core/wheels（Linux 实测 `--no-index` → 10 tools；Windows 真机 `accept_windows.ps1` PASS @ e6c8657）；RAG 包独立 `-rag/-rag-cpu` 命名、模型复制、`--cpu-torch`；**Linux RAG CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证**（10 tools + 1024 维 embed；Windows PASS @ 407000a）；`make_bundle.sh/.ps1` 一键产包（core+wheels+RAG CPU）；uninstall 默认 dry-run；55 条契约测试 + Windows 平台兼容修复（Zip64/PS 5.1） |
-| C4 | knowledge/references/sessions 命令 | 🚧 设计见 EVIDENCE §11 |
+| C4 | knowledge/references/sessions 命令 | ✅ `knowledge add/list/search`、`reference add/list/index`、brief `read_first`；默认只记路径/`--copy` 复制；脱敏/原子写/purge；15 条契约测试 |
 | C5 | 角色/路由扩展（architect/developer/qa…） | 🚧 基础三角色/router 已落（C1）；manager/product 与评估集待 C5 |
 | C6 | datasheet/RAG 离线/真实 PDF/OCR | ⬜ 待做 |
 
-**原则**：C1-C3 已完成；C4-C6 等 `docs/FUTURE_BACKLOG.md` 的触发条件与真实项目证据。
+**原则**：C1-C4 已完成；C5-C6 等 `docs/FUTURE_BACKLOG.md` 的触发条件与真实项目证据。
 
 ---
 
@@ -64,7 +64,7 @@
 - RAG 配件包：Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证；磁盘约 34G 可用。
 - 扫描版 PDF OCR；行业故障集。
 - MCP server 更新需重启（G2 只检测 stale，不热重载）。
-- 基础角色 skill（architect/developer/qa）已落；manager/product、知识库、自动知识沉淀仍是设计。
+- 基础角色 skill（architect/developer/qa）已落；manager/product 待 C5；项目知识库 C4 已落；自动知识沉淀仍默认关闭。
 
 ---
 

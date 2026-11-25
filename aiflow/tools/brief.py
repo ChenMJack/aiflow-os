@@ -200,6 +200,21 @@ def render_brief(data: dict[str, Any]) -> str:
     lines.extend(["", "## Commands"])
     for name, cmd in (data.get("commands") or {}).items():
         lines.append(f"- {name}: {cmd}")
+    knowledge = data.get("knowledge")
+    if knowledge:
+        lines.extend(["", "## Read first"])
+        read_first = knowledge.get("read_first") or []
+        lines.extend([f"- {p}" for p in read_first] or ["- (none)"])
+        lines.extend([
+            "",
+            "## Knowledge",
+            f"- files: {len(knowledge.get('files') or [])}",
+            f"- sessions: {knowledge.get('sessions', 0)}",
+            f"- references: {knowledge.get('references', 0)}",
+            f"- cases: {knowledge.get('cases', 0)}",
+        ])
+        if knowledge.get("error"):
+            lines.append(f"- error: {knowledge['error']}")
     return "\n".join(lines)
 
 
@@ -313,5 +328,12 @@ def brief(
         "validation": validation.to_dict() if validation is not None else None,
         "gaps": list(scan.gaps),
     }
+
+    if prof is not None:
+        try:
+            from aiflow.tools.knowledge import summarize_workspace
+            data["knowledge"] = summarize_workspace(prof.workspace_dir)
+        except Exception as e:  # 知识摘要失败不能拖垮 brief；保留错误供 CC 判断
+            data["knowledge"] = {"error": str(e), "read_first": []}
 
     return make_success("brief", data=data, raw_tail=render_brief(data))

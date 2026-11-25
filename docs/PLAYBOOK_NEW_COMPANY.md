@@ -51,7 +51,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + 代码指纹/stale
-pytest -q                   # Linux 1278+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
+pytest -q                   # Linux 1293+2 skipped；Windows 1261+19 skipped（2026-11-25 真机验收）
 ```
 结束语必须是：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
 
@@ -79,7 +79,7 @@ CC 按下面执行（由 usage skill 约束）：
 4. 填 profile；保证 `build_dir` 在工具侧。
 5. `doctor` 到 Missing 明确（能修就修；不能就标 unknown）。
 6. 可选 host build 冒烟；**不自动 flash/deploy**。
-7. 可选保存 case / knowledge；进入需求。
+7. 可选沉淀：`aiflow case save` / `aiflow knowledge add` / `aiflow reference add`；进入需求。
 
 > 项目目录零写入；profile/DB/artifacts 全在工具侧。
 
@@ -119,7 +119,7 @@ CC 的固定顺序：
 3. 选工具：build/run/deploy/serial/debug/logs/collect；必要时 workflow；
 4. 不可逆动作先给选项/确认；
 5. 结论引用 evidence/artifact；
-6. 按需沉淀知识/case。
+6. 按需沉淀知识/case：`aiflow knowledge add/search`、`aiflow reference add/list/index`；默认只记路径，`--copy` 才复制。
 
 ---
 

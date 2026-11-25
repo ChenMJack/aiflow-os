@@ -202,4 +202,4 @@ dist/
 | RAG 配件包（`--with-rag --cpu-torch`） | ✅ Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证（10 tools；torch 2.14.1+cpu；无 nvidia；embed 1024 维；Windows PASS @ 407000a） | 完成 2026-11-25 |
 | 内嵌 Python（零 pip） | ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
 
-> Windows core+wheels+RAG 均已验收；RAG 配件包不阻塞 C4-C6。
+> Windows core+wheels+RAG 均已验收；RAG 配件包不阻塞 C5-C6。

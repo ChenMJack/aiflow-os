@@ -184,6 +184,47 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case_search.add_argument("--limit", type=int, default=20)
     sp_case_search.add_argument("--json", action="store_true")
 
+    sp_knowledge = sub.add_parser("knowledge", help="project knowledge (tool-side)")
+    knowledge_sub = sp_knowledge.add_subparsers(dest="knowledge_cmd", metavar="<subcommand>")
+    sp_knowledge_add = knowledge_sub.add_parser("add", help="add architecture/decision/glossary/session")
+    sp_knowledge_add.add_argument("--profile", default=None)
+    sp_knowledge_add.add_argument(
+        "--kind", required=True,
+        choices=["architecture", "decision", "glossary", "session"],
+    )
+    sp_knowledge_add.add_argument("--title", required=True)
+    sp_knowledge_add.add_argument("--file", default=None, help="read body from this file")
+    sp_knowledge_add.add_argument("--text", default=None, help="body text (mutually exclusive with --file)")
+    sp_knowledge_add.add_argument("--source", default="")
+    sp_knowledge_add.add_argument("--json", action="store_true")
+    sp_knowledge_list = knowledge_sub.add_parser("list", help="list knowledge files/sections/sessions")
+    sp_knowledge_list.add_argument("--profile", default=None)
+    sp_knowledge_list.add_argument("--json", action="store_true")
+    sp_knowledge_search = knowledge_sub.add_parser("search", help="keyword search knowledge")
+    sp_knowledge_search.add_argument("query")
+    sp_knowledge_search.add_argument("--profile", default=None)
+    sp_knowledge_search.add_argument("--limit", type=int, default=20)
+    sp_knowledge_search.add_argument("--json", action="store_true")
+
+    sp_reference = sub.add_parser("reference", help="external reference index (tool-side)")
+    reference_sub = sp_reference.add_subparsers(dest="reference_cmd", metavar="<subcommand>")
+    sp_reference_add = reference_sub.add_parser("add", help="register a file (path only by default)")
+    sp_reference_add.add_argument("--profile", default=None)
+    sp_reference_add.add_argument("--path", required=True)
+    sp_reference_add.add_argument("--title", default="")
+    sp_reference_add.add_argument(
+        "--type", dest="ref_type", default="other",
+        choices=["datasheet", "doc", "log", "image", "other"],
+    )
+    sp_reference_add.add_argument("--copy", action="store_true", help="copy into tool-side references/")
+    sp_reference_add.add_argument("--json", action="store_true")
+    sp_reference_list = reference_sub.add_parser("list", help="list references")
+    sp_reference_list.add_argument("--profile", default=None)
+    sp_reference_list.add_argument("--json", action="store_true")
+    sp_reference_index = reference_sub.add_parser("index", help="refresh reference metadata (no RAG)")
+    sp_reference_index.add_argument("--profile", default=None)
+    sp_reference_index.add_argument("--json", action="store_true")
+
     sp_dmesg = sub.add_parser("dmesg", help="fetch kernel logs from target")
     sp_dmesg.add_argument("--profile", required=True)
     sp_dmesg.add_argument("--lines", type=int, default=100)
@@ -669,6 +710,133 @@ def _cmd_case(args) -> int:
         print(r.to_json())
         return 0 if r.ok else 1
     print("error: case subcommand required (save|list|show|search)", file=sys.stderr)
+    return 2
+
+
+def _profile_or_resolve(profile: str | None) -> str | None:
+    """CLI 可选 --profile：缺省时按 cwd 向上解析（与 rag 命令一致）。"""
+    if profile:
+        return profile
+    from aiflow.core.profile import resolve_profile_path
+    found = resolve_profile_path()
+    return str(found) if found else None
+
+
+def _cmd_knowledge(args) -> int:
+    from aiflow.tools.knowledge import add_knowledge, list_knowledge, search_knowledge
+
+    t0 = time.monotonic()
+    profile = _profile_or_resolve(getattr(args, "profile", None))
+    if not profile:
+        print("error: no profile found; pass --profile <path> or run aiflow init", file=sys.stderr)
+        return 2
+    cmd = getattr(args, "knowledge_cmd", None)
+    if cmd == "add":
+        if bool(args.file) == bool(args.text):
+            print("error: pass exactly one of --file or --text", file=sys.stderr)
+            return 2
+        if args.file:
+            try:
+                body = Path(args.file).read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as e:
+                print(f"error: cannot read {args.file}: {e}", file=sys.stderr)
+                return 1
+            source = args.source or str(Path(args.file).resolve())
+        else:
+            body = args.text
+            source = args.source or "user"
+        r = add_knowledge(profile, kind=args.kind, title=args.title, text=body, source=source)
+        _record_cli("knowledge", r, t0, profile=profile, action="add")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            print(
+                f"knowledge added: {r.data['kind']} {r.data['title']!r} -> "
+                f"{r.data['path']} (redacted {r.data['redacted_hits']})"
+            )
+        return 0 if r.ok else 1
+    if cmd == "list":
+        r = list_knowledge(profile)
+        _record_cli("knowledge", r, t0, profile=profile, action="list")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            for item in r.data["files"]:
+                print(f"{item['kind']}: {item['path']}")
+                for section in item["sections"]:
+                    print(f"  - {section}")
+            for session in r.data["sessions"]:
+                print(f"session: {session['created_at']}  {session['title']}  {session['path']}")
+            if not r.data["files"] and not r.data["sessions"]:
+                print("(no knowledge)")
+        return 0 if r.ok else 1
+    if cmd == "search":
+        r = search_knowledge(profile, args.query, limit=args.limit)
+        _record_cli("knowledge", r, t0, profile=profile, action="search")
+        if args.json or not r.ok:
+            print(r.to_json())
+        elif not r.data["matches"]:
+            print("(no matches)")
+        else:
+            for match in r.data["matches"]:
+                print(f"{match['kind']}  {match['path']}:{match['line']}  [{match['score']}]")
+                if match["snippet"]:
+                    print(f"  {match['snippet']}")
+        return 0 if r.ok else 1
+    print("error: knowledge subcommand required (add|list|search)", file=sys.stderr)
+    return 2
+
+
+def _cmd_reference(args) -> int:
+    from aiflow.tools.reference import add_reference, index_references, list_references
+
+    t0 = time.monotonic()
+    profile = _profile_or_resolve(getattr(args, "profile", None))
+    if not profile:
+        print("error: no profile found; pass --profile <path> or run aiflow init", file=sys.stderr)
+        return 2
+    cmd = getattr(args, "reference_cmd", None)
+    if cmd == "add":
+        r = add_reference(
+            profile,
+            path=args.path,
+            title=args.title,
+            ref_type=args.ref_type,
+            copy=args.copy,
+        )
+        _record_cli("reference", r, t0, profile=profile, action="add")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            entry = r.data["reference"]
+            where = entry.get("stored_path") or entry.get("source_path")
+            dup = " (already indexed)" if r.data.get("duplicate") else ""
+            print(f"reference added: {entry['title']}{dup} -> {where}")
+        return 0 if r.ok else 1
+    if cmd == "list":
+        r = list_references(profile)
+        _record_cli("reference", r, t0, profile=profile, action="list")
+        if args.json or not r.ok:
+            print(r.to_json())
+        elif not r.data["references"]:
+            print("(no references)")
+        else:
+            for entry in r.data["references"]:
+                where = entry.get("stored_path") or entry.get("source_path")
+                print(f"{entry['id']}  {entry['type']}  {entry['title']}  {where}")
+        return 0 if r.ok else 1
+    if cmd == "index":
+        r = index_references(profile)
+        _record_cli("reference", r, t0, profile=profile, action="index")
+        if args.json or not r.ok:
+            print(r.to_json())
+        else:
+            print(
+                f"references indexed: {r.data['refreshed']}/{r.data['count']} "
+                f"(missing {r.data['missing']}, rag_eligible {r.data['rag_eligible']})"
+            )
+        return 0 if r.ok else 1
+    print("error: reference subcommand required (add|list|index)", file=sys.stderr)
     return 2
 
 
@@ -1358,6 +1526,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_company(args)
     if args.cmd == "case":
         return _cmd_case(args)
+    if args.cmd == "knowledge":
+        return _cmd_knowledge(args)
+    if args.cmd == "reference":
+        return _cmd_reference(args)
     if args.cmd == "dmesg":
         return _cmd_dmesg(args.profile, args.lines)
     if args.cmd == "serial":
