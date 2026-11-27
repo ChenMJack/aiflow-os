@@ -23,6 +23,8 @@
 
 **规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
 
+**单一事实源**：阶段、交付物、测试范围、FEASIBILITY 提交时机以本文 §2/§7 为准；其他文档只引用，不重复细节；发现冲突先改本文，再改引用。
+
 **v4.2 统一存储模型（Target）**：
 
 - `vault/projects/<p>/`：`PROJECT.md`、`state.yaml`、`knowledge/`、`requirements/`、`standards/`、`handoffs/`、`cases/`、`references/`、`docs/`、`events.jsonl`。
