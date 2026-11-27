@@ -49,7 +49,7 @@
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
-- **Phase 2 进行中（2026-11-27）**：P2-1~P2-7 已完成（gate→state / architect / tech_lead+mentor / Career / 文档模板 / MCU pack / 记忆写入）；下一步 P2-8 export。
+- **Phase 2 进行中（2026-11-27）**：P2-1~P2-8 已完成（gate→state / architect / tech_lead+mentor / Career / 文档模板 / MCU pack / 记忆写入 / export）；下一步 P2-9 只读看板。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -81,7 +81,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1448 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2-1~P2-7 新增 42 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1454 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2-1~P2-8 新增 48 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -144,7 +144,7 @@
 | `state`/`handoff`/`role`/`playbook` CLI | ✅ P1-2~P1-4 已完成 | 四个 CLI 均可用；V-3/V-4/V-1/V-2 扩展测试 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | ✅ P1-1 已完成 | CLI `project attach`；代码只存指针；V-11 契约测试 9 条 |
 | conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
-| `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
+| `aiflow export` / `aiflow scaffold` | 🚧 export 已完成（P2-8） | export：vault+profile 引用+脱敏；scaffold Phase 3 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | ✅ P1-5 已完成 | `aiflow project migrate/rollback`；知识/案例/引用 move，profile/db 留 data；MIGRATION.md + manifest |
 | vault clean/purge 语义 | ✅ P1-6 已完成 | `clean` 不删 vault（DATA_DIR 重叠拒绝）；`company purge --company` 清 data + 匹配 vault 项目 |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
@@ -179,9 +179,9 @@
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
-5. Phase 2 进行中（P2-1~P2-7 完成）；按 `docs/PHASE2_PLAN.md` 继续：export/看板、角色评估、第二次验收。
+5. Phase 2 进行中（P2-1~P2-8 完成）；按 `docs/PHASE2_PLAN.md` 继续：只读看板、角色评估、第二次验收。
 6. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 2 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 进行中（P2-1~P2-7 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 进行中（P2-1~P2-8 完成）。_

@@ -389,6 +389,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_pack_validate.add_argument("--vault-root", default=None)
     sp_pack_validate.add_argument("--aiflow-version", default=None)
 
+    sp_export = sub.add_parser("export", help="export a vault project (no code; redacted)")
+    sp_export.add_argument("--project", required=True)
+    sp_export.add_argument("--vault-root", default=None)
+    sp_export.add_argument("--out", default=None)
+    sp_export.add_argument("--dry-run", action="store_true")
+    sp_export.add_argument("--force", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1286,6 +1293,16 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_export(args) -> int:
+    from aiflow.tools.export import export_project
+    r = export_project(
+        args.project, vault_root=args.vault_root, out=args.out,
+        dry_run=args.dry_run, force=args.force,
+    )
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_pack(args) -> int:
     from aiflow.core.paths import TOOL_ROOT
     from aiflow.tools.packs import list_packs, show_pack, validate_packs
@@ -1888,6 +1905,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_playbook(args)
     if args.cmd == "pack":
         return _cmd_pack(args)
+    if args.cmd == "export":
+        return _cmd_export(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
