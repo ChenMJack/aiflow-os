@@ -45,8 +45,9 @@
 - **文档地基重构（第一轮）已完成**：活跃文档已新建/改写；旧文档归档/合并；见 §4。
 - **文档第二轮（v4.1 一致性）已完成**：Current/Target 分层、存储模型、Phase 1 范围、角色/剧本缺口已写入文档；见 `docs/DECISIONS.md` ADR-059~065。
 - **文档第三轮（v4.2 范围收窄）已完成**：只做嵌入式相关公司；Linux 优先、MCU 第二；行业包×角色包；任务+学习并重；架构 12 个月主线；见 ADR-066~068 与 `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`。
-- **代码未改**：本轮只做文档；aiflow 现有代码保持可用。
-- **下一步：Phase -1 可行性验证**（3-5 天），不是正式开发。
+- **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
+- **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
+- **下一步：Phase 0（纸面协议）**，不是 Phase 1 实现。
 
 ---
 
@@ -56,20 +57,22 @@
 
 | # | 核心 8 项 | 状态 | 说明 |
 |---|---|---|---|
-| 0 | 环境/场地（准备项） | 🚧 | VS Code 扩展优先；`test_camera_qt` **只读** + 自建/个人临时小项目（**不复制公司代码**） |
-| 1 | conductor skill | ⬜ | 主 CC 能否加载并按流程执行 |
-| 2 | 子 agent 独立上下文 | ⬜ | 只靠传入文件+prompt 工作 |
-| 3 | 子 agent 工具访问 | ⬜ | CLI/MCP；不能则主 CC 代执行 |
-| 4 | 提问中转 | ⬜ | 批量问、发回；不能则重开成本 |
-| 5 | patch + 权威 diff | ⬜ | 主 CC 应用、生成 diff、复审读 |
-| 6 | state/handoff 恢复 | ⬜ | 重启主会话后继续 |
-| 7 | `events.jsonl` | ⬜ | 阶段/角色/时间/产物可写入/读取；看板 Phase 2，不阻塞 |
-| 8 | 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
-| + | 附加：子 agent 工具权限 | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
+| 0 | 环境/场地（准备项） | ✅ | VS Code 扩展；`test_camera_qt` 只读 + 自建 lab `/tmp/aiflow-phase1-lab`（不复制公司代码） |
+| 1 | conductor skill | ✅ | 同会话加载并按流程执行；无需重启（F-6 另验冷启动恢复） |
+| 2 | 子 agent 独立上下文 | ✅ | 仅 role.yaml + 有界文件；控制项答 `unknown` 并指出持有者 |
+| 3 | 子 agent 工具访问 | ✅ | CLI（`aiflow --version/brief`、`rg`）rc 0；**MCP 未由子 agent 实测**，见 FEASIBILITY §4 |
+| 4 | 提问中转 | ✅ | 8 问 1 轮批量中转；重开同一子 agent，0 新问题 |
+| 5 | patch + 权威 diff | ✅ | 主 CC 应用；权威 diff 123 行 `70854cce…`；复审 approved，0 blocking |
+| 6 | state/handoff 恢复 | ✅ | 会话 B 冷读 state + 10 handoff + events 即恢复；一致性 8/8 |
+| 7 | `events.jsonl` | ✅ | 24 行合法 JSON；阶段/角色/时间/产物可写可读 |
+| 8 | 零写入 | ✅ | 公司项目 6 文件 size+sha256 前后一致；无 `.aiflow`/`.mcp.json`/`CLAUDE.md`/`.gitignore` |
+| + | 附加：子 agent 工具权限 | ✅ | 默认只读+报告；Bash 非硬沙箱（残余风险） |
 
 **计数口径**：只计 #1~#8；“环境/场地”是准备项，“子 agent 工具权限”是附加项，**不计入 8 项 Go/No-Go**。
 
 **Go/No-Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。详见 `CONDUCTOR.md`。
+
+**Phase -1 结果（2026-11-27）：Go（8/8）**；三项强制项全部通过。证据与残余风险见 `docs/FEASIBILITY.md`。草稿在 `/tmp/aiflow-phase1-drafts/`，不提交。
 
 ---
 
@@ -161,12 +164,12 @@
 
 ## 7. 下一轮操作
 
-1. 读本文 §0 + `BLUEPRINT.md` + `ARCHITECTURE.md`。
-2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；结束写 `docs/FEASIBILITY.md` + 回写 §2，并提交。
-3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml + SKILL.md、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）；建 `packs/linux/` 目录 + `pack.yaml` 纸面契约；**schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`**；实现 **V-1~V-4** 契约测试（Phase 1 再补 V-6~V-8/V-11/V-12）。
+1. 读本文 §0 + `docs/FEASIBILITY.md` + `BLUEPRINT.md` + `ARCHITECTURE.md`。
+2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
+3. 进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml + SKILL.md、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）；建 `packs/linux/` 目录 + `pack.yaml` 纸面契约；**schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`**；实现 **V-1~V-4** 契约测试（Phase 1 再补 V-6~V-8/V-11/V-12）。
 4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
-5. Go/No-Go 不通过则调整架构；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
+5. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 0/1 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 待启动。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 完成（Go 8/8）；下一步 Phase 0。_
