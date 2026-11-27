@@ -18,7 +18,7 @@
 | 行业包/角色包 | `packs/linux` + `packs/mcu` 第一批知识 + `pack` 加载器；9 角色 + 7 剧本在 vault | 汽车/制造/消费后置；角色包按阶段 |
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+） |
-| 模式 | 无 | `state.yaml` 的 `mode/industry/role`；7 种 mode；ADR-069 |
+| 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（Phase 3） |
 | 看板 | `aiflow dashboard`（文本/JSON/HTML，只读，P2-9） | 编辑器 Phase 4 |
 
 **规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
@@ -49,7 +49,7 @@
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
-- **Phase 2 进行中（2026-11-27）**：P2-1~P2-11 已完成（… / 角色评估 / 可选评审）；下一步 P2-12 第二次真实项目验收。
+- **Phase 2 已完成（2026-11-27）**：P2-1~P2-12 全部完成，见 `docs/PHASE2_REPORT.md`；下一步 Phase 3 计划。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -108,9 +108,10 @@
 11. `docs/DECISIONS.md`（改架构时）
 12. `docs/PHASE1_PLAN.md`（Phase 1 执行计划）
 13. `docs/PHASE1_REPORT.md`（Phase 1 lab 验收报告）
-14. `docs/REAL_PROJECT_ACCEPTANCE.md`（真实项目授权副本验收）
-15. `docs/PHASE2_PLAN.md`（Phase 2 执行计划；当前任务）
-16. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+14. `docs/REAL_PROJECT_ACCEPTANCE.md`（Phase 1 真实项目授权副本验收）
+15. `docs/PHASE2_PLAN.md`（Phase 2 执行计划）
+16. `docs/PHASE2_REPORT.md`（Phase 2 验收报告）
+17. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -150,9 +151,10 @@
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
 | 需求/PM/用户评审节点 | ✅ P2-11 可选已建 | product/user 角色 + `feature_development_reviewed` 剧本；默认关（ADR-063） |
 | 个人思维画像 | 🚧 P1-9 模板已建 | `vault/personal/thinking-profile.md`（待用户逐项确认/改写） |
-| v4 角色/剧本/vault 契约测试 | ✅ Phase 0 完成 | V-1~V-4 + V-11 + pack 结构 + V-13 已落地；V-6~V-8/V-12 完整能力待做；见 `../TESTING.md` §10 |
+| v4 角色/剧本/vault 契约测试 | ✅ Phase 2 完成 | V-1~V-4/V-7~V-9/V-11~V-13 已落地；V-6（硬零写入）/V-10（工具白名单）留 hooks/Phase 3；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | ✅ P1-7 第一批知识已建 | `areas/*` checklist/glossary/build/debug；按真实项目继续补 |
 | Phase 1 端到端 | ✅ 已完成（lab + 真实副本） | `/tmp` lab + `docs/REAL_PROJECT_ACCEPTANCE.md`；原公司目录未修改 |
+| Phase 2 端到端 | ✅ P2-12 已完成 | architecture_review + reviewed flow；product/reviewer/user；role eval；dashboard；原目录未修改 |
 | gate→state 原子转移 | ✅ P2-1 已完成 | `aiflow stage advance`：gate 失败 state 不动；backup + 事件 |
 | `packs/mcu` | ✅ P2-6 已完成 | IAR/Keil/JLink/serial/RTOS 第一批知识 + `pack` 加载器/requires |
 | `architect` 正式角色 + `architecture_review` | ✅ P2-2 已完成 | `vault/roles/architect`（5 场景）+ architecture_review 使用该角色 |
@@ -181,9 +183,9 @@
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
-5. Phase 2 进行中（P2-1~P2-11 完成）；按 `docs/PHASE2_PLAN.md` 继续：第二次真实项目验收（P2-12）。
+5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）；下一步 Phase 3 计划（manager/mentor 完整、行业 pack、scaffold、测试/export/offline）。
 6. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 2 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 进行中（P2-1~P2-11 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；下一步 Phase 3。_
