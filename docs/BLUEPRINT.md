@@ -75,6 +75,7 @@ industry: linux | mcu | automotive | manufacturing | consumer | industrial
 role: project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
 ```
 
+- `role` = 当前工作角色/帽子；`roles_used` = 历史，不要混用。
 - 默认 `standard`；强合规默认 `compliance`；嵌入式默认 `field`。
 - `lite` 是逃生舱：任何模式都可临时降级，避免流程压过任务。
 - 模式只影响默认角色/剧本/预算/数据策略，不改变执行层能力。
@@ -156,6 +157,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 
 正式开发前，必须用 3-5 天验证机制可行：
 
+- **一次性草稿**：临时 conductor SKILL/state/handoff 放 `/tmp` 或 `docs/analysis/feasibility-drafts/`；不建 `vault/`、不写正式 Phase 0 文件、不提交。
 - 环境：VS Code 扩展优先；记录 CLI 差异。
 - 场地：`test_camera_qt` 副本 + 临时小项目 + 可选真实小任务。
 - 验证 8 项：conductor skill / 子 agent 独立上下文 / 工具访问 / 提问中转 / patch+权威 diff / state 恢复 / events 看板 / 零写入。
@@ -200,7 +202,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 ## 6. 路线摘要
 
 - **Phase -1**（3-5 天）：可行性验证；Go/No-Go。
-- **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/conductor skill/4 roles/5 playbooks = ADR-052 第一批五条；schema 放 `docs/schema/`）。
+- **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/conductor skill/4 roles/5 playbooks = ADR-052 第一批五条；schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`）。
 - **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development` + **Linux pack 第一优先** + `architect` 帽子/`architecture_review` + 最小学习闭环 + 一个真实 Linux 小功能）。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化为剧本；`debug_crash` Phase 1-2。
 - **Phase 2**（第 5-8 周）：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二个项目/角色评估/需求与用户评审/独立 debugger 评估。
 - **Phase 3**（第 9-12 周）：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试计划/脚本、Git 模板、export/import、offline/air-gapped、文档重构。

@@ -75,6 +75,8 @@
 
 ## 5. Phase -1 可行性验证（v4 新增）
 
+> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp` 或 `docs/analysis/feasibility-drafts/`；不建 `vault/`、不写正式 Phase 0 文件、不提交。
+
 | # | 验证 | 通过标准 | 记录 |
 |---|---|---|---|
 | F-1 | conductor skill | 主 CC 能加载并按步骤执行 | `FEASIBILITY.md` |

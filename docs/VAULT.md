@@ -106,7 +106,7 @@ workspace:
   copy_policy: never_auto      # aiflow 不自动复制；--copy 仅显式
 mode: standard                 # lite | standard | field | architecture | compliance | consulting | personal
 industry: linux                # linux | mcu | automotive | manufacturing | consumer | industrial
-role: developer                # project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
+role: developer                # 当前工作角色/帽子；roles_used 是历史。枚举：project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
 ```
 
 ### 2.1 阶段

@@ -294,7 +294,7 @@ role: project-analyst | requirement | developer | debugger | reviewer | architec
   - `linux/kernel-debug`：调度/内存/锁、ftrace/perf、crash、稳定性；
   - `linux/userspace-qt`：Qt、IPC、systemd、多进程、GUI；
   - `linux/system-integration`：Yocto/Buildroot/启动链（后置，按项目触发）。
-- `packs/mcu`（Phase 1-2 第二优先）：IAR/Keil/GCC、JLink/OpenOCD/ST-Link、串口、RTOS、低功耗、看门狗；
+- `packs/mcu`（Phase 2 第二优先；现有 MCU adapter 在 Phase 1 仍可用）：IAR/Keil/GCC、JLink/OpenOCD/ST-Link、串口、RTOS、低功耗、看门狗；
 - `packs/automotive`：CAN/LIN、UDS/DoIP、AUTOSAR、ISO 26262/ASPICE 检查表（后置）；
 - `packs/manufacturing`：产测夹具、串口协议、校准、老化/压力、报告模板（后置）；
 - `packs/consumer`：BLE/RF/低功耗/认证/成本检查表（后置）；

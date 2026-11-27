@@ -23,7 +23,7 @@
 | 项 | 为什么后置 | 触发条件 |
 |---|---|---|
 | **Linux pack（driver/BSP、kernel-debug、userspace/Qt）** | 第一优先，不是后置；列在这里跟踪 | Phase 1 |
-| **MCU pack** | 第二优先 | Phase 1-2 |
+| **MCU pack** | 第二优先 | Phase 2（现有 MCU adapter 在 Phase 1 仍可用） |
 | **Career 层（competency-map/learning-plan/reflections）** | 任务+学习并重；先最小闭环 | Phase 1 最小；Phase 2 完整 |
 | **architect / tech_lead / mentor** | 12 个月架构主线；先帽子后角色 | Phase 1-2 |
 | **文档生成/适配（PDF/Word/Excel/Wiki/原理图/BOM/DOORS）** | 小公司文档弱；先读后生成 | Phase 2 |
