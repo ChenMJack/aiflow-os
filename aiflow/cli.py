@@ -421,6 +421,21 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_dashboard.add_argument("--json", action="store_true")
     sp_dashboard.add_argument("--events", type=int, default=20)
 
+    sp_career = sub.add_parser("career", help="career loop (status/reflect)")
+    career_sub = sp_career.add_subparsers(dest="career_cmd", metavar="<subcommand>", required=True)
+    sp_career_status = career_sub.add_parser("status", help="show career manifest summary")
+    sp_career_status.add_argument("--vault-root", default=None)
+    sp_career_reflect = career_sub.add_parser("reflect", help="write a task reflection (default dry-run)")
+    sp_career_reflect.add_argument("--task", required=True)
+    sp_career_reflect.add_argument("--title", required=True)
+    sp_career_reflect.add_argument("--summary", required=True)
+    sp_career_reflect.add_argument("--teach-back", action="append", default=[])
+    sp_career_reflect.add_argument("--architecture", default="")
+    sp_career_reflect.add_argument("--cross-industry", default="")
+    sp_career_reflect.add_argument("--question", action="append", default=[])
+    sp_career_reflect.add_argument("--vault-root", default=None)
+    sp_career_reflect.add_argument("--yes", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1318,6 +1333,24 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_career(args) -> int:
+    from aiflow.tools.career import reflect, status
+    if args.career_cmd == "status":
+        r = status(vault_root=args.vault_root)
+    elif args.career_cmd == "reflect":
+        r = reflect(
+            args.task, args.title, args.summary,
+            teach_backs=args.teach_back, architecture=args.architecture,
+            cross_industry=args.cross_industry, questions=args.question,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+    else:
+        print("error: career <subcommand> required (status/reflect)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_dashboard(args) -> int:
     from aiflow.tools.dashboard import dashboard
     r = dashboard(
@@ -1969,6 +2002,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_export(args)
     if args.cmd == "dashboard":
         return _cmd_dashboard(args)
+    if args.cmd == "career":
+        return _cmd_career(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":

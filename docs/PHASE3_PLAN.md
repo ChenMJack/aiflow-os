@@ -52,7 +52,7 @@
 - 测试：role validate/5 场景。
 - 依赖：P3-4（Career 完整）。
 
-### P3-4 `mentor` 完整 + Career 闭环自动化
+### P3-4 `mentor` 完整 + Career 闭环自动化 ✅ 已完成（2026-11-27）
 
 - mentor 5 场景评估落地；季度 learning-plan 更新流程。
 - `aiflow career` 或 conductor 流程：任务后 1-3 复盘 + 架构视角 + 跨行业对比 → reflections/questions。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1~P3-3 完成；下一个单元 P3-4 mentor 或 P3-5 scaffold。_
+_最后更新：2026-11-27｜P3-1~P3-4 完成；下一个单元 P3-5 scaffold。_
