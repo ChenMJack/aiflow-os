@@ -124,6 +124,33 @@ def test_packs_linux_exists_and_validates():
     assert pack["industry"] == "linux"
 
 
+def test_pack_docs_exist():
+    path = PACKS_DIR / "linux" / "pack.yaml"
+    pack = yaml.safe_load(path.read_text(encoding="utf-8"))
+    missing = []
+    for area in pack["areas"]:
+        for doc in area.get("docs", []):
+            if not (path.parent / doc).is_file():
+                missing.append(f"{area['id']}: {doc}")
+    assert missing == [], f"pack 引用的文档不存在: {missing}"
+
+
+FORBIDDEN_PACK_TERMS = (
+    "/opt/App", "192.168.", "E:\\\\", "D500", "D86", "HC32",
+    "RK3568", "LPC1765", "TestTool",
+)
+
+
+def test_pack_docs_are_generic():
+    hits = []
+    for path in (PACKS_DIR / "linux").rglob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        for term in FORBIDDEN_PACK_TERMS:
+            if term in text:
+                hits.append(f"{path.name}: {term}")
+    assert hits == [], f"pack 知识不应写死公司/芯片/IP: {hits}"
+
+
 def test_pack_references_exist_if_vault_present():
     if not VAULT.is_dir():
         pytest.skip("vault 尚未创建")

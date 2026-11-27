@@ -8,17 +8,26 @@ requires:
 areas:
   - id: driver_bsp
     title: Driver / BSP
-    docs: []
+    docs:
+      - areas/driver_bsp/checklist.md
+      - areas/driver_bsp/glossary.md
+      - areas/driver_bsp/build-notes.md
+      - areas/driver_bsp/debug-notes.md
     playbooks: [existing_code_onboarding, feature_development, debug_crash]
     roles: [project-analyst, requirement, developer, reviewer]
   - id: kernel_debug
     title: Kernel / userspace debug
-    docs: []
+    docs:
+      - areas/kernel_debug/checklist.md
+      - areas/kernel_debug/debug-notes.md
     playbooks: [debug_crash]
     roles: [developer, reviewer]
   - id: userspace_qt
     title: Userspace / Qt
-    docs: []
+    docs:
+      - areas/userspace_qt/checklist.md
+      - areas/userspace_qt/build-notes.md
+      - areas/userspace_qt/debug-notes.md
     playbooks: [existing_code_onboarding, feature_development]
     roles: [project-analyst, requirement, developer, reviewer]
 notes:

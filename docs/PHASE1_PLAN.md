@@ -93,7 +93,7 @@
   - 建 tmp `vault/projects/<p>` + data；`clean --purge` 后 vault 仍在；`company purge` 后两者都清。
 - 依赖：P1-1。
 
-### P1-7 Linux pack 第一批知识
+### P1-7 Linux pack 第一批知识 ✅ 已完成（2026-11-27）
 
 **目标**：`packs/linux` 从纸面变可用知识；只加文件不改核心。
 
@@ -187,4 +187,4 @@ P1-9（可并行，纯模板）
 
 ---
 
-_最后更新：2026-11-27｜P1-1~P1-6 完成；下一个单元 P1-7 Linux pack。_
+_最后更新：2026-11-27｜P1-1~P1-7 完成；下一个单元 P1-8 architect 帽子或 P1-9 Career 闭环。_
