@@ -1,325 +1,185 @@
-> 📋 层级：L1 架构｜状态：✅ 当前有效｜必读：是｜最后更新：2026-11-25
-> **上位文件**：`docs/WHAT_IT_IS.md`（宪法性定义）。本文件与其冲突时，以 `WHAT_IT_IS.md` 为准。
-> **下游文件**：`README.md`（契约细节）、`docs/PROGRESS.md`（当前进度）、`RESUME.md`（中断恢复点）、`docs/ROUTE.md`（当前 W0-W6 路线）、`docs/PLAYBOOK_NEW_COMPANY.md`（项目接管）、`docs/PROFILES.md`（Profile v2）、`docs/WORKFLOWS.md`（真实闭环）、`docs/EVIDENCE_AND_RAG.md`（证据/数据）、`docs/archive/ROADMAP.md`（长期扩展愿景）。
+# aiflow 架构（蓝图 v4：Conductor + Roles + Vault + Substrate）
 
-# aiflow 架构（v5.0 - 感知-执行层 + 架构红线）
-
-> 本文定义 aiflow 的**核心架构、架构红线、设计原则与演进路线**。
-> **一句话定位**：aiflow 是给 AI 在嵌入式世界装上"眼睛"和"手"的感知-执行层。见 `docs/WHAT_IT_IS.md`。
-> **核心底线**：外挂式增强工具，可随时插拔，零侵入。有它，排错体验质变；删它，用户原有的 VSCode+CC+DS 环境毫发无伤。
-> **路线分工**：**当前路线**见 `docs/ROUTE.md`（W0-W6：D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）；本文 §8 的 P0/P1/P2 是**质量债**；**长期扩展愿景**（P2 之后往哪走，阶段 B/C/D/E）见 `docs/archive/ROADMAP.md`。
+> 层级：L1 架构｜状态：✅ 当前有效｜最后更新：2026-11-27
+> 上位：`docs/WHAT_IT_IS.md`（宪法）、`docs/BLUEPRINT.md`（产品形态）。
+> 下游：`docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`、`docs/STATUS.md`。
+> 旧架构文档（W0-W6/P0-P2/C1-C6）已归档；不再作为主线。
 
 ---
 
-## 1. 五层架构：从编排到认知
+## 1. 五层架构
 
 ```text
-┌──────────────────────────────────────────────────────┐
-│ 交互层   CC 对话（系统提示词约束） | CLI（aiflow xxx）│
-├──────────────────────────────────────────────────────┤
-│ 编排层   Workflow Engine + 动态语义调度               │
-│   - 节点注册表、动态选链、Gate 审批、Token 刹车       │
-├──────────────────────────────────────────────────────┤
-│ 认知层   Project Cognition (RAG / Memory)            │
-│   - 症状意图解析、代码符号索引、历史故障库            │
-│   - 文档解析（芯片手册 PDF RAG）                       │
-├──────────────────────────────────────────────────────┤
-│ 执行层   确定性原子能力                               │
-│   - build_keil、deploy_ssh、serial、core_dump、git…  │
-├──────────────────────────────────────────────────────┤
-│ 安全层   硬编码底线 (Deny) + Workspace 越界检查       │
-└──────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ L4  UI / 观测（可选，后置，独立进程）                        │
+│     只读看板：阶段/角色/时间/token 估算/产物/待办              │
+├──────────────────────────────────────────────────────────────┤
+│ L3  Conductor（主 CC + conductor skill）                     │
+│     读 state/playbook → 提路线 → 派角色 → 收报告 → 校验 →     │
+│     更新状态 → 回退 → 汇总                                    │
+├──────────────────────────────────────────────────────────────┤
+│ L2  Roles（角色子对话/子 agent）                             │
+│     project-analyst / requirement / developer / reviewer /    │
+│     git / architect / tester / product                        │
+├──────────────────────────────────────────────────────────────┤
+│ L1  Vault + State + Handoff（资产与协议）                    │
+│     roles/ playbooks/ projects/ personal/ exports/            │
+│     state.yaml / handoffs/<task>/ / events.jsonl              │
+├──────────────────────────────────────────────────────────────┤
+│ L0  Substrate（aiflow 执行/证据层）                          │
+│     brief/doctor/build/run/deploy/serial/debug/logs/collect   │
+│     profile/adapter/policy/no-trace/ledger/RAG                │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-**分层原则**：上层依赖下层，下层不感知上层。交互层不直接调执行层；执行层不感知工作流的存在。
-
-### 1.1 运行模型（2026-11-19 重构）
-
-**核心稳定，项目差异外置。**
-
-```text
-CC / AI
-  ↕ MCP（10 个高层工具）/ CLI
-aiflow
-  ├─ Recon：brief / doctor（项目侦察 + 能力清单）
-  ├─ Act：build / run / deploy / flash / serial / debug / logs
-  ├─ Evidence：压缩摘要 + artifact + evidence_id + case file
-  ├─ Guard：policy / 无痕 / 公司数据隔离 / redact
-  └─ Adapters：QtKit / IAR / Keil / JLink / gdbserver / ssh / systemd
-```
-
-**三条原则**：
-
-1. **项目差异用 Profile v2 + Adapter + Capability 描述**，核心不写死任何公司/芯片/工具链知识（见 `docs/PROFILES.md`、`docs/extending.md`）。
-2. **默认 evidence 模式**：MCP 工具只返回证据，CC 负责推理；`start_workflow` 的 autonomous 模式仅用于 CLI/daemon/明确需要（见 `docs/PLAYBOOK_NEW_COMPANY.md`、`docs/EVIDENCE_AND_RAG.md`）。
-3. **没有 adapter 也能用**：brief + 原语（ssh/serial/run/collect）+ CC 自己分析，是永久 fallback。
+**分层原则**：上层依赖下层；下层不感知上层。
+- Conductor 不直接读仓库/改代码；
+- 角色不直接问你/写项目；
+- aiflow 不思考/不编排；
+- Vault 不执行。
 
 ---
 
-## 2. 架构红线（四大病根，任何新功能不得违背）
+## 2. 职责边界
 
-> **本章是九轮审计的沉淀。它不是"最佳实践建议"，是"已犯过的错，不得重犯"。**
-> 每一个新功能、每一次改动，在提交前必须对照本章自检。
-
-### 红线 1：无痕是硬约束，不是软偏好
-
-**已犯过的错**：
-- `cli.py` / `mcp_server.py` 的 `--db` 默认值 `.aiflow/aiflow.db` 在 CWD 创建目录
-- `init_project` 修改用户 `.gitignore`，追加三行忽略规则
-- `doctor` 在检测到 RAG 缺失时执行 `pip config set global.index-url`
-- `clean --purge` 仍在删除 v5.0 声明"绝不生成"的 `CLAUDE.md` / `.mcp.json`
-
-**红线**：
-- **不修改用户任何已有文件**（`.gitignore`、`README`、源码、配置，一律不改）
-- **不创建用户未授权的目录**（`.aiflow/`、`.mcp.json`、任何项目根目录下的隐藏文件）
-- **不修改用户的全局配置**（`pip.conf`、终端环境、系统级设置）；aiflow 自己的 `~/.aiflow/` 资产（policy / models / rag_db）不属于此列，但必须可由 `clean --purge --global-cache` 清理
-- **默认路径必须在工具侧**（`data/workspaces/<project>_<hash>/`，不在 CWD）
-
-**验收**：每个改动必须能通过一条测试：`git status --porcelain` 为空，且 `~/.config/pip/pip.conf` 的 mtime 未变。
-
-**做错过的判断**：曾以为"追加 `.gitignore` 不算污染，因为只是加了忽略规则"。**错。** 修改用户已有文件就是污染，不管改的是什么。`direnv`、`pre-commit` 的"写 `.gitignore` / `.git/hooks`"都是用户显式运行的独立命令，不是 `init` / `doctor` 的隐式副作用。
-
-### 红线 2：契约必须被执行，不是只被定义
-
-**已犯过的错**：
-- `gate.validate_answer` 定义了 6 种 gate 的 answer schema，但 `submit_gate` 从未调用
-- `workflow_requires` 读取了 YAML 的 `requires` 段，但没有任何消费方
-- `state.update_task` 支持 `token_used_delta`，但只有 2 个节点调用它，`g-token-budget` gate 在多数链路下永不触发（**P1-1 已修复，2026-11-14**）
-- `vision.analyze_image` 的 `evidence_quality` 完全信任 LLM 自评，`docs/archive/VISION.md` §2 的"低置信不作决策依据"没有 enforcement
-- `debug_jlink` 不检查 `returncode`，JLink 未连上时仍返回 `ok=True`
-- `ssh_run` 对 `policy.action == "ask"` 只加 warning，不阻止执行
-
-**红线**：
-- **定义了 schema，必须有校验**（`validate_answer` 必须被 `submit_gate` 调用）
-- **定义了 requires，必须有校验**（工作流启动前校验 `profile.type` 和 `profile_fields`）
-- **定义了 token 预算，必须有数据接线**（每个 LLM 调用节点的 `tokens_used` 必须累加进 `tasks.token_used`）
-- **定义了置信度分层，必须有 enforcement**（oscilloscope + 计数/毛刺问题 → 强制降级为 `suggestive`）
-- **定义了 `always_ask`，必须真的阻止执行**（`ask` 时返回 `policy_denied`，不是 warning）
-- **承诺了"确定性优先"，必须有确定性判据**（returncode 非零 = 失败，日志文本只是辅助）
-
-**验收**：每个契约必须有对应测试，且测试必须断言"违约时失败"。**没有测试的契约等于没有契约。**
-
-**做错过的判断**：曾以为"契约写进文档就等于会执行"。**错。** 文档定义的是"应该怎样"，代码执行的是"实际怎样"。两者之间必须有调用链。没有调用链的契约是装饰品。
-
-### 红线 3：副作用必须有事务性边界，durable execution 不是 checkpoint
-
-**已犯过的错**：
-- 节点副作用先于 `completed_nodes` 持久化，崩溃恢复时节点被重新执行
-- `apply_patch` 失败时不返回 `backup_dir` / `backup_manifest`，`_restore_applied_backup` 以 `ok` 为门槛，导致失败时备份永不恢复
-- `text_patch.apply_unified_diff` 逐文件写入，部分失败不回滚
-- `deploy_ssh` 直接 scp 到最终路径，无临时文件 + 原子 rename
-- `_apply_retry` 回滚只覆盖 `apply_patch`，`deploy` 等有副作用节点无补偿
-- `verify` 与 `build_cross` 共享 `retry_counts["propose_fix"]`，重试预算互相蚕食
-- `heartbeat()` 存在但零调用，30 分钟租约无续租（**P1-2 已修复，2026-11-14**）
-
-**红线**：
-- **有副作用的节点必须声明副作用类型**（`workspace` / `target_device` / `remote` / `none`）
-- **失败路径必须携带补偿信息**（`apply_patch` 失败时也必须返回 `backup_dir` / `backup_manifest` / `side_effects_started`）
-- **补偿门槛不能用 `ok`**（用 `side_effects_started` 判断是否发生过副作用，而不是用 `ok` 判断是否成功）
-- **文件写入必须原子**（临时文件 + `os.replace`，或 `git apply` 的原子语义）
-- **远程部署必须原子**（scp 到临时文件 + `ssh remote mv -f`）
-- **重试计数必须按 `(node, reason)` 隔离**，不能按回退目标共享
-- **锁必须有心跳线程**（每 `lease/3` 续租，且心跳线程必须用自己的 SQLite 连接）
-
-**验收**：模拟每个副作用节点在"副作用已发生但完成标记未持久化"时崩溃，恢复后工作区和目标设备的状态必须一致（要么都回到 patch 前，要么都完成）。
-
-**做错过的判断**：曾以为"有了 `completed_nodes` 就算 durable execution"。**错。** `completed_nodes` 只覆盖"成功完成后"的状态，没有覆盖"副作用已发生但完成标记未持久化"的窗口。真正的 durable execution 的核心是**"副作用必须由业务逻辑保证幂等 + 框架负责补偿调度"**，不是"保存一个状态列表"。
-
-### 红线 4：知识外置，代码只做加载/调度/执行
-
-**已犯过的错**：
-- `workflow_engine._SELECT_RULES` 硬编码 `mcu-` / `linux-` / `qt-` 前缀
-- `summary._STATE_SUMMARIZERS` 硬编码 workflow 名称字典
-- `init._WRITE_HINTS` / `_READONLY_HINTS` 硬编码目录名（`kernel` / `third_party` / `src`）
-- `init._detect_project_type` 硬编码 `*.uvprojx` / `*.ewp` / `arm-none-eabi` 特征
-- `evidence.py` 的 `check("mcu_dead", ...)` 标签名与 `classify_symptom` 的 prompt 枚举无契约绑定（`classify_symptom` 已随 2026-11-25 内部 LLM 退役删除，保留为历史教训）
-
-**红线**：
-- **代码只做三件事**：加载配置、调度节点、执行原子操作。
-- **代码绝不"知道"任何领域知识**：芯片型号、工具链差异、项目类型、目录约定、症状标签、工作流选择规则——全部外置。
-- **领域知识的外置位置**：
-  - 项目配置 → `profile.yaml`
-  - 领域思考 → `cc_skills/`（CC 角色/路由；内部 LLM 已退役）
-  - 工序 → `workflows/*.yaml`
-  - 工具链差异 → `adapters`（每个 adapter 只认识自己的工具链）
-  - 确定性知识 → `skills/`（症状词表 `symptom_keywords/*.yaml`、case 模板 `case_file/template.md`）
-- **新增项目类型、新增工序、新增领域，都不应改 Python 代码**。
-- **判断标准**：这次改动改的是"加载/调度/执行"，还是"知识"？如果是知识，它就应该进配置，不进 Python。
-
-**验收**：新增一个 `freertos-` 项目类型，不需要修改任何 `.py` 文件，只新增 `profiles/freertos-template.yaml` 和对应的 `workflows/*.yaml`，即可完整闭环。
-
-**做错过的判断**：曾以为"防硬编码就是防'死机/卡死'这种口语硬编码"。**不完整。** "死机/卡死"只是表层（用户说什么），"项目类型/目录名/工作流名/标签名"才是深层（系统认什么）。两者都要外置。
+| 层 | 负责 | 不负责 |
+|---|---|---|
+| 主 CC（Conductor） | 流程、派角色、汇总、回退、更新状态 | 不读全仓库、不做具体分析、不直接改代码 |
+| 角色子对话 | 自己的分析/需求/开发/评审/测试 | 不直接问用户、不直接写项目、不决定流程 |
+| Vault | 角色/剧本/项目记忆/个人知识/导出 | 不执行、不推理 |
+| aiflow | 执行、证据、存储、校验、渲染 | 不思考、不编排角色 |
+| 你 | 目标、判断、确认、回答 | 不重复背景（记忆负责） |
 
 ---
 
-## 3. 设计原则（以下设计已过审计，不要重构掉）
+## 3. 架构红线（不得违背）
 
-> **本章是"必须保留的正确设计"。** 新对话看到这些设计时，不要以为"还有改进空间"就直接改——它们经过了九轮审计的验证，是扎实的。要改，先读 `DECISIONS.md` 里的 ADR。
+### 红线 1：无痕是硬约束
 
-### 原则 1：Explicit Deny 的安全模型
-`policy.check` 的优先级是：硬编码底线（dangerous pattern、force push、protected branch）→ workspace 越界 → project policy → global policy → 默认档。**硬编码底线在 store 加载之前返回 deny，项目/全局规则无法覆盖。** 这与 AWS IAM 的 Explicit Deny 模型一致。**模型本身不动**。`source_path` 校验（结论 O → P0-9）和 `ssh_run` 的 `ask` 阻断（结论 AG → P0-10）已在组 A 修复。
+- 已有项目：分析/开发阶段未授权零写入。
+- 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
+- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改 `.gitignore`。
+- 不改全局 `pip.conf`/终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（opt-in、可卸载）。
+- 默认路径在工具侧：`vault/`、`data/workspaces/`，不在 CWD。
 
-### 原则 2：SQLite + WAL + busy_timeout 的状态层
-`state._connect` 设置了 `PRAGMA journal_mode=WAL`、`PRAGMA busy_timeout=5000`，`acquire_lock` / `claim_task` 用 `BEGIN IMMEDIATE` 做原子 SELECT-then-write。**这一层是扎实的**，不要为了"更高级的锁"而推翻它。心跳线程已在 P1-2 修复；"两套锁系统并存"已在 P2-1 处理（删除 `not_implemented` 存根 `locks.py`，`state.py` 是唯一真实实现）。
+**验收**：`git status --porcelain` 为空（除授权 patch）；`pip.conf` mtime 不变；无痕契约测试通过。
 
-### 原则 3：统一的 `ToolResult` 返回结构
-`result.py` 的 `ToolResult` 包含 `status` / `errors` / `policy_decision` / `next_actions` / `raw_tail`，与 MCP 的错误恢复语义对齐。**这是好的契约**，只需补齐 `workflow` 错误类型（结论 R3-5）。
+### 红线 2：契约必须被执行
 
-### 原则 4：节点自注册 + YAML 声明工作流
-`@register_node` + `workflows/*.yaml` 声明节点链。`build_ninja.py` 证明了"新增 adapter 只加文件不改核心"的扩展性目标可以达成。**这是正确的架构方向**，不要为了"更灵活"而改成运行时动态 import 或 DSL。
+- 定义了 schema 必须有校验；
+- 定义了 `requires` 必须有校验；
+- 定义了 gate 必须有 `validate_answer` 调用；
+- 定义了无痕必须有测试；
+- 定义了预算必须有数据接线。
+- **没有测试的契约等于没有契约。**
 
-### 原则 5：脱敏的内置密钥规则
-`redact.py` 的 Bearer / AWS / GitHub / JWT 规则覆盖完整。P2-12 已改为**安全优先**：内置密钥规则先扫原始文本，alias/custom 之后再扫一遍，避免 alias 拆分密钥导致漏扫（结论 Q）；不要为了"更全"而加一堆通用正则（会误杀）。
+### 红线 3：副作用必须有事务性边界
 
-### 原则 6：知识外置到 `skills/` / `cc_skills/`
-aiflow 内部不再有 LLM prompt（2026-11-25 退役）；`skills/` 保留 case 模板、症状词表等确定性知识，`cc_skills/` 是给 CC 的角色/路由知识。不要把领域知识内联回 Python。
+- 有副作用的节点/操作声明类型（workspace/target_device/remote/none）。
+- 失败路径携带补偿信息（backup/manifest/side_effects_started）。
+- 文件写入原子（临时文件 + `os.replace`）。
+- 远程部署原子（scp 临时文件 + `ssh mv -f`）。
+- 重试计数按 `(node, reason)` 隔离。
+- 锁必须有心跳线程（每 lease/3 续租，独立 SQLite 连接）。
+- 开发默认 patch-based；主 CC 应用；复审看权威 diff。
 
-### 原则 7：6 种 gate_type 的定义
-`gate.py` 定义的 6 种类型（`review_diff` / `conflict_strategy` / `push_approval` / `gap_answer` / `hardware_anomaly` / `workspace_override`）本身是好的。**问题在节点层滥用**（`user_execute_script` 和 `collect_physical` 都用了 `review_diff`）。保留类型定义，修节点层的使用（结论 AP）。
+### 红线 4：知识外置
 
-### 原则 8：严格解码的编码回退
-`textio.read_text_fallback` 的"严格解码不吞坏字节"是正确的，`UTF-8 → GBK → Latin-1` 的顺序也是合理的。**只需加 GBK 部分成功的防护**（检查替换字符比例），不要改成 `errors="replace"`（会吞坏字节）。
+- 代码只做加载/调度/执行。
+- 项目配置 → `profile.yaml`；角色 → `vault/roles/`；剧本 → `vault/playbooks/`；记忆 → `vault/projects/`；工具链差异 → adapters。
+- 新增项目类型/角色/剧本/适配器，不应改 Python 核心。
+- **判断标准**：这次改的是“加载/调度/执行”，还是“知识”？
 
-### 原则 9：MCP + CLI 双入口共用一套代码
-`cli.py` 和 `mcp_server.py` 共用 `tools/` 和 `nodes/`，policy 检查在工具函数入口处，两个入口都会经过。**这是正确的设计**，不要为了"CLI 更轻量"而拆成两套逻辑。
+### 红线 5：单一 Conductor
 
-### 原则 10：集中式编排（已选择的牺牲）
-见 `WHAT_IT_IS.md` §5。**这是已放弃的方向，不是没做的方向。** 新对话看到"多 Agent 更聪明"的提议时，先读 `DECISIONS.md` 的 ADR-001。
-
----
-
-## 4. 证据工作流：确定性采集，CC 分析与修复
-
-> **2026-11-25 更新**：内部 LLM 已退役。工作流只做确定性证据采集/规则分析/汇总；
-> 分析、补丁、构建/部署决策由 CC 调用工具完成。
-
-- **evidence（默认）**：CC 调 brief/doctor/build/run/deploy/serial/debug/logs/collect，直接拿结构化证据。
-- **evidence workflow（可选）**：`workflow(action="start")` 可跑确定性的 collect → retrieve → analyze(规则) → locate → summarize；不生成补丁、不自动烧写。
-- **Fast Track / Deep Track 仍由 CC 判断**：简单编译错误直接 `build` 看 exit code；复杂现场用 `collect`/`serial`/`debug` 取证。
-
-### 4.1 Qt/Linux 证据工作流
-`collect_evidence` → `retrieve_context` → `analyze_crash`（规则） → `locate` → `summarize`。
-之后由 CC 读 `analysis.json`/artifact，决定是否改码，再用 `build`/`deploy`/`debug` 工具验证。
-
-### 4.2 MCU 证据工作流
-`collect_evidence`（串口/JLink/日志） → `retrieve_context` → `analyze_crash`（规则） → `locate` → `summarize`。
-JLink 脚本生成/补丁生成已退役；CC 通过 `serial`/`debug`/`deploy` 工具直接操作。
-
-### 4.3 重试与 gate 的语义
-
-debug 证据工作流不包含自动 patch/build/deploy，因此没有 `propose_fix` 自动重试环。`apply_patch`/`build_*`/`verify` 节点与 runner 重试机制仍保留给**自定义 YAML**，但默认产品路径不启用。
+- 一个工作流 = 一个主 CC；角色是工人，不是自治 agent。
+- 不做多 Agent 投票/协商。
+- 角色之间只通过 handoff 交接，不共享聊天上下文。
 
 ---
 
-## 5. token 经济学（G5）：内部 LLM 退役后的状态
+## 4. 关键契约（摘要）
 
-**目标**：避免把整个工程 200k+ tokens 一股脑塞给 CC；单次任务闭环控制在 20k–50k 内。
+### 4.1 `role.yaml`
 
-**当前控制**：
-1. **入口控制**：无源码模块、二进制库、大文件不读（`_MAX_FILE_BYTES`）。
-2. **检索控制**：`retrieve_context` / RAG search 只返回必要片段。
-3. **证据压缩**：`collect` / `brief` / `case` 返回摘要 + artifact，由 CC 按需读。
-4. **内部 LLM**：2026-11-25 退役；aiflow 不再产生 `llm_tokens`，token 预算 gate 仅作为自定义节点的通用机制保留。
+角色契约：`name/version/purpose/stages/model/inputs/outputs/read_first/do_not_read/recommended_tools/forbidden_actions/question_protocol/stop_rules/handoff/eval`。
+详见 `docs/ROLES.md`。
 
-**诚实边界**：aiflow 不再替 CC 做 LLM 分析/补丁；token 控制由 CC 的上下文管理与工具的证据压缩负责。
+### 4.2 `state.yaml`
 
----
+项目状态：`project/phase/goals/stack/constraints/open_questions/active_task/roles_used/playbook/route_overrides/git_profile/model_policy`。
+详见 `docs/VAULT.md`。
 
-## 6. 无痕外挂架构（v5.0 核心）
+### 4.3 `playbook.yaml`
 
-- **工具与资产统一**：工具源码、`.venv`、模型库、各项目历史记忆与配置，全部集中在工具根目录下的 `data/` 文件夹内。实现"拷贝文件夹即换电脑"。
-- **产品项目纯白无瑕**：用户的代码仓库中**绝对不产生任何多余文件**（无 `.aiflow/`，无 `.mcp.json`，无 `CLAUDE.md`），**也不修改用户已有的 `.gitignore`**。
-- **默认路径在工具侧**：所有状态、索引、artifacts 存放在 `data/workspaces/<project_name>_<hash>/` 下，**不在 CWD 建 `.aiflow/`**。
-- **双向无损插拔**：
-  - **加入**：运行 `aiflow setup`，自动向 CC 全局配置注册服务，依靠当前工作路径（CWD）动态关联对应的全局记忆。
-  - **移除**：运行 `aiflow clean --purge --global-cache --yes`，一键注销配置并删除 `data/`。工具消失后，开发者依然可以用原生的 VSCode + CC + DS 正常裸跑代码。
-- **不修改全局配置**：`pip.conf`、终端环境、`~/.claude.json` 以外的一切设置，一律只读。
+声明式流程：`stages/role/entry/outputs/budgets`；主 CC 读取并建议，aiflow 不调度。
+详见 `docs/PLAYBOOKS.md`。
 
-**历史违背点（P0-6 已修复）**：以下四条曾在 v5.0 声明后仍存在，已于 P0-6 修复，由 `TESTING.md` T-1.1~T-1.5 覆盖：
-- `--db` 默认值 `.aiflow/aiflow.db` → 已改为 `data/workspaces/<name>_<hash>/aiflow.db`（`paths.default_db_path()`）
-- `init` 修改 `.gitignore` → 已删除该逻辑
-- `doctor` 执行 `pip config set` → 已删除该调用，只输出建议命令
-- `clean --purge` 删除 `CLAUDE.md` / `.mcp.json` → 已删除该逻辑（v5.0 不生成这些文件）
+### 4.4 `handoffs/<task>/`
+
+任务交接：`requirement.md/impact.md/diff.patch/code-notes.md/review.md/test-plan.md/test-run.json/summary.md`；带 frontmatter；质量门。
+详见 `docs/VAULT.md`。
+
+### 4.5 `events.jsonl`
+
+过程事件：stage/role/start/end/question/artifact/error；UI 读，不控制 CC。
+详见 `docs/CONDUCTOR.md`。
 
 ---
 
-## 7. 关键数据流
+## 5. 设计原则（已过审计，不要重构掉）
 
-> 两种模式：**evidence（默认，CC 主导）** 与 **autonomous（可选，workflow 主导）**。
-
-**evidence 模式（默认）**：
-
-```text
-项目目录
-  → brief（已验证 / 推断 / 未知）
-  → doctor（can_run / missing / unknown）
-  → 用户补未知 → profile（Profile v2）
-  → tool-first：build / run / deploy / logs / debug
-  → 结构化证据（evidence_id / artifact）
-  → CC 分析、决策、提问
-```
-
-**evidence workflow（可选，CLI/daemon/明确需要时）**：确定性证据链。
-
-```text
-用户："板子跑一会儿就闪退，报 139"（甚至更口语化）
-  ↓
-CC 理解 -> 调 start_workflow(name="auto", intent="debug_crash",
-                            params={"symptom": "<原话>", "profile": "<路径>"})
-  ↓
-aiflow 选链 -> acquire_lock -> 动态选源（Symptom -> Evidence 映射）
-  ↓
-collect_evidence（拉串口/日志）+ jlink/gdb（按需自动抓现场）
-  ↓
-retrieve_context -> analyze_crash（规则） -> locate -> summarize
-  ↓
-release_lock（analysis/artifact 交给 CC）
-  ↓
-CC 自己分析、改码，再用 build/deploy/debug 工具验证
-```
-
-**注意**：`start_workflow` 的实际签名是 `(name, project, params, db, intent)`，`symptom` 和 `profile` 在 `params` 里。`CLAUDE.md` 的示例必须与此对齐，否则 CC 按文档调用会触发 `invalid_arguments`。
+1. **Explicit Deny**：硬编码底线 → workspace 越界 → 项目 policy → 全局 policy → 默认档；ask 也阻断。
+2. **SQLite + WAL + busy_timeout**：状态层；`BEGIN IMMEDIATE` 原子 SELECT-then-write；心跳续租。
+3. **统一 `ToolResult`**：`status/errors/policy_decision/next_actions/raw_tail/artifact_ids`。
+4. **Adapter registry**：新增 adapter 只加文件，不改派发器；capability descriptor。
+5. **脱敏安全优先**：内置密钥规则先扫原始文本，alias/custom 再扫；不误杀。
+6. **严格解码回退**：UTF-8 → GBK → Latin-1；不吞坏字节。
+7. **MCP + CLI 双入口共用一套代码**：policy 在工具入口；两个入口都过。
+8. **证据优先**：工具返回结构化证据，CC 推理；aiflow 不调 LLM。
+9. **集中式编排**：Conductor 唯一；角色不自治。
+10. **可解释优先**：你解释不了的机制，不进核心。
 
 ---
 
-## 8. 演进路线：按批次推进，不再用"阶段"叙事
+## 6. 明确不做（防过度设计）
 
-> **旧版用"阶段 11.5-16"叙事，导致新对话把"已规划"当"已完成"。新版按批次推进，每批次完成才进入下一批。**
->
-> **2026-11-19 更新**：当前开发路线以 `docs/ROUTE.md` 为准（W0-W6：D8013 → D500 IAR → HC32 Keil → 泛化 → 证据/Token）。本节 P0/P1/P2 是**质量债/历史路线**，不是下一轮的主线；修 P 编号不改变 W 路线。`docs/archive/ROADMAP.md` 是长期扩展愿景。
-
-### 质量债 P0/P1/P2（✅ 全部完成）
-
-P0 12/12、P1 19/19、P2 20/20 全部完成；逐条表已归档到 `docs/archive/HISTORY.md`。当前质量债为 0；新问题记录到 `IDEAS.md` / `docs/FUTURE_BACKLOG.md`。
-
-### P2 之后：发展路线见 `docs/archive/ROADMAP.md`
-
-**P2 不是终点。** 本章（§8）只覆盖**完善路线**（修已知缺陷，做完即止）。P2 全部完成后，进入**发展路线**——让工具"好用、能组合、能进化"。
-
-**P2 之后的发展路线（阶段 B / C / D / E）不在本文定义**，见 `docs/archive/ROADMAP.md`。关键边界：
-
-- **本文是"完善路线"，改它需要理由**；`docs/archive/ROADMAP.md` 是"发展路线"，可调但四条原想不变。
-- **P0/P1/P2 修完前，不要读 ROADMAP**——它只在 P2 快完成、开始规划下一阶段时才需要。**不要因为 ROADMAP 存在就"顺手多做"**（R-Meta-1 无痕 / R1.3 对话边界的精神：做完该做的就停，不加戏）。
-- **如果 P0/P1/P2 修复过程中发现某个问题"其实属于发展路线"**（例如"需要 hook 机制才能修好"），先报告指挥官，确认是否调整批次归属，不要顺手把发展路线的活混进完善路线。
+- 不做自治多 Agent/投票/协商。
+- 不做通用 workflow DSL/执行器。
+- 不做重型 GUI（先只读看板）。
+- 不做全自动写代码/全自动修复。
+- 不做全自动 UI 测试（先计划/脚本，执行确认）。
+- 不默认打包 1.8G RAG；RAG 可选。
+- 不在核心代码写死行业/芯片/项目类型关键词（检测启发式逐步外置）。
+- 不在已有项目留下未授权残留。
+- 不保留内部 LLM；分析由 CC 做。
+- 不把 33 个平铺 MCP 工具加回来；执行层保持 10 个。
 
 ---
 
-## 9. 明确不做（防过度设计）
+## 7. 旧 aiflow 的关系
 
-- 不自己训练模型（依托前沿 API）。
-- 不做重型可视化 GUI。
-- 不做跨机器通信（MCP 本地 stdio 足够）。
-- **绝不在核心代码中写死任何特定行业、品牌、芯片、口语化的关键词**（必须配置化，见红线 4）。
-- **绝不在用户的项目目录中留下强制残留**（含 `.gitignore` 修改，见红线 1）。
-- **不做多 Agent 拆分**（集中式编排是已选择的牺牲，见 `WHAT_IT_IS.md` §5）。
-- **不做"更智能的意图推断"**（aiflow 只做被动机执行，CC 是大脑）。
-- **不做"永不犯错"的承诺**——只承诺"犯错了能被发现"（可观测、可验证、可回滚）。
-- **不做通用 workflow DSL / 通用 workflow engine 扩写**——只保留薄模板（autonomous 可选）。
-- **不保留内部 LLM**——evidence-first；分析/补丁由 CC 完成（2026-11-25 退役）。
-- **不保留 33 个平铺 MCP 工具**——目标 10 个高层工具 + CLI（见 `docs/ROUTE.md` W5）。
-- **不把通用代码 RAG 作为默认路径**——先 brief / 符号索引 / case / datasheet（见 `docs/EVIDENCE_AND_RAG.md`）。
-- **不复制公司项目进 aiflow；不改公司 `.ewp`/`.uvprojx`/`.gitignore`**——Profile 指向原路径，无痕。
+- **保留**：MCP 10 执行工具、adapter、profile、policy/无痕/ledger、knowledge/references/cases、RAG（可选）、gate 类型。
+- **保留但重构/降级**：workflow engine（确定性证据链库）、apply_patch/text_patch（patch 能力）、token budget（任务预算）、autonomous/daemon（可选）、旧角色 skill（迁移）。
+- **归档**：旧 autonomous 节点包装（build_x86/build_cross/deploy/review_diff/verify）、旧 ROUTE/PROGRESS/RESUME。
+- **删除**：gate 存根、skill prompt 加载器、确认无用的骨架节点。
+- **打包**：RAG 1.8G 默认包 → 可选独立包。
+
+详见 `docs/STATUS.md` §5。
 
 ---
 
-_最后更新：2026-11-25｜§8 P0/P1/P2 批次表归档到 `docs/archive/HISTORY.md`；文档减法（RESUME/PROGRESS 瘦身，VISION/OPERATING/知识/角色合并）。上一版（2026-11-19）：运行模型/红线。_
+## 8. 演进路线
+
+- **Phase -1**：可行性验证（Go/No-Go）。
+- **Phase 0**：纸面协议（vault/role/state/handoff/playbooks）。
+- **Phase 1**：行走骨架（CLI + conductor skill + 4 roles + 2 playbooks）。
+- **Phase 2**：复审回退/记忆/看板/第二项目/评估。
+- **Phase 3**：文档分析/架构/scaffold/测试/Git 模板/export。
+- **Phase 4**：UI 编辑器/自动化/可选运行时。
+
+详见 `docs/STATUS.md` 与 `docs/BLUEPRINT.md`。
+
+---
+
+_最后更新：2026-11-27｜蓝图 v4 架构；旧 W/P/C 路线已归档。_
