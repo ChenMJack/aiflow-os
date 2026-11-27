@@ -29,19 +29,20 @@
 | `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | **Phase 1-2** |
 | `career_learning` | 职业进阶 | 能力地图/学习计划/复盘/出题/设计评审模拟 | Phase 2 |
 
+> **Phase 0 纸面 5 条** = ADR-052 第一批五条：`project_onboarding_docs` / `existing_code_onboarding` / `feature_development` / `debug_crash` / `new_project_architecture`。`architecture_review` / `career_learning` 是 Phase 1-2/2 追加，**不占这 5 条**。
 > **Phase 1 两条主闭环**：`existing_code_onboarding` + `feature_development`。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化；`debug_crash` Phase 1-2 用 developer 的 debug 帽子；`architecture_review` 用 `architect` 帽子，Phase 1-2。
 
 **模式 → 默认剧本（Target）**：
 
-| mode | 默认剧本 |
-|---|---|
-| `lite` | 无固定剧本（tool-first；必要时临时组合） |
-| `standard` | `existing_code_onboarding` / `feature_development` |
-| `field` | `debug_crash`（+ `collect`/`serial`/`debug`/`logs`） |
-| `architecture` | `architecture_review`；从零新项目再走 `new_project_architecture` |
-| `compliance` | `standard` + 合规策略（无云/无复制/审计/export/purge） |
-| `consulting` | `existing_code_onboarding` + `feature_development` + export/purge |
-| `personal` | 全量（可按需组合） |
+| mode | 默认剧本 | 阶段 |
+|---|---|---|
+| `lite` | 无固定剧本（tool-first；必要时临时组合） | Phase 1 |
+| `standard` | `existing_code_onboarding` / `feature_development` | Phase 1 |
+| `field` | `debug_crash`（+ `collect`/`serial`/`debug`/`logs`） | Phase 1-2（先用 developer debug 帽子） |
+| `architecture` | `architecture_review`；从零新项目再走 `new_project_architecture` | Phase 1-2（review）/ Phase 3（new project） |
+| `compliance` | `standard` + 合规策略（无云/无复制/审计/export/purge） | Phase 2-3 |
+| `consulting` | `existing_code_onboarding` + `feature_development` + export/purge | Phase 2-3 |
+| `personal` | 全量（可按需组合） | Phase 1-2 |
 
 后期：`review_only`、`test_campaign`、`user_review`。
 

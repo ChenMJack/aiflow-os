@@ -477,7 +477,7 @@ vault/personal/career/
   - conductor skill + project attach + vault 迁移；
   - **最小学习闭环**：teach-back + thinking-profile + 每次任务的“架构视角”；
   - 跑通一个真实项目（优先 Linux）。
-- **模式**：先实现 `lite` / `standard` / `field` 三个；`compliance` / `consulting` 先纸面。
+- **模式**：Phase 1 先实现 `lite` / `standard`；`field` Phase 1-2；`architecture` Phase 1-2（review）/ Phase 3（new project）；`compliance` / `consulting` Phase 2-3；`personal` Phase 1-2。
 
 ### 8.2 中期（Phase 2 / Phase 3）
 

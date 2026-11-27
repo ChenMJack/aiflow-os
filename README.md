@@ -180,6 +180,7 @@ aiflow clean --purge --global-cache --yes
 | `docs/WINDOWS_ACCEPTANCE.md` | Windows 验收 |
 | `docs/analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） |
 | `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） |
+| `docs/schema/` | 核心 schema（Phase 0 建） |
 
 旧 P/W/C 路线已归档到 `docs/archive/`。
 

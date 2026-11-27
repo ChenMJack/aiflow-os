@@ -71,6 +71,8 @@ aiflow/                         # 仓库根
 
 ## 2. State：`state.yaml`
 
+> **Schema 落点**：`docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`（核心契约，版本化）；`vault/` 只放实例数据，不放 schema。
+
 ```yaml
 version: 1
 project:

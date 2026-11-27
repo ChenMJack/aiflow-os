@@ -112,7 +112,7 @@
 
 - **背景**：固定 workflow 太僵化；完全自由又不可复用。
 - **选择**：
-  1. 第一批 5 条：project_onboarding_docs / existing_code_onboarding / feature_development / debug_crash / new_project_architecture；
+  1. 第一批 5 条：project_onboarding_docs / existing_code_onboarding / feature_development / debug_crash / new_project_architecture；**Phase 0 纸面就是这 5 条；architecture_review/career_learning 是后续追加，不替换**；
   2. 主 CC 提路线，用户可选/改/加/减/中途换；
   3. 剧本声明式；aiflow 只校验/渲染；
   4. 失败分类 + 最多 3 轮回退。

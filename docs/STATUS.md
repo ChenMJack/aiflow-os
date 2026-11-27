@@ -129,7 +129,7 @@
 | `vault/` 目录与 `.gitignore` | Target | Phase 0：建 `vault/` 并在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准） |
 | `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | Target | Phase 1；代码只存指针，不复制 |
-| conductor skill | Target | Phase 1；先写 `cc_skills/conductor/SKILL.md` 并加入 manifest |
+| conductor skill | Target | **Phase 0 写** `cc_skills/conductor/SKILL.md` 并加入 manifest；**Phase 1 验证/使用** |
 | `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | Target | Phase 1；迁移 knowledge/cases/references；`docs/` 由你放置；profile 留 data |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
@@ -159,7 +159,7 @@
 
 1. 读本文 §0 + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；记录到 §2 + `FEASIBILITY.md`。
-3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、**5 条纸面 playbook**（Phase 1 先实现 2 条主闭环）、state/handoff schema；补 `TESTING.md` §10 V-1~V-4。
+3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）、state/handoff schema；**schema 放 `docs/schema/`（核心契约，版本化）**；实现 `TESTING.md` §10 V-1~V-4 的契约测试（§10 已定义）。
 4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
 5. Go/No-Go 不通过则调整架构；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 

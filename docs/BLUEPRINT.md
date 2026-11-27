@@ -191,6 +191,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 | `WINDOWS_ACCEPTANCE.md` | Windows 验收 | Windows 时 |
 | `analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） | 追溯差距时 |
 | `analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） | 场景/行业包/Career/路线时 |
+| `docs/schema/` | state/role/playbook/handoff/pack schema | Phase 0 建 |
 
 **归档**：`docs/archive/` 是历史记录，不是当前路线；按编号/关键词检索，不全文读。
 
@@ -199,7 +200,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 ## 6. 路线摘要
 
 - **Phase -1**（3-5 天）：可行性验证；Go/No-Go。
-- **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/5 playbooks/4 roles）。
+- **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/conductor skill/4 roles/5 playbooks = ADR-052 第一批五条；schema 放 `docs/schema/`）。
 - **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development` + **Linux pack 第一优先** + `architect` 帽子/`architecture_review` + 最小学习闭环 + 一个真实 Linux 小功能）。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化为剧本；`debug_crash` Phase 1-2。
 - **Phase 2**（第 5-8 周）：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二个项目/角色评估/需求与用户评审/独立 debugger 评估。
 - **Phase 3**（第 9-12 周）：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试计划/脚本、Git 模板、export/import、offline/air-gapped、文档重构。
