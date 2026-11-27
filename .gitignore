@@ -39,3 +39,6 @@ wheels/*.whl
 wheels/*.tar.gz
 data/
 .aiflow/
+
+# ---- Phase 0: personal vault (assets; git-ignored, separate backup) ----
+vault/

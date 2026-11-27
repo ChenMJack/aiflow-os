@@ -14,7 +14,7 @@
 |---|---|---|
 | 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger） | 不变；补 `project attach`/`state`/`handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
 | 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
-| 角色/剧本 | `cc_skills/roles/*` 旧薄视角；YAML workflow legacy | `vault/roles/*/{role.yaml,SKILL.md}` + `vault/playbooks/*.yaml` + conductor skill |
+| 角色/剧本 | `vault/roles/*` 4 角色 + `vault/playbooks/*` 5 纸面（Phase 0）；`cc_skills/roles/*` 旧薄视角 | conductor skill 正式使用、角色评估、第二/三批角色（Phase 1-3） |
 | 行业包/角色包 | 无 | `packs/linux`（第一）、`packs/mcu`（第二）、汽车/制造/消费后置；角色包按阶段 |
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | 无 | `vault/personal/career/` + `architect`（Phase 1-2）+ `tech_lead`/`mentor`（Phase 2） |
@@ -79,7 +79,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1320 passed + 3 skipped**（2026-11-27；含 Phase 0 V-1~V-4 新增 88 个契约测试 + 2 个 vault 跳过；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1322 passed + 1 skipped**（2026-11-27；含 Phase 0 V-1~V-4 新增 88 个契约测试；vault 角色/剧本已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -134,7 +134,7 @@
 | 旧 autonomous 节点（build_x86/build_cross/deploy/review_diff/verify） | 不在新主路径 | 归档；底层 build/deploy 保留 |
 | RAG 1.8G 默认包 | 过重 | 改为可选独立包 |
 | 文档重复状态 | 已收敛到本文 | 其他文档引用本文 |
-| `vault/` 目录与 `.gitignore` | Target | Phase 0：建 `vault/` 并在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准） |
+| `vault/` 目录与 `.gitignore` | ✅ Phase 0 已建 | `vault/` 已建并加入本仓库 `.gitignore`；vault 是个人资产，需单独备份 |
 | `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | Target | Phase 1；代码只存指针，不复制 |
 | conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
@@ -143,7 +143,7 @@
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
 | 需求/PM/用户评审节点 | Target | Phase 2；Phase 1 由主 CC 用检查表代做 |
 | 个人思维画像 | Target | Phase 0-1：`vault/personal/thinking-profile.md` |
-| v4 角色/剧本/vault 契约测试 | 🚧 Phase 0 进行中 | V-1~V-4 已落地；V-6~V-8/V-11/V-12 Phase 1；见 `../TESTING.md` §10 |
+| v4 角色/剧本/vault 契约测试 | ✅ Phase 0 完成 | V-1~V-4 已落地并实校 vault 4 角色/5 剧本；V-6~V-8/V-11/V-12 Phase 1；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | Target | Phase 1 第一优先 |
 | `packs/mcu` | Target | Phase 2 第二优先（现有 MCU adapter 在 Phase 1 仍可用） |
 | `architect` 帽子 + `architecture_review` | Target | Phase 1-2；未来 12 个月主线 |
@@ -167,10 +167,10 @@
 
 1. 读本文 §0 + `docs/FEASIBILITY.md` + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
-3. 进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml + SKILL.md、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）；建 `packs/linux/` 目录 + `pack.yaml` 纸面契约；**schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`**；实现 **V-1~V-4** 契约测试（Phase 1 再补 V-6~V-8/V-11/V-12）。
+3. Phase 0 剩余：建 `packs/linux/` 目录 + `pack.yaml` 纸面契约；补 `docs/schema/pack.schema.yaml`（含最小结构测试）。已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4。
 4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
 5. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 0/1 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 完成（Go 8/8）；下一步 Phase 0。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 完成（Go 8/8）；Phase 0 进行中（剩余 packs/linux + pack schema）。_
