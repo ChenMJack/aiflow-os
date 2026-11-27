@@ -67,7 +67,7 @@
 - 测试：dry-run 不写；apply 后 manifest/rollback；路径越界拒绝。
 - 依赖：P3-2。
 
-### P3-6 `aiflow import` + export 往返
+### P3-6 `aiflow import` + export 往返 ✅ 已完成（2026-11-27）
 
 - `aiflow import <bundle> --project <p>`：版本/角色依赖校验；脱敏；不覆盖已有（除非 `--force`）。
 - export/import 往返测试（V-9 扩展）。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1~P3-5 完成；下一个单元 P3-6 import 或 P3-7 行业包。_
+_最后更新：2026-11-27｜P3-1~P3-6 完成；下一个单元 P3-7 行业包。_

@@ -451,6 +451,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_scaffold_rollback.add_argument("--dry-run", action="store_true")
     sp_scaffold_rollback.add_argument("--yes", action="store_true")
 
+    sp_import = sub.add_parser("import", help="import a vault project bundle (dry-run by default)")
+    sp_import.add_argument("--bundle", required=True)
+    sp_import.add_argument("--project", default=None)
+    sp_import.add_argument("--vault-root", default=None)
+    sp_import.add_argument("--dry-run", action="store_true")
+    sp_import.add_argument("--yes", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1348,6 +1355,16 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_import(args) -> int:
+    from aiflow.tools.importer import import_bundle
+    r = import_bundle(
+        args.bundle, vault_root=args.vault_root, project=args.project,
+        dry_run=(args.dry_run or not args.yes),
+    )
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_scaffold(args) -> int:
     from aiflow.tools.scaffold import rollback_scaffold, scaffold_project
     if args.scaffold_cmd == "create":
@@ -2040,6 +2057,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_career(args)
     if args.cmd == "scaffold":
         return _cmd_scaffold(args)
+    if args.cmd == "import":
+        return _cmd_import(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":

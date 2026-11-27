@@ -50,7 +50,7 @@
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
 - **Phase 2 已完成（2026-11-27）**：P2-1~P2-12 全部完成，见 `docs/PHASE2_REPORT.md`。
-- **Phase 3 进行中（2026-11-27）**：P3-1~P3-5 已完成（tester/git/manager/Career/scaffold）；下一步 P3-6 import 或 P3-7 行业包。
+- **Phase 3 进行中（2026-11-27）**：P3-1~P3-6 已完成（tester/git/manager/Career/scaffold/import）；下一步 P3-7 行业包。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -82,7 +82,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1502 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-5 新增 33 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1509 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-6 新增 40 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -147,7 +147,7 @@
 | `state`/`handoff`/`role`/`playbook` CLI | ✅ P1-2~P1-4 已完成 | 四个 CLI 均可用；V-3/V-4/V-1/V-2 扩展测试 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | ✅ P1-1 已完成 | CLI `project attach`；代码只存指针；V-11 契约测试 9 条 |
 | conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
-| `aiflow export` / `aiflow scaffold` | ✅ export P2-8 / scaffold P3-5 | export：vault+profile+脱敏；scaffold：新项目+dry-run+manifest+rollback |
+| `aiflow export` / `scaffold` / `import` | ✅ export P2-8 / scaffold P3-5 / import P3-6 | export：vault+profile+脱敏；scaffold：新项目+rollback；import：版本/依赖校验、防穿越 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | ✅ P1-5 已完成 | `aiflow project migrate/rollback`；知识/案例/引用 move，profile/db 留 data；MIGRATION.md + manifest |
 | vault clean/purge 语义 | ✅ P1-6 已完成 | `clean` 不删 vault（DATA_DIR 重叠拒绝）；`company purge --company` 清 data + 匹配 vault 项目 |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
@@ -190,9 +190,9 @@
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
 5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）。
-6. Phase 3 进行中（P3-1~P3-5 完成）；按 `docs/PHASE3_PLAN.md` 继续：import、行业 pack、offline、权限硬化、第三次验收。
+6. Phase 3 进行中（P3-1~P3-6 完成）；按 `docs/PHASE3_PLAN.md` 继续：行业 pack、offline、权限硬化、第三次验收。
 7. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 3 用契约测试或 hook 收敛；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-5 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-6 完成）。_
