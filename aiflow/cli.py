@@ -259,6 +259,24 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_init.add_argument("--output", default=None)
     sp_init.add_argument("--force", action="store_true")
 
+    from aiflow.tools.project import INDUSTRIES as _INDUSTRIES, MODES as _MODES
+    sp_project = sub.add_parser(
+        "project", help="project pointers in vault (attach; code stays in place)"
+    )
+    project_sub = sp_project.add_subparsers(dest="project_cmd", metavar="<subcommand>")
+    sp_attach = project_sub.add_parser(
+        "attach", help="create PROJECT.md/state.yaml/index.yaml under vault/"
+    )
+    sp_attach.add_argument("code_root")
+    sp_attach.add_argument("--name", default=None)
+    sp_attach.add_argument("--company", default="personal")
+    sp_attach.add_argument("--industry", default="linux", choices=list(_INDUSTRIES))
+    sp_attach.add_argument("--mode", default="standard", choices=list(_MODES))
+    sp_attach.add_argument("--docs-path", action="append", default=[])
+    sp_attach.add_argument("--vault-root", default=None)
+    sp_attach.add_argument("--data-root", default=None)
+    sp_attach.add_argument("--dry-run", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1053,6 +1071,26 @@ def _cmd_init(project_dir: str, output: str | None, force: bool) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_project(args) -> int:
+    from aiflow.tools.project import attach_project
+    if args.project_cmd == "attach":
+        r = attach_project(
+            args.code_root,
+            name=args.name,
+            company=args.company,
+            industry=args.industry,
+            mode=args.mode,
+            docs_paths=args.docs_path,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+            dry_run=args.dry_run,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
+    print("error: project <subcommand> required (attach)", file=sys.stderr)
+    return 2
+
+
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
@@ -1565,6 +1603,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "init":
         return _cmd_init(args.project_dir, args.output, args.force)
+    if args.cmd == "project":
+        return _cmd_project(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
