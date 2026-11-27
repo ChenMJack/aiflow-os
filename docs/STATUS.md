@@ -50,7 +50,7 @@
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
 - **Phase 2 已完成（2026-11-27）**：P2-1~P2-12 全部完成，见 `docs/PHASE2_REPORT.md`。
-- **Phase 3 进行中（2026-11-27）**：P3-1~P3-7 已完成（tester/git/manager/Career/scaffold/import/行业包）；下一步 P3-8 offline。
+- **Phase 3 进行中（2026-11-27）**：P3-1~P3-8 已完成（tester/git/manager/Career/scaffold/import/行业包/offline）；下一步 P3-9 文档或 P3-10 权限硬化。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -82,7 +82,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1509 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-6 新增 40 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1512 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-8 新增 43 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -113,7 +113,8 @@
 15. `docs/PHASE2_PLAN.md`（Phase 2 执行计划）
 16. `docs/PHASE2_REPORT.md`（Phase 2 验收报告）
 17. `docs/PHASE3_PLAN.md`（Phase 3 执行计划；当前任务）
-18. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+18. `docs/OFFLINE_AUDIT.md`（offline/air-gapped 审计）
+19. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -170,6 +171,7 @@
 | manager（轻量） | ✅ P3-3 已完成 | plan/risk/stakeholder/decision；不做绩效/人事 |
 | Career 闭环 | ✅ P3-4 已完成 | `aiflow career status/reflect`；复盘+问题+review_at；默认 dry-run |
 | 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
+| offline / air-gapped | ✅ P3-8 审计 | core bundle 含 packs、不含 vault/data；core 无 requests/httpx；vault 单独 export |
 | 文档生成/补全（需求/设计/接口/测试/决策） | ✅ P2-5 已完成 | vault/templates 5 模板 + conductor §9；不自动复制公司文档 |
 | `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
@@ -191,9 +193,9 @@
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
 5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）。
-6. Phase 3 进行中（P3-1~P3-7 完成）；按 `docs/PHASE3_PLAN.md` 继续：offline、权限硬化、第三次验收。
+6. Phase 3 进行中（P3-1~P3-8 完成）；按 `docs/PHASE3_PLAN.md` 继续：文档、权限硬化、第三次验收。
 7. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 3 用契约测试或 hook 收敛；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-7 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-8 完成）。_
