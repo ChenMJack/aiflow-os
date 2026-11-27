@@ -104,7 +104,8 @@
 9. `PROFILES.md` / `EVIDENCE_AND_RAG.md` / `../TESTING.md`（按任务）
 10. `docs/PLAYBOOK_NEW_COMPANY.md`（实际使用）
 11. `docs/DECISIONS.md`（改架构时）
-12. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+12. `docs/PHASE1_PLAN.md`（Phase 1 执行计划；当前任务）
+13. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -168,7 +169,7 @@
 1. 读本文 §0 + `docs/FEASIBILITY.md` + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
-4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
+4. Phase 1：按 `docs/PHASE1_PLAN.md` 执行（P1-1 `project attach` 第一优先）；实现 project attach / state / handoff / role / playbook CLI；迁移记忆到 `vault/projects`（ADR-065）；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
 5. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 0/1 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
