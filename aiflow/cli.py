@@ -276,6 +276,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_attach.add_argument("--vault-root", default=None)
     sp_attach.add_argument("--data-root", default=None)
     sp_attach.add_argument("--dry-run", action="store_true")
+    sp_migrate = project_sub.add_parser(
+        "migrate", help="move knowledge/cases/references to vault (default dry-run)"
+    )
+    sp_migrate.add_argument("--project", required=True)
+    sp_migrate.add_argument("--workspace", default=None)
+    sp_migrate.add_argument("--vault-root", default=None)
+    sp_migrate.add_argument("--data-root", default=None)
+    sp_migrate.add_argument("--yes", action="store_true", help="actually move; default dry-run")
+    sp_rollback = project_sub.add_parser("rollback", help="restore a migration manifest")
+    sp_rollback.add_argument("--project", required=True)
+    sp_rollback.add_argument("--manifest", required=True)
+    sp_rollback.add_argument("--vault-root", default=None)
 
     from aiflow.core.state_machine import PHASES as _PHASES
     from aiflow.core.vault_schema import ROLES as _ROLES
@@ -1140,7 +1152,25 @@ def _cmd_project(args) -> int:
         )
         print(r.to_json())
         return 0 if r.ok else 1
-    print("error: project <subcommand> required (attach)", file=sys.stderr)
+    if args.project_cmd == "migrate":
+        from aiflow.tools.migrate import migrate_project
+        r = migrate_project(
+            args.project,
+            vault_root=args.vault_root,
+            workspace=args.workspace,
+            data_root=args.data_root,
+            dry_run=not args.yes,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
+    if args.project_cmd == "rollback":
+        from aiflow.tools.migrate import rollback_migration
+        r = rollback_migration(
+            args.project, args.manifest, vault_root=args.vault_root,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
+    print("error: project <subcommand> required (attach/migrate/rollback)", file=sys.stderr)
     return 2
 
 

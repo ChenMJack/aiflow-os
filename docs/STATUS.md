@@ -48,7 +48,7 @@
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
-- **Phase 1 进行中（2026-11-27）**：P1-1~P1-4 已完成（project attach / state / handoff / role+playbook CLI）；下一步 P1-5 记忆迁移或 P1-7 Linux pack。
+- **Phase 1 进行中（2026-11-27）**：P1-1~P1-5 已完成（project attach / state / handoff / role+playbook CLI / 记忆迁移）；下一步 P1-6 clean/purge 或 P1-7 Linux pack。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -80,7 +80,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1383 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-4 新增 46 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1390 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-5 新增 53 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -141,7 +141,7 @@
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | ✅ P1-1 已完成 | CLI `project attach`；代码只存指针；V-11 契约测试 9 条 |
 | conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
 | `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
-| 记忆迁移 `data/workspaces` → `vault/projects` | Target | Phase 1；迁移 knowledge/cases/references；`docs/` 由你放置；profile 留 data |
+| 记忆迁移 `data/workspaces` → `vault/projects` | ✅ P1-5 已完成 | `aiflow project migrate/rollback`；知识/案例/引用 move，profile/db 留 data；MIGRATION.md + manifest |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
 | 需求/PM/用户评审节点 | Target | Phase 2；Phase 1 由主 CC 用检查表代做 |
 | 个人思维画像 | Target | Phase 0-1：`vault/personal/thinking-profile.md` |
