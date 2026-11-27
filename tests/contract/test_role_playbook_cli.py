@@ -148,6 +148,26 @@ def test_list_and_show_playbook(tmp_path):
     assert s.data["schema_errors"] == []
 
 
+def test_architect_role_exists_if_vault():
+    if not REAL_VAULT.is_dir():
+        import pytest
+        pytest.skip("vault 尚未创建")
+    role_dir = REAL_VAULT / "roles" / "architect"
+    assert (role_dir / "role.yaml").is_file()
+    assert (role_dir / "SKILL.md").is_file()
+    assert validate_roles(vault_root=REAL_VAULT).ok
+
+
+def test_architecture_review_uses_architect_if_vault():
+    path = REAL_VAULT / "playbooks" / "architecture_review.yaml"
+    if not path.is_file():
+        import pytest
+        pytest.skip("architecture_review 尚未创建")
+    pb = yaml.safe_load(path.read_text(encoding="utf-8"))
+    roles = {stage["role"] for stage in pb["stages"]}
+    assert "architect" in roles
+
+
 def test_real_vault_validates_if_present():
     if not REAL_VAULT.is_dir():
         import pytest

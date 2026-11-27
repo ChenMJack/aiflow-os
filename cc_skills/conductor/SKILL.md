@@ -68,6 +68,6 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 - 当 `mode=architecture` 或走 `architecture_review` 剧本时，主 CC 可戴 architect 帽子。
 - 视角：模块边界、依赖方向、接口、数据流、选型、权衡、失败模式、演进成本。
 - 输出：`architecture.md` / `interfaces.md` / `adr.md` / `risks.md`；证据引用文件/行。
-- Phase 1 不建独立 architect 子 agent：分析复用 project-analyst，风险复用 reviewer；
-  正式 `architect` 角色 Phase 2。
+- Phase 2 已建独立 `architect` 角色（`vault/roles/architect/`）；`architecture_review`
+  的 scope/architecture 阶段使用该角色；风险仍复用 reviewer。
 - 不写代码、不部署；不可逆动作先确认。
