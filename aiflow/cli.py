@@ -325,6 +325,19 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_list.add_argument("--project", required=True)
     sp_h_list.add_argument("--vault-root", default=None)
 
+    sp_stage = sub.add_parser("stage", help="atomic handoff gate + state advance")
+    stage_sub = sp_stage.add_subparsers(dest="stage_cmd", metavar="<subcommand>", required=True)
+    sp_advance = stage_sub.add_parser(
+        "advance", help="check the gate, then atomically update phase/role"
+    )
+    sp_advance.add_argument("--project", required=True)
+    sp_advance.add_argument("--task", required=True)
+    sp_advance.add_argument("--next-stage", required=True, choices=list(_NEXT_STAGES))
+    sp_advance.add_argument("--phase", choices=list(_PHASES), default=None)
+    sp_advance.add_argument("--role", choices=list(_ROLES), default=None)
+    sp_advance.add_argument("--vault-root", default=None)
+    sp_advance.add_argument("--dry-run", action="store_true")
+
     sp_role = sub.add_parser("role", help="vault roles (list/show/validate)")
     role_sub = sp_role.add_subparsers(dest="role_cmd", metavar="<subcommand>", required=True)
     sp_role_list = role_sub.add_parser("list", help="list roles under vault/roles")
@@ -1222,6 +1235,21 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_stage(args) -> int:
+    from aiflow.tools.stage import advance_stage
+    if args.stage_cmd == "advance":
+        r = advance_stage(
+            args.project, args.task, args.next_stage,
+            phase=args.phase, role=args.role,
+            vault_root=args.vault_root, dry_run=args.dry_run,
+        )
+    else:
+        print("error: stage <subcommand> required (advance)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_role(args) -> int:
     from aiflow.tools.roles import list_roles, show_role, validate_roles
     if args.role_cmd == "list":
@@ -1775,6 +1803,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_state(args)
     if args.cmd == "handoff":
         return _cmd_handoff(args)
+    if args.cmd == "stage":
+        return _cmd_stage(args)
     if args.cmd == "role":
         return _cmd_role(args)
     if args.cmd == "playbook":
