@@ -84,7 +84,7 @@
 - 测试：`tests/contract/test_vault_migration.py`（V-7）。
 - 依赖：P1-1。
 
-### P1-6 clean / company purge 语义
+### P1-6 clean / company purge 语义 ✅ 已完成（2026-11-27）
 
 **目标**：`clean --purge` 只删 data；`company purge` 清 data + vault 项目。
 
@@ -187,4 +187,4 @@ P1-9（可并行，纯模板）
 
 ---
 
-_最后更新：2026-11-27｜P1-1~P1-5 完成；下一个单元 P1-6 clean/purge 或 P1-7 Linux pack。_
+_最后更新：2026-11-27｜P1-1~P1-6 完成；下一个单元 P1-7 Linux pack。_

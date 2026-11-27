@@ -148,6 +148,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "purge", help="delete <data-root>/workspaces (dry-run by default)"
     )
     sp_company_purge.add_argument("--data-root", required=True)
+    sp_company_purge.add_argument("--company", default=None,
+                                  help="also purge matching vault/projects entries")
+    sp_company_purge.add_argument("--vault-root", default=None)
     sp_company_purge.add_argument("--yes", action="store_true")
     sp_company_purge.add_argument("--json", action="store_true")
 
@@ -943,7 +946,10 @@ def _cmd_company(args) -> int:
             print(f"workspace_dir:  {data.get('workspace_dir')}")
             print(f"purge_on_switch:{data.get('purge_on_switch')}")
     elif cmd == "purge":
-        r = purge_company_data(args.data_root, yes=args.yes)
+        r = purge_company_data(
+            args.data_root, yes=args.yes,
+            company=args.company, vault_root=args.vault_root,
+        )
         _record_cli("company", r, t0, action="purge")
         print(r.to_json())
     else:
@@ -1593,8 +1599,13 @@ def _cmd_clean(db: str, artifacts_days: int, yes: bool, purge: bool = False, glo
                 pass
 
         if global_cache:
-            from aiflow.core.paths import DATA_DIR
+            from aiflow.core.paths import DATA_DIR, TOOL_ROOT
             global_dir = DATA_DIR
+            vault_dir = (TOOL_ROOT / "vault").resolve()
+            gd = global_dir.resolve()
+            if gd == vault_dir or vault_dir in gd.parents or gd in vault_dir.parents:
+                print("refuse: DATA_DIR overlaps vault/; vault is never deleted")
+                return 2
             if global_dir.exists():
                 print(f"  - 删除全局资产目录 {global_dir}")
                 if yes:
