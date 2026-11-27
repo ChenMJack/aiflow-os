@@ -1,7 +1,7 @@
 # Conductor：主 CC 的流程手册
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **本文描述 Target；Current 无 conductor skill / state.yaml / handoffs（见 `STATUS.md` §0）。**
+> **Phase 0 已写 `cc_skills/conductor/SKILL.md`；`state.yaml`/`handoffs` 仍是纸面/Target，Phase 1 落地（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`ROLES.md`（角色契约）、`PLAYBOOKS.md`（剧本）、`VAULT.md`（state/handoff）
 

@@ -1,7 +1,7 @@
 # 角色系统：契约、执行、评估
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **本文描述 Target；Current 仍是 `cc_skills/roles/*` 旧薄视角（见 `STATUS.md` §0）。**
+> **Phase 0 已建 `vault/roles/` 4 个角色纸面；Phase 1 正式使用/评估。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么派角色）、`PLAYBOOKS.md`（角色怎么编排）、`VAULT.md`（交接/记忆）
 

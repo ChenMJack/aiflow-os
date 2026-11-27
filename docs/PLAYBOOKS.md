@@ -1,7 +1,7 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **本文描述 Target；Current 无 playbook.yaml（见 `STATUS.md` §0）。**
+> **Phase 0 已建 `vault/playbooks/` 5 条纸面剧本；Phase 1 先实现 2 条主闭环（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
 

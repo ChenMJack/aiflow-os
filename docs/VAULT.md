@@ -1,7 +1,7 @@
 # Vault：资产、状态、交接、记忆
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **本文描述 Target；Current 记忆仍在 `data/workspaces/`（见 `STATUS.md` §0）。**
+> **Phase 0 已建 `vault/`（roles/playbooks，gitignored）；项目记忆仍在 `data/workspaces/`，Phase 1 迁移（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（谁写）、`ROLES.md`（谁读/写）、`PLAYBOOKS.md`（何时写）
 

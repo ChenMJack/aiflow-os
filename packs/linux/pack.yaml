@@ -1,0 +1,27 @@
+name: linux
+version: 1
+description: Linux 行业包（第一优先）：driver/BSP、kernel-debug、userspace/Qt；Yocto/Buildroot 后置
+industry: linux
+requires:
+  aiflow: ">=0.1"
+  packs: []
+areas:
+  - id: driver_bsp
+    title: Driver / BSP
+    docs: []
+    playbooks: [existing_code_onboarding, feature_development, debug_crash]
+    roles: [project-analyst, requirement, developer, reviewer]
+  - id: kernel_debug
+    title: Kernel / userspace debug
+    docs: []
+    playbooks: [debug_crash]
+    roles: [developer, reviewer]
+  - id: userspace_qt
+    title: Userspace / Qt
+    docs: []
+    playbooks: [existing_code_onboarding, feature_development]
+    roles: [project-analyst, requirement, developer, reviewer]
+notes:
+  - Yocto/Buildroot 后置
+  - 不把公司/芯片知识写进 pack；公司数据只进 vault/projects
+  - 只加文件，不改 Python 核心（ADR-066）

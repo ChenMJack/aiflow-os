@@ -1,0 +1,73 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "aiflow/pack.schema.yaml"
+title: aiflow industry pack contract (packs/<industry>/pack.yaml)
+description: >
+  File-level industry pack (ADR-066). A pack adds knowledge and references,
+  never Python core code. Phase 0 paper contract; Phase 1 adds loading (V-12).
+  `packs/` is git-tracked; company data must never be stored here.
+
+type: object
+additionalProperties: false
+required: [name, version, description, industry, areas]
+
+properties:
+  name:
+    type: string
+    pattern: "^[a-z][a-z0-9_]*$"
+  version:
+    type: integer
+    minimum: 1
+  description:
+    type: string
+    minLength: 1
+  industry:
+    type: string
+    enum: [linux, mcu, automotive, manufacturing, consumer, industrial]
+  requires:
+    type: object
+    additionalProperties: false
+    properties:
+      aiflow:
+        type: string
+        minLength: 1
+      packs:
+        type: array
+        items:
+          type: string
+          minLength: 1
+  areas:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id:
+          type: string
+          pattern: "^[a-z][a-z0-9_]*$"
+        title:
+          type: string
+          minLength: 1
+        docs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        playbooks:
+          type: array
+          description: Playbook names from vault/playbooks (references, not copies).
+          items:
+            type: string
+            minLength: 1
+        roles:
+          type: array
+          description: Role ids from vault/roles (references, not copies).
+          items:
+            type: string
+            minLength: 1
+  notes:
+    type: array
+    items:
+      type: string
+      minLength: 1
