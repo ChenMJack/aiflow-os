@@ -48,7 +48,8 @@
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
-- **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改；下一步 Phase 2。
+- **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
+- **Phase 2 计划已写（2026-11-27）**：`docs/PHASE2_PLAN.md`（P2-1 gate→state 原子转移第一优先）；待确认后执行。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -108,7 +109,8 @@
 12. `docs/PHASE1_PLAN.md`（Phase 1 执行计划）
 13. `docs/PHASE1_REPORT.md`（Phase 1 lab 验收报告）
 14. `docs/REAL_PROJECT_ACCEPTANCE.md`（真实项目授权副本验收）
-15. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+15. `docs/PHASE2_PLAN.md`（Phase 2 执行计划；当前任务）
+16. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -174,9 +176,10 @@
 1. 读本文 §0 + `docs/FEASIBILITY.md` + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
-4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）；进入 Phase 2。
-5. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 0/1 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
+4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
+5. Phase 2：按 `docs/PHASE2_PLAN.md` 执行（P2-1 gate→state 原子转移第一优先）；architect/tech_lead/mentor、Career 完整、文档生成、MCU pack、export/看板、第二次验收。
+6. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 2 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实项目授权副本验收完成；下一步 Phase 2。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 计划待确认。_
