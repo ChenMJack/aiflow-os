@@ -16,7 +16,7 @@ from aiflow.core.result import make_failure, make_success
 from aiflow.core.schema_lite import validate
 
 TOOL_NAME = "role"
-_ROLE_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+_ROLE_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 
 def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
