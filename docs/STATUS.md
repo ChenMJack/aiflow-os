@@ -47,7 +47,8 @@
 - **文档第三轮（v4.2 范围收窄）已完成**：只做嵌入式相关公司；Linux 优先、MCU 第二；行业包×角色包；任务+学习并重；架构 12 个月主线；见 ADR-066~068 与 `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`。
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
-- **下一步：Phase 0（纸面协议）**，不是 Phase 1 实现。
+- **Phase 0 进行中（2026-11-27）**：V-1~V-4 schema 契约测试已全部落地；`vault/` 角色/剧本（4 role.yaml、5 playbook）与 `pack.schema.yaml` 待做。
+- **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
 
@@ -78,7 +79,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1232 passed + 1 skipped**（2026-11-25 测试基线；代码未改；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1320 passed + 3 skipped**（2026-11-27；含 Phase 0 V-1~V-4 新增 88 个契约测试 + 2 个 vault 跳过；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -142,7 +143,7 @@
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
 | 需求/PM/用户评审节点 | Target | Phase 2；Phase 1 由主 CC 用检查表代做 |
 | 个人思维画像 | Target | Phase 0-1：`vault/personal/thinking-profile.md` |
-| v4 角色/剧本/vault 契约测试 | Target | Phase 0-1；见 `../TESTING.md` §10 |
+| v4 角色/剧本/vault 契约测试 | 🚧 Phase 0 进行中 | V-1~V-4 已落地；V-6~V-8/V-11/V-12 Phase 1；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | Target | Phase 1 第一优先 |
 | `packs/mcu` | Target | Phase 2 第二优先（现有 MCU adapter 在 Phase 1 仍可用） |
 | `architect` 帽子 + `architecture_review` | Target | Phase 1-2；未来 12 个月主线 |

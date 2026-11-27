@@ -1,0 +1,180 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "aiflow/state.schema.yaml"
+title: aiflow project state (state.yaml)
+description: >
+  Machine-checkable contract for vault/projects/<p>/state.yaml.
+  Field names and enums follow docs/VAULT.md §2 and docs/BLUEPRINT.md §1.6.
+  This schema checks structure and enums; referential checks (profile exists,
+  code_root exists) belong to the project-attach CLI (V-11).
+
+type: object
+additionalProperties: false
+required: [version, project, workspace, mode, industry, role]
+
+properties:
+  version:
+    type: integer
+    minimum: 1
+
+  project:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - company
+      - root
+      - phase
+      - goals
+      - stack
+      - constraints
+      - open_questions
+      - playbook
+      - git_profile
+      - model_policy
+      - execution
+      - updated_at
+    properties:
+      name:
+        type: string
+        minLength: 1
+      company:
+        type: string
+        minLength: 1
+      root:
+        type: string
+        minLength: 1
+        description: Read-only pointer to the company code root; code is never copied.
+      phase:
+        type: string
+        enum:
+          - docs_only
+          - code_init
+          - requirement
+          - development
+          - review
+          - test
+          - done
+          - maintenance
+          - blocked
+      goals:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      stack:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      constraints:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      open_questions:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, text, status]
+          properties:
+            id:
+              type: string
+              minLength: 1
+            text:
+              type: string
+              minLength: 1
+            owner:
+              type: string
+            status:
+              type: string
+              enum: [open, answered, closed, deferred]
+      active_task:
+        type: string
+        description: Optional; empty when no task is active.
+      roles_used:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      playbook:
+        type: string
+        description: Playbook name; may be empty before a route is chosen.
+      route_overrides:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [stage, action]
+          properties:
+            stage:
+              type: string
+              minLength: 1
+            action:
+              type: string
+              minLength: 1
+            reason:
+              type: string
+      git_profile:
+        type: string
+        minLength: 1
+      model_policy:
+        type: string
+        minLength: 1
+      execution:
+        type: object
+        additionalProperties: false
+        required: [profile]
+        properties:
+          profile:
+            type: string
+            description: Pointer to the single execution profile (data/workspaces/...).
+      updated_at:
+        type: string
+        pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+
+  workspace:
+    type: object
+    additionalProperties: false
+    required: [code_root, docs_mode, docs_paths, copy_policy]
+    properties:
+      code_root:
+        type: string
+        minLength: 1
+      docs_mode:
+        type: string
+        enum: [readonly, local, mixed]
+      docs_paths:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      copy_policy:
+        type: string
+        enum: [never_auto]
+
+  mode:
+    type: string
+    enum: [lite, standard, field, architecture, compliance, consulting, personal]
+
+  industry:
+    type: string
+    enum: [linux, mcu, automotive, manufacturing, consumer, industrial]
+
+  role:
+    type: string
+    description: Current working role/hat; roles_used is history.
+    enum:
+      - project-analyst
+      - requirement
+      - developer
+      - debugger
+      - reviewer
+      - architect
+      - tech_lead
+      - mentor
+      - manager
+      - tester
+      - product
+      - user
+      - git

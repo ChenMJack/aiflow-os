@@ -1,0 +1,47 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "aiflow/handoff.schema.yaml"
+title: aiflow handoff frontmatter (handoffs/<task>/*.md)
+description: >
+  Every handoff file must start with YAML frontmatter; a file without it is
+  not a handoff. Fields follow docs/VAULT.md §3.2. File-level quality gates
+  (which files must exist before the next stage) live in V-4 tests and the
+  Phase 1 handoff CLI.
+
+type: object
+additionalProperties: false
+required: [task_id, author_role, created_at, status, evidence_refs, confidence]
+
+properties:
+  task_id:
+    type: string
+    pattern: "^T-[0-9A-Za-z-]+$"
+  author_role:
+    type: string
+    minLength: 1
+    description: Role id, or "conductor" for main-CC artifacts.
+  created_at:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([+-][0-9]{2}:[0-9]{2}|Z)$"
+  status:
+    type: string
+    enum:
+      - draft
+      - needs_user_answers
+      - ready_for_review
+      - verified
+      - approved
+      - changes_requested
+      - done
+      - blocked
+  evidence_refs:
+    type: array
+    description: Evidence ids/paths; must be non-empty once a stage is claimed complete.
+    items:
+      type: string
+      minLength: 1
+  confidence:
+    type: string
+    enum: [verified, inferred, unknown]
+  build_ok:
+    type: boolean
+    description: Conductor verify artifact; used by the review entry gate.

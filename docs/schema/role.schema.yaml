@@ -1,0 +1,150 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "aiflow/role.schema.yaml"
+title: aiflow role contract (role.yaml)
+description: >
+  Machine-checkable contract for vault/roles/<name>/role.yaml.
+  Phase 0 minimum is role.yaml + SKILL.md; CHANGELOG.md and evals/ may follow.
+  Field names follow docs/ROLES.md §1.
+
+type: object
+additionalProperties: false
+required:
+  - name
+  - version
+  - purpose
+  - stages
+  - inputs
+  - outputs
+  - read_first
+  - do_not_read
+  - recommended_tools
+  - forbidden_actions
+  - question_protocol
+  - stop_rules
+  - handoff
+
+properties:
+  name:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: Role id; must match the directory name under vault/roles/.
+  version:
+    type: integer
+    minimum: 1
+  purpose:
+    type: string
+    minLength: 1
+  stages:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  model:
+    type: string
+    enum: [strong, default, fast]
+    default: default
+  inputs:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  outputs:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  read_first:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  do_not_read:
+    type: array
+    items:
+      type: string
+      minLength: 1
+  tools:
+    type: array
+    description: Allow-list (Target; hardened in Phase 1/2).
+    items:
+      type: string
+      minLength: 1
+  recommended_tools:
+    type: array
+    description: Advisory tools, not a permission boundary.
+    items:
+      type: string
+      minLength: 1
+  forbidden_actions:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  read_only:
+    type: boolean
+  question_protocol:
+    type: object
+    additionalProperties: false
+    required: [batch, max_rounds, max_questions_per_round]
+    properties:
+      batch:
+        type: boolean
+      max_rounds:
+        type: integer
+        minimum: 1
+        maximum: 3
+      max_questions_per_round:
+        type: integer
+        minimum: 1
+        maximum: 8
+  stop_rules:
+    type: object
+    additionalProperties: false
+    properties:
+      max_tool_calls:
+        type: integer
+        minimum: 1
+      max_wall_minutes:
+        type: integer
+        minimum: 1
+      conditions:
+        type: array
+        items:
+          type: string
+          minLength: 1
+    anyOf:
+      - required: [max_tool_calls]
+      - required: [max_wall_minutes]
+      - required: [conditions]
+  handoff:
+    type: object
+    additionalProperties: false
+    required: [to, files]
+    properties:
+      to:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+      files:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+  eval:
+    type: object
+    additionalProperties: false
+    properties:
+      scenarios:
+        type: array
+        description: Evaluation scenario ids; ROLES.md expects 5 per role.
+        items:
+          type: string
+          minLength: 1
