@@ -1,6 +1,6 @@
 # aiflow：个人项目操作系统
 
-> 版本：v4.1 蓝图｜最后更新：2026-11-27
+> 版本：v4.2 蓝图｜最后更新：2026-11-27
 > **aiflow 是一个个人跨公司、跨项目的“项目操作系统”**：主 CC 指挥 + 角色子对话 + 项目资产库 + 交接协议 + aiflow 执行层 + 可选看板。
 > **Current vs Target**：执行层已实现；`vault/`、角色/剧本、state/handoff、conductor skill 是 Target。先读 `docs/STATUS.md` §0。
 > **范围**：只做嵌入式相关公司（Linux 优先、MCU 第二、汽车/制造/消费后置）；任务 + 学习并重；不做互联网/Web 通用。
@@ -11,7 +11,7 @@
 ## 1. 它是什么
 
 - **主 CC**：指挥官。读状态/剧本，提路线，派角色子对话，收交接，处理回退。
-- **角色子对话**：project-analyst / requirement / developer / reviewer / git 等。各自读记忆、提问、产出、退出。
+- **角色子对话**：project-analyst / requirement / developer / reviewer 等；`git` 在 Phase 1 由主 CC 帽子执行，Phase 3 才是独立角色。各自读记忆、提问、产出、退出。
 - **Vault**：你的资产库：角色、剧本、项目记忆、个人知识、导出包。
 - **aiflow 执行层**：build/run/deploy/serial/debug/logs/collect/RAG；只做执行/证据/存储/校验。
 - **可选看板**：本地只读，显示阶段/角色/时间/token 估算/产物。
@@ -179,6 +179,7 @@ aiflow clean --purge --global-cache --yes
 | `docs/PORTABLE_DISTRIBUTION.md` | 便携/离线包 |
 | `docs/WINDOWS_ACCEPTANCE.md` | Windows 验收 |
 | `docs/analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） |
+| `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） |
 
 旧 P/W/C 路线已归档到 `docs/archive/`。
 

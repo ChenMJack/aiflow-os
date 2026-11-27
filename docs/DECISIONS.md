@@ -353,9 +353,9 @@
 
 - **背景**：公司环境、嵌入式行业、岗位差异大；一套固定流程会要么过重、要么不够；但不想为每家公司 fork 产品。
 - **选择**：
-  1. `state.yaml` 三维：`mode`（lite/standard/field/architecture/compliance/consulting/personal）、`industry`（linux/mcu/automotive/manufacturing/consumer/industrial）、`role`（project-analyst/requirement/developer/debugger/reviewer/architect/tech_lead/mentor/manager/tester）。
+  1. `state.yaml` 三维：`mode`（lite/standard/field/architecture/compliance/consulting/personal）、`industry`（linux/mcu/automotive/manufacturing/consumer/industrial）、`role`（project-analyst/requirement/developer/debugger/reviewer/architect/tech_lead/mentor/manager/tester/product/user/git）。
   2. 默认 `standard`；强合规默认 `compliance`；嵌入式默认 `field`；`lite` 是逃生舱。
-  3. 模式只影响默认角色/剧本/预算/数据策略，不改变执行层能力。
+  3. 模式只影响默认角色/剧本/预算/数据策略，不改变执行层能力。Phase 1 只要求 `mode/industry/role`；`autonomy/data_policy/network/toolchain` 是 Phase 2+ 可选维度，未进本 ADR。
   4. 模式变更由主 CC 提议、你确认；记录到 `state.route_overrides` / `knowledge/decisions.md`。
   5. 行业包/角色包通过模式选择；文件级 pack，不做动态 SDK。
 - **否决**：一个固定流程；按公司 fork 产品；把模式写死进 Python；模式自动切换不确认。

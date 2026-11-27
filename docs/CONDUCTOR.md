@@ -276,15 +276,16 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 ## 14. Phase -1 检查清单
 
 1. 主 CC 能加载 conductor skill，按剧本开角色子 agent。
-2. 子 agent 独立读文件、调 aiflow CLI/MCP、返回结构化报告；默认只读，写仅 `vault/`/`handoffs/`。
-3. 子 agent 问问题，主 CC 能中转并继续；不能则重开成本可接受。
-4. 主 CC 能应用 patch、生成权威 `git diff`、让复审读。
-5. `state`/`handoff` 能在重启后恢复。
-6. `events.jsonl` + 只读看板能工作。
-7. token/时间可接受。
-8. 项目目录零写入（除授权 patch）。
+2. 子 agent **独立上下文**：只靠传入文件 + prompt 工作。
+3. 子 agent **工具访问**：能调 aiflow CLI/MCP；不能则主 CC 代执行。
+4. 子 agent 问问题，主 CC 能中转并继续；不能则重开成本可接受。
+5. 主 CC 能应用 patch、生成权威 `git diff`、让复审读。
+6. `state`/`handoff` 能在重启后恢复。
+7. `events.jsonl` + 只读看板能工作。
+8. 项目目录零写入（除授权 patch）；子 agent 默认只读，写仅 `vault/`/`handoffs/`。
 
 **Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。
+**观察项（不计入 8 项）**：token/时间成本；子 agent 工具权限（默认只读+报告）。
 **No-Go**：调整架构（主 CC 多做一些、子 agent 少做一些；或手动会话；或同会话换帽子）。
 
 ---

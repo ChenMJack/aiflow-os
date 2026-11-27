@@ -31,6 +31,18 @@
 
 > **Phase 1 两条主闭环**：`existing_code_onboarding` + `feature_development`。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化；`debug_crash` Phase 1-2 用 developer 的 debug 帽子；`architecture_review` 用 `architect` 帽子，Phase 1-2。
 
+**模式 → 默认剧本（Target）**：
+
+| mode | 默认剧本 |
+|---|---|
+| `lite` | 无固定剧本（tool-first；必要时临时组合） |
+| `standard` | `existing_code_onboarding` / `feature_development` |
+| `field` | `debug_crash`（+ `collect`/`serial`/`debug`/`logs`） |
+| `architecture` | `architecture_review`；从零新项目再走 `new_project_architecture` |
+| `compliance` | `standard` + 合规策略（无云/无复制/审计/export/purge） |
+| `consulting` | `existing_code_onboarding` + `feature_development` + export/purge |
+| `personal` | 全量（可按需组合） |
+
 后期：`review_only`、`test_campaign`、`user_review`。
 
 ---

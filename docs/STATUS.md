@@ -50,21 +50,20 @@
 
 ## 2. Phase -1 状态
 
-| 项 | 状态 | 说明 |
-|---|---|---|
-| 环境确定 | 🚧 | VS Code 扩展优先；记录 CLI 差异 |
-| 场地 | 🚧 | `test_camera_qt` 副本 + 临时小项目 + 可选真实小任务 |
-| conductor skill 可行性 | ⬜ | 主 CC 能否加载并按流程执行 |
-| 子 agent 独立上下文 | ⬜ | 只靠传入文件+prompt 工作 |
-| 子 agent 工具访问 | ⬜ | CLI/MCP；不能则主 CC 代执行 |
-| 提问中转 | ⬜ | 批量问、发回；不能则重开成本 |
-| patch + 权威 diff | ⬜ | 主 CC 应用、生成 diff、复审读 |
-| state/handoff 恢复 | ⬜ | 重启主会话后继续 |
-| events/看板 | ⬜ | 阶段/角色/时间/产物 |
-| 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
-| 子 agent 工具权限（附加） | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
+| # | 核心 8 项 | 状态 | 说明 |
+|---|---|---|---|
+| 0 | 环境/场地（准备项） | 🚧 | VS Code 扩展优先；`test_camera_qt` 副本 + 临时小项目 |
+| 1 | conductor skill | ⬜ | 主 CC 能否加载并按流程执行 |
+| 2 | 子 agent 独立上下文 | ⬜ | 只靠传入文件+prompt 工作 |
+| 3 | 子 agent 工具访问 | ⬜ | CLI/MCP；不能则主 CC 代执行 |
+| 4 | 提问中转 | ⬜ | 批量问、发回；不能则重开成本 |
+| 5 | patch + 权威 diff | ⬜ | 主 CC 应用、生成 diff、复审读 |
+| 6 | state/handoff 恢复 | ⬜ | 重启主会话后继续 |
+| 7 | events/看板 | ⬜ | 阶段/角色/时间/产物 |
+| 8 | 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
+| + | 附加：子 agent 工具权限 | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
 
-**计数口径**：核心 8 项见 `CONDUCTOR.md` §14；表内“环境/场地”是准备项，“子 agent 工具权限”是附加项，**不计入 8 项 Go/No-Go**。
+**计数口径**：只计 #1~#8；“环境/场地”是准备项，“子 agent 工具权限”是附加项，**不计入 8 项 Go/No-Go**。
 
 **Go/No-Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。详见 `CONDUCTOR.md`。
 
@@ -72,12 +71,12 @@
 
 ## 3. 当前代码/测试基线
 
-- Linux：`pytest -q` → **1232 passed + 1 skipped**（2026-11-25 基线；本轮未改代码）。
-- Windows：**1211 passed + 18 skipped**（2026-11-25 HEAD 7505ecd；本轮未复跑）。
+- **测试基线（Linux）**：`pytest -q` → **1232 passed + 1 skipped**（2026-11-25 测试基线；代码未改；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
 - RAG：可选；datasheet 已用 HC32L110/SI24R1 真实 PDF 验证（106 页/164 块/1024 维）。
-- `git status`：本轮 v4.2 文档改动提交后应为干净；代码未改；基线 commit 以 `git log -1` 为准。
+- **文档基线**：本轮 v4.2 文档提交后 `git status` 应为干净；当前 HEAD 以 `git log -1` 为准；不要用文档 HEAD 反推测试基线。
 
 ---
 
@@ -99,7 +98,9 @@
 11. `docs/DECISIONS.md`（改架构时）
 12. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
-**分析稿（非基线，不进入接手顺序）**：`docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
+**分析稿（非基线，不进入接手顺序）**：
+- `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
+- `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`（跨公司适用性、行业包、Career、长期路线）。
 
 ### 已归档（历史，不读全文）
 
@@ -158,7 +159,7 @@
 
 1. 读本文 §0 + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；记录到 §2 + `FEASIBILITY.md`。
-3. Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、2 个 playbook、state/handoff schema；补 `TESTING.md` §10 V-1~V-4。
+3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、**5 条纸面 playbook**（Phase 1 先实现 2 条主闭环）、state/handoff schema；补 `TESTING.md` §10 V-1~V-4。
 4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
 5. Go/No-Go 不通过则调整架构；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 

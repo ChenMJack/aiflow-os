@@ -72,7 +72,7 @@
 ```yaml
 mode: lite | standard | field | architecture | compliance | consulting | personal
 industry: linux | mcu | automotive | manufacturing | consumer | industrial
-role: project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester
+role: project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
 ```
 
 - 默认 `standard`；强合规默认 `compliance`；嵌入式默认 `field`。
@@ -190,6 +190,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 | `PORTABLE_DISTRIBUTION.md` | 便携/离线包 | 安装/换公司 |
 | `WINDOWS_ACCEPTANCE.md` | Windows 验收 | Windows 时 |
 | `analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） | 追溯差距时 |
+| `analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） | 场景/行业包/Career/路线时 |
 
 **归档**：`docs/archive/` 是历史记录，不是当前路线；按编号/关键词检索，不全文读。
 

@@ -27,6 +27,7 @@
 - `docs/WINDOWS_ACCEPTANCE.md`
 - `IDEAS.md`
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（分析稿，非基线）
+- `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`（战略稿，非基线）
 
 ## 归档内容
 

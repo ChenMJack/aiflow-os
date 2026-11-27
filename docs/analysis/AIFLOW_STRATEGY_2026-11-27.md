@@ -249,14 +249,20 @@ aiflow 的高价值场景：每个客户一套 vault、快速 onboarding、离�
 建议放在项目 `state.yaml` / `profile`：
 
 ```yaml
+# Phase 1 必需（ADR-069）
 mode: lite | standard | field | architecture | compliance | consulting | personal
-autonomy: manual | assisted | role_driven
-data_policy: pointer_only | derived_memory | local_docs | local_copy_authorized
-network: online | offline | air_gapped
-toolchain: web | enterprise | embedded | industrial | automotive | game | data
+industry: linux | mcu | automotive | manufacturing | consumer | industrial
+role: project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
+
+# Phase 2+ 可选维度（未进 ADR-069，先不做）
+# autonomy: manual | assisted | role_driven
+# data_policy: pointer_only | derived_memory | local_docs | local_copy_authorized
+# network: online | offline | air_gapped
+# toolchain: web | enterprise | embedded | industrial | automotive | game | data
 ```
 
 规则：
+- **Phase 1 只要求 `mode/industry/role`**；其余维度 Phase 2+ 再评估。
 - 第一次项目对话显式选模式；默认 `standard`，强合规默认 `compliance`，嵌入式默认 `field`。
 - 模式变更要记录在 `state.route_overrides` / `decisions.md`。
 - 模式只影响“默认角色/剧本/预算/数据策略”，不改变执行层能力。
