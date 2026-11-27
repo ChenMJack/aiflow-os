@@ -80,3 +80,9 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 - 先出草稿 → 用户确认 → 写 `vault/projects/<p>/docs/`；**不自动复制公司文档**，原文只登记路径/引用。
 - 只写派生结论与证据路径；公司机密不进 `packs/`/`career/`。
 - 每个文档带来源与最后更新时间。
+
+## 10. 可选评审节点（ADR-063）
+
+- `requirement_review`（product）/ `user_review`（user）默认关闭。
+- 需要时用 `vault/playbooks/feature_development_reviewed.yaml`，或手动加 stage。
+- 评审只读，输出 `requirement-review.md` / `user-review.md`；不改代码。

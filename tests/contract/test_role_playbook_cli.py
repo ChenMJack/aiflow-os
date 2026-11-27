@@ -170,6 +170,29 @@ def test_tech_lead_and_mentor_exist_if_vault():
     assert validate_roles(vault_root=REAL_VAULT).ok
 
 
+def test_product_and_user_roles_exist_if_vault():
+    if not REAL_VAULT.is_dir():
+        import pytest
+        pytest.skip("vault 尚未创建")
+    for name in ("product", "user"):
+        role_dir = REAL_VAULT / "roles" / name
+        assert (role_dir / "role.yaml").is_file(), f"缺少 {name}/role.yaml"
+        assert (role_dir / "SKILL.md").is_file()
+        assert (role_dir / "evals" / "scenarios.md").is_file()
+    assert validate_roles(vault_root=REAL_VAULT).ok
+
+
+def test_reviewed_playbook_optional_if_vault():
+    path = REAL_VAULT / "playbooks" / "feature_development_reviewed.yaml"
+    if not path.is_file():
+        import pytest
+        pytest.skip("feature_development_reviewed 尚未创建")
+    pb = yaml.safe_load(path.read_text(encoding="utf-8"))
+    roles = {stage["role"] for stage in pb["stages"]}
+    assert {"product", "user"} <= roles
+    assert pb["name"] == path.stem
+
+
 def test_architecture_review_uses_architect_if_vault():
     path = REAL_VAULT / "playbooks" / "architecture_review.yaml"
     if not path.is_file():
