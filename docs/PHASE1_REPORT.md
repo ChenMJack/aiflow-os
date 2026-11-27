@@ -1,6 +1,6 @@
 # Phase 1 验收报告（lab 端到端）
 
-> 层级：L2 报告｜状态：✅ 完成（lab）｜日期：2026-11-27
+> 层级：L2 报告｜状态：✅ 完成（lab；真实副本见 `REAL_PROJECT_ACCEPTANCE.md`）｜日期：2026-11-27
 > 上位：`docs/PHASE1_PLAN.md`、`docs/STATUS.md` §7
 > 证据：`/tmp/aiflow-p1-vault/projects/p1lab/`（本地资产，不提交）；`/tmp/aiflow-p1-lab/`（自建，无公司代码）
 > 边界：**这是 /tmp 自建 lab 的端到端，不是真实公司项目验收**；真实项目验收待做。
@@ -14,6 +14,7 @@
   `existing_code_onboarding` → `requirement` → `development` → `verify` → `review` → `test` → `done`。
 - 新 CLI 全部实际参与：`project attach`、`state show/set`、`handoff init/check/list`、`role validate`、`playbook validate`。
 - 契约门、权威 diff、build/run、独立复审均通过；全量测试 **1406 passed + 1 skipped**。
+- 另在真实项目 `test-crash-app` 的**授权副本**上完成同样流程，见 `REAL_PROJECT_ACCEPTANCE.md`；原公司目录未修改。
 
 ---
 
@@ -90,10 +91,10 @@
 
 ## 6. 下一步
 
-1. **真实 Linux 项目验收**：用你授权的项目（只读分析 + patch 确认）重跑 `existing_code_onboarding` + `feature_development`；验收通过后再宣布 Phase 1 完全完成。
+1. ~~真实 Linux 项目验收~~：已在 `test-crash-app` 授权副本完成（`REAL_PROJECT_ACCEPTANCE.md`）；原目录未修改。若要落地原项目，需你另行授权 patch/分支。
 2. **Phase 2 计划**：architect 正式角色、tech_lead/mentor、Career 层完整、文档生成、MCU pack、复审回退/记忆/看板、角色评估。
 3. 硬化项：gate→state 原子转移、reviewer 证据读取、`--json ""` 分类。
 
 ---
 
-_最后更新：2026-11-27｜Phase 1 lab 端到端完成；真实项目验收待做。_
+_最后更新：2026-11-27｜Phase 1 lab + 真实项目授权副本完成；下一步 Phase 2。_
