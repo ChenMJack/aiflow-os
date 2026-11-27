@@ -310,6 +310,26 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_list.add_argument("--project", required=True)
     sp_h_list.add_argument("--vault-root", default=None)
 
+    sp_role = sub.add_parser("role", help="vault roles (list/show/validate)")
+    role_sub = sp_role.add_subparsers(dest="role_cmd", metavar="<subcommand>", required=True)
+    sp_role_list = role_sub.add_parser("list", help="list roles under vault/roles")
+    sp_role_list.add_argument("--vault-root", default=None)
+    sp_role_show = role_sub.add_parser("show", help="show one role.yaml")
+    sp_role_show.add_argument("name")
+    sp_role_show.add_argument("--vault-root", default=None)
+    sp_role_validate = role_sub.add_parser("validate", help="validate all roles against schema")
+    sp_role_validate.add_argument("--vault-root", default=None)
+
+    sp_playbook = sub.add_parser("playbook", help="vault playbooks (list/show/validate)")
+    playbook_sub = sp_playbook.add_subparsers(dest="playbook_cmd", metavar="<subcommand>", required=True)
+    sp_pb_list = playbook_sub.add_parser("list", help="list playbooks under vault/playbooks")
+    sp_pb_list.add_argument("--vault-root", default=None)
+    sp_pb_show = playbook_sub.add_parser("show", help="show one playbook yaml")
+    sp_pb_show.add_argument("name")
+    sp_pb_show.add_argument("--vault-root", default=None)
+    sp_pb_validate = playbook_sub.add_parser("validate", help="validate all playbooks + role refs")
+    sp_pb_validate.add_argument("--vault-root", default=None)
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1166,6 +1186,36 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_role(args) -> int:
+    from aiflow.tools.roles import list_roles, show_role, validate_roles
+    if args.role_cmd == "list":
+        r = list_roles(vault_root=args.vault_root)
+    elif args.role_cmd == "show":
+        r = show_role(args.name, vault_root=args.vault_root)
+    elif args.role_cmd == "validate":
+        r = validate_roles(vault_root=args.vault_root)
+    else:
+        print("error: role <subcommand> required (list/show/validate)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_playbook(args) -> int:
+    from aiflow.tools.playbooks import list_playbooks, show_playbook, validate_playbooks
+    if args.playbook_cmd == "list":
+        r = list_playbooks(vault_root=args.vault_root)
+    elif args.playbook_cmd == "show":
+        r = show_playbook(args.name, vault_root=args.vault_root)
+    elif args.playbook_cmd == "validate":
+        r = validate_playbooks(vault_root=args.vault_root)
+    else:
+        print("error: playbook <subcommand> required (list/show/validate)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
@@ -1684,6 +1734,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_state(args)
     if args.cmd == "handoff":
         return _cmd_handoff(args)
+    if args.cmd == "role":
+        return _cmd_role(args)
+    if args.cmd == "playbook":
+        return _cmd_playbook(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
