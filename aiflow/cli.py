@@ -365,6 +365,24 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_role_show.add_argument("--vault-root", default=None)
     sp_role_validate = role_sub.add_parser("validate", help="validate all roles against schema")
     sp_role_validate.add_argument("--vault-root", default=None)
+    sp_role_eval = role_sub.add_parser("eval", help="role evaluation harness")
+    eval_sub = sp_role_eval.add_subparsers(dest="eval_cmd", metavar="<subcommand>", required=True)
+    sp_eval_list = eval_sub.add_parser("list", help="list eval scenarios")
+    sp_eval_list.add_argument("role")
+    sp_eval_list.add_argument("--vault-root", default=None)
+    sp_eval_record = eval_sub.add_parser("record", help="record one scenario score (0-2 x 6)")
+    sp_eval_record.add_argument("--role", required=True)
+    sp_eval_record.add_argument("--scenario", required=True)
+    for _dim in (
+        "reads-context", "evidence", "missed-risks",
+        "overreach", "actionable", "questions",
+    ):
+        sp_eval_record.add_argument(f"--{_dim}", type=int, required=True, dest=_dim.replace("-", "_"))
+    sp_eval_record.add_argument("--notes", default="")
+    sp_eval_record.add_argument("--vault-root", default=None)
+    sp_eval_summary = eval_sub.add_parser("summary", help="average scores per dimension")
+    sp_eval_summary.add_argument("--role", required=True)
+    sp_eval_summary.add_argument("--vault-root", default=None)
 
     sp_playbook = sub.add_parser("playbook", help="vault playbooks (list/show/validate)")
     playbook_sub = sp_playbook.add_subparsers(dest="playbook_cmd", metavar="<subcommand>", required=True)
@@ -1372,6 +1390,28 @@ def _cmd_role(args) -> int:
         r = show_role(args.name, vault_root=args.vault_root)
     elif args.role_cmd == "validate":
         r = validate_roles(vault_root=args.vault_root)
+    elif args.role_cmd == "eval":
+        from aiflow.tools.role_eval import list_scenarios, record_score, summarize
+        if args.eval_cmd == "list":
+            r = list_scenarios(args.role, vault_root=args.vault_root)
+        elif args.eval_cmd == "record":
+            scores = {
+                "reads_context": args.reads_context,
+                "evidence": args.evidence,
+                "missed_risks": args.missed_risks,
+                "overreach": args.overreach,
+                "actionable": args.actionable,
+                "questions": args.questions,
+            }
+            r = record_score(
+                args.role, args.scenario, scores,
+                notes=args.notes, vault_root=args.vault_root,
+            )
+        elif args.eval_cmd == "summary":
+            r = summarize(args.role, vault_root=args.vault_root)
+        else:
+            print("error: role eval <subcommand> required (list/record/summary)", file=sys.stderr)
+            return 2
     else:
         print("error: role <subcommand> required (list/show/validate)", file=sys.stderr)
         return 2
