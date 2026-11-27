@@ -396,6 +396,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_export.add_argument("--dry-run", action="store_true")
     sp_export.add_argument("--force", action="store_true")
 
+    sp_dashboard = sub.add_parser("dashboard", help="read-only project dashboard")
+    sp_dashboard.add_argument("--project", required=True)
+    sp_dashboard.add_argument("--vault-root", default=None)
+    sp_dashboard.add_argument("--html", default=None, help="write a static HTML file")
+    sp_dashboard.add_argument("--json", action="store_true")
+    sp_dashboard.add_argument("--events", type=int, default=20)
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1293,6 +1300,19 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_dashboard(args) -> int:
+    from aiflow.tools.dashboard import dashboard
+    r = dashboard(
+        args.project, vault_root=args.vault_root, html_out=args.html,
+        as_json=args.json, event_limit=args.events,
+    )
+    if r.ok and not args.html and not args.json:
+        print(r.data.get("text", ""))
+    else:
+        print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_export(args) -> int:
     from aiflow.tools.export import export_project
     r = export_project(
@@ -1907,6 +1927,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_pack(args)
     if args.cmd == "export":
         return _cmd_export(args)
+    if args.cmd == "dashboard":
+        return _cmd_dashboard(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":

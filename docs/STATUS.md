@@ -19,7 +19,7 @@
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+） |
 | 模式 | 无 | `state.yaml` 的 `mode/industry/role`；7 种 mode；ADR-069 |
-| 看板 | 无 | 只读本地看板（Phase 2） |
+| 看板 | `aiflow dashboard`（文本/JSON/HTML，只读，P2-9） | 编辑器 Phase 4 |
 
 **规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
 
@@ -49,7 +49,7 @@
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
-- **Phase 2 进行中（2026-11-27）**：P2-1~P2-8 已完成（gate→state / architect / tech_lead+mentor / Career / 文档模板 / MCU pack / 记忆写入 / export）；下一步 P2-9 只读看板。
+- **Phase 2 进行中（2026-11-27）**：P2-1~P2-9 已完成（gate→state / architect / tech_lead+mentor / Career / 文档模板 / MCU pack / 记忆写入 / export / dashboard）；下一步 P2-10 角色评估。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -81,7 +81,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1454 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2-1~P2-8 新增 48 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1461 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2-1~P2-9 新增 55 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -159,6 +159,7 @@
 | `tech_lead` / `mentor` | ✅ P2-3 已完成 | vault/roles/{tech_lead,mentor} + 5 场景；role validate 实校 |
 | Career 层 | ✅ P2-4 已完成 | `career.yaml` + schema + competency-map/learning-plan/architecture/management + V-13 |
 | 记忆候选/写入 | ✅ P2-7 已完成 | `aiflow project remember`（dry-run/--yes）+ `memory list`；decisions/requirements/session/code-map |
+| 只读看板 | ✅ P2-9 已完成 | `aiflow dashboard` 读 state/events/handoffs；文本/JSON/HTML；不控制 CC |
 | 文档生成/补全（需求/设计/接口/测试/决策） | ✅ P2-5 已完成 | vault/templates 5 模板 + conductor §9；不自动复制公司文档 |
 | `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
@@ -179,9 +180,9 @@
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
-5. Phase 2 进行中（P2-1~P2-8 完成）；按 `docs/PHASE2_PLAN.md` 继续：只读看板、角色评估、第二次验收。
+5. Phase 2 进行中（P2-1~P2-9 完成）；按 `docs/PHASE2_PLAN.md` 继续：角色评估、第二次验收。
 6. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 2 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 进行中（P2-1~P2-8 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 进行中（P2-1~P2-9 完成）。_

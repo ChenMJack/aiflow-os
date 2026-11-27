@@ -1,0 +1,135 @@
+"""P2-9 契约：只读看板 aiflow dashboard。
+
+位置：tests/contract/test_dashboard.py
+契约：
+  1) 读 state/events/handoffs，不改项目；
+  2) 文本/JSON/HTML 三种输出；
+  3) HTML 对事件内容转义（防注入）；
+  4) 缺失项目拒绝；
+  5) CLI 文本/JSON/HTML 走通。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+from aiflow.tools.dashboard import build_dashboard, dashboard, render_html, render_text
+from aiflow.tools.project import attach_project
+from aiflow.tools.state import set_state
+
+TASK = "T-20261127-009"
+
+
+def _write(directory: Path, name: str, fm: dict, body: str = "body\n") -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_text(
+        "---\n" + yaml.safe_dump(fm, sort_keys=False) + "---\n" + body,
+        encoding="utf-8",
+    )
+
+
+def _setup(tmp_path: Path, name: str = "proj"):
+    code = tmp_path / "company" / name
+    code.mkdir(parents=True)
+    (code / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    vault = tmp_path / "vault"
+    assert attach_project(code, name=name, vault_root=vault, data_root=tmp_path / "data").ok
+    assert set_state(name, phase="requirement", role="requirement", vault_root=vault).ok
+    project_dir = vault / "projects" / name
+    (project_dir / "events.jsonl").write_text(
+        "\n".join([
+            json.dumps({"ts": "2026-11-27T10:00:00+08:00", "stage": "requirement",
+                        "role": "requirement", "event": "start"}),
+            json.dumps({"ts": "2026-11-27T10:01:00+08:00",
+                        "stage": "<script>alert(1)</script>", "role": "requirement",
+                        "event": "artifact", "status": "approved"}),
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    handoff = project_dir / "handoffs" / TASK
+    fm = {
+        "task_id": TASK, "author_role": "requirement",
+        "created_at": "2026-11-27T10:00:00+08:00",
+        "status": "approved", "evidence_refs": ["x"], "confidence": "verified",
+    }
+    _write(handoff, "requirement.md", fm)
+    _write(handoff, "summary.md", fm)
+    return vault, project_dir
+
+
+def test_build_dashboard_reads_state_events_handoffs(tmp_path):
+    vault, _project_dir = _setup(tmp_path)
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data is not None
+    assert data["phase"] == "requirement"
+    assert data["role"] == "requirement"
+    assert len(data["events"]) == 2
+    assert data["handoffs"][0]["task"] == TASK
+    assert data["handoffs"][0]["statuses"]["requirement.md"] == "approved"
+
+
+def test_text_render_contains_sections(tmp_path):
+    vault, _project_dir = _setup(tmp_path)
+    data, _ = build_dashboard("proj", vault_root=vault)
+    text = render_text(data)
+    assert "Project: proj" in text
+    assert "Phase:" in text and "requirement" in text
+    assert "Recent events:" in text
+    assert "Handoffs:" in text and TASK in text
+
+
+def test_html_escapes_event_content(tmp_path):
+    vault, _project_dir = _setup(tmp_path)
+    data, _ = build_dashboard("proj", vault_root=vault)
+    page = render_html(data)
+    assert "<script>alert(1)</script>" not in page
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
+
+
+def test_dashboard_is_read_only(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    before = {p.relative_to(project_dir).as_posix(): p.read_bytes()
+              for p in project_dir.rglob("*") if p.is_file()}
+    r = dashboard("proj", vault_root=vault)
+    assert r.ok
+    after = {p.relative_to(project_dir).as_posix(): p.read_bytes()
+             for p in project_dir.rglob("*") if p.is_file()}
+    assert before == after
+
+
+def test_html_output_written(tmp_path):
+    vault, _project_dir = _setup(tmp_path)
+    out = tmp_path / "board.html"
+    r = dashboard("proj", vault_root=vault, html_out=out)
+    assert r.ok
+    assert out.is_file()
+    assert "<!doctype html>" in out.read_text(encoding="utf-8")
+
+
+def test_missing_project_rejected(tmp_path):
+    r = dashboard("ghost", vault_root=tmp_path / "vault")
+    assert not r.ok
+    assert "not found" in r.errors[0].message
+
+
+def test_cli_dashboard_text_json_html(tmp_path, capsys):
+    from aiflow.cli import main
+    vault, _project_dir = _setup(tmp_path)
+
+    rc = main(["dashboard", "--project", "proj", "--vault-root", str(vault)])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "Project: proj" in out and "requirement" in out
+
+    rc = main(["dashboard", "--project", "proj", "--vault-root", str(vault), "--json"])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["phase"] == "requirement"
+
+    html_path = tmp_path / "board.html"
+    rc = main(["dashboard", "--project", "proj", "--vault-root", str(vault),
+               "--html", str(html_path)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and Path(payload["data"]["html"]).is_file()
