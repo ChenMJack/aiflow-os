@@ -1,0 +1,64 @@
+---
+name: aiflow-conductor
+description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读角色子 agent，批量中转提问，收交接，应用 patch 并验证，更新 state/events。
+---
+
+# aiflow Conductor（主 CC 流程手册）
+
+> Phase 0 正式版；源在 `cc_skills/conductor/`，通过 `aiflow setup --install-cc-skills` opt-in 安装。
+> **它是指令，不是程序、不是沙箱**；执行的是主 CC。
+> 上位：`docs/CONDUCTOR.md`、`docs/BLUEPRINT.md`、`ARCHITECTURE.md`。
+
+## 0. 边界
+
+- 一个工作流 = 一个主 CC；角色是工人，不做自治蜂群。
+- 主 CC 不读全仓库、不做具体业务分析、不直接改业务代码；副作用（patch/build/run/commit）由主 CC 执行。
+- 公司项目未授权**零写入**；子 agent 默认只读 + 报告返回。
+- 不建项目 `.claude/`、`CLAUDE.md`、`.mcp.json`；不改公司项目 `.gitignore`。
+- 状态在 `state.yaml`，交接在 `handoffs/`；主 CC 可 checkpoint/重启。
+
+## 1. 启动 / 恢复
+
+1. 读 `vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
+2. 一行说明：任务 / 当前 stage / 已完成 / 待办。
+3. 提 1-2 条路线（阶段、角色、产物、预计成本、需确认点），等用户确认；用户可改阶段/角色/跳过/换路线。
+4. 确认后写 `state.playbook` / `state.route_overrides`；追加 `events.jsonl` 的 `start`。
+
+## 2. 每个 stage
+
+1. 读 `vault/roles/<role>/role.yaml`。
+2. 派**只读**子 agent（默认不给写工具），只传：role.yaml、bounded 输入文件、输出契约、提问协议、预算、禁止项。
+3. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
+4. 收报告；校验 `handoffs/<task>/` 的 frontmatter 与必需文件；缺文件不进入下一 stage。
+5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
+6. 写 `handoffs/<task>/`、更新 `state.yaml`、追加 events。
+
+## 3. Patch + 验证
+
+1. developer 只返回 unified diff，不写项目。
+2. 主 CC 过 policy/gate 后应用；在项目 git 中生成**权威 `git diff`**。
+3. 主 CC 执行 build/run/debug，写 `verify.md`；`build_ok` 才进复审。
+4. reviewer 只读 requirement + 权威 diff + code-notes，不读开发聊天/口头描述。
+
+## 4. 失败与回退
+
+- 需求缺失/歧义 → requirement；设计缺陷 → developer/architect；实现缺陷 → developer；构建/运行失败 → developer；测试规格错 → requirement。
+- 每个回退环 ≤3 轮；超过 → `blocked`，把证据摆给用户。
+- 子角色超时/崩溃：重试 1-2 次；仍失败 → 主 CC 显式换帽子（记录 `route_overrides`）或 blocked。
+
+## 5. 事件与预算
+
+- `events.jsonl`：`stage/role/start/end/question/artifact/error`，带 `ts`/`task_id`；UI 只读，Phase 2。
+- 预算：问题数、tool calls、文件数、时间；超限写 checkpoint 并问用户。
+- 同一错误 3 次、同一文件改 3 次仍失败 → 停，要求新证据。
+
+## 6. 结束
+
+- 汇总结论、证据与残余风险；提议记忆候选（用户确认后写）。
+- 记录 decisions/requirements/code-map/session；不存聊天全文。
+- 每个 stage 结束写 checkpoint；重启后先复述 task/stage/done/todo。
+
+## 7. 零写入
+
+- 不给子 agent 项目写权限；公司项目只由主 CC 应用授权 patch。
+- 用前后 checksum 证明零写入；hooks/沙箱是 Phase 2 的硬化项。

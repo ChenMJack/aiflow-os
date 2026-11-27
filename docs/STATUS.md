@@ -47,7 +47,7 @@
 - **文档第三轮（v4.2 范围收窄）已完成**：只做嵌入式相关公司；Linux 优先、MCU 第二；行业包×角色包；任务+学习并重；架构 12 个月主线；见 ADR-066~068 与 `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`。
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
-- **Phase 0 进行中（2026-11-27）**：V-1~V-4 schema 契约测试已全部落地；`vault/` 角色/剧本（4 role.yaml、5 playbook）与 `pack.schema.yaml` 待做。
+- **Phase 0 进行中（2026-11-27）**：V-1~V-4 schema 契约测试已全部落地；conductor skill 已正式化并登记；`vault/` 角色/剧本（4 role.yaml、5 playbook）与 `pack.schema.yaml` 待做。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -137,7 +137,7 @@
 | `vault/` 目录与 `.gitignore` | Target | Phase 0：建 `vault/` 并在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准） |
 | `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | Target | Phase 1；代码只存指针，不复制 |
-| conductor skill | Target | **Phase -1 用一次性草稿验证**；**Phase 0 写** `cc_skills/conductor/SKILL.md` 并加入 manifest（源在 `cc_skills/`，通过 `setup --install-cc-skills` 安装到 `~/.claude/skills/`，opt-in）；**Phase 1 正式验证/使用** |
+| conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
 | `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | Target | Phase 1；迁移 knowledge/cases/references；`docs/` 由你放置；profile 留 data |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |

@@ -17,6 +17,10 @@ skills:
     install_name: aiflow-router
     kind: router
     description: 用户意图 → 1-2 个角色 → 工具；无匹配时回退 CC 自由分析
+  - source: conductor
+    install_name: aiflow-conductor
+    kind: conductor
+    description: 主 CC 的流程指挥官：读 state/playbook，派角色子对话，收交接，应用 patch，更新状态
   - source: roles/architect
     install_name: aiflow-role-architect
     kind: role
