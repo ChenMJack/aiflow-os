@@ -458,6 +458,20 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_import.add_argument("--dry-run", action="store_true")
     sp_import.add_argument("--yes", action="store_true")
 
+    from aiflow.tools.docs import DOC_TYPES as _DOC_TYPES
+    sp_docs = sub.add_parser("docs", help="generate/lint project docs from templates")
+    docs_sub = sp_docs.add_subparsers(dest="docs_cmd", metavar="<subcommand>", required=True)
+    sp_docs_new = docs_sub.add_parser("new", help="create a doc from a template (default dry-run)")
+    sp_docs_new.add_argument("--project", required=True)
+    sp_docs_new.add_argument("--type", required=True, choices=list(_DOC_TYPES))
+    sp_docs_new.add_argument("--title", required=True)
+    sp_docs_new.add_argument("--task", default="")
+    sp_docs_new.add_argument("--vault-root", default=None)
+    sp_docs_new.add_argument("--yes", action="store_true")
+    sp_docs_lint = docs_sub.add_parser("lint", help="check titles/sections/local links")
+    sp_docs_lint.add_argument("--project", required=True)
+    sp_docs_lint.add_argument("--vault-root", default=None)
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1355,6 +1369,22 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_docs(args) -> int:
+    from aiflow.tools.docs import lint_docs, new_doc
+    if args.docs_cmd == "new":
+        r = new_doc(
+            args.project, args.type, args.title, task=args.task,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+    elif args.docs_cmd == "lint":
+        r = lint_docs(args.project, vault_root=args.vault_root)
+    else:
+        print("error: docs <subcommand> required (new/lint)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_import(args) -> int:
     from aiflow.tools.importer import import_bundle
     r = import_bundle(
@@ -2059,6 +2089,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_scaffold(args)
     if args.cmd == "import":
         return _cmd_import(args)
+    if args.cmd == "docs":
+        return _cmd_docs(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
