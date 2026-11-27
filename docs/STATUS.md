@@ -48,7 +48,7 @@
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
-- **Phase 1 进行中（2026-11-27）**：P1-1~P1-8 已完成（CLI 四件套 / 记忆迁移 / clean+purge / Linux pack / architect 帽子）；下一步 P1-9 Career 闭环或 P1-10 端到端。
+- **Phase 1 进行中（2026-11-27）**：P1-1~P1-9 已完成（CLI 四件套 / 记忆迁移 / clean+purge / Linux pack / architect 帽子 / Career 模板）；下一步 P1-10 端到端验收（需授权项目）。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -80,7 +80,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1401 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-8 新增 64 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1404 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-9 新增 67 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -145,13 +145,13 @@
 | vault clean/purge 语义 | ✅ P1-6 已完成 | `clean` 不删 vault（DATA_DIR 重叠拒绝）；`company purge --company` 清 data + 匹配 vault 项目 |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
 | 需求/PM/用户评审节点 | Target | Phase 2；Phase 1 由主 CC 用检查表代做 |
-| 个人思维画像 | Target | Phase 0-1：`vault/personal/thinking-profile.md` |
+| 个人思维画像 | 🚧 P1-9 模板已建 | `vault/personal/thinking-profile.md`（待用户逐项确认/改写） |
 | v4 角色/剧本/vault 契约测试 | ✅ Phase 0 完成 | V-1~V-4 + pack 结构已落地并实校 vault/packs；V-6~V-8/V-11/V-12 完整能力 Phase 1；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | ✅ P1-7 第一批知识已建 | `areas/*` checklist/glossary/build/debug；按真实项目继续补 |
 | `packs/mcu` | Target | Phase 2 第二优先（现有 MCU adapter 在 Phase 1 仍可用） |
 | `architect` 帽子 + `architecture_review` | 🚧 P1-8 纸面已完成 | `vault/playbooks/architecture_review.yaml` + conductor skill §8；正式角色 Phase 2 |
 | `tech_lead` / `mentor` | Target | Phase 2 |
-| Career 层（competency-map/learning-plan/reflections） | Target | Phase 1-2；最小闭环 Phase 1 |
+| Career 层 | 🚧 P1-9 最小闭环模板已建 | reflections/questions/thinking-profile；competency-map/learning-plan Phase 2 |
 | 文档生成/补全（需求/设计/接口/测试/决策） | Target | Phase 2 |
 | `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
