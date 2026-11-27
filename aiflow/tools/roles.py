@@ -13,6 +13,7 @@ import yaml
 
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.role_guard import guard as _guard
 from aiflow.core.schema_lite import validate
 
 TOOL_NAME = "role"
@@ -94,6 +95,25 @@ def show_role(name: str, *, vault_root: str | Path | None = None):
     return make_success(
         TOOL_NAME,
         data={"path": str(path), "role": role, "schema_errors": errors},
+    )
+
+
+def guard_role(
+    name: str,
+    action: str,
+    *,
+    tool: str | None = None,
+    vault_root: str | Path | None = None,
+):
+    allowed, reason = _guard(name, action, tool=tool, vault_root=vault_root)
+    if allowed:
+        return make_success(TOOL_NAME, data={
+            "role": name, "action": action, "tool": tool, "allowed": True, "reason": reason,
+        })
+    return make_failure(
+        TOOL_NAME,
+        errors=[{"type": "policy_denied", "message": reason}],
+        data={"role": name, "action": action, "tool": tool, "allowed": False},
     )
 
 

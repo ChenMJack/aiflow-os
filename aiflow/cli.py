@@ -365,6 +365,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_role_show.add_argument("--vault-root", default=None)
     sp_role_validate = role_sub.add_parser("validate", help="validate all roles against schema")
     sp_role_validate.add_argument("--vault-root", default=None)
+    sp_role_guard = role_sub.add_parser("guard", help="check forbidden_actions/tools whitelist")
+    sp_role_guard.add_argument("--role", required=True)
+    sp_role_guard.add_argument("--action", required=True)
+    sp_role_guard.add_argument("--tool", default=None)
+    sp_role_guard.add_argument("--vault-root", default=None)
     sp_role_eval = role_sub.add_parser("eval", help="role evaluation harness")
     eval_sub = sp_role_eval.add_subparsers(dest="eval_cmd", metavar="<subcommand>", required=True)
     sp_eval_list = eval_sub.add_parser("list", help="list eval scenarios")
@@ -1504,6 +1509,11 @@ def _cmd_role(args) -> int:
         r = show_role(args.name, vault_root=args.vault_root)
     elif args.role_cmd == "validate":
         r = validate_roles(vault_root=args.vault_root)
+    elif args.role_cmd == "guard":
+        from aiflow.tools.roles import guard_role
+        r = guard_role(
+            args.role, args.action, tool=args.tool, vault_root=args.vault_root,
+        )
     elif args.role_cmd == "eval":
         from aiflow.tools.role_eval import list_scenarios, record_score, summarize
         if args.eval_cmd == "list":
