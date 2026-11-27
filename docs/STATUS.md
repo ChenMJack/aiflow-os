@@ -17,7 +17,7 @@
 | 角色/剧本 | `cc_skills/roles/*` 旧薄视角；YAML workflow legacy | `vault/roles/*/{role.yaml,SKILL.md}` + `vault/playbooks/*.yaml` + conductor skill |
 | 行业包/角色包 | 无 | `packs/linux`（第一）、`packs/mcu`（第二）、汽车/制造/消费后置；角色包按阶段 |
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
-| 学习层 | 无 | `vault/personal/career/` + `architect`/`tech_lead`/`mentor`（Phase 1-2） |
+| 学习层 | 无 | `vault/personal/career/` + `architect`（Phase 1-2）+ `tech_lead`/`mentor`（Phase 2） |
 | 模式 | 无 | `state.yaml` 的 `mode/industry/role`；7 种 mode；ADR-069 |
 | 看板 | 无 | 只读本地看板（Phase 2） |
 
@@ -50,18 +50,18 @@
 
 ## 2. Phase -1 状态
 
-> **Phase -1 用一次性草稿**：临时 conductor SKILL / state / handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准），**草稿不提交**；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束只把结论写 `docs/FEASIBILITY.md` 并回写本文 §2，随 Phase 0 文档一起提交。这样 Phase -1 不会和 Phase 0 顺序冲突。
+> **Phase -1 用一次性草稿**：临时 conductor SKILL / state / handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准），**草稿不提交**；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束把结论写 `docs/FEASIBILITY.md` 并回写本文 §2，**立即提交**（作为 Go/No-Go 记录）；草稿不提交。这样 Phase -1 不会和 Phase 0 顺序冲突。
 
 | # | 核心 8 项 | 状态 | 说明 |
 |---|---|---|---|
-| 0 | 环境/场地（准备项） | 🚧 | VS Code 扩展优先；`test_camera_qt` 副本 + 临时小项目 |
+| 0 | 环境/场地（准备项） | 🚧 | VS Code 扩展优先；`test_camera_qt` **只读** + 自建/个人临时小项目（**不复制公司代码**） |
 | 1 | conductor skill | ⬜ | 主 CC 能否加载并按流程执行 |
 | 2 | 子 agent 独立上下文 | ⬜ | 只靠传入文件+prompt 工作 |
 | 3 | 子 agent 工具访问 | ⬜ | CLI/MCP；不能则主 CC 代执行 |
 | 4 | 提问中转 | ⬜ | 批量问、发回；不能则重开成本 |
 | 5 | patch + 权威 diff | ⬜ | 主 CC 应用、生成 diff、复审读 |
 | 6 | state/handoff 恢复 | ⬜ | 重启主会话后继续 |
-| 7 | events/看板 | ⬜ | 阶段/角色/时间/产物 |
+| 7 | `events.jsonl` | ⬜ | 阶段/角色/时间/产物可写入/读取；看板 Phase 2，不阻塞 |
 | 8 | 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
 | + | 附加：子 agent 工具权限 | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
 
@@ -131,7 +131,7 @@
 | `vault/` 目录与 `.gitignore` | Target | Phase 0：建 `vault/` 并在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准） |
 | `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | Target | Phase 1；代码只存指针，不复制 |
-| conductor skill | Target | **Phase -1 用一次性草稿验证**；**Phase 0 写** `cc_skills/conductor/SKILL.md` 并加入 manifest；**Phase 1 正式验证/使用** |
+| conductor skill | Target | **Phase -1 用一次性草稿验证**；**Phase 0 写** `cc_skills/conductor/SKILL.md` 并加入 manifest（源在 `cc_skills/`，通过 `setup --install-cc-skills` 安装到 `~/.claude/skills/`，opt-in）；**Phase 1 正式验证/使用** |
 | `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | Target | Phase 1；迁移 knowledge/cases/references；`docs/` 由你放置；profile 留 data |
 | 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
@@ -160,8 +160,8 @@
 ## 7. 下一轮操作
 
 1. 读本文 §0 + `BLUEPRINT.md` + `ARCHITECTURE.md`。
-2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；记录到 §2 + `FEASIBILITY.md`。
-3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）；**schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`（核心契约，版本化）**；实现 `TESTING.md` §10 V-1~V-4 的契约测试（§10 已定义）。
+2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；结束写 `docs/FEASIBILITY.md` + 回写 §2，并提交。
+3. Phase -1 Go 后进入 Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml + SKILL.md、**5 条纸面 playbook（ADR-052 第一批五条）**（Phase 1 先实现 2 条主闭环）；建 `packs/linux/` 目录 + `pack.yaml` 纸面契约；**schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`**；实现 **V-1~V-4** 契约测试（Phase 1 再补 V-6~V-8/V-11/V-12）。
 4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
 5. Go/No-Go 不通过则调整架构；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 

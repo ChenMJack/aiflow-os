@@ -399,6 +399,8 @@ telemetry:
 
 ### 3.5 upper_pc_sim3（Windows Python/PyQt5，Stage B 第 2 切片）
 
+> 注：§3.5/§3.6 的“工具侧副本”是 v3 历史示例；**v4 起代码永不复制，只存指针（ADR-060）**。不要按这两节复制公司代码。
+
 **profile（工具侧）**：`data/workspaces/upper_pc_sim3_574f4de0/profile.yaml`
 **项目（工具侧副本）**：`E:\aiflow\test\wirelessLed_sim3\tools\upper_pc_sim3`；原件 `C:\Users\PC\Desktop\wireless led\test\wirelessLed_sim3\tools\upper_pc_sim3`（只读，未改）
 **性质**：HC32 Keil 工程的上位机（PyQt5 GUI），串口 + 网关协议 + 节点配置；入口 `main.py`。

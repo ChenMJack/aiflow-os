@@ -22,7 +22,7 @@ description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角
 - CC 按 `description` 判断是否加载；加载后把正文当作“工作手册/检查表”遵守。
 - 可以被显式调用（`/aiflow-conductor`），也可以按任务自动加载。
 - **它不是程序、不是后台服务、不会自己运行**；运行的是 CC。
-- 装到 `~/.claude/skills/`（opt-in），不写公司项目。
+- 源在 `cc_skills/conductor/SKILL.md`；通过 `aiflow setup --install-cc-skills` 装到 `~/.claude/skills/`（opt-in），不写公司项目。
 
 ---
 
@@ -283,7 +283,7 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 4. 子 agent 问问题，主 CC 能中转并继续；不能则重开成本可接受。
 5. 主 CC 能应用 patch、生成权威 `git diff`、让复审读。
 6. `state`/`handoff` 能在重启后恢复。
-7. `events.jsonl` + 只读看板能工作。
+7. `events.jsonl` 能写入/读取；只读看板 Phase 2，不阻塞 Phase -1。
 8. 项目目录零写入（除授权 patch）；子 agent 默认只读，写仅 `vault/`/`handoffs/`。
 
 **Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。

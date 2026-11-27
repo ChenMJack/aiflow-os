@@ -85,7 +85,7 @@
 | F-4 | 提问中转 | 批量问、发回；不能则重开成本可接受 | 同上 |
 | F-5 | patch + 权威 diff | 主 CC 应用、生成 diff、复审读 | 同上 |
 | F-6 | state/handoff 恢复 | 重启主会话后继续 | 同上 |
-| F-7 | events/看板 | 阶段/角色/时间/产物可见 | 同上 |
+| F-7 | `events.jsonl` | 阶段/角色/时间/产物可写入/读取；看板 Phase 2，不阻塞 | 同上 |
 | F-8 | 零写入 | 项目 `git status` 干净（除授权 patch） | 同上 |
 
 **Go/No-Go**：至少 6/8 通过；“零写入/state 恢复/patch+diff”必须通过。详见 `docs/CONDUCTOR.md` §14。
@@ -160,7 +160,7 @@
 | V-12 | `pack.yaml` schema/加载/requires；`packs/linux`/`packs/mcu` 只加文件不改核心 | `tests/contract/test_pack_contract.py` |
 | V-13 | career 资产 schema（competency/learning/reflections） | `docs/schema/career.schema.yaml` + `tests/contract/test_career_schema.py`（Phase 2） |
 
-**Phase 0-1 完成标准**：V-1~V-4、V-6~V-8、V-11、V-12 通过；V-5 由 Phase -1 人工记录；V-9/V-13 后置。
+**完成标准**：Phase 0 = V-1~V-4；Phase 1 = V-6~V-8、V-11、V-12；V-5 由 Phase -1 人工记录；V-9/V-13 后置。**V-1~V-4 不是 Phase 0-1 一起做，而是 Phase 0 先做。**
 
 ---
 

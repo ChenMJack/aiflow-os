@@ -216,7 +216,8 @@ vault/roles/<name>/
     └── scenarios.md
 ```
 
-`cc_skills/roles/*` 是旧的薄视角，Phase 1 迁移后归档。
+`cc_skills/roles/*` 是旧的薄视角，Phase 1 只建 4 个新角色，旧文件归档（不直接迁移）。
+**Phase 0 最小交付**：`role.yaml` + `SKILL.md`；`CHANGELOG.md`/`evals/` 可在 Phase 0-1 补齐。
 
 ## 12. Career 资产（`vault/personal/career/`）
 

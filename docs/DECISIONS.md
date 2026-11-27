@@ -183,7 +183,7 @@
 
 - **背景**：蓝图涉及子 agent/提问中转/patch/state 恢复等未验证机制；不先验证就是空想。
 - **选择**：
-  1. 3-5 天，VS Code 扩展 + `test_camera_qt` 副本 + 临时小项目 + 可选真实小任务；
+  1. 3-5 天，VS Code 扩展 + `test_camera_qt` **只读** + 自建/个人临时小项目 + 可选真实小任务；**不复制公司代码**；
   2. 验证 8 项；至少 6/8 通过；“零写入/state 恢复/patch+diff”必须通过；
   3. 不改 aiflow 核心；不改公司项目；
   4. 产出 `FEASIBILITY.md` + STATUS 记录。
