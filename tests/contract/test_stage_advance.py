@@ -74,6 +74,17 @@ def _git_ready(task_dir: Path) -> None:
     _write(task_dir, "summary.md", _fm("conductor", "done"))
 
 
+def _write_test_run(task_dir: Path, failed: int = 0) -> None:
+    data = {
+        "version": 1,
+        "task_id": TASK,
+        "plan": "test-plan.md",
+        "cases": [{"id": "T1", "status": "fail" if failed else "pass", "evidence": ["x"]}],
+        "summary": {"total": 1, "passed": 1 - failed, "failed": failed, "skipped": 0},
+    }
+    (task_dir / "test-run.json").write_text(json.dumps(data), encoding="utf-8")
+
+
 def test_gate_failure_leaves_state_unchanged(tmp_path):
     vault, project_dir, task_dir, state_path = _setup(tmp_path)
     assert set_state("proj", phase="requirement", vault_root=vault).ok
@@ -141,6 +152,31 @@ def test_git_requires_test_phase(tmp_path):
     assert r.ok, r.to_dict()
     assert yaml.safe_load(state_path.read_text(encoding="utf-8"))["project"]["phase"] == "done"
     assert yaml.safe_load(state_path.read_text(encoding="utf-8"))["role"] == "git"
+
+
+def test_advance_test_then_git(tmp_path):
+    vault, _project_dir, task_dir, state_path = _setup(tmp_path)
+    for phase in ("requirement", "development", "review"):
+        assert set_state("proj", phase=phase, vault_root=vault).ok
+    _write(task_dir, "review.md", _fm("reviewer", "approved"))
+    _write(task_dir, "summary.md", _fm("conductor", "done"))
+    _write(task_dir, "test-plan.md", _fm("tester", "approved"))
+
+    r = advance_stage("proj", TASK, "test", vault_root=vault)
+    assert r.ok, r.to_dict()
+    state = yaml.safe_load(state_path.read_text(encoding="utf-8"))
+    assert state["project"]["phase"] == "test"
+    assert state["role"] == "tester"
+
+    _write_test_run(task_dir, failed=1)
+    r = advance_stage("proj", TASK, "git", vault_root=vault)
+    assert not r.ok
+    assert any("summary.failed must be 0" in e for e in r.data["gate"]["errors"])
+
+    _write_test_run(task_dir, failed=0)
+    r = advance_stage("proj", TASK, "git", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert yaml.safe_load(state_path.read_text(encoding="utf-8"))["project"]["phase"] == "done"
 
 
 def test_dry_run_does_not_write(tmp_path):

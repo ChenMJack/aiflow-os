@@ -181,6 +181,53 @@ def test_invalid_task_id_rejected(tmp_path):
     assert "invalid task id" in r.errors[0].message
 
 
+def _write_test_run(task_dir: Path, failed: int = 0) -> None:
+    data = {
+        "version": 1,
+        "task_id": TASK,
+        "plan": "test-plan.md",
+        "cases": [
+            {"id": "T1", "status": "fail" if failed else "pass", "evidence": ["x"]}
+        ],
+        "summary": {"total": 1, "passed": 1 - failed, "failed": failed, "skipped": 0},
+    }
+    (task_dir / "test-run.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_test_gate_requires_review_and_plan(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "review.md", _fm("reviewer", "approved"))
+    r = check_handoff("proj", TASK, "test", vault_root=vault)
+    assert not r.ok
+    assert any("missing test-plan.md" in e for e in r.data["errors"])
+
+    _write(task_dir, "test-plan.md", _fm("tester", "approved"))
+    r = check_handoff("proj", TASK, "test", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
+def test_git_gate_requires_passing_test_run_if_plan_exists(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "review.md", _fm("reviewer", "approved"))
+    _write(task_dir, "summary.md", _fm("conductor", "done"))
+    _write(task_dir, "test-plan.md", _fm("tester", "approved"))
+
+    r = check_handoff("proj", TASK, "git", vault_root=vault)
+    assert not r.ok
+    assert any("missing test-run.json" in e for e in r.data["errors"])
+
+    _write_test_run(task_dir, failed=1)
+    r = check_handoff("proj", TASK, "git", vault_root=vault)
+    assert not r.ok
+    assert any("summary.failed must be 0" in e for e in r.data["errors"])
+
+    _write_test_run(task_dir, failed=0)
+    r = check_handoff("proj", TASK, "git", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
 def test_cli_handoff_init_check_list(tmp_path, capsys):
     from aiflow.cli import main
     vault, base = _setup(tmp_path)

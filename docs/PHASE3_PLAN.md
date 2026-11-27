@@ -28,7 +28,7 @@
 
 ## 1. 原子单元序列
 
-### P3-1 `tester` 角色 + 测试流程
+### P3-1 `tester` 角色 + 测试流程 ✅ 已完成（2026-11-27）
 
 - `vault/roles/tester/{role.yaml,SKILL,CHANGELOG,evals}`：stages [test]。
 - 输出：`test-plan.md`、`test-script.py`、`test-run.json`（VAULT §3.3）。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜Phase 3 计划待确认；第一个单元 P3-1 tester。_
+_最后更新：2026-11-27｜P3-1 tester 完成；下一个单元 P3-2 git 角色。_

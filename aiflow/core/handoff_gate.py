@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, datetime
 from pathlib import Path
@@ -12,6 +13,8 @@ from typing import Any
 
 import yaml
 
+from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.schema_lite import validate
 from aiflow.core.vault_schema import ROLES
 
 STATUSES: tuple[str, ...] = (
@@ -23,7 +26,7 @@ REQUIRED_FIELDS: tuple[str, ...] = (
     "task_id", "author_role", "created_at", "status", "evidence_refs", "confidence",
 )
 ALLOWED_EXTRA_FIELDS = {"build_ok"}
-NEXT_STAGES: tuple[str, ...] = ("development", "review", "git")
+NEXT_STAGES: tuple[str, ...] = ("development", "review", "test", "git")
 
 _TASK_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
 _CREATED_RE = re.compile(
@@ -90,6 +93,25 @@ def validate_frontmatter(fm: dict[str, Any]) -> list[str]:
     return errors
 
 
+def validate_test_run(path: Path) -> list[str]:
+    """校验 test-run.json（schema + failed==0）。"""
+    if not path.is_file():
+        return [f"missing {path.name}"]
+    schema_path = TOOL_ROOT / "docs" / "schema" / "test-run.schema.yaml"
+    if not schema_path.is_file():
+        return [f"test-run schema not found: {schema_path}"]
+    try:
+        schema = yaml.safe_load(schema_path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        return [f"{path.name}: cannot read: {e}"]
+    errors = validate(data, schema)
+    failed = (data.get("summary") or {}).get("failed") if isinstance(data, dict) else None
+    if isinstance(failed, int) and failed != 0:
+        errors.append(f"{path.name}: summary.failed must be 0 (got {failed})")
+    return errors
+
+
 def check_gate(handoff_dir: Path, next_stage: str) -> list[str]:
     """返回阻止进入 next_stage 的错误；空列表表示通过。"""
     errors: list[str] = []
@@ -124,11 +146,19 @@ def check_gate(handoff_dir: Path, next_stage: str) -> list[str]:
         verify = need("verify.md")
         if verify is not None and verify.get("build_ok") is not True:
             errors.append("verify.md build_ok must be true")
+    elif next_stage == "test":
+        review = need("review.md")
+        need("test-plan.md")
+        if review is not None and review.get("status") != "approved":
+            errors.append("review.md status must be approved")
     elif next_stage == "git":
         review = need("review.md")
         need("summary.md")
         if review is not None and review.get("status") != "approved":
             errors.append("review.md status must be approved")
+        # If a test plan exists, a passing test-run is required before git.
+        if (handoff_dir / "test-plan.md").is_file():
+            errors.extend(validate_test_run(handoff_dir / "test-run.json"))
     else:
         errors.append(f"unknown next_stage {next_stage!r}")
 

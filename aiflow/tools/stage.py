@@ -27,11 +27,13 @@ TOOL_NAME = "stage_advance"
 DEFAULT_PHASE = {
     "development": "development",
     "review": "review",
+    "test": "test",
     "git": "done",
 }
 DEFAULT_ROLE = {
     "development": "developer",
     "review": "reviewer",
+    "test": "tester",
     "git": "git",
 }
 
