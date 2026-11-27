@@ -25,6 +25,9 @@ REQUIRED = {
     "commit-message.md": ("## Types", "## Rules"),
     "branch-strategy.md": ("## 分支", "## 合并", "## 回滚"),
     "conflict.md": ("## 步骤", "## 禁止"),
+    "management-plan.md": ("## Goal / non-goals", "## Milestones", "## Dependencies", "## Risks"),
+    "risk-register.md": ("## 规则",),
+    "stakeholder-map.md": ("## 规则",),
 }
 
 

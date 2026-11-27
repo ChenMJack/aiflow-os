@@ -44,7 +44,7 @@
 - 测试：role validate；模板布局；不自动 commit/push。
 - 依赖：P3-1。
 
-### P3-3 `manager`（People Manager，轻量）
+### P3-3 `manager`（People Manager，轻量）✅ 已完成（2026-11-27）
 
 - `vault/roles/manager/`：stages [management]；输出 plan/risk/stakeholder/decision。
 - `vault/personal/career/management/` 模板完善。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1/P3-2 完成；下一个单元 P3-3/P3-4。_
+_最后更新：2026-11-27｜P3-1~P3-3 完成；下一个单元 P3-4 mentor 或 P3-5 scaffold。_
