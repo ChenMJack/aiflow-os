@@ -1,0 +1,287 @@
+# Conductor：主 CC 的流程手册
+
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
+> 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
+> 相关：`ROLES.md`（角色契约）、`PLAYBOOKS.md`（剧本）、`VAULT.md`（state/handoff）
+
+---
+
+## 1. 先解释：skill 是什么
+
+Claude Code 的 skill = 一个文件夹 + `SKILL.md`：
+
+```markdown
+---
+name: aiflow-conductor
+description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角色子对话，收交接，更新状态。
+---
+# 指令正文
+```
+
+- CC 按 `description` 判断是否加载；加载后把正文当作“工作手册/检查表”遵守。
+- 可以被显式调用（`/aiflow-conductor`），也可以按任务自动加载。
+- **它不是程序、不是后台服务、不会自己运行**；运行的是 CC。
+- 装到 `~/.claude/skills/`（opt-in），不写公司项目。
+
+---
+
+## 2. Conductor 是什么
+
+**主 CC 的流程 SOP。** 它规定主 CC：
+
+1. 读 `state.yaml` + `playbook.yaml` + 用户意图。
+2. 用一行话提路线，等用户确认；允许用户改阶段/角色/跳过/换路线。
+3. 每个 stage：
+   - 读 `role.yaml`；
+   - 用 Agent 工具开角色子 agent，传入 role.yaml + 输入文件 + 输出契约 + 提问协议 + 预算；
+   - 收报告，校验 `handoffs/`；
+   - 有 questions → 批量问用户 → 发回/重开；
+   - 更新 state，写 events。
+4. 复审失败：按失败分类回退；最多 3 轮。
+5. 结束：汇总 + 提议记忆归档（用户确认）。
+
+**不做**：不读全仓库、不做具体分析、不直接改代码、不替角色做决定。
+
+---
+
+## 3. 它不是什么
+
+- 不是 Python 程序、不是后台服务；
+- 不是 MCP 工具；
+- 不是 subagent 本身；
+- 不是 workflow engine；
+- 不包含领域知识（领域知识在角色/剧本/记忆里）。
+
+**为什么用 skill 而不是 Python**：
+
+- conductor 需要判断（下一步找谁、问什么、怎么返工），自然语言更合适；
+- 你可以直接编辑、版本化、评估，不用改代码；
+- aiflow 保持确定性（执行/证据/校验），conductor 保持灵活；
+- 避免把 aiflow 做成通用 workflow 引擎。
+
+---
+
+## 4. 最小 skill
+
+```markdown
+---
+name: aiflow-conductor
+description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角色子对话，收交接，更新状态。
+---
+# Conductor
+1. 读 vault/projects/<p>/state.yaml 和 vault/playbooks/<name>.yaml。
+2. 用一行话提路线，等用户确认；允许用户改阶段/角色。
+3. 每个 stage：
+   - 读 vault/roles/<role>/role.yaml；
+   - 用 Agent 工具启动子 agent，传入 role.yaml + 输入文件 + 输出契约 + 提问协议 + 预算；
+   - 收报告；校验 handoffs/<task>/；
+   - 有问题 → 批量问用户 → 发回/重开；
+   - 更新 state；写 events.jsonl。
+4. 复审失败：按失败分类回退；最多 3 轮。
+5. 结束：汇总；提议更新 decisions/requirements/code-map/session；用户确认后写。
+```
+
+---
+
+## 5. 状态机
+
+```text
+docs_only → code_init → requirement → development → review → test → done
+任意状态 → blocked（缺信息/权限/硬件）
+done/maintenance → requirement（新需求/回归）
+```
+
+| 状态 | 入口 | 推荐角色 | 出口 |
+|---|---|---|---|
+| `docs_only` | 只有文档 | project-analyst | 代码到位 / 用户确认 |
+| `code_init` | 有代码无需求 | project-analyst | profile Ready / 用户确认 |
+| `requirement` | 有具体需求 | requirement | requirement.md 确认 |
+| `development` | 需求确认 | developer | patch + build/run 通过 |
+| `review` | 开发完成 | reviewer | approved |
+| `test` | 复审通过（可选） | tester | test-run 完成 |
+| `done` | 全部通过 | git/主 CC | 记忆归档 |
+| `blocked` | 缺信息/权限/硬件 | — | 用户补齐 |
+
+阶段显式；`brief` 只给建议，不自动切换。
+
+---
+
+## 6. 路线协商
+
+### 6.1 提议
+
+**主 CC 选的是剧本/路线，不是单个工具；工具由角色按契约使用。** 主 CC 读意图 + state + playbook，提 1-2 条路线：
+
+- 阶段列表；
+- 推荐角色；
+- 每阶段产物；
+- 预计时间/成本；
+- 需要用户确认的点。
+
+例：
+
+> “路线 A：需求 → 开发 → 编译运行 → 复审 → git；预计 4 个角色、40-60 分钟。  
+> 路线 B：跳过复审，直接 git；更快但风险高。  
+> 选 A / B / 改阶段？”
+
+### 6.2 用户可改
+
+- 选一条；
+- 改阶段（跳过测试、加复审、加架构）；
+- 加/减角色；
+- 换路线；
+- 中途改（暂停 → 重新提 → 保留 handoff → 记录 decisions）。
+
+### 6.3 记录
+
+- 确认后写 `state.playbook` + `state.route_overrides`；
+- 变更写 `knowledge/decisions.md`；
+- 不隐式改路线。
+
+---
+
+## 7. 派角色
+
+### 7.1 角色 prompt 组成
+
+1. `role.yaml`（契约）；
+2. 输入文件列表（只给需要的，不给全仓库）；
+3. 输出契约（写哪些 handoff 文件）；
+4. 提问协议（批量、编号、最多 8 个/轮、最多 3 轮）；
+5. 预算（tool calls/wall time/文件数）；
+6. 禁止项（不写项目、不部署、不提交）；
+7. 返回格式（status/artifacts/questions/summary/evidence/confidence）。
+
+### 7.2 执行方式
+
+| 方式 | 适用 |
+|---|---|
+| 同会话换帽子 | 小任务、快速分析 |
+| 子 agent / 隔离会话 | 需求、开发、复审（默认） |
+| 主 CC 代执行副作用 | patch/build/deploy/commit |
+| 人 | 决策、确认、物理事实 |
+
+### 7.3 提问中转
+
+- 子 agent 返回问题（`id/question/context/options/default/blocking`）；
+- 主 CC 一次问用户；
+- 答案发回/重开；
+- 最多 3 轮；之后带假设继续或标 `unknown`；
+- **兜底**：子 agent 不能继续时，重开带“原任务 + Q&A + 已产出文件”，最多 2-3 轮。
+
+### 7.4 产物写入与权限
+
+- **默认**：角色子 agent 在报告里返回结构化内容/文件内容，主 CC 写入 `handoffs/` 和 `vault/`（避免并发写冲突）。
+- 如果子 agent 有 tool-side 写权限，可直接写 `vault/`/`handoffs/`；**不得写公司项目**。
+- **公司项目文件只能由主 CC 过 policy 后应用 patch**；子 agent 不直接碰项目。
+- 任何写入都要 frontmatter + 原子写；失败不留下半成品。
+
+---
+
+## 8. 产物校验
+
+每个 stage 结束，主 CC 检查：
+
+- `handoffs/<task>/` 是否有必需文件；
+- frontmatter 是否完整；
+- status 是否正确；
+- 证据/置信度是否标注；
+- 下一角色是否能只靠这些文件继续。
+
+缺失 → 要求补/重跑；不通过不进入下一 stage。
+
+---
+
+## 9. 失败分类与回退
+
+| 失败类型 | 回到 | 携带 |
+|---|---|---|
+| 需求缺失/歧义 | requirement | review.md + open questions |
+| 设计缺陷 | developer（或 architect） | review.md + impact.md |
+| 实现缺陷 | developer | review.md + 权威 diff |
+| 规范违反 | developer | review.md + 规范条款 |
+| 构建/运行失败 | developer | build/run 日志 + 证据 |
+| 测试失败（规格错） | requirement | test-run + review |
+| 测试失败（代码错） | developer | test-run |
+| 环境/工具问题 | 主 CC/你 | 错误 + 证据 |
+
+**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。
+
+**子角色失败**：超时/崩溃/报告不完整 → 重试 1-2 次（带失败信息）；仍失败 → 主 CC 自己做该角色，或 `blocked` 问你；不无限重开。
+
+---
+
+## 10. 预算与看门狗
+
+| 层级 | 预算 | 超限 |
+|---|---|---|
+| 工具 | timeout/retry | 失败 + next_actions |
+| 角色 | 问题数/tool calls/文件数/时间 | 停 + 假设/unknown |
+| 任务 | 回退轮数/子角色数/总时间 | 停 + 问你 |
+| 项目 | token/磁盘 | 提示/清理 |
+
+- 检测“无进展”：同一错误 3 次、同一文件改 3 次仍失败 → 停；
+- 超限写 checkpoint，emit `budget_exceeded`，停下来问；
+- 先靠指令 + aiflow policy；Phase -1 若发现漂移，再加 Claude Code hooks。
+
+---
+
+## 11. 事件与看板
+
+**UI 是独立进程（两进程：主 CC / 看板）**：主 CC 写 `events.jsonl` + `state.yaml`，看板只读；UI 崩了不影响流程。
+
+主 CC 在 stage start/end/question/artifact/error 写 `events.jsonl`：
+
+```json
+{"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"start"}
+{"ts":"...","event":"question","questions":[...]}
+{"ts":"...","event":"artifact","artifacts":["handoffs/T1/requirement.md"]}
+{"ts":"...","event":"end","status":"done","tokens_estimate":1200}
+```
+
+UI 显示：当前剧本/阶段/角色、已用时间、token 估算（标“估算”）、产物、待办、复审/测试状态、最近决策。
+UI 只读；不控制 CC；UI 崩了不影响流程。
+后期编辑器：加角色/改顺序/约束/版本/dry-run/角色库；主 CC 读取更新后的 playbook。
+
+---
+
+## 12. Checkpoint / 恢复
+
+- 每个 stage 结束写 checkpoint（state + handoff）；
+- 主 CC 上下文过长/中断：新主 CC 读 `state` + `handoffs/` 继续；
+- 恢复时先说：“恢复任务 T1，当前 stage=development，已完成 requirement，待办 X。”
+
+**一个工作流 = 一个主 CC 对话**，但允许 checkpoint/重启；不要求一个对话从头到尾。
+
+---
+
+## 13. 可靠性边界
+
+skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写得太长。缓解：
+
+- 只写流程，不写领域细节；
+- 每步有产物校验；
+- 小步走，每 stage 写 checkpoint；
+- 事件日志；
+- 角色评估；
+- 硬限制放 aiflow policy 或 CC hook。
+
+---
+
+## 14. Phase -1 检查清单
+
+1. 主 CC 能加载 conductor skill，按剧本开角色子 agent。
+2. 子 agent 独立读文件、调 aiflow CLI/MCP、返回结构化报告。
+3. 子 agent 问问题，主 CC 能中转并继续；不能则重开成本可接受。
+4. 主 CC 能应用 patch、生成权威 `git diff`、让复审读。
+5. `state`/`handoff` 能在重启后恢复。
+6. `events.jsonl` + 只读看板能工作。
+7. token/时间可接受。
+8. 项目目录零写入（除授权 patch）。
+
+**Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。
+**No-Go**：调整架构（主 CC 多做一些、子 agent 少做一些；或手动会话；或同会话换帽子）。
+
+---
+
+_最后更新：2026-11-27｜v4 文档地基重构。_
