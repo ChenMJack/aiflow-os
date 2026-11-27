@@ -1,0 +1,200 @@
+"""V-4 扩展：aiflow handoff init/check/list（Phase 1 P1-3）。
+
+位置：tests/contract/test_handoff_cli.py
+契约：
+  1) init 建 handoffs/<task>/task.md（合法 frontmatter），幂等，--force 覆盖；
+  2) check 走 core.handoff_gate；缺文件/状态不对时非零退出并列出错误；
+  3) 进入 development / review / git 的三个质量门可分别通过/拒绝；
+  4) list 返回任务、文件与状态；
+  5) 非法 task id / 缺失项目被拒绝；
+  6) CLI init/check/list 走通。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+from aiflow.core.handoff_gate import read_frontmatter
+from aiflow.tools.handoff import check_handoff, init_handoff, list_handoffs
+from aiflow.tools.project import attach_project
+
+TASK = "T-20261127-001"
+
+
+def _setup(tmp_path: Path, name: str = "proj"):
+    code = tmp_path / "company" / name
+    code.mkdir(parents=True)
+    (code / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    vault = tmp_path / "vault"
+    r = attach_project(code, name=name, vault_root=vault, data_root=tmp_path / "data")
+    assert r.ok, r.to_dict()
+    return vault, vault / "projects" / name / "handoffs"
+
+
+def _fm(role: str = "developer", status: str = "ready_for_review", **extra):
+    data = {
+        "task_id": TASK,
+        "author_role": role,
+        "created_at": "2026-11-27T14:10:00+08:00",
+        "status": status,
+        "evidence_refs": ["x"],
+        "confidence": "verified",
+    }
+    data.update(extra)
+    return data
+
+
+def _write(directory: Path, name: str, fm: dict, body: str = "body\n") -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_text(
+        "---\n" + yaml.safe_dump(fm, sort_keys=False) + "---\n" + body,
+        encoding="utf-8",
+    )
+
+
+def test_init_creates_task_and_is_idempotent(tmp_path):
+    vault, base = _setup(tmp_path)
+    r = init_handoff("proj", TASK, vault_root=vault)
+    assert r.ok
+    assert r.data["created"] is True
+    task_md = base / TASK / "task.md"
+    fm = read_frontmatter(task_md)
+    assert fm["task_id"] == TASK
+    assert fm["status"] == "draft"
+    assert fm["author_role"] == "conductor"
+
+    r2 = init_handoff("proj", TASK, vault_root=vault)
+    assert r2.ok and r2.data["created"] is False
+
+    r3 = init_handoff("proj", TASK, vault_root=vault, force=True)
+    assert r3.ok and r3.data["created"] is True
+
+
+def test_check_missing_handoff_fails(tmp_path):
+    vault, _ = _setup(tmp_path)
+    r = check_handoff("proj", TASK, "development", vault_root=vault)
+    assert not r.ok
+    assert "not found" in r.errors[0].message
+
+
+def test_development_gate_requires_requirement_and_summary(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    task_dir.mkdir(parents=True)
+    r = check_handoff("proj", TASK, "development", vault_root=vault)
+    assert not r.ok
+    errors = r.data["errors"]
+    assert any("missing requirement.md" in e for e in errors)
+    assert any("missing summary.md" in e for e in errors)
+
+
+def test_development_gate_passes_when_approved(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "requirement.md", _fm("requirement", "approved"))
+    _write(task_dir, "summary.md", _fm("requirement", "approved"))
+    r = check_handoff("proj", TASK, "development", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
+def test_development_gate_rejects_draft_requirement(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "requirement.md", _fm("requirement", "draft"))
+    _write(task_dir, "summary.md", _fm("requirement", "draft"))
+    r = check_handoff("proj", TASK, "development", vault_root=vault)
+    assert not r.ok
+    assert any("status must be approved" in e for e in r.data["errors"])
+
+
+def test_review_gate_passes_with_build_ok(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "impact.md", _fm("developer", "ready_for_review"))
+    (task_dir / "diff.patch").write_text("--- a\n+++ b\n", encoding="utf-8")
+    _write(task_dir, "code-notes.md", _fm("developer", "ready_for_review"))
+    _write(task_dir, "verify.md", _fm("conductor", "verified", build_ok=True))
+    r = check_handoff("proj", TASK, "review", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
+def test_review_gate_rejects_build_failure(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "impact.md", _fm("developer", "ready_for_review"))
+    (task_dir / "diff.patch").write_text("--- a\n+++ b\n", encoding="utf-8")
+    _write(task_dir, "code-notes.md", _fm("developer", "ready_for_review"))
+    _write(task_dir, "verify.md", _fm("conductor", "verified", build_ok=False))
+    r = check_handoff("proj", TASK, "review", vault_root=vault)
+    assert not r.ok
+    assert any("build_ok must be true" in e for e in r.data["errors"])
+
+
+def test_review_gate_requires_diff(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "impact.md", _fm("developer", "ready_for_review"))
+    _write(task_dir, "code-notes.md", _fm("developer", "ready_for_review"))
+    _write(task_dir, "verify.md", _fm("conductor", "verified", build_ok=True))
+    r = check_handoff("proj", TASK, "review", vault_root=vault)
+    assert not r.ok
+    assert any("missing diff.patch" in e for e in r.data["errors"])
+
+
+def test_git_gate_requires_approved_review(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "review.md", _fm("reviewer", "changes_requested"))
+    _write(task_dir, "summary.md", _fm("conductor", "done"))
+    r = check_handoff("proj", TASK, "git", vault_root=vault)
+    assert not r.ok
+    assert any("status must be approved" in e for e in r.data["errors"])
+
+
+def test_git_gate_passes_when_approved(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "review.md", _fm("reviewer", "approved"))
+    _write(task_dir, "summary.md", _fm("conductor", "done"))
+    r = check_handoff("proj", TASK, "git", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
+def test_list_returns_tasks_and_statuses(tmp_path):
+    vault, base = _setup(tmp_path)
+    task_dir = base / TASK
+    _write(task_dir, "requirement.md", _fm("requirement", "approved"))
+    r = list_handoffs("proj", vault_root=vault)
+    assert r.ok
+    tasks = r.data["tasks"]
+    assert len(tasks) == 1
+    assert tasks[0]["task"] == TASK
+    assert tasks[0]["statuses"]["requirement.md"] == "approved"
+
+
+def test_invalid_task_id_rejected(tmp_path):
+    vault, _ = _setup(tmp_path)
+    r = init_handoff("proj", "../evil", vault_root=vault)
+    assert not r.ok
+    assert "invalid task id" in r.errors[0].message
+
+
+def test_cli_handoff_init_check_list(tmp_path, capsys):
+    from aiflow.cli import main
+    vault, base = _setup(tmp_path)
+
+    rc = main(["handoff", "init", "--project", "proj", "--task", TASK,
+               "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["created"] is True
+
+    rc = main(["handoff", "check", "--project", "proj", "--task", TASK,
+               "--next-stage", "development", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 1 and payload["ok"] is False
+
+    rc = main(["handoff", "list", "--project", "proj", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["tasks"][0]["task"] == TASK

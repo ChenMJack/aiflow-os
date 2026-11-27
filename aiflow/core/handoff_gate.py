@@ -1,0 +1,129 @@
+"""Handoff frontmatter + 文件级质量门（Phase 1 P1-3）。
+
+单一来源：CLI `handoff check` 与契约测试共用。
+字段/状态来自 docs/VAULT.md §3.2-3.3；schema 对应 docs/schema/handoff.schema.yaml。
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from aiflow.core.vault_schema import ROLES
+
+STATUSES: tuple[str, ...] = (
+    "draft", "needs_user_answers", "ready_for_review", "verified",
+    "approved", "changes_requested", "done", "blocked",
+)
+CONFIDENCE: tuple[str, ...] = ("verified", "inferred", "unknown")
+REQUIRED_FIELDS: tuple[str, ...] = (
+    "task_id", "author_role", "created_at", "status", "evidence_refs", "confidence",
+)
+ALLOWED_EXTRA_FIELDS = {"build_ok"}
+NEXT_STAGES: tuple[str, ...] = ("development", "review", "git")
+
+_TASK_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
+_CREATED_RE = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([+-][0-9]{2}:[0-9]{2}|Z)$"
+)
+_AUTHORS = set(ROLES) | {"conductor"}
+
+
+def read_frontmatter(path: Path) -> dict[str, Any] | None:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    if not text.startswith("---\n"):
+        return None
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return None
+    try:
+        fm = yaml.safe_load(text[4:end])
+    except yaml.YAMLError:
+        return None
+    return fm if isinstance(fm, dict) else None
+
+
+def validate_frontmatter(fm: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for field in REQUIRED_FIELDS:
+        if field not in fm:
+            errors.append(f"missing field {field!r}")
+    extra = set(fm) - set(REQUIRED_FIELDS) - ALLOWED_EXTRA_FIELDS
+    if extra:
+        errors.append(f"unexpected fields: {sorted(extra)}")
+
+    task_id = fm.get("task_id")
+    if task_id is not None and (not isinstance(task_id, str) or not _TASK_RE.fullmatch(task_id)):
+        errors.append("task_id must match T-<alnum/->")
+    author = fm.get("author_role")
+    if author is not None and author not in _AUTHORS:
+        errors.append(f"unknown author_role {author!r}")
+    created = fm.get("created_at")
+    if created is not None and (
+        not isinstance(created, str) or not _CREATED_RE.fullmatch(created)
+    ):
+        errors.append("created_at must be ISO8601 with timezone")
+    status = fm.get("status")
+    if status is not None and status not in STATUSES:
+        errors.append(f"invalid status {status!r}")
+    refs = fm.get("evidence_refs")
+    if refs is not None and (
+        not isinstance(refs, list) or any(not isinstance(r, str) or not r for r in refs)
+    ):
+        errors.append("evidence_refs must be a list of non-empty strings")
+    confidence = fm.get("confidence")
+    if confidence is not None and confidence not in CONFIDENCE:
+        errors.append(f"invalid confidence {confidence!r}")
+    if "build_ok" in fm and not isinstance(fm["build_ok"], bool):
+        errors.append("build_ok must be boolean")
+    return errors
+
+
+def check_gate(handoff_dir: Path, next_stage: str) -> list[str]:
+    """返回阻止进入 next_stage 的错误；空列表表示通过。"""
+    errors: list[str] = []
+
+    def need(name: str, frontmatter: bool = True) -> dict[str, Any] | None:
+        path = handoff_dir / name
+        if not path.is_file():
+            errors.append(f"missing {name}")
+            return None
+        if not frontmatter:
+            return {}
+        fm = read_frontmatter(path)
+        if fm is None:
+            errors.append(f"{name}: missing or invalid frontmatter")
+            return None
+        for err in validate_frontmatter(fm):
+            errors.append(f"{name}: {err}")
+        return fm
+
+    if next_stage == "development":
+        req = need("requirement.md")
+        need("summary.md")
+        if req is not None:
+            if req.get("status") != "approved":
+                errors.append("requirement.md status must be approved")
+            if not req.get("evidence_refs"):
+                errors.append("requirement.md evidence_refs must be non-empty")
+    elif next_stage == "review":
+        need("impact.md")
+        need("diff.patch", frontmatter=False)
+        need("code-notes.md")
+        verify = need("verify.md")
+        if verify is not None and verify.get("build_ok") is not True:
+            errors.append("verify.md build_ok must be true")
+    elif next_stage == "git":
+        review = need("review.md")
+        need("summary.md")
+        if review is not None and review.get("status") != "approved":
+            errors.append("review.md status must be approved")
+    else:
+        errors.append(f"unknown next_stage {next_stage!r}")
+
+    return errors

@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from aiflow.core.handoff_gate import check_gate as core_check_gate
 from contract._schema_check import validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -219,6 +220,25 @@ def test_gate_to_development_requires_approved_requirement(tmp_path):
         **_valid_fm(), "author_role": "requirement", "status": "draft",
     })
     assert any("approved" in e for e in check_gate(d, "development"))
+
+
+def test_core_gate_matches_contract_gate(tmp_path):
+    """CLI 与测试共用质量门；独立实现对比，防漂移。"""
+    d = _development_ready(tmp_path)
+    assert bool(core_check_gate(d, "review")) == bool(check_gate(d, "review"))
+    assert core_check_gate(d, "review") == []
+    (d / "diff.patch").unlink()
+    assert bool(core_check_gate(d, "review")) == bool(check_gate(d, "review"))
+    assert core_check_gate(d, "review") != []
+
+
+def test_core_gate_development_matches(tmp_path):
+    d = _requirement_ready(tmp_path)
+    assert bool(core_check_gate(d, "development")) == bool(check_gate(d, "development"))
+    assert core_check_gate(d, "development") == []
+    (d / "requirement.md").unlink()
+    assert bool(core_check_gate(d, "development")) == bool(check_gate(d, "development"))
+    assert core_check_gate(d, "development") != []
 
 
 def test_gate_to_review_passes(tmp_path):

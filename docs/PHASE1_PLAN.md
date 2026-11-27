@@ -51,7 +51,7 @@
 - 测试：`tests/contract/test_state_cli.py`（V-3 扩展）。
 - 依赖：P1-1。
 
-### P1-3 `handoff` CLI
+### P1-3 `handoff` CLI ✅ 已完成（2026-11-27）
 
 **目标**：交接物有 frontmatter、质量门、可检查。
 
@@ -187,4 +187,4 @@ P1-9（可并行，纯模板）
 
 ---
 
-_最后更新：2026-11-27｜P1-1/P1-2 完成；下一个单元 P1-3 `handoff` CLI。_
+_最后更新：2026-11-27｜P1-1~P1-3 完成；下一个单元 P1-4 `role`/`playbook` CLI。_

@@ -293,6 +293,23 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_set.add_argument("--vault-root", default=None)
     sp_state_set.add_argument("--dry-run", action="store_true")
 
+    from aiflow.core.handoff_gate import NEXT_STAGES as _NEXT_STAGES
+    sp_handoff = sub.add_parser("handoff", help="task handoffs (frontmatter + quality gate)")
+    handoff_sub = sp_handoff.add_subparsers(dest="handoff_cmd", metavar="<subcommand>", required=True)
+    sp_h_init = handoff_sub.add_parser("init", help="create handoffs/<task>/task.md (draft)")
+    sp_h_init.add_argument("--project", required=True)
+    sp_h_init.add_argument("--task", required=True)
+    sp_h_init.add_argument("--vault-root", default=None)
+    sp_h_init.add_argument("--force", action="store_true")
+    sp_h_check = handoff_sub.add_parser("check", help="check the quality gate for next stage")
+    sp_h_check.add_argument("--project", required=True)
+    sp_h_check.add_argument("--task", required=True)
+    sp_h_check.add_argument("--next-stage", required=True, choices=list(_NEXT_STAGES))
+    sp_h_check.add_argument("--vault-root", default=None)
+    sp_h_list = handoff_sub.add_parser("list", help="list tasks and handoff statuses")
+    sp_h_list.add_argument("--project", required=True)
+    sp_h_list.add_argument("--vault-root", default=None)
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1128,6 +1145,27 @@ def _cmd_state(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_handoff(args) -> int:
+    from aiflow.tools.handoff import check_handoff, init_handoff, list_handoffs
+    if args.handoff_cmd == "init":
+        r = init_handoff(
+            args.project, args.task,
+            vault_root=args.vault_root, force=args.force,
+        )
+    elif args.handoff_cmd == "check":
+        r = check_handoff(
+            args.project, args.task, args.next_stage,
+            vault_root=args.vault_root,
+        )
+    elif args.handoff_cmd == "list":
+        r = list_handoffs(args.project, vault_root=args.vault_root)
+    else:
+        print("error: handoff <subcommand> required (init/check/list)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
@@ -1644,6 +1682,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_project(args)
     if args.cmd == "state":
         return _cmd_state(args)
+    if args.cmd == "handoff":
+        return _cmd_handoff(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
