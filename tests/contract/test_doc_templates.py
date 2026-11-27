@@ -22,6 +22,9 @@ REQUIRED = {
     "interface.md": ("## Contract", "## Examples", "## Errors", "## Compatibility"),
     "test-plan.md": ("## Scope", "## Environment", "## Cases", "## Exit criteria"),
     "decision.md": ("## Context", "## Decision", "## Alternatives", "## Consequences", "## Review"),
+    "commit-message.md": ("## Types", "## Rules"),
+    "branch-strategy.md": ("## 分支", "## 合并", "## 回滚"),
+    "conflict.md": ("## 步骤", "## 禁止"),
 }
 
 

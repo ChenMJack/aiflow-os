@@ -170,6 +170,17 @@ def test_tech_lead_and_mentor_exist_if_vault():
     assert validate_roles(vault_root=REAL_VAULT).ok
 
 
+def test_git_role_exists_if_vault():
+    if not REAL_VAULT.is_dir():
+        import pytest
+        pytest.skip("vault 尚未创建")
+    role_dir = REAL_VAULT / "roles" / "git"
+    assert (role_dir / "role.yaml").is_file()
+    assert (role_dir / "SKILL.md").is_file()
+    assert (role_dir / "evals" / "scenarios.md").is_file()
+    assert validate_roles(vault_root=REAL_VAULT).ok
+
+
 def test_product_and_user_roles_exist_if_vault():
     if not REAL_VAULT.is_dir():
         import pytest

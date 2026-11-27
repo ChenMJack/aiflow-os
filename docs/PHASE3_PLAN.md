@@ -36,7 +36,7 @@
 - 测试：role schema/5 场景；handoff gate 新增 test 门（test-plan + test-run）。
 - 依赖：P3-2? 无。
 
-### P3-2 `git` 角色 + 模板
+### P3-2 `git` 角色 + 模板 ✅ 已完成（2026-11-27）
 
 - `vault/roles/git/`：stages [deliver]；输出 commit plan / branch / message。
 - 模板：`vault/templates/commit-message.md`、`branch-strategy.md`、`conflict.md`。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1 tester 完成；下一个单元 P3-2 git 角色。_
+_最后更新：2026-11-27｜P3-1/P3-2 完成；下一个单元 P3-3/P3-4。_
