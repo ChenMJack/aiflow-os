@@ -1,0 +1,32 @@
+name: consumer
+version: 1
+description: 消费电子行业包：无线、电源/电池、传感器；只写通用方法
+industry: consumer
+requires:
+  aiflow: ">=0.1"
+  packs: []
+areas:
+  - id: wireless
+    title: BLE / Wi-Fi
+    docs:
+      - areas/wireless/checklist.md
+      - areas/wireless/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+  - id: power
+    title: 电源 / 电池 / 充电
+    docs:
+      - areas/power/checklist.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+  - id: sensors
+    title: 传感器 / 校准
+    docs:
+      - areas/sensors/checklist.md
+      - areas/sensors/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+notes:
+  - 不把公司/芯片知识写进 pack；公司数据只进 vault/projects
+  - 射频/电池安全遵循当地法规；不做认证替代
+  - 只加文件，不改 Python 核心

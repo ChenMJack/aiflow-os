@@ -143,7 +143,7 @@ FORBIDDEN_PACK_TERMS = (
 
 def test_pack_docs_are_generic():
     hits = []
-    for path in (PACKS_DIR / "linux").rglob("*.md"):
+    for path in PACKS_DIR.rglob("*.md"):
         text = path.read_text(encoding="utf-8")
         for term in FORBIDDEN_PACK_TERMS:
             if term in text:

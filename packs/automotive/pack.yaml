@@ -1,0 +1,32 @@
+name: automotive
+version: 1
+description: 汽车电子行业包：CAN/LIN、诊断（UDS/OBD）、功能安全概念；只写通用方法
+industry: automotive
+requires:
+  aiflow: ">=0.1"
+  packs: []
+areas:
+  - id: can_lin
+    title: CAN / LIN 总线
+    docs:
+      - areas/can_lin/checklist.md
+      - areas/can_lin/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+  - id: diagnostics
+    title: 诊断 UDS / OBD
+    docs:
+      - areas/diagnostics/checklist.md
+      - areas/diagnostics/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [requirement, developer, reviewer]
+  - id: functional_safety
+    title: 功能安全（概念级）
+    docs:
+      - areas/functional_safety/checklist.md
+    playbooks: [architecture_review]
+    roles: [architect, reviewer]
+notes:
+  - 不把公司/芯片知识写进 pack；公司数据只进 vault/projects
+  - 安全关键变更必须人工确认；不做认证替代
+  - 只加文件，不改 Python 核心

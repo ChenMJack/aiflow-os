@@ -15,7 +15,7 @@
 | 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`） | 不变；补 `export`/`scaffold` CLI |
 | 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（Phase 3+） |
-| 行业包/角色包 | `packs/linux` + `packs/mcu` 第一批知识 + `pack` 加载器；12 角色 + 7 剧本在 vault | 汽车/制造/消费后置；角色包按阶段 |
+| 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 角色包按阶段 |
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（Phase 3） |
@@ -50,7 +50,7 @@
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
 - **Phase 2 已完成（2026-11-27）**：P2-1~P2-12 全部完成，见 `docs/PHASE2_REPORT.md`。
-- **Phase 3 进行中（2026-11-27）**：P3-1~P3-6 已完成（tester/git/manager/Career/scaffold/import）；下一步 P3-7 行业包。
+- **Phase 3 进行中（2026-11-27）**：P3-1~P3-7 已完成（tester/git/manager/Career/scaffold/import/行业包）；下一步 P3-8 offline。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -169,6 +169,7 @@
 | git 角色 + 模板 | ✅ P3-2 已完成 | commit/branch/conflict 模板；不自动 commit/push |
 | manager（轻量） | ✅ P3-3 已完成 | plan/risk/stakeholder/decision；不做绩效/人事 |
 | Career 闭环 | ✅ P3-4 已完成 | `aiflow career status/reflect`；复盘+问题+review_at；默认 dry-run |
+| 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
 | 文档生成/补全（需求/设计/接口/测试/决策） | ✅ P2-5 已完成 | vault/templates 5 模板 + conductor §9；不自动复制公司文档 |
 | `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
@@ -190,9 +191,9 @@
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
 5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）。
-6. Phase 3 进行中（P3-1~P3-6 完成）；按 `docs/PHASE3_PLAN.md` 继续：行业 pack、offline、权限硬化、第三次验收。
+6. Phase 3 进行中（P3-1~P3-7 完成）；按 `docs/PHASE3_PLAN.md` 继续：offline、权限硬化、第三次验收。
 7. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 3 用契约测试或 hook 收敛；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-6 完成）。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab + 真实副本验收完成；Phase 2 完成（P2-1~P2-12）；Phase 3 进行中（P3-1~P3-7 完成）。_

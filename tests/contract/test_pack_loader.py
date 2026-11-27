@@ -23,8 +23,17 @@ PACKS = ROOT / "packs"
 REAL_VAULT = ROOT / "vault"
 
 
-def test_load_linux_and_mcu():
-    for name, industry in (("linux", "linux"), ("mcu", "mcu")):
+INDUSTRY_PACKS = {
+    "linux": "linux",
+    "mcu": "mcu",
+    "automotive": "automotive",
+    "manufacturing": "manufacturing",
+    "consumer": "consumer",
+}
+
+
+def test_load_all_industry_packs():
+    for name, industry in INDUSTRY_PACKS.items():
         pack, pack_dir, err = load_pack(PACKS / name)
         assert err is None, err
         assert pack is not None and pack_dir is not None
@@ -33,19 +42,20 @@ def test_load_linux_and_mcu():
         assert pack["areas"]
 
 
-def test_mcu_docs_exist():
-    pack, pack_dir, err = load_pack(PACKS / "mcu")
-    assert err is None
-    assert pack is not None and pack_dir is not None
-    for area in pack["areas"]:
-        for doc in area.get("docs", []):
-            assert (pack_dir / doc).is_file(), f"缺少 {doc}"
+def test_all_pack_docs_exist():
+    for name in INDUSTRY_PACKS:
+        pack, pack_dir, err = load_pack(PACKS / name)
+        assert err is None
+        assert pack is not None and pack_dir is not None
+        for area in pack["areas"]:
+            for doc in area.get("docs", []):
+                assert (pack_dir / doc).is_file(), f"{name}: 缺少 {doc}"
 
 
-def test_validate_both_packs_with_vault():
+def test_validate_all_packs_with_vault():
     if not REAL_VAULT.is_dir():
         pytest.skip("vault 尚未创建")
-    for name in ("linux", "mcu"):
+    for name in INDUSTRY_PACKS:
         pack, pack_dir, err = load_pack(PACKS / name)
         assert err is None and pack is not None and pack_dir is not None
         errors = validate_pack(pack, pack_dir, vault_root=REAL_VAULT, aiflow_version="0.1.0")
@@ -79,7 +89,7 @@ def test_cli_pack_list_and_validate(capsys):
     payload = json.loads(capsys.readouterr().out.strip())
     names = {p["name"] for p in payload["data"]["packs"]}
     assert rc == 0
-    assert {"linux", "mcu"} <= names
+    assert set(INDUSTRY_PACKS) <= names
 
     rc = main(["pack", "validate"])
     payload = json.loads(capsys.readouterr().out.strip())

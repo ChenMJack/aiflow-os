@@ -73,7 +73,7 @@
 - export/import 往返测试（V-9 扩展）。
 - 依赖：P3-5。
 
-### P3-7 行业包 automotive / manufacturing / consumer
+### P3-7 行业包 automotive / manufacturing / consumer ✅ 已完成（2026-11-27）
 
 - `packs/{automotive,manufacturing,consumer}/pack.yaml` + areas（通用方法）。
 - 只加文件；`pack validate` 覆盖；不含公司/芯片专有。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1~P3-6 完成；下一个单元 P3-7 行业包。_
+_最后更新：2026-11-27｜P3-1~P3-7 完成；下一个单元 P3-8 offline。_

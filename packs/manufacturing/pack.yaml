@@ -1,0 +1,32 @@
+name: manufacturing
+version: 1
+description: 工业制造行业包：PLC、工业网络、HMI；只写通用方法
+industry: manufacturing
+requires:
+  aiflow: ">=0.1"
+  packs: []
+areas:
+  - id: plc
+    title: PLC 集成
+    docs:
+      - areas/plc/checklist.md
+      - areas/plc/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+  - id: industrial_network
+    title: 工业网络（Modbus/OPC UA）
+    docs:
+      - areas/industrial_network/checklist.md
+      - areas/industrial_network/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+  - id: hmi
+    title: HMI / 上位机
+    docs:
+      - areas/hmi/checklist.md
+    playbooks: [existing_code_onboarding, feature_development]
+    roles: [project-analyst, developer]
+notes:
+  - 不把公司/芯片知识写进 pack；公司数据只进 vault/projects
+  - 生产设备写操作/重启必须人工确认
+  - 只加文件，不改 Python 核心
