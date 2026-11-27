@@ -291,6 +291,24 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rollback.add_argument("--project", required=True)
     sp_rollback.add_argument("--manifest", required=True)
     sp_rollback.add_argument("--vault-root", default=None)
+    from aiflow.tools.memory import CONFIDENCE as _MEM_CONF, TYPES as _MEM_TYPES
+    sp_remember = project_sub.add_parser("remember", help="write a memory candidate (default dry-run)")
+    sp_remember.add_argument("--project", required=True)
+    sp_remember.add_argument("--type", required=True, choices=list(_MEM_TYPES))
+    sp_remember.add_argument("--title", required=True)
+    sp_remember.add_argument("--summary", required=True)
+    sp_remember.add_argument("--details", default="")
+    sp_remember.add_argument("--source", default="")
+    sp_remember.add_argument("--anchor", action="append", default=[])
+    sp_remember.add_argument("--confidence", default="inferred", choices=list(_MEM_CONF))
+    sp_remember.add_argument("--task", default="")
+    sp_remember.add_argument("--vault-root", default=None)
+    sp_remember.add_argument("--yes", action="store_true")
+    sp_memory = project_sub.add_parser("memory", help="memory files (list)")
+    memory_sub = sp_memory.add_subparsers(dest="memory_cmd", metavar="<subcommand>", required=True)
+    sp_mem_list = memory_sub.add_parser("list", help="list knowledge/requirements files")
+    sp_mem_list.add_argument("--project", required=True)
+    sp_mem_list.add_argument("--vault-root", default=None)
 
     from aiflow.core.state_machine import PHASES as _PHASES
     from aiflow.core.vault_schema import ROLES as _ROLES
@@ -1202,7 +1220,27 @@ def _cmd_project(args) -> int:
         )
         print(r.to_json())
         return 0 if r.ok else 1
-    print("error: project <subcommand> required (attach/migrate/rollback)", file=sys.stderr)
+    if args.project_cmd == "remember":
+        from aiflow.tools.memory import remember
+        r = remember(
+            args.project, type=args.type, title=args.title, summary=args.summary,
+            details=args.details, source=args.source, anchors=args.anchor,
+            confidence=args.confidence, task=args.task,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
+    if args.project_cmd == "memory":
+        from aiflow.tools.memory import list_memory
+        if args.memory_cmd == "list":
+            r = list_memory(args.project, vault_root=args.vault_root)
+        else:
+            print("error: project memory <subcommand> required (list)", file=sys.stderr)
+            return 2
+        print(r.to_json())
+        return 0 if r.ok else 1
+    print("error: project <subcommand> required (attach/migrate/rollback/remember/memory)",
+          file=sys.stderr)
     return 2
 
 

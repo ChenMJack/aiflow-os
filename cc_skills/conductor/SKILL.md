@@ -56,6 +56,8 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 - 汇总结论、证据与残余风险；提议记忆候选（用户确认后写）。
 - 记录 decisions/requirements/code-map/session；不存聊天全文。
+- 写入用 `aiflow project remember --type decision|requirement|session|code-map ...`；
+  默认 dry-run，用户确认后加 `--yes`。
 - 每个 stage 结束写 checkpoint；重启后先复述 task/stage/done/todo。
 
 ## 7. 零写入
