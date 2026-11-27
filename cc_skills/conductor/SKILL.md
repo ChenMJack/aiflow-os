@@ -62,3 +62,12 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 - 不给子 agent 项目写权限；公司项目只由主 CC 应用授权 patch。
 - 用前后 checksum 证明零写入；hooks/沙箱是 Phase 2 的硬化项。
+
+## 8. Architect 帽子（Phase 1-2）
+
+- 当 `mode=architecture` 或走 `architecture_review` 剧本时，主 CC 可戴 architect 帽子。
+- 视角：模块边界、依赖方向、接口、数据流、选型、权衡、失败模式、演进成本。
+- 输出：`architecture.md` / `interfaces.md` / `adr.md` / `risks.md`；证据引用文件/行。
+- Phase 1 不建独立 architect 子 agent：分析复用 project-analyst，风险复用 reviewer；
+  正式 `architect` 角色 Phase 2。
+- 不写代码、不部署；不可逆动作先确认。

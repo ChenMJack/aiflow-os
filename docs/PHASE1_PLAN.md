@@ -103,7 +103,7 @@
 - 测试：扩 `tests/contract/test_pack_schema.py`（引用路径存在、不越界）。
 - 依赖：无（可与 P1-1 并行）。
 
-### P1-8 `architect` 帽子 + `architecture_review`
+### P1-8 `architect` 帽子 + `architecture_review` ✅ 已完成（2026-11-27）
 
 **目标**：现有系统架构评审可走；不建正式 architect 角色（Phase 2）。
 
@@ -187,4 +187,4 @@ P1-9（可并行，纯模板）
 
 ---
 
-_最后更新：2026-11-27｜P1-1~P1-7 完成；下一个单元 P1-8 architect 帽子或 P1-9 Career 闭环。_
+_最后更新：2026-11-27｜P1-1~P1-8 完成；下一个单元 P1-9 Career 闭环或 P1-10 端到端。_

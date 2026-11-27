@@ -182,6 +182,15 @@ def test_unknown_top_level_field_rejected():
     assert _check(pb) != []
 
 
+def test_architecture_review_playbook_exists_if_vault():
+    if not PLAYBOOKS_DIR.is_dir():
+        pytest.skip("vault/playbooks 尚未创建（Phase 0 后续单元）")
+    path = PLAYBOOKS_DIR / "architecture_review.yaml"
+    assert path.is_file(), "P1-8 交付：architecture_review 纸面剧本"
+    pb = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert _check(pb) == []
+
+
 def test_vault_playbooks_validate_if_present():
     if not PLAYBOOKS_DIR.is_dir():
         pytest.skip("vault/playbooks 尚未创建（Phase 0 后续单元）")
