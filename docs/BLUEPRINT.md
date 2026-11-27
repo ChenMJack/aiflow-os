@@ -1,8 +1,9 @@
 # aiflow 蓝图（L0 锚点）
 
-> 版本：v4 最终蓝图｜2026-11-27
+> 版本：v4.2 最终蓝图｜2026-11-27
 > 层级：L0 锚点｜状态：✅ 当前有效｜必读：是｜修改权限：仅指挥官批准
 > 本文回答：**aiflow 为什么存在、要长成什么样、绝不做哪些。**
+> **本文是 Target（v4 目标态）**；Current 实现状态见 `docs/STATUS.md` §0。
 > 详细设计见：`CONDUCTOR.md`（主 CC 流程）、`ROLES.md`（角色契约）、`PLAYBOOKS.md`（剧本）、`VAULT.md`（状态/交接/记忆）、`ARCHITECTURE.md`（分层与红线）。
 > 旧文档只作历史证据；与本文冲突时以本文为准；与 `WHAT_IT_IS.md`（宪法）冲突时以宪法为准，仍不能解决则问指挥官。
 
@@ -23,7 +24,9 @@
 - 公司项目不能被污染；工具、角色、记忆必须能带走。
 - AI 上下文有限；关键内容必须外置到文档/数据库，可追溯、可恢复。
 
-### 1.2 你要的 7 个结果
+### 1.2 你要的 8 个结果
+
+> **适用范围**：只做嵌入式相关公司（Linux/驱动/MCU/汽车/制造/消费/工业）；不做互联网/Web 通用。
 
 1. **快速接管任何项目**：有文档/没文档、有代码/没代码，都能建立可用的心智模型。
 2. **用你的方式理解**：输出结构、提问方式、证据标准符合你的习惯。
@@ -32,6 +35,7 @@
 5. **角色可靠交接**：换角色、换会话、隔天继续都能接上。
 6. **无痕、可移植、可离线**：不污染公司项目；本体包小；大包放云/U 盘。
 7. **可控、可追溯、有看门狗**：不黑箱、不失控、每个结论有证据、每个决定有记录。
+8. **职业进阶**：任务 + 学习并重；从开发到架构/Tech Lead 到经理；能力地图、复盘、跨行业对比可积累。
 
 ### 1.3 明确不做
 
@@ -43,7 +47,7 @@
 
 ### 1.4 约束
 
-- 单人使用；跨公司；非全职工具开发者；技术判断依赖 AI 但保留控制权；可全职投入直到满意。
+- 单人使用；只去嵌入式相关公司；2-3 年换一次；技术判断依赖 AI 但保留控制权；可全职投入直到下一份工作。
 
 ### 1.5 术语速查
 
@@ -157,13 +161,18 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 | `ROLES.md` | 角色契约、提问协议、角色清单、评估 | 加/改角色时读 |
 | `PLAYBOOKS.md` | 5 条默认剧本、阶段、失败回退、路线变更 | 做流程/剧本时读 |
 | `VAULT.md` | vault/state/handoff/memory schema、导出、合规 | 做记忆/交接/存储时读 |
-| `CONVERSATION_RULES.md` | CC 在本仓库的工作规则、边界、文档纪律 | 接手/提交前读 |
+| `../CONVERSATION_RULES.md` | CC 在本仓库的工作规则、边界、文档纪律 | 接手/提交前读 |
 | `PROFILES.md` | 执行层 Profile v2 | 接新项目/加 adapter 时读 |
 | `EVIDENCE_AND_RAG.md` | 证据、知识、RAG | 做证据/检索时读 |
-| `TESTING.md` | 测试策略、Phase -1、角色评估 | 改代码/验收时读 |
+| `../TESTING.md` | 测试策略、Phase -1、角色评估 | 改代码/验收时读 |
 | `PLAYBOOK_NEW_COMPANY.md` | 用户视角：新公司从零到日常 | 实际使用前读 |
 | `DECISIONS.md` | 活跃 ADR | 改架构/推翻旧决定时读 |
 | `FUTURE_BACKLOG.md` | 后置/待评估 | 想加功能前读 |
+| `extending.md` | 加角色/剧本/工具/adapter | 扩展时读 |
+| `environment.md` | 环境/多系统/跨平台 | 按任务 |
+| `PORTABLE_DISTRIBUTION.md` | 便携/离线包 | 安装/换公司 |
+| `WINDOWS_ACCEPTANCE.md` | Windows 验收 | Windows 时 |
+| `analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） | 追溯差距时 |
 
 **归档**：`docs/archive/` 是历史记录，不是当前路线；按编号/关键词检索，不全文读。
 
@@ -173,9 +182,9 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 
 - **Phase -1**（3-5 天）：可行性验证；Go/No-Go。
 - **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/5 playbooks/4 roles）。
-- **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 playbooks + 一个真实小功能）。
-- **Phase 2**（第 5-8 周）：复审回退/记忆/看板/第二个项目/角色评估。
-- **Phase 3**（第 9-12 周）：文档分析、架构/scaffold、测试计划/脚本、Git 模板、export/import、文档重构。
+- **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development` + **Linux pack 第一优先** + `architect` 帽子/`architecture_review` + 最小学习闭环 + 一个真实 Linux 小功能）。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化为剧本；`debug_crash` Phase 1-2。
+- **Phase 2**（第 5-8 周）：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二个项目/角色评估/需求与用户评审/独立 debugger 评估。
+- **Phase 3**（第 9-12 周）：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试计划/脚本、Git 模板、export/import、offline/air-gapped、文档重构。
 - **Phase 4**（按需）：UI 编辑器、测试自动化、内嵌运行时、并行只读 agent。
 
 详见 `STATUS.md` 与各专题文档。
@@ -203,4 +212,4 @@ AI 可以起草，但你必须改写/批准。记录在 `DECISIONS.md`，带日�
 
 ---
 
-_最后更新：2026-11-27｜v4 最终蓝图；详细版归档在 `docs/archive/PERSONAL_VISION_AND_GAP_v4.md`。_
+_最后更新：2026-11-27｜v4.2 最终蓝图（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；详细版归档在 `docs/archive/PERSONAL_VISION_AND_GAP_v4.md`；Current/Target 见 `docs/STATUS.md` §0。_

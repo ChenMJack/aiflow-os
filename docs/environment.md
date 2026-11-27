@@ -1,6 +1,6 @@
 > 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-27
 > **用途**：多系统、多项目的使用场景参考 + 跨平台开发与测试避坑指南。合并自原 `multi-system.md` 和 `env-and-testing.md`。
-> **说明**：本文是**参考记录**，不是契约。产品见 `docs/BLUEPRINT.md`，当前状态见 `docs/STATUS.md`，架构约束见 `ARCHITECTURE.md` §3。
+> **说明**：本文是**参考记录**，不是契约。**§0-§4 的 data/workspaces 布局是 Current；v4 Target 见 `docs/STATUS.md` §0**。产品见 `docs/BLUEPRINT.md`，架构约束见 `ARCHITECTURE.md` §3。
 
 # 环境与多系统参考
 
@@ -47,7 +47,7 @@
 2. 填 profile（见 `docs/PROFILES.md`）。
 3. 确认工具链版本（IAR 7.3 vs 9.2、Qt kit、Keil/UV4）。
 4. 确认目标 IP / 串口 / 探针 / 服务 / 部署目录。
-5. 不复制公司项目；不写 `.mcp.json` / `.aiflow/` / `CLAUDE.md`。
+5. 不复制公司代码；文档读原路径或用户放 `vault/projects/<p>/docs/`；不写 `.mcp.json` / `.aiflow/` / `CLAUDE.md`。
 
 ---
 
@@ -61,7 +61,7 @@
 | 原则 | 说明 |
 |---|---|
 | **aiflow 本地跑** | MCP 是 stdio 协议，aiflow 进程和 CC 在**同一台机器**。 |
-| **无痕隔离** | **绝不在项目里生成 `.aiflow/` 或 `.mcp.json`，也不修改项目已有的 `.gitignore`**。所有项目的记忆、profile、索引，全部存在 `<工具根目录>/data/workspaces/<项目名>_<hash>/` 下。 |
+| **无痕隔离** | **绝不在项目里生成 `.aiflow/` 或 `.mcp.json`，也不修改项目已有的 `.gitignore`**。**Current**：项目记忆、profile、索引全部在 `<工具根目录>/data/workspaces/<项目名>_<hash>/` 下。**Target**：记忆在 `vault/projects/<项目名>/`，profile/索引在 `data/workspaces/`。 |
 | **全局挂载与 CWD 动态关联** | 只需要运行一次 `aiflow setup`。无论你在哪个目录启动 CC，aiflow 都会根据当前工作路径（CWD）自动匹配到 `data/` 里对应的项目记忆。 |
 | **按需覆盖** | 如果你必须强制指定 profile，使用 `--profile <绝对路径>` 或环境变量。 |
 
@@ -84,7 +84,7 @@ E:\aiflow\test\wirelessLed\    ← 你的源码目录（绝对纯净，没有任
 
 **关键点**：
 - **两边的 aiflow 互不相干**：各自管理各自的 `data/` 和硬件。
-- **工作流自动识别**：在项目目录下启动 CC，CC 调用 `analyze_project` 或 `start_workflow` 时，aiflow 会自动读取当前路径并绑定对应上下文，无需用户手动输入路径。
+- **上下文自动识别**：在项目目录下启动 CC，CC 调用 aiflow CLI/MCP（`brief`/`doctor`/`analyze`/`retrieve`）时，aiflow 按 cwd 自动绑定对应 workspace；**Target** 的 conductor 在此基础上读 `state.yaml`/`playbook.yaml`。
 
 ### 3. 多项目怎么组织
 
@@ -188,4 +188,4 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 
 ---
 
-_最后更新：2026-11-19｜新增 §0 当前真实环境：Ubuntu/D8013 Qt kit、RK3568 服务/gdbserver/apport、Windows IAR 7.3/9.2 + Keil 5.41 + JLink 9.80、D500/HC32 路径与已知事实；换公司检查顺序。上一版（2026-11-18）：§8 CC 执行边界。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
+_最后更新：2026-11-27｜标注 data/workspaces 为 Current、vault/projects 为 Target；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_

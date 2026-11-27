@@ -42,9 +42,9 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 5. 无痕（硬约束）
 
-- 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改 `.gitignore`。
+- 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
 - profile / DB / artifacts / case 全部在工具侧 `data/workspaces/<project>_<hash>/`。
-- 不复制公司项目进 aiflow；profile 指向原路径。
+- 不复制公司代码进 aiflow；profile/`code_root` 指向原路径；文档读原路径或用户放 `docs/`。
 - 不改全局 `pip.conf` / 终端环境；不把密钥写进 profile。
 
 ## 6. 症状与工作流

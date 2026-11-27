@@ -32,6 +32,85 @@
 
 ---
 
+## 0.5 v4 角色/剧本扩展（Target，第一等扩展点）
+
+> 当前未实现 `vault/`；Phase 0 先建目录。角色/剧本是知识，不是 Python 核心；新增不应改 `aiflow/`。
+
+### 0.5.1 加一个角色
+
+```
+vault/roles/<name>/
+├── role.yaml          # 机器可校验契约
+├── SKILL.md           # 视角/检查表/提问方式/输出模板
+├── CHANGELOG.md       # 版本/改动/评估分数/回滚条件
+└── evals/scenarios.md # 5 个评估场景
+```
+
+`role.yaml` 最小字段：
+
+```yaml
+name: <name>
+version: 1
+purpose: <一句话>
+stages: [<stage>]
+model: strong | default | fast
+inputs: [state.yaml, thinking-profile.md, ...]
+outputs: [handoffs/<task>/<file>.md]
+read_first: [state.yaml, thinking-profile.md, standards/]
+do_not_read: [.git/, build outputs]
+tools: [brief, knowledge, reference, retrieve]   # 允许白名单（Target）
+recommended_tools: [...]                          # advisory
+forbidden_actions: [write_project, deploy, commit]
+question_protocol: {max_rounds: 3, max_questions_per_round: 8, batch: true}
+stop_rules: {max_tool_calls: 15, max_wall_minutes: 20}
+handoff: {to: [<next-role>], files: [...]}
+eval: {scenarios: [R1..R5]}
+```
+
+规则：
+- 没有稳定输入/输出 + 5 个评估场景 + 明确“不做什么”，不建角色。
+- 角色不直接问你；问题批量返回主 CC。
+- 角色默认只读；写只允许 `vault/`/`handoffs/`；公司项目写由主 CC 应用 patch。
+- `conductor` 不是子 agent 角色；它是主 CC 本身（`role: conductor` 表示主 CC 执行副作用/帽子）。
+
+### 0.5.2 加一个剧本
+
+```
+vault/playbooks/<name>.yaml
+```
+
+```yaml
+name: <name>
+version: 1
+description: <一句话>
+stages:
+  - {id: requirement, role: requirement, entry: phase == "requirement", outputs: [...]}
+  - {id: development, role: developer, entry: requirement.status == "approved", outputs: [...]}
+  - {id: verify, role: conductor, entry: development.status == "ready_for_review", outputs: [...]}
+  - {id: review, role: reviewer, entry: verify.build_ok == true, outputs: [...]}
+  - {id: git, role: conductor, entry: review.status == "approved", outputs: [...]}
+# 可选：显式回退/跳转；没有 edges 时按 stages 顺序
+edges:
+  - {from: review, on: changes_requested, to: development}
+budgets: {max_review_loops: 3, max_questions_per_role: 8}
+```
+
+规则：
+- 剧本是声明式建议；主 CC 读取/协商，aiflow 不调度角色。
+- 节点只能引用 `vault/roles/` 里存在的角色（`conductor` 例外）。
+- 失败分类/回退见 `PLAYBOOKS.md` §5；最多 3 轮。
+- 新增剧本先写 `FUTURE_BACKLOG.md` 或 ADR，确认后再进活跃文档。
+
+### 0.5.3 给角色加工具
+
+1. 先按 §1 实现工具（CLI/MCP 双入口 + policy + `ToolResult` + 测试）。
+2. 在 `role.yaml` 的 `tools` 白名单加入工具名；`recommended_tools` 只写建议。
+3. 副作用工具（build/deploy/commit）由主 CC 执行；角色只建议。
+4. 子 agent 默认只读；若必须写，只允许 `vault/`/`handoffs/`。
+5. 加测试：工具 entry policy、角色白名单、零写入（见 `TESTING.md` §10 V-10）。
+
+---
+
 ## 1. 加一个新工具（Tool）
 
 一个 aiflow 工具 = 一个函数 + policy 检查 + `ToolResult` 返回。工具被 CLI 和 MCP 双入口共用。
@@ -457,8 +536,8 @@ def test_meson_runs(tmp_path):
 
 ### 7.7 无痕
 
-- profile/brief/case 在 `data/workspaces/`；不写项目。
-- 不复制公司项目；不改 `.ewp`/`.uvprojx`/`.gitignore`。
+- profile/brief/case 在 `data/workspaces/`（Current）；Target 的项目记忆在 `vault/projects/`。不写项目。
+- 不复制公司代码；文档读原路径或用户放 `docs/`；不改 `.ewp`/`.uvprojx`/公司项目 `.gitignore`。
 - 不把密码/密钥写进 profile；用环境变量/SSH key。
 
 ### 7.8 检查清单

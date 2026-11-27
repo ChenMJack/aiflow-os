@@ -4,7 +4,7 @@
 > **v4 说明**：本文是执行层/打包的操作参考；C3/C6 标签为历史。当前产品/角色/记忆以 `docs/BLUEPRINT.md`、`docs/STATUS.md` 为准。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` §8。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
-> 结果：`RESULT: PASS` @ `407000a`；pytest 1261 passed + 19 skipped；离线安装 → 10 tools；RAG `torch 2.14.1+cpu` / `embed_texts` 1024 维；真实 `~/.claude.json` 哈希未变。C6 Windows 复验 @ `7505ecd` 见 §10。
+> 结果：`RESULT: PASS` @ `407000a`；离线安装 → 10 tools；RAG `torch 2.14.1+cpu` / `embed_texts` 1024 维；真实 `~/.claude.json` 哈希未变。C6 Windows 复验 @ `7505ecd` 见 §10。**测试数见 `docs/STATUS.md`。**
 
 ---
 
@@ -215,7 +215,7 @@ aiflow rag index-datasheet <profile.yaml> --path <workspace>\references
 ## 10. 2026-11-25 C6 Windows 复验（HEAD 7505ecd）
 
 - 代码：`7505ecd`（C6 datasheet + 512→1024 索引迁移）。
-- 全量 pytest：**1211 passed, 18 skipped**（Windows）。
+- 全量 pytest：**见 `docs/STATUS.md`**（Windows 基线）。
 - Windows 验收：`accept_windows.ps1 -WithRag -TorchVersion 2.14.1 -SkipTests` → `RESULT: PASS` @ `7505ecd`；`torch 2.14.1+cpu`；`embedding_dim 1024`；10 tools；真实 `~/.claude.json` 未变。
 - C6 样本：把 `wireless led\资料` 下的 HC32L110C4UA（69 页）与 SI24R1（37 页）用 `reference add --copy` 放入 `wirelessLed_c00b24ab\references`。
 - 离线索引：`status=ready`、`files_indexed=2`、`pages_total=106`、`pages_with_text=106`、`chunks_indexed=164`、`dim=1024`、`ocr_required=false`，约 207s。

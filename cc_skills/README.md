@@ -11,11 +11,12 @@
 
 ## v4 方向
 
-- **Conductor skill**：主 CC 的流程手册（见 `docs/CONDUCTOR.md`）。
+- **Conductor skill**：主 CC 的流程手册（见 `docs/CONDUCTOR.md`）。**当前 manifest 还没有 `conductor`**；Phase 1 加 `cc_skills/conductor/SKILL.md` 并登记。
 - **角色**：迁移到 `vault/roles/<name>/{role.yaml,SKILL.md}`（见 `docs/ROLES.md`）。
 - **剧本**：迁移到 `vault/playbooks/`（见 `docs/PLAYBOOKS.md`）。
 - 当前 `roles/*` 是 legacy：不要在这里新增角色；Phase 1 迁移后归档。
 - `usage`/`onboarding` 仍可作为安装/日常规则参考；v4 以 `docs/BLUEPRINT.md`、`docs/CONDUCTOR.md`、`docs/ROLES.md` 为准。
+- **当前安装内容**：`onboarding`/`usage`/`router`/`architect`/`developer`/`qa`；**不含** `project-analyst`/`requirement`/`reviewer`/`conductor`。
 
 ## 安装
 

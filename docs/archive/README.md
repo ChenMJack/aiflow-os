@@ -15,12 +15,18 @@
 - `CONVERSATION_RULES.md`
 - `CLAUDE.md`
 - `README.md`
-- `PROFILES.md`
-- `EVIDENCE_AND_RAG.md`
+- `docs/PROFILES.md`
+- `docs/EVIDENCE_AND_RAG.md`
 - `TESTING.md`
 - `docs/PLAYBOOK_NEW_COMPANY.md`
 - `docs/DECISIONS.md`
 - `docs/FUTURE_BACKLOG.md`
+- `docs/extending.md`
+- `docs/environment.md`
+- `docs/PORTABLE_DISTRIBUTION.md`
+- `docs/WINDOWS_ACCEPTANCE.md`
+- `IDEAS.md`
+- `docs/analysis/VISION_AND_GAP_2026-11-27.md`（分析稿，非基线）
 
 ## 归档内容
 
@@ -31,7 +37,7 @@
 | `ROUTE.md` | 旧 W0-W6 路线（已废止） |
 | `PROGRESS.md` / `PROGRESS_2026-11-24.md` | 旧进度快照（状态见 `docs/STATUS.md`） |
 | `RESUME_PRE_V4.md` | 旧中断恢复点（状态见 `docs/STATUS.md`） |
-| `PRODUCT_MODEL.md` | 旧产品模型（已并入 BLUEPRINT/ROLES/CONDUCTOR） |
+| `PRODUCT_MODEL.md` | 旧产品模型；**第一/第二对话、懒初始化已并入 `docs/PLAYBOOK_NEW_COMPANY.md` §0.5/§2**；其余并入 BLUEPRINT/ROLES/CONDUCTOR |
 | `WORKFLOWS.md` | 旧工作流（已并入 PLAYBOOKS） |
 | `DEEPSEEK_API_NOTES.md` | 内部 LLM 历史（已退役） |
 | `VISION.md` / `OPERATING_MODEL_2026-11-24.md` / `PROJECT_KNOWLEDGE_2026-11-24.md` / `CC_SKILLS_AND_ROLES_2026-11-24.md` | 旧设计快照 |

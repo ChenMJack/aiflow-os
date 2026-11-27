@@ -78,7 +78,7 @@
 - 未知/后续：
 ```
 
-**存放**：`data/workspaces/<name>_<hash>/cases/<case-id>.md`。
+**存放（Current）**：`data/workspaces/<name>_<hash>/cases/<case-id>.md`；**Target**：`vault/projects/<p>/cases/`。
 
 **用途**：
 - 下次相似症状先检索 case，不从头开始。
@@ -108,7 +108,9 @@ aiflow case search --profile <p> "<keyword>" [--limit 20] [--json]
 
 ---
 
-## 5. 数据布局（无痕）
+## 5. 数据布局（Current；无痕）
+
+> **Target**：knowledge/cases/references 迁 `vault/projects/<p>/`；profile/db/ledger/artifacts/index 留 `data/workspaces/`。见 `docs/STATUS.md` §0 与 `docs/VAULT.md` §1.2。
 
 ```
 data/
@@ -126,7 +128,8 @@ data/
 
 **规则**：
 - 全部在工具侧；项目目录零写入。
-- 换公司：`aiflow clean --purge` 或 per-company `data_root`（W6-3）；`aiflow company show/purge` 管理公司 root；不把 A 公司数据带进 B 公司。
+- **Phase 1 迁移**：`knowledge/cases/references` move 到 `vault/projects/<p>/`；`profile/db/ledger/artifacts/index` 留 `data/workspaces/`。迁移前先备份，`clean --purge` 会删 data。
+- 换公司：`aiflow clean --purge` 或 per-company `data_root`（W6-3）；`aiflow company show/purge` 管理公司 root；Target 同时清 vault 项目记忆；不把 A 公司数据带进 B 公司。
 - 敏感信息：日志/截图/串口可能含密钥/客户数据；入库前 redact。
 - 备份/同步：`data/` 可能含公司代码/日志；不要默认同步到个人云盘。
 
@@ -298,26 +301,41 @@ aiflow rag index-datasheet <profile> --path <pdf-or-dir>   # datasheet：始终�
 
 > 合并自 `docs/EVIDENCE_AND_RAG.md`（2026-11-24 归档）。目标：每个对话继承上一次的知识，不重复全量分析；项目目录零写入。
 
-### 11.1 布局
+### 11.1 布局（Target）
 
 ```
-data/workspaces/<project>_<hash>/
-├── profile.yaml / aiflow.db / ledger.jsonl
+vault/projects/index.yaml          # 代码路径 → 项目目录
+vault/projects/<project>/          # 资产（Phase 1 从 data 迁入）
+├── PROJECT.md                     # 项目指示（代码/文档/profile 指针）
+├── state.yaml                     # workspace/phase/task
+├── knowledge/
+│   ├── architecture.md / decisions.md / glossary.md / my-understanding.md
+│   └── sessions/                  # 对话摘要（opt-in）
+├── requirements/
+├── standards/
+├── handoffs/<task>/
+├── cases/<case-id>.md
+├── references/                    # 路径引用；--copy 才复制
+│   └── index.json
+├── docs/                          # 你手动放的文件；aiflow 只读不自动复制
+├── events.jsonl
+└── MIGRATION.md                   # 迁移来源/时间/回滚
+
+data/workspaces/<project>_<hash>/  # 执行配置/缓存
+├── profile.yaml / profile.md
+├── aiflow.db / ledger.jsonl
 ├── project.yaml / index/symbols.jsonl
 ├── artifacts/<task>/ / collect/<timestamp>/
-├── cases/<case-id>.md
-├── knowledge/
-│   ├── architecture.md    # 模块/依赖/入口/数据流
-│   ├── decisions.md       # 项目级决策
-│   ├── glossary.md        # 行业/项目术语
-│   └── sessions/          # 对话摘要（opt-in）
-├── references/            # PDF/日志/图片/公司文档
-│   └── index.json         # 标题/类型/来源/日期/哈希/是否索引
-└── company/               # 可选公司级共享（data_root 下）
+├── build-host/ build-target/
+└── company/                       # 可选公司级共享（data_root 下）
 ```
+
+> **Current**：knowledge/cases/references 仍在 `data/workspaces/`；Phase 1 迁移后按上图分开。
 
 ### 11.2 写入规则
 
+- **代码不复制**：`PROJECT.md`/`state.yaml`/`index.yaml` 只记 `code_root` 指针。
+- **文档默认读原路径**：`reference add` 只记路径；你也可以手动把文档放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
 - **默认不自动写**会话/日志（可能含公司数据）；用户说“记录这次会话”才写。
 - 写入前 `redact()`；原子写；失败明确。
 - `case` 走 `aiflow case save`；`knowledge`/`reference` 已由 C4 实现（2026-11-25）。
@@ -346,10 +364,10 @@ aiflow reference index --profile <p> [--json]   # 只刷新元数据，不建 RA
 
 ### 11.5 清理与隔离
 
-- 每项目独立 workspace；公司用 `company.data_root`；knowledge/references/cases 都在 workspace 内。
-- 换公司：`aiflow company purge --data-root <p>`（默认 dry-run；删除整个 workspaces）；全局 `aiflow clean`。
+- 每项目独立 workspace；公司用 `company.data_root`；**Target**：knowledge/references/cases 在 `vault/projects/<p>/`。
+- 换公司：`aiflow company purge --data-root <p>`（默认 dry-run；删除整个 workspaces；Target 同时清 vault 项目）；全局 `aiflow clean` 只清 data，不动 vault。
 - 不跨公司 RAG/知识检索；不把公司资料放个人云盘/仓库。
 
 ---
 
-_最后更新：2026-11-25｜C4 knowledge/reference 命令与 brief read_first 已实现；reference 默认只记路径、--copy 才复制；company purge 覆盖整 workspace。_
+_最后更新：2026-11-27｜v4.1：标注 data/workspaces 为 Current、vault/projects 为 Target；company purge Target 覆盖 data+vault。_

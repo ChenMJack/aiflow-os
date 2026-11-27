@@ -5,10 +5,43 @@
 
 ---
 
+## 0. 当前态 vs 目标态（先读）
+
+> v4 文档里同时存在“已实现的执行层”和“尚未实现的角色/剧本/vault 层”。
+> **先看这张表，避免把 Target 当 Current。**
+
+| 层 | Current（已实现） | Target（v4，未实现） |
+|---|---|---|
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger） | 不变；补 `state`/`handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
+| 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
+| 角色/剧本 | `cc_skills/roles/*` 旧薄视角；YAML workflow legacy | `vault/roles/*/{role.yaml,SKILL.md}` + `vault/playbooks/*.yaml` + conductor skill |
+| 行业包/角色包 | 无 | `packs/linux`（第一）、`packs/mcu`（第二）、汽车/制造/消费后置；角色包按阶段 |
+| 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
+| 学习层 | 无 | `vault/personal/career/` + `architect`/`tech_lead`/`mentor`（Phase 1-2） |
+| 看板 | 无 | 只读本地看板（Phase 2） |
+
+**规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
+
+**v4.2 统一存储模型（Target）**：
+
+- `vault/projects/<p>/`：`PROJECT.md`、`state.yaml`、`knowledge/`、`requirements/`、`standards/`、`handoffs/`、`cases/`、`references/`、`docs/`、`events.jsonl`。
+- `vault/projects/index.yaml`：项目注册表（代码路径 → 项目目录）。
+- `data/workspaces/<p>_<hash>/`：`profile.yaml`、`aiflow.db`、`ledger.jsonl`、`artifacts/`、`collect/`、`index/`、构建目录。
+- **代码永不复制**：`workspace.code_root` 指向 git 克隆处；VS Code + CC + aiflow 在原项目打开。
+- **文档读原路径或你放置的 `docs/`**：`references/index.json` 只登记路径；aiflow 不自动复制。
+- 第一次项目对话创建 `PROJECT.md` + `state.yaml` + `index.yaml`；`state.yaml` 记录 `mode/industry/role`；Target CLI `aiflow project attach`。
+- `state.yaml` 只记录 `execution.profile` 路径，不在 vault 复制第二份 profile。
+- `data/` 是缓存/执行配置；`vault/` 是资产。`clean --purge --global-cache` 只删 `data/`，永不删 `vault/`。
+- `company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；`export` Target 导出 vault 项目 + profile 引用。
+
+---
+
 ## 1. 当前断点
 
 - **蓝图 v4 已定**：`docs/BLUEPRINT.md`。
 - **文档地基重构（第一轮）已完成**：活跃文档已新建/改写；旧文档归档/合并；见 §4。
+- **文档第二轮（v4.1 一致性）已完成**：Current/Target 分层、存储模型、Phase 1 范围、角色/剧本缺口已写入文档；见 `docs/DECISIONS.md` ADR-059~065。
+- **文档第三轮（v4.2 范围收窄）已完成**：只做嵌入式相关公司；Linux 优先、MCU 第二；行业包×角色包；任务+学习并重；架构 12 个月主线；见 ADR-066~068 与 `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`。
 - **代码未改**：本轮只做文档；aiflow 现有代码保持可用。
 - **下一步：Phase -1 可行性验证**（3-5 天），不是正式开发。
 
@@ -28,6 +61,7 @@
 | state/handoff 恢复 | ⬜ | 重启主会话后继续 |
 | events/看板 | ⬜ | 阶段/角色/时间/产物 |
 | 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
+| 子 agent 工具权限（附加） | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
 
 **Go/No-Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。详见 `CONDUCTOR.md`。
 
@@ -40,7 +74,7 @@
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
 - RAG：可选；datasheet 已用 HC32L110/SI24R1 真实 PDF 验证（106 页/164 块/1024 维）。
-- `git status`：文档改动未提交；代码未改。
+- `git status`：本轮 v4.1 文档改动未提交；代码未改（HEAD `c8f7cfe` 基础上）。
 
 ---
 
@@ -56,11 +90,13 @@
 5. `docs/ROLES.md`
 6. `docs/PLAYBOOKS.md`
 7. `docs/VAULT.md`
-8. `CONVERSATION_RULES.md`
-9. `PROFILES.md` / `EVIDENCE_AND_RAG.md` / `TESTING.md`（按任务）
+8. `../CONVERSATION_RULES.md`
+9. `PROFILES.md` / `EVIDENCE_AND_RAG.md` / `../TESTING.md`（按任务）
 10. `docs/PLAYBOOK_NEW_COMPANY.md`（实际使用）
 11. `docs/DECISIONS.md`（改架构时）
 12. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+
+**分析稿（非基线，不进入接手顺序）**：`docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
 
 ### 已归档（历史，不读全文）
 
@@ -68,7 +104,7 @@
 - `docs/archive/DECISIONS_PRE_V4.md`（旧 ADR）
 - `docs/archive/ROUTE.md`（W0-W6）
 - `docs/archive/PROGRESS.md` / `docs/archive/RESUME_PRE_V4.md`（旧状态）
-- `docs/archive/PRODUCT_MODEL.md`（旧产品模型）
+- `docs/archive/PRODUCT_MODEL.md`（旧产品模型；第一/第二对话、懒初始化已并入 `docs/PLAYBOOK_NEW_COMPANY.md`）
 - `docs/archive/WORKFLOWS.md`（旧工作流）
 - `docs/archive/DEEPSEEK_API_NOTES.md`（LLM 历史）
 - 其他 `docs/archive/*` 保持原样。
@@ -86,6 +122,23 @@
 | 旧 autonomous 节点（build_x86/build_cross/deploy/review_diff/verify） | 不在新主路径 | 归档；底层 build/deploy 保留 |
 | RAG 1.8G 默认包 | 过重 | 改为可选独立包 |
 | 文档重复状态 | 已收敛到本文 | 其他文档引用本文 |
+| `vault/` 目录与 `.gitignore` | Target | Phase 0：建 `vault/` 并在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准） |
+| `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
+| `aiflow project attach` + `PROJECT.md`/`index.yaml` | Target | Phase 1；代码只存指针，不复制 |
+| conductor skill | Target | Phase 1；先写 `cc_skills/conductor/SKILL.md` 并加入 manifest |
+| `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |
+| 记忆迁移 `data/workspaces` → `vault/projects` | Target | Phase 1；迁移 knowledge/cases/references；`docs/` 由你放置；profile 留 data |
+| 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
+| 需求/PM/用户评审节点 | Target | Phase 2；Phase 1 由主 CC 用检查表代做 |
+| 个人思维画像 | Target | Phase 0-1：`vault/personal/thinking-profile.md` |
+| v4 角色/剧本/vault 契约测试 | Target | Phase 0-1；见 `../TESTING.md` §10 |
+| `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | Target | Phase 1 第一优先 |
+| `packs/mcu` | Target | Phase 1-2 第二优先 |
+| `architect` 帽子 + `architecture_review` | Target | Phase 1-2；未来 12 个月主线 |
+| `tech_lead` / `mentor` | Target | Phase 2 |
+| Career 层（competency-map/learning-plan/reflections） | Target | Phase 1-2；最小闭环 Phase 1 |
+| 文档生成/补全（需求/设计/接口/测试/决策） | Target | Phase 2 |
+| `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
 ---
 
@@ -100,12 +153,12 @@
 
 ## 7. 下一轮操作
 
-1. 读 `BLUEPRINT.md` + 本文 + `ARCHITECTURE.md`。
-2. 确认 Phase -1 环境/场地。
-3. 按 `CONDUCTOR.md` 的 Phase -1 清单执行；记录到本文 §2 + `FEASIBILITY.md`。
-4. Go/No-Go 通过后，进入 Phase 0 纸面协议；不通过则调整架构。
-5. 不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
+1. 读本文 §0 + `BLUEPRINT.md` + `ARCHITECTURE.md`。
+2. 确认 Phase -1 环境/场地；按 `CONDUCTOR.md` 的清单执行；记录到 §2 + `FEASIBILITY.md`。
+3. Phase 0：建 `vault/` + 本仓库 `.gitignore` 增加 `vault/`（批准后）；写 conductor skill、4 个 role.yaml、2 个 playbook、state/handoff schema；补 `TESTING.md` §10 V-1~V-4。
+4. Phase 1：实现 `aiflow project attach`（`PROJECT.md`/`index.yaml`/`state.yaml`，代码只存指针）；迁移 `data/workspaces` 记忆到 `vault/projects`（ADR-065）；实现 state/handoff/role/playbook CLI；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
+5. Go/No-Go 不通过则调整架构；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4 文档地基重构；Phase -1 待启动。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 待启动。_

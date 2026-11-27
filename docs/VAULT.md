@@ -1,6 +1,7 @@
 # Vault：资产、状态、交接、记忆
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
+> **本文描述 Target；Current 记忆仍在 `data/workspaces/`（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（谁写）、`ROLES.md`（谁读/写）、`PLAYBOOKS.md`（何时写）
 
@@ -9,24 +10,27 @@
 ## 1. Vault 结构
 
 ```
-aiflow/
-├── aiflow/                     # 代码
-├── vault/                      # 你的资产（本体包的一部分）
+aiflow/                         # 仓库根
+├── aiflow/                     # Python 代码
+├── vault/                      # 你的资产（单独携带；不是 Python 包）
 │   ├── roles/                  # 角色（全局，跨公司复用）
 │   ├── playbooks/              # 剧本（全局）
 │   ├── projects/               # 项目记忆（每个项目一个目录）
+│   │   ├── index.yaml           # 项目注册表：代码路径 → 项目目录
 │   │   └── <project>/
-│   │       ├── state.yaml
+│   │       ├── PROJECT.md       # 人读项目指示（代码/文档路径/profile 指针）
+│   │       ├── state.yaml       # 机器指针（workspace/phase/task）
 │   │       ├── knowledge/
 │   │       ├── requirements/
 │   │       ├── standards/
 │   │       ├── handoffs/
 │   │       ├── cases/
-│   │       ├── references/
+│   │       ├── references/      # 默认只登记路径；--copy 才复制
+│   │       ├── docs/            # 你手动放置的文档；aiflow 只读不自动复制
 │   │       └── events.jsonl
-│   ├── personal/               # 跨项目个人知识
+│   ├── personal/               # 跨项目个人知识（thinking-profile.md + career/）
 │   └── exports/                # 导出包
-├── data/                       # 运行时缓存/DB/RAG（可大，可外置）
+├── data/                       # 运行时缓存/执行配置/DB/RAG（可大，可外置）
 └── ...
 ```
 
@@ -34,12 +38,31 @@ aiflow/
 
 - `vault/roles/`、`vault/playbooks/`：跨公司复用的个人资产。
 - `vault/projects/<project>/`：公司/项目记忆，含公司规范与决策。
-- `vault/personal/`：跨公司可复用经验（调试套路/架构模式/角色心得），显式提升，不含公司机密。
+- **项目指示**：`vault/projects/index.yaml`（代码路径 → 项目目录）+ `<p>/PROJECT.md`（人读）+ `state.yaml`（机器）；**代码只存指针，不复制**。
+- **文档**：默认读原路径（`references/index.json` 只记路径）；你也可以手动把文档放 `vault/projects/<p>/docs/`；aiflow **不自动复制**。
+- `vault/personal/`：跨公司可复用经验（调试套路/架构模式/角色心得/思维画像）+ `career/`（能力地图/学习计划/复盘/问题），显式提升，不含公司机密。
 - **多项目**：每个项目独立 `state.yaml`/`handoffs/`；可同时开多个主 CC，互不干扰。
 
-### 1.2 存储与备份
+### 1.2 存储分工（v4.1 统一）
+
+| 位置 | 内容 | 性质 |
+|---|---|---|
+| `vault/projects/<p>/` | PROJECT/state/knowledge/requirements/standards/handoffs/cases/references/docs/events | **资产**，不可丢 |
+| `vault/projects/<p>/docs/` | 你手动放置的文档 | **可读资产**；aiflow 不自动复制 |
+| `data/workspaces/<p>_<hash>/` | profile/db/ledger/artifacts/collect/index/构建目录 | **执行配置/缓存**；可重建（profile 需重填物理事实） |
+| `data/models/`、`data/rag_db/` | RAG 模型/索引 | **可重下载/重建** |
+| `vault/personal/` | 跨项目经验 + `thinking-profile.md` | **资产** |
+
+- **代码永不复制**：`workspace.code_root` 指向 git 克隆处；VS Code + CC + aiflow 在原项目打开。
+- **文档读原路径或你放置的 `docs/`**：`references/index.json` 只登记路径；aiflow 不自动复制；`reference add --copy` 仅用于允许复制的资料。
+- `profile.yaml` 属于执行层，默认留在 `data/workspaces/`；`state.yaml` 只记录 `execution.profile` 路径，**不在 vault 复制第二份 profile**。
+- `clean --purge --global-cache` 只删 `data/`，**永不删 `vault/`**。
+- `company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；当前代码只清前者（Phase 1 补）。
+
+### 1.3 备份与换公司
 
 - `vault/` **git-ignored**，与代码分离；`git pull` 不覆盖资产。
+- Phase 0 在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准）；公司项目的 `.gitignore` 永不改。
 - 单独私有仓库/U 盘备份 `vault/`；代码仓库保持干净。
 - `data/` 是缓存，可删；`vault/` 是资产，不可丢。
 - 大包（RAG 模型/wheels）放云/U 盘，按需挂载。
@@ -53,6 +76,7 @@ version: 1
 project:
   name: test_camera_qt
   company: X
+  root: /opt/App/Face_app/0_testcam/test_camera_qt   # 公司代码原路径；不复制
   phase: code_init
   goals: []
   stack: [qt-qmake, cpp]
@@ -68,7 +92,19 @@ project:
   route_overrides: []
   git_profile: company-default
   model_policy: default
+  execution:
+    profile: data/workspaces/test_camera_qt_<hash>/profile.yaml  # 执行层 profile 的唯一来源
   updated_at: 2026-11-27
+workspace:
+  code_root: /opt/App/Face_app/0_testcam/test_camera_qt    # 只读指针；永不复制
+  docs_mode: readonly          # readonly | local | mixed
+  docs_paths:
+    - /opt/App/Face_app/0_testcam/docs                     # 读原路径
+    - vault/projects/test_camera_qt/docs                   # 你手动放置的文档
+  copy_policy: never_auto      # aiflow 不自动复制；--copy 仅显式
+mode: standard                 # lite | standard | field | architecture | compliance | consulting | personal
+industry: linux                # linux | mcu | automotive | manufacturing | consumer | industrial
+role: developer                # developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester
 ```
 
 ### 2.1 阶段
@@ -95,6 +131,46 @@ done/maintenance → requirement（新需求/回归）
 - 每个 stage 结束写 checkpoint。
 - 新主 CC 读 `state` + `handoffs/` 继续。
 - 恢复时先说明：任务/当前 stage/已完成/待办。
+
+### 2.4 项目指示（第一次项目对话创建）
+
+> 对应你的“aiflow 目录下有个指示”：代码不动，aiflow 只建指针。
+
+- `vault/projects/index.yaml`：项目注册表。按代码路径/项目名找到项目目录；类似现有 `data/workspaces/index.json`。
+- `vault/projects/<p>/PROJECT.md`：人读指示——项目名/公司/代码根/文档路径/profile 路径/最后更新。
+- `vault/projects/<p>/state.yaml`：机器指针——`project.root`、`workspace.code_root`、`workspace.docs_paths`、`execution.profile`。
+- **创建方式**：Target `aiflow project attach <code-root>`（Phase 1）；Current 只有 `aiflow init` 写 `data/workspaces` profile，不建 vault 指示。
+- **代码不复制**；文档默认读原路径，或你手动放 `docs/`。
+
+`vault/projects/index.yaml` 示例：
+
+```yaml
+version: 1
+projects:
+  - name: D500
+    company: X
+    code_root: E:/Temp_MJ/D500/main/V218
+    vault_dir: vault/projects/D500
+    profile: data/workspaces/D500_<hash>/profile.yaml
+    docs_mode: readonly
+```
+
+`PROJECT.md` 示例（人读）：
+
+```markdown
+# PROJECT: D500
+- company: X
+- code_root: E:/Temp_MJ/D500/main/V218   （只读指针，不复制）
+- docs:
+  - E:/Temp_MJ/D500/docs                  （读原路径）
+  - vault/projects/D500/docs              （你手动放置）
+- profile: data/workspaces/D500_<hash>/profile.yaml
+- mode: standard
+- industry: mcu
+- role: developer
+- playbook: feature_development
+- last_updated: 2026-11-27
+```
 
 ---
 
@@ -254,6 +330,8 @@ review_at: 2027-02-26
 ### 4.6 跨项目个人知识
 
 - `vault/personal/` 存可复用经验（调试套路、架构模式、工具坑、角色心得）。
+- `vault/personal/thinking-profile.md` 是一等资产：记录你的分析顺序、输出结构、提问偏好、证据标准、讨厌的 AI 行为；角色 `read_first` 必读；teach-back 差异经你确认后回写。
+- `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。
 - 只有你显式“提升”才写入；默认不自动跨项目复制。
 - 不含公司机密；导出时脱敏。
 
@@ -262,12 +340,13 @@ review_at: 2027-02-26
 - 默认只存**派生规则 + 路径引用**，不复制公司原文。
 - 需要复制时显式 `--copy`。
 - 每条记忆带 `company` / `confidentiality`。
-- `aiflow company purge` 可清；默认不云同步。
+- `aiflow company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；当前只清前者（Phase 1 补）。默认不云同步。
 - 导出按 `confidentiality` 脱敏。
 
-### 4.8 导出/导入
+### 4.8 导出/导入（Target；`aiflow export` 尚未实现）
 
 - 按项目导出，不导出整个工具。
+- 导出内容：`vault/projects/<p>/`（含 `PROJECT.md`/`state.yaml`/记忆；`docs/` 只含你放置的文档）+ `execution.profile` 引用 + 角色/剧本版本；**不导出公司代码**；`references/` 默认只导出路径清单。
 - 导入校验版本/角色依赖。
 - 导出包含角色/剧本版本，保证可复现。
 
@@ -277,22 +356,25 @@ review_at: 2027-02-26
 
 Phase 1 迁移：
 
-1. `data/workspaces/<project>_<hash>/knowledge` → `vault/projects/<project>/knowledge`。
-2. `references`、`cases` 同理。
-3. `profile.yaml` 保留在原 workspace，或复制到 vault project（执行层仍可读）。
+1. `data/workspaces/<project>_<hash>/knowledge` → `vault/projects/<project>/knowledge`（**move**，不保留双份）。
+2. `references`、`cases` 同理 move；`references/index.json` 仍只登记路径。
+2b. `docs/` **不自动迁移**；你手动放置；aiflow 不复制。
+3. `profile.yaml` **留在原 workspace**；`state.yaml` 记录 `execution.profile` 路径，不复制到 vault。
 4. `state.yaml` 新建；旧 RESUME/PROGRESS 不迁。
-5. `rag_db` 保留在 `data/rag_db`（可外置）。
+5. `aiflow.db`/`ledger.jsonl`/`artifacts/`/`collect/`/`index/`/构建目录留在 `data/workspaces`。
+6. `rag_db` 保留在 `data/rag_db`（可外置）。
+7. 迁移生成 `vault/projects/<p>/MIGRATION.md`：来源路径、时间、文件数、未迁项、回滚方式。
 
-**原则**：vault 是资产；data 是缓存。迁移只迁可复用记忆，不迁聊天/临时日志。
+**原则**：vault 是资产；data 是执行配置/缓存。迁移只迁可复用记忆，不迁聊天/临时日志；迁移前先 `export`（Target）或手工备份。
 
 ---
 
 ## 6. 备份与换公司
 
-- 离开公司：`aiflow export <project>` → 脱敏；`aiflow company purge --company <X> --yes`；检查项目 `git status`。
+- 离开公司：`aiflow export <project>`（Target，尚未实现）→ 脱敏；`aiflow company purge --company <X> --yes`（Target 同时清 data+vault）；检查项目 `git status`。
 - 新公司：复制 aiflow 本体 + `vault/`；`aiflow setup`；大包按需挂载。
 - `vault/` 单独私有仓库/U 盘备份；代码仓库保持干净。
 
 ---
 
-_最后更新：2026-11-27｜v4 文档地基重构。_
+_最后更新：2026-11-27｜v4.2：vault/data 分工、profile 指针、迁移/清理/导出、thinking-profile、career。_

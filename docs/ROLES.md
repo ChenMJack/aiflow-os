@@ -1,6 +1,7 @@
 # 角色系统：契约、执行、评估
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
+> **本文描述 Target；Current 仍是 `cc_skills/roles/*` 旧薄视角（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么派角色）、`PLAYBOOKS.md`（角色怎么编排）、`VAULT.md`（交接/记忆）
 
@@ -28,6 +29,7 @@ outputs:
   - handoffs/<task>/summary.md
 read_first: [state.yaml, decisions.md, glossary.md, standards/]
 do_not_read: [.git/, build outputs, node_modules/]
+tools: [brief, knowledge, reference, retrieve]          # 允许白名单（Target）
 recommended_tools: [brief, knowledge, reference, retrieve]
 forbidden_actions: [write_project, deploy, flash, commit]
 question_protocol:
@@ -95,8 +97,11 @@ eval:
 | 项目分析后 | 用自己的话回答 5 个问题（产品/用户/模块/职责/风险） | `knowledge/my-understanding.md` |
 | 需求确认后 | 复述需求的关键行为 | `requirements/REQ-xxx-confirmation.md` |
 | 架构评审后 | 解释架构的边界/数据流/选型 | `knowledge/architecture-understanding.md` |
+| **每次任务后** | 1-3 个 teach-back + 1 个架构视角（边界/接口/权衡/失败模式）+ 1 个跨行业对比 | `vault/personal/career/reflections/<date>-<task>.md`；未解问题进 `career/questions.md` |
+| **每季度** | 对照目标岗位，更新能力地图/学习计划 | `vault/personal/career/competency-map.md`、`learning-plan.md` |
+| 出现理解差异/新偏好时 | 确认“这是不是我的思维习惯” | `vault/personal/thinking-profile.md` |
 
-角色对比你的回答与证据，差异写 `open_questions.md`。
+角色对比你的回答与证据，差异写 `open_questions.md`；反复出现的偏好/纠正，经你确认后提升到 `thinking-profile.md`，供所有角色 `read_first`。
 
 ---
 
@@ -111,16 +116,22 @@ eval:
 | `developer` | development / debug | 怎么在证据上做最小改动、怎么验证 | impact.md / diff.patch / code-notes.md / 验证结果 | 不直接提交、不越权 |
 | `reviewer` | review | 是否合规、是否考虑边界、是否可回滚 | review.md（findings/status） | 只读 |
 
-`git` 可由主 CC 兼任，或作为第 5 个角色。
+- **Phase 1**：`git` 由主 CC 兼任（帽子），不独立子 agent；独立 `git` 角色 Phase 3。
+- **Phase 1**：调试用 `developer` 的 debug 帽子；独立 `debugger` 角色 Phase 2 评估。
 
-### 6.2 后续（Phase 3）
+### 6.2 后续（Phase 1-3）
 
-| 角色 | 阶段 | 核心问题 | 主要输出 |
-|---|---|---|---|
-| `git` | deliver | 提交什么、怎么提交、冲突怎么处理 | commit plan / branch / message |
-| `architect` | architecture | 新项目怎么分层、选型、落地 | architecture.md / dir plan / doc plan |
-| `tester` | test | 怎么证明能用/会坏 | test-plan.md / test-script.py / test-run.json |
-| `product` / `user` | requirement/review | 需求真伪、场景、UX | 评审意见/问题清单 |
+| 角色 | 阶段 | 核心问题 | 主要输出 | 何时 |
+|---|---|---|---|---|
+| `git` | deliver | 提交什么、怎么提交、冲突怎么处理 | commit plan / branch / message | Phase 3（Phase 1 主 CC 帽子） |
+| `architect` | architecture | 边界/接口/选型/权衡/风险 | architecture.md / adr / review | **Phase 1-2 帽子；Phase 2 正式角色** |
+| `tech_lead` | architecture + review | 架构决策、评审、风险、少量代码 | tech-lead-notes.md / decisions / review | Phase 2 |
+| `mentor` | learning | 你哪里没想透、怎么练、下一步学什么 | quiz / feedback / learning-plan | Phase 2 |
+| `manager` | management | 需求、计划、风险、干系人、决策 | plan / risk / decision / comms | Phase 2-3（你更接近 Tech Lead，先轻做） |
+| `tester` | test | 怎么证明能用/会坏 | test-plan.md / test-script.py / test-run.json | Phase 3 |
+| `debugger` | debug | 证据够不够、假设怎么排、修复怎么验证 | debug-notes.md / patch / 验证 | Phase 2 评估是否独立 |
+| `product` | requirement review | 伪需求、场景覆盖、验收标准 | requirement-review.md | Phase 2 |
+| `user` | user review | UI/引导/误操作/用户友好性 | user-review.md | Phase 2-3 |
 
 **规则**：一个角色必须有稳定输入/输出 + 5 个评估场景 + 明确的“不做什么”，否则不建。
 **注意**：`conductor` 不是子 agent 角色；它是主 CC 本身（见 `docs/CONDUCTOR.md`）。剧本里的 `role: conductor` 表示“主 CC 执行副作用”，不是派一个子对话。
@@ -136,13 +147,14 @@ eval:
 
 ---
 
-## 8. 工具权限
+## 8. 工具权限（Target；当前只有 aiflow 工具硬边界）
 
-- `recommended_tools`：建议使用；
-- `forbidden_actions`：明确禁止（如 review 禁止写项目/部署）；
-- `read_only`：只读模式；
-- 副作用（patch/build/deploy/commit）由主 CC 执行；角色只建议；
-- 默认是建议，不是硬限制；硬边界由 aiflow policy 保证。
+- `tools`：允许的工具白名单（Target；Phase 1 加进 `role.yaml`）。
+- `recommended_tools`：建议使用（advisory，不是权限）。
+- `forbidden_actions`：明确禁止（如 review 禁止写项目/部署）。
+- `read_only`：只读模式。
+- 副作用（patch/build/deploy/commit）由主 CC 执行；角色只建议。
+- **强制机制现状**：aiflow policy 只覆盖 aiflow 工具入口，**不拦 CC 原生 `Write`/`Edit`**。Phase -1 必须验证“子 agent 只读 + 报告返回”；若给写权限，仅限 `vault/`/`handoffs/`；公司项目写只能由主 CC 应用 patch。hooks/权限硬化 Phase 2。
 
 ---
 
@@ -157,7 +169,7 @@ eval:
 - 输出是否可执行（有选项/问题/交接物）？
 - 提问是否批量、相关、不过量？
 
-每次改角色跑一遍，记录版本/分数/原因。
+每次改角色跑一遍，记录版本/分数/原因。角色目录同时维护 `CHANGELOG.md`：版本、改了什么、为什么、评估分数、回滚条件；重大变更同步 `DECISIONS.md`。
 
 ---
 
@@ -165,8 +177,8 @@ eval:
 
 ### 10.1 `project-analyst`
 
-- 读：state、docs、brief/analyze/retrieve；
-- 写：architecture/glossary/open_questions/my-understanding/summary；
+- 读：state、`vault/personal/thinking-profile.md`、docs、brief/analyze/retrieve；
+- 写：architecture/glossary/open_questions/my-understanding/summary；公司规范明显时提取到 `standards/`；
 - 问：产品/用户/模块/职责/风险/先深入哪块；
 - 禁止：写项目、部署。
 
@@ -179,7 +191,7 @@ eval:
 
 ### 10.3 `developer`
 
-- 读取顺序：**规范 → 需求 → 决策/记忆 → 代码**；
+- 读取顺序：**规范 → 需求 → 决策/记忆 → thinking-profile → 代码**；
 - 写：impact.md（文件/风险/回滚）、diff.patch、code-notes.md、验证建议；
 - 做：检索代码、读相关文件、最小改动；
 - 禁止：直接提交、越权写、跳过 build/run。
@@ -199,12 +211,31 @@ eval:
 vault/roles/<name>/
 ├── role.yaml
 ├── SKILL.md
+├── CHANGELOG.md
 └── evals/
     └── scenarios.md
 ```
 
 `cc_skills/roles/*` 是旧的薄视角，Phase 1 迁移后归档。
 
+## 12. Career 资产（`vault/personal/career/`）
+
+> 对应“任务 + 学习并重”；角色读写它，但不把它当项目记忆。
+
+```text
+vault/personal/career/
+├── competency-map.md     # 行业 × 能力 × 深度等级
+├── learning-plan.md      # 12 个月 / 季度目标与缺口
+├── architecture/         # 设计案例、模式、ADRs、权衡
+├── management/           # 需求/计划/风险/干系人（Phase 2-3）
+├── reflections/          # 任务复盘、teach-back、错误库
+└── questions/            # 未解决问题、间隔复习
+```
+
+- `architect` / `tech_lead` / `mentor` 角色优先读 `competency-map.md` + `learning-plan.md`。
+- 每次任务复盘写 `reflections/`；未解问题写 `questions/`；季度更新地图/计划。
+- 公司机密不进 career；只放派生经验/模式/脱敏案例。
+
 ---
 
-_最后更新：2026-11-27｜v4 文档地基重构。_
+_最后更新：2026-11-27｜v4.2：thinking-profile、career 层、architect/tech_lead/mentor、行业包×角色包。_

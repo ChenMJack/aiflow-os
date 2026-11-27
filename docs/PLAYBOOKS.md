@@ -1,6 +1,7 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
+> **本文描述 Target；Current 无 playbook.yaml（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
 
@@ -16,15 +17,19 @@
 
 ---
 
-## 2. 第一批 5 条
+## 2. 第一批 5 条 + 后续 2 条
 
 | 剧本 | 用途 | 主要阶段 | 状态 |
 |---|---|---|---|
-| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → 术语 → teach-back → 记忆 | Phase 1 |
+| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → 术语 → teach-back → 记忆 | Phase 1-2 |
 | `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → profile → 记忆 → teach-back | Phase 1 |
 | `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | Phase 1 |
 | `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | Phase 1-2 |
 | `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | Phase 3 |
+| `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | **Phase 1-2** |
+| `career_learning` | 职业进阶 | 能力地图/学习计划/复盘/出题/设计评审模拟 | Phase 2 |
+
+> **Phase 1 两条主闭环**：`existing_code_onboarding` + `feature_development`。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化；`debug_crash` Phase 1-2 用 developer 的 debug 帽子；`architecture_review` 用 `architect` 帽子，Phase 1-2。
 
 后期：`review_only`、`test_campaign`、`user_review`。
 
@@ -42,20 +47,25 @@ stages:
     role: requirement
     entry: phase == "requirement"
     outputs: [handoffs/<task>/requirement.md, handoffs/<task>/summary.md]
+  # 可选（Phase 2 默认开启）：需求/PM 评审
+  # - id: requirement_review
+  #   role: product
+  #   entry: requirement.status == "draft"
+  #   outputs: [handoffs/<task>/requirement-review.md]
   - id: development
     role: developer
     entry: requirement.status == "approved"
     outputs: [handoffs/<task>/impact.md, handoffs/<task>/diff.patch, handoffs/<task>/code-notes.md]
   - id: verify
     role: conductor
-    entry: development.status == "ready"
+    entry: development.status == "ready_for_review"
     outputs: [handoffs/<task>/verify.md]
   - id: review
     role: reviewer
     entry: verify.build_ok == true
     outputs: [handoffs/<task>/review.md]
   - id: git
-    role: git
+    role: conductor          # Phase 1：主 CC 的 Git 帽子；独立 git 角色 Phase 3
     entry: review.status == "approved"
     outputs: [handoffs/<task>/summary.md]
 budgets:
@@ -119,9 +129,12 @@ budgets:
    - 批量提问（默认值/持久化/边界/异常/兼容/日志）；
    - teach-back；
    - 写 `requirement.md`（原话 + 二次澄清 + 范围/非目标 + 验收 + 开放问题）。
+**1b. requirement_review（可选；Phase 2 默认开启）**
+   - `product` 角色只读需求；检查伪需求、场景覆盖、设计合理性、验收标准、风险；
+   - 写 `requirement-review.md`：approved / changes_requested；不通过回 requirement。
 2. **development**
    - 读规范/需求/决策/code-map；
-   - **若公司规范缺失/过时**：显式问你是否补充；是 → 分析/规范角色更新 `standards/` → 再开发；否 → 按默认规范；
+   - **若公司规范缺失/过时**：显式问你是否补充；是 → `project-analyst`（或 `architect`）提取并更新 `standards/` → 再开发；否 → 按默认规范；
    - 检索代码；读相关文件；
    - 写 `impact.md`（文件/风险/回滚）；
    - 返回 `diff.patch` + `code-notes.md` + 验证建议。
@@ -136,7 +149,10 @@ budgets:
    - **只针对少量文档 + diff，成本低**；
    - 检查需求符合、边界/异常、并发/资源、回滚、测试覆盖、规范；
    - 写 `review.md`：approved / changes_requested。
-5. **git**
+**4b. user_review（可选；Phase 2-3，UI/交互变更时）**
+   - `user` 角色读场景/截图/使用文档，从用户角度检查 UI、引导、文案、误操作；
+   - 写 `user-review.md`；不改代码，问题回 requirement/developer。
+5. **git（Phase 1：主 CC 的 Git 帽子；独立 git 角色 Phase 3）**
    - 模板驱动；commit（可选 push/PR）；
    - 你确认；不 force、不推保护分支。
 6. **memory**
@@ -146,6 +162,7 @@ budgets:
 ### 6.7 Git 角色与模板
 
 > Git 角色是**动态的**：不同公司/项目规则不同，不能写死。
+> **Phase 1**：Git 由主 CC 以帽子执行（`role: conductor`）；独立 `git` 角色 Phase 3。
 
 - 模板：`standards/git.md` 或 `git_profile.yaml`，声明：
   - 平台（GitHub/GitLab/Gitee/自建）；
@@ -169,6 +186,9 @@ budgets:
 
 ## 7. `debug_crash` 细节
 
+> **Phase 1**：用 `developer` 的 debug 帽子（独立 `debugger` 角色 Phase 2 评估）。
+> 调试帽子必须先证据、后假设、再修复；禁止“看代码猜”。
+
 1. **澄清**：频率、环境、最近改动、复现条件、串口全文。
 2. **证据**：`collect`/`serial`/`debug`/`logs`；读相关代码；形成 2-3 个假设（带证据）。
    - 常见假设清单：泄漏/死锁/硬件/多进程/多线程/并发/野指针/空指针/偶发多条件；按证据筛选，不硬套。
@@ -182,7 +202,7 @@ budgets:
 
 ## 8. `project_onboarding_docs` 细节
 
-1. 文档清点 + 索引（大 PDF 用 RAG）。
+1. **文档放哪读哪**：原路径，或你手动放 `vault/projects/<p>/docs/`；aiflow 不自动复制。文档清点 + 索引（大 PDF 用 RAG）。
 2. project-analyst 分析产品/架构/术语/入口/开放问题。
 3. 批量提问。
 4. teach-back：你用自己的话回答 5 个问题；写 `my-understanding.md`。
@@ -194,11 +214,11 @@ budgets:
 
 ## 9. `existing_code_onboarding` 细节
 
-1. `brief`/`doctor`/`init`/`analyze`/`retrieve`。
-2. 目录/技术栈/入口/关键模块。
-3. 生成 profile 草稿；标未知。
-4. 一次性问你物理事实（IP/串口/探针/目标目录/规范）。
-5. `doctor` 到 Ready。
+1. **代码不动**：代码在 git 克隆处；VS Code + CC + aiflow 在原目录打开；aiflow 可放任意位置。
+2. `brief`/`doctor`/`init`/`analyze`/`retrieve`；目录/技术栈/入口/关键模块。
+3. 生成 profile 草稿；标未知；一次性问你物理事实（IP/串口/探针/目标目录/规范）；`doctor` 到 Ready。
+4. **项目指示（Target）**：`PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
+5. **文档**：默认读原路径（`references/index.json`）；你也可以放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
 6. teach-back；写 `my-understanding.md`。
 7. 记忆归档；项目目录零写入。
 
@@ -212,7 +232,7 @@ budgets:
 4. 你决定关键取舍。
 5. 产出（vault working docs）：product-brief / architecture / tech-selection / directory-plan / doc-plan。
    - 团队项目可选：人员分工/协作说明/文档限制。
-6. **scaffold gate**：dry-run → 你确认 → `aiflow scaffold` 写项目 → manifest + rollback → git init。
+6. **scaffold gate（Target；Phase 3）**：dry-run → 你确认 → `aiflow scaffold` 写项目 → manifest + rollback → git init。
 7. vault 保留 working copy；项目里写最终文档/目录。
 8. 之后进入 `feature_development`。
 
@@ -226,15 +246,22 @@ budgets:
 - reviewer 只读；输出 review.md；
 - 不改代码、不提交。
 
-### 11.2 `user_review`
+### 11.2 `user_review`（Phase 2-3）
 
-- product/user 角色读场景文档/截图；
+- `user` 角色读场景文档/截图；
 - 输出 UX/引导/文案/误操作问题；
 - PM/需求评审清单：伪需求、设计合理性、场景覆盖、思路、验收标准、风险；
 - 需求变更：回 requirement（可加 product/PM 视角）→ 更新 `requirements/`/`decisions` → 再开发；
 - 不改代码。
 
 ### 11.3 `test_campaign`（Phase 3）
+
+**Phase 3 前的骨架（先定义，不实现）**：
+- `vault/roles/tester/{role.yaml,SKILL.md,CHANGELOG.md}`；
+- `test-plan.md` frontmatter：范围/环境/前置/步骤/预期/证据/豁免；
+- `test-run.json`：用例 id/结果/日志/截图/失败分类；
+- 模板：UI（pyautogui）/数据模拟/通信模拟（CAN/TCP/RS485/USART）三选一；
+- 脚本只写 `vault/`，执行需确认；失败回 developer。
 
 - tester 读需求/使用文档/产品场景，按用户行为设计测试；
 - 生成 test-plan + test-script.py + test-run.json；
@@ -248,6 +275,38 @@ budgets:
 - 执行需确认；脚本放 vault；
 - 失败回 developer。
 
+### 11.4 角色库与流程图（Target；Phase 2-3）
+
+> 对应你的“支点/流/从角色库添加角色”想法；先定义数据模型，不先做 UI。
+
+- **角色库**：`vault/roles/` 可枚举；每个角色带 `version/stages/tools/tags`，供流程图引用。
+- **流程图**：`playbooks/*.yaml` 的 `stages` 就是节点；可选 `edges` 表达显式回退/跳转；没有 `edges` 时按 `stages` 顺序。
+- **节点**：`id` + `role` + `entry` + `outputs`；`role: conductor` 表示主 CC 帽子。
+- **边**：成功边按顺序；失败边按 `PLAYBOOKS` §5 的失败分类；最多 3 轮。
+- **可视化**：只读看板先显示“阶段/角色/时间/产物”；编辑器后置（Phase 3-4）。
+- **边界**：图只是声明式视图；主 CC 仍是执行者；不引入通用 workflow DSL/执行器。
+
+### 11.5 `architecture_review`（Phase 1-2）
+
+> 对应“未来 12 个月主线是架构”；不是从零建新项目，而是读懂现有系统。
+
+1. **输入**：代码地图/入口/关键模块、文档、现有 profile、运行证据；只读。
+2. **`architect` 帽子**：输出架构图（模块/依赖/数据流/接口）、边界、NFR（性能/可靠/功耗/实时/成本）、风险、2-3 个改进选项。
+3. **评审**：`tech_lead`/reviewer 检查取舍、失败模式、可回滚、可测试性。
+4. **学习**：每个选项写“为什么/代价/何时撤回”；差异进 `career/architecture/`。
+5. **禁止**：不改代码、不部署、不把猜测写成事实；证据不足标 unknown。
+
+### 11.6 `career_learning`（Phase 2）
+
+> 对应“任务 + 学习并重”；不是每次任务都做重训练。
+
+- **输入**：`vault/personal/career/competency-map.md`、`learning-plan.md`、最近 `reflections/`、`questions/`。
+- **`mentor` 角色**：苏格拉底式提问、出题、模拟设计评审/面试、指出盲区；先问你，再给参考答案。
+- **每次任务**：1-3 个 teach-back + 1 个架构视角 + 1 个跨行业对比；写 `reflections/`。
+- **每周**：一次架构/管理小训练（设计评审、故障复盘、需求拆解、风险清单）。
+- **每季度**：更新能力地图/学习计划；对比目标岗位要求。
+- **边界**：可选；Lite/紧急任务可跳过；公司机密不入 career。
+
 ---
 
 ## 12. 旧 workflow 的关系
@@ -259,4 +318,4 @@ budgets:
 
 ---
 
-_最后更新：2026-11-27｜v4 文档地基重构。_
+_最后更新：2026-11-27｜v4.2：Linux 优先、architecture_review、career_learning、行业包×角色包。_

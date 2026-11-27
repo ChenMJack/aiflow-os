@@ -3,6 +3,7 @@
 > 层级：L1 架构｜状态：✅ 当前有效｜最后更新：2026-11-27
 > 上位：`docs/WHAT_IT_IS.md`（宪法）、`docs/BLUEPRINT.md`（产品形态）。
 > 下游：`docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`、`docs/STATUS.md`。
+> **本文描述 Target 分层**；Current 已实现部分见 `docs/STATUS.md` §0。
 > 旧架构文档（W0-W6/P0-P2/C1-C6）已归档；不再作为主线。
 
 ---
@@ -58,9 +59,9 @@
 
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
-- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改 `.gitignore`。
-- 不改全局 `pip.conf`/终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（opt-in、可卸载）。
-- 默认路径在工具侧：`vault/`、`data/workspaces/`，不在 CWD。
+- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`（本仓库 `.gitignore` 改动走确认档）。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
+- 默认路径在工具侧：`vault/`（Target 资产）、`data/workspaces/`（Current 执行配置/缓存），不在 CWD。
 
 **验收**：`git status --porcelain` 为空（除授权 patch）；`pip.conf` mtime 不变；无痕契约测试通过。
 
@@ -112,7 +113,7 @@
 
 ### 4.3 `playbook.yaml`
 
-声明式流程：`stages/role/entry/outputs/budgets`；主 CC 读取并建议，aiflow 不调度。
+声明式流程：`stages/role/entry/outputs/edges/budgets`；主 CC 读取并建议，aiflow 不调度。
 详见 `docs/PLAYBOOKS.md`。
 
 ### 4.4 `handoffs/<task>/`
@@ -160,7 +161,7 @@
 ## 7. 旧 aiflow 的关系
 
 - **保留**：MCP 10 执行工具、adapter、profile、policy/无痕/ledger、knowledge/references/cases、RAG（可选）、gate 类型。
-- **保留但重构/降级**：workflow engine（确定性证据链库）、apply_patch/text_patch（patch 能力）、token budget（任务预算）、autonomous/daemon（可选）、旧角色 skill（迁移）。
+- **保留但重构/降级**：workflow engine（确定性证据链库）、apply_patch/text_patch（patch 能力）、token budget（任务预算）、autonomous/daemon（可选；这里的 autonomous 是旧确定性工作流模式，不是多 Agent 自治）、旧角色 skill（迁移）。
 - **归档**：旧 autonomous 节点包装（build_x86/build_cross/deploy/review_diff/verify）、旧 ROUTE/PROGRESS/RESUME。
 - **删除**：gate 存根、skill prompt 加载器、确认无用的骨架节点。
 - **打包**：RAG 1.8G 默认包 → 可选独立包。
@@ -173,13 +174,13 @@
 
 - **Phase -1**：可行性验证（Go/No-Go）。
 - **Phase 0**：纸面协议（vault/role/state/handoff/playbooks）。
-- **Phase 1**：行走骨架（CLI + conductor skill + 4 roles + 2 playbooks）。
-- **Phase 2**：复审回退/记忆/看板/第二项目/评估。
-- **Phase 3**：文档分析/架构/scaffold/测试/Git 模板/export。
+- **Phase 1**：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development`；**Linux pack 第一优先**；`architect` 帽子/`architecture_review`；最小学习闭环；Git 由主 CC 兼任；debug 先用 developer 帽子）。
+- **Phase 2**：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二项目/评估。
+- **Phase 3**：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试/Git 模板/export/offline。
 - **Phase 4**：UI 编辑器/自动化/可选运行时。
 
 详见 `docs/STATUS.md` 与 `docs/BLUEPRINT.md`。
 
 ---
 
-_最后更新：2026-11-27｜蓝图 v4 架构；旧 W/P/C 路线已归档。_
+_最后更新：2026-11-27｜蓝图 v4.2 架构；嵌入式范围 + 行业包×角色包 + Career 层；Current/Target 分层；旧 W/P/C 路线已归档。_

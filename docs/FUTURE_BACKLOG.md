@@ -22,9 +22,15 @@
 
 | 项 | 为什么后置 | 触发条件 |
 |---|---|---|
-| **测试角色（UI/数据/通信）** | 复杂；核心闭环先稳定 | Phase 3；真实测试需求 |
+| **Linux pack（driver/BSP、kernel-debug、userspace/Qt）** | 第一优先，不是后置；列在这里跟踪 | Phase 1 |
+| **MCU pack** | 第二优先 | Phase 1-2 |
+| **Career 层（competency-map/learning-plan/reflections）** | 任务+学习并重；先最小闭环 | Phase 1 最小；Phase 2 完整 |
+| **architect / tech_lead / mentor** | 12 个月架构主线；先帽子后角色 | Phase 1-2 |
+| **文档生成/适配（PDF/Word/Excel/Wiki/原理图/BOM/DOORS）** | 小公司文档弱；先读后生成 | Phase 2 |
+| **测试角色（UI/数据/通信）** | 复杂；核心闭环先稳定；骨架见 `PLAYBOOKS.md` §11.3 | Phase 3；真实测试需求 |
 | **图表/可视化生成（Mermaid/HTML，架构图/逻辑图）** | 先文字/ASCII；生成器后置 | 角色分析需要图且文字不够 |
 | **UI 编辑器/剧本可视化编辑** | 成本高；先只读看板 | Phase 2/3；看板不够用 |
+| **角色库/流程图数据模型** | 先固定角色+剧本；先定义 schema 再谈 UI | Phase 2/3；需要增删/移动角色 |
 | **VS Code 集成** | 本地网页够用 | 看板使用频繁 |
 | **内嵌 Python 运行时** | 体积/原生库风险 | 公司机器无 Python / venv 被禁 |
 | **多 Agent 并行（只读/有界）** | 成本/冲突 | 有可并行只读任务且串行太慢 |
@@ -33,7 +39,9 @@
 | **动态剧本/运行时改角色** | 先固定 5 条 | 5 条剧本不够用 |
 | **角色评估自动化** | 先人工 5 场景 | 角色数量 ≥6 |
 | **模型路由优化** | 先 strong/default/fast | Phase -1 测出成本瓶颈 |
-| **Claude Code hooks 硬限制** | 先指令+policy | Phase -1 发现漂移 |
+| **角色子 agent 写权限 hooks** | 先只读+报告；hooks 后置 | Phase -1 发现漂移；或需要子 agent 直接落盘 |
+| **thinking-profile 维护/评估** | 先手工确认回写 | 3 个项目后看重复提问下降 |
+| **project attach / vault 迁移 / export / scaffold CLI** | 先文档+Phase 1 迁移 | Phase 1（attach/迁移）/Phase 2（export）/Phase 3（scaffold） |
 | **公司 Git 模板库** | 先单模板 | 遇到 2+ 公司流程 |
 | **跨项目 personal 知识自动提升** | 默认手动 | 有稳定提升规则 |
 | **RAG 默认包含** | 本体包要小 | 真实项目频繁用 RAG |
@@ -45,9 +53,16 @@
 
 | 项 | 缺什么 | 触发 |
 |---|---|---|
-| 测试角色契约 | test-plan/test-run/脚本模板 | Phase 3 |
+| 测试角色契约 | 骨架见 `PLAYBOOKS.md` §11.3；实现在 Phase 3 | Phase 3 |
 | UI 事件 schema 细节 | 事件字段/聚合/页面 | Phase 2 |
 | 角色评估集 | 每角色 5 场景/评分 | Phase 0-1 |
+| 角色工具契约 | `tools` 白名单/能力描述/权限入口 | Phase 1 |
+| 流程图/角色库 schema | 节点/边/角色引用/版本/dry-run | Phase 2 |
+| Linux pack 契约 | driver/BSP、kernel-debug、userspace/Qt 子包；adapter/检查表 | Phase 1 |
+| Career schema | 能力等级/学习计划/复盘/季度评审 | Phase 1 |
+| 文档 adapter schema | PDF/Word/Excel/Wiki/原理图/BOM/DOORS | Phase 2 |
+| thinking-profile 模板 | 分析顺序/输出/提问/证据/反模式 | Phase 0-1 |
+| vault 迁移脚本 | move 规则/回滚/校验/MIGRATION.md | Phase 1 |
 | 记忆检索 | 关键词/锚点/向量边界 | Phase 2 |
 | 公司 Git 模板 | 平台/分支/PR/冲突 | Phase 3 |
 | 多项目并发 | 两个主 CC 同时跑 | 真实需要 |
@@ -63,6 +78,9 @@
 - 默认 1.8G RAG 包。
 - 已有项目未授权写入。
 - 把角色做成 aiflow Python 节点。
+- 全行业/互联网 Web 通用；aiflow 只做嵌入式相关。
+- 公司专属规范库；默认规范 + developer 按公司二次完善。
+- 一次性做所有行业包；Linux → MCU → 其他，按真实项目触发。
 
 ---
 

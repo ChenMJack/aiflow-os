@@ -1,9 +1,9 @@
 # Profile v2：项目配置规范与真实例子
 
 > 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-27
-> **v4 说明**：Profile 是**执行层配置**（build/run/deploy/debug/telemetry）；角色/剧本/项目记忆在 `vault/`，不在 profile。旧 W/P 引用为历史，当前以 `docs/BLUEPRINT.md`/`docs/STATUS.md` 为准。
+> **v4 说明**：Profile 是**执行层配置**（build/run/deploy/debug/telemetry）；角色/剧本/项目记忆在 `vault/`，不在 profile。**Current/Target**：profile 在 `data/workspaces`（Current）；`vault/projects` 只存记忆（Target）。旧 W/P 引用为历史，当前以 `docs/BLUEPRINT.md`/`docs/STATUS.md` 为准。
 > **用途**：把"一个项目怎么构建、怎么运行、怎么部署、怎么调试、用什么探针、日志在哪"写成声明式配置。换公司/换项目只换 profile，不改核心代码。
-> **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml` 或 `vault/projects/<name>/profile.yaml`（工具侧），**不写公司仓库**。
+> **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml`（工具侧，**唯一来源**）。`vault/projects/<name>/` 只存记忆；`state.yaml` 记录 `execution.profile` 路径，**不复制 profile**。**不写公司仓库**。
 
 ---
 
@@ -22,7 +22,7 @@
 >
 > **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
 >
-> **结构契约**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约**见 `docs/PLAYBOOKS.md` 与 `docs/ROLES.md`（v4）。
+> **结构契约**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约**见 `docs/extending.md` §7.5 与 `tests/contract/test_project_type_mapping.py`。
 
 ---
 
@@ -527,13 +527,14 @@ capabilities:
 
 ## 6. 无痕与数据
 
-- profile 存 `data/workspaces/<name>_<hash>/profile.yaml`，不写项目。
-- `data/` 包含 profile/db/artifacts/cases/index；换公司 `aiflow clean --purge` 或 per-company `data_root`。
-- **公司数据隔离（W6-3）**：`company.data_root` 存在时，ledger/collect 等写 `<data_root>/workspaces/<name>_<hash>/`；`aiflow company show --profile <p>` 查看解析结果；`aiflow company purge --data-root <p>` 默认 dry-run，只删 `<data-root>/workspaces`（危险路径拒绝），不删 models/其他资产。
+- profile 存 `data/workspaces/<name>_<hash>/profile.yaml`，不写项目；是执行层唯一来源。
+- `data/` 包含 profile/db/ledger/artifacts/collect/index；**项目记忆（knowledge/cases/references）Phase 1 迁 `vault/projects`**。`data/` 可删可重建，`vault/` 不可丢。
+- `clean --purge --global-cache` 只删 `data/`，**不删 `vault/`**；迁移完成前它会删掉当前 data 里的 knowledge/cases/references，先备份/迁移。
+- **公司数据隔离（W6-3）**：`company.data_root` 存在时，ledger/collect 等写 `<data_root>/workspaces/<name>_<hash>/`；`aiflow company show --profile <p>` 查看解析结果；`aiflow company purge --data-root <p>` 默认 dry-run，只删 `<data-root>/workspaces`（危险路径拒绝），不删 models/其他资产。**Target**：同时清 `vault/projects/<company>`。
 - 不把公司项目复制进 aiflow；`root` 指向原路径。
 - 不把密码/密钥写进 profile；用环境变量/SSH key。
 - 旧路径兼容：`.aiflow/profile.yaml` 仍可读，但默认写工具侧。
 
 ---
 
-_最后更新：2026-11-25｜qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge；上一版 W4 brief/adapter/Profile v2。_
+_最后更新：2026-11-27｜v4.1：profile 留 data、记忆迁 vault（Target）、project.type 交叉引用修正；qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge。_

@@ -12,8 +12,8 @@ description: 第一次在新电脑/新公司使用 aiflow：检查环境、选�
 ## 0. 硬边界（先读）
 
 - 第一个对话**还没有 MCP**；只能走 CLI。注册后必须重启 CC/重载窗口，MCP 才会出现。
-- 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改 `.gitignore`。
-- 不改全局 `pip.conf` / 终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（可选、可卸载）。
+- 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
+- 不改全局 `pip.conf` / 终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
 - aiflow 不调用任何 LLM/API；不需要读取、回显或写盘 API key。
 
 ## 1. 检查（只读）

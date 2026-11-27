@@ -48,13 +48,17 @@
 
 - 旧 autonomous 节点归档；gate 存根/skill prompt loader 删除。
 - RAG 1.8G 默认包改可选。
-- `cc_skills/` 旧角色迁移到 `vault/roles/`。
+- `cc_skills/` 旧角色迁移到 `vault/roles/`；conductor skill 加入 manifest。
+- Phase 1：把 `data/workspaces/*/knowledge|cases|references` move 到 `vault/projects/`。
 
 ### 8. 文档 lint
 
 - 禁止旧 W/P/C 术语回流活跃文档。
 - 测试数/平台状态只写 `docs/STATUS.md`。
 - 活跃文档链接不得指向 `docs/archive/` 作为主线。
+- v4 文档必须标 Current/Target；未实现命令不得写成当前可用。
+- 根文档链接必须带 `docs/` 前缀（`docs/PROFILES.md` 等）。
+- 状态词统一：`draft/ready/ready_for_review/approved/changes_requested/blocked`。
 
 ---
 

@@ -2,6 +2,7 @@
 
 > 层级：L0 锚点｜状态：✅ 当前有效｜必读：是｜修改权限：仅指挥官批准
 > 本文回答“为什么存在、绝不做哪些、已选择哪些牺牲”。产品形态见 `BLUEPRINT.md`，架构见 `ARCHITECTURE.md`。
+> **本文是 Target 约束**；Current 实现状态见 `docs/STATUS.md` §0。
 > 与 `BLUEPRINT.md` 冲突时，先问指挥官；不要用旧文档压新蓝图。
 
 ---
@@ -42,8 +43,9 @@
 
 - 已有项目：分析/开发阶段**未授权零写入**；
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback；
-- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改 `.gitignore`；
-- 不改全局 `pip.conf`/终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（opt-in、可卸载）。
+- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目的 `.gitignore`；
+- 不改全局 `pip.conf`/终端环境；
+- **全局写入仅限三类，均 opt-in、可卸载**：`~/.claude.json` 的 MCP 条目；可选的 `~/.claude/skills/`（`aiflow setup --install-cc-skills`）；可选的 `~/.aiflow/policy.global.yaml`（全局 policy）。
 
 ### 4. 知识外置
 
@@ -108,7 +110,7 @@
 |---|---|---|
 | G1 | 跨项目通用 | 新项目只改 profile/记忆，doctor Ready，完成一次闭环 |
 | G2 | 用你的方式理解 | 分析产出含证据/选项/问题；teach-back 通过 |
-| G3 | 完整闭环 | 需求→开发→build/run→复审→git，除 gate 外无人工介入 |
+| G3 | 完整闭环 | 需求→开发→build/run→复审→git；除需求问答、路线确认、teach-back、记忆确认与关键 gate 外，无额外人工介入 |
 | G4 | 多场景 | x86/SSH/crash/MCU 各有一条端到端验证 |
 | G5 | token 可控 | 主 CC 只读状态/报告；复审低成本；预算可停 |
 | G6 | 记忆闭环 | 项目记忆积累；下次少重复问；可导出/清理 |
@@ -121,4 +123,4 @@
 
 ---
 
-_最后更新：2026-11-27｜v4 宪法；产品形态见 `BLUEPRINT.md`。_
+_最后更新：2026-11-27｜v4.1 宪法；产品形态见 `BLUEPRINT.md`；Current/Target 见 `STATUS.md` §0。_

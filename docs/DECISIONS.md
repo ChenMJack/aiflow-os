@@ -1,4 +1,4 @@
-# DECISIONS：活跃 ADR（v4）
+# DECISIONS：活跃 ADR（v4.2）
 
 > 层级：L2 决策｜状态：✅ 当前有效｜最后更新：2026-11-27
 > 旧 ADR（ADR-001 ~ ADR-045）已归档：`docs/archive/DECISIONS_PRE_V4.md`。
@@ -44,7 +44,7 @@
 - **背景**：旧 YAML workflow engine 适合确定性证据链，不适合“角色/提问/回退”的灵活编排。
 - **选择**：
   1. 主 CC 是 conductor；流程写在 `conductor` skill；
-  2. aiflow 只提供 state/handoff/role/playbook 的读写/校验/渲染；
+  2. aiflow 只提供 state/handoff/role/playbook 的读写/校验/渲染（Target；CLI 尚未实现）；
   3. 不让 aiflow 调度角色节点。
 - **否决**：把 workflow engine 扩成通用编排器；用 Python 控制 CC 子对话。
 - **后果**：conductor 可编辑/版本化/评估；aiflow 保持确定性；避免 workflow DSL。
@@ -83,7 +83,7 @@
 
 - **背景**：角色/剧本/记忆是可移植资产；不能混在代码仓库里被 `git pull` 覆盖。
 - **选择**：
-  1. `aiflow/vault/{roles,playbooks,projects,personal,exports}`；
+  1. `vault/{roles,playbooks,projects,personal,exports}`（**仓库根**；路径由 ADR-059 统一）；
   2. `vault/` git-ignored；单独私有仓库/U 盘备份；
   3. `data/` 是缓存，可删；大包（RAG/wheels）外置；
   4. `vault/personal/` 存跨项目经验，显式提升、不含公司机密。
@@ -208,4 +208,145 @@
 
 ---
 
-_最后更新：2026-11-27｜v4 活跃 ADR；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-059：文档 Current/Target 分层 + vault 路径
+
+- **背景**：v4 文档把 Target 写成 Current；`vault/` 不存在、未 gitignore；下一个 AI 会执行不存在的命令。
+- **选择**：
+  1. `STATUS.md` §0 是唯一 Current/Target 表；所有 v4 文档顶部标 Target；
+  2. `vault/` 在**仓库根**，Phase 0 在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准）；公司项目 `.gitignore` 永不改；
+  3. `vault/` 单独私有仓库/U 盘备份；本体包（git）不含 vault，资产包单独携带。
+- **否决**：vault 放 Python 包内；把 `data/` 当资产；在公司项目里建 vault。
+- **后果**：下一 AI 先读 STATUS §0；`clean` 只删 data；代码仓库不含公司记忆。
+- **复评**：Phase 0 迁移后看 vault 体积/备份成本。
+
+---
+
+## ADR-060：代码只读指针 + 文档读原路径/用户放置
+
+- **背景**：你确认——公司代码在 git 克隆处**不动**；aiflow 可放任何位置；第一次项目对话在 aiflow 目录下建“项目指示”；公司文档可以放 aiflow 目录，也可以只在特定路径读；aiflow **不自动复制**，读后生成记忆。
+- **选择**：
+  1. **代码永不复制**：`project.root` / `workspace.code_root` 指向原路径；VS Code + CC + aiflow 直接在原项目打开。
+  2. 第一次项目对话创建“项目指示”：`vault/projects/<p>/PROJECT.md`（人读：项目/公司/代码路径/文档路径/profile 指针）、`state.yaml`（机器指针）、`vault/projects/index.yaml`（项目注册表，按代码路径找项目）。
+  3. **文档两种来源**：
+     - **读原路径**（默认）：`references/index.json` 只登记路径/元数据；aiflow 打开原文件读，不复制。
+     - **用户放置**：你可以手动把文档放到 `vault/projects/<p>/docs/`；aiflow 只读，不自动复制。
+     - `reference add --copy` 仅用于允许复制的资料，不是默认。
+  4. `state.workspace` 记录：`code_root` / `docs_mode: readonly|local|mixed` / `docs_paths` / `copy_policy: never_auto`。
+  5. `profile.yaml` 留 `data/workspaces/`；`state.execution.profile` 只存指针。
+- **否决**：复制公司代码；aiflow 自动复制公司文档；不建项目指示、只靠 CWD 隐式绑定；在项目目录建 `.aiflow/`。
+- **后果**：代码零复制；项目路径有稳定指示；文档可读原路径或你放置的副本；离线时只能带记忆 + 你放置的文档，不能带公司代码。
+- **复评**：公司禁止文档放 aiflow 目录/必须加密时；或需要完整离线项目包时。
+
+---
+
+## ADR-061：角色层无痕执行（子 agent 默认只读）
+
+- **背景**：`aiflow policy` 只覆盖 aiflow 工具入口，拦不住 CC 原生 `Write`/`Edit`；ROLES 旧文声称 policy 硬保证，是过度承诺。
+- **选择**：
+  1. Phase -1 子 agent **默认只读 + 报告返回**；
+  2. 若给写权限，只允许 `vault/`/`handoffs/`；公司项目写只能由主 CC 过 policy 后应用 patch；
+  3. hooks/权限硬化 Phase 2；
+  4. `ROLES.md` §8 改为“建议 + 现状 + 待硬化”，不再说 policy 已保证。
+- **否决**：给子 agent 全量写权限；把 prompt 自觉当唯一保证。
+- **后果**：零写入可验证；子 agent 产出需主 CC 落盘，略慢但可控。
+- **复评**：Phase -1 结果；若 hooks 可靠可放宽。
+
+---
+
+## ADR-062：Phase 1 范围（4 roles / 2 playbooks）
+
+- **背景**：蓝图说 4 roles + 2 playbooks，PLAYBOOKS 表却标了 3-4 条 Phase 1；git/debug 角色归属不清。
+- **选择**：
+  1. 4 roles：`project-analyst` / `requirement` / `developer` / `reviewer`；
+  2. 2 条主闭环：`existing_code_onboarding` / `feature_development`；
+  3. `project_onboarding_docs`、`debug_crash` 标 Phase 1-2；
+  4. Git 由主 CC 帽子执行；debug 用 developer 帽子；独立 git/debugger Phase 2-3。
+- **否决**：一次上 8 个角色；先做 UI/测试/架构剧本。
+- **后果**：最小闭环先跑通；其他剧本后置。
+- **复评**：完成 2-3 个真实任务后。
+
+---
+
+## ADR-063：需求/PM 与用户评审是可选节点
+
+- **背景**：你的愿景有 PM 需求评审与用户 UX 评审；默认全开会让 Phase 1 过重。
+- **选择**：
+  1. `requirement_review`（product）为可选节点，Phase 2 默认开启；
+  2. `user_review`（user）为可选节点，Phase 2-3；
+  3. Phase 1 由主 CC 用检查表代做，不建独立角色。
+- **否决**：默认全开；完全不做。
+- **后果**：Phase 1 轻；Phase 2 补质量门。
+- **复评**：伪需求/返工率数据。
+
+---
+
+## ADR-064：个人思维画像是一等资产
+
+- **背景**：你的核心诉求是“用我的方式理解”，但旧文档只有每项目 `my-understanding.md`，没有跨项目思维模型。
+- **选择**：
+  1. 新增 `vault/personal/thinking-profile.md`：分析顺序/输出结构/提问偏好/证据标准/讨厌的 AI 行为；
+  2. 所有角色 `read_first` 必读；
+  3. teach-back 差异经你确认后回写；不自动写入。
+- **否决**：只存每项目理解；自动推断你的偏好并写入。
+- **后果**：跨项目复用；需要你定期确认。
+- **复评**：3 个项目后看重复提问是否下降。
+
+---
+
+## ADR-065：记忆迁移与清理语义
+
+- **背景**：`data/` 目前存 knowledge/cases/references（资产），但文档说 data 是缓存；`clean --purge` 会删掉它们。
+- **选择**：
+  1. Phase 1 **move** knowledge/cases/references 到 `vault/projects/<p>/`；profile/db/ledger/artifacts/index 留 data；
+  2. `clean --purge --global-cache` 只删 data，永不删 vault；
+  3. `company purge` Target 同时清 data 与 vault 项目；
+  4. `export` Target 导出 vault 项目 + `execution.profile` 引用；
+  5. 迁移生成 `MIGRATION.md`（来源/时间/文件数/回滚）。
+- **否决**：data/vault 双份；clean 删 vault；purge 只清 data。
+- **后果**：资产安全；需要迁移脚本 + 契约测试。
+- **复评**：迁移完成并跑通 export/purge。
+
+---
+
+## ADR-066：适用范围收窄为嵌入式相关公司 + 行业包 × 角色包
+
+- **背景**：指挥官确认——只去嵌入式相关公司（消费电子/Linux/驱动/汽车/电子/制造等），不追求互联网/Web 通用；不同公司 = 不同行业 + 不同岗位。
+- **选择**：
+  1. **非目标**：互联网/Web/纯软件通用；不为它们做重型适配。
+  2. **两轴**：行业包（`packs/linux` 第一、`packs/mcu` 第二、汽车/制造/消费后置）× 角色包（developer/debugger/reviewer → architect/tech_lead → mentor/manager）。
+  3. **Linux 优先**：driver/BSP、kernel-debug、userspace/Qt 三个子包；Yocto/Buildroot 后置。
+  4. **插件**：文件级 pack（`pack.yaml`）+ 角色/adapter/playbook 文件；完整插件 SDK 后置。
+- **否决**：全行业通用；先做 Web；一次性把所有行业包做齐；在核心里写死行业知识。
+- **后果**：聚焦、可维护；但 Linux 包要防止做窄，需按真实项目补。
+- **复评**：完成 2-3 个 Linux/MCU 真实项目后。
+
+---
+
+## ADR-067：任务 + 学习并重；Career 层是一等目标
+
+- **背景**：指挥官明确“不止依靠 AI，还要依靠 AI 进阶自己”；路径是开发 → 架构/Tech Lead → 经理；未来 12 个月主线是架构；全职投入直到下一份工作。
+- **选择**：
+  1. `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/`。
+  2. 每次任务结束：1-3 个 teach-back + 1 个架构视角 + 1 个跨行业对比；每周一次架构/管理小训练；每季度更新地图/计划。
+  3. 角色节奏：Phase 1 `architect` 帽子 + `architecture_review`；Phase 2 `architect` 正式角色 + `tech_lead` + `mentor`；`manager` 后置。
+  4. 指标：能力地图覆盖率、架构决策质量、跨行业对比笔记、复盘完成率。
+- **否决**：只做任务不做复盘；学习层强制每次重；直接做 People Manager；把公司机密写进 career/。
+- **后果**：项目变成能力证据；但学习层可能过重，必须可选、可降级到 Lite。
+- **复评**：3 个月后看复盘完成率与架构产出；<70% 则减负。
+
+---
+
+## ADR-068：文档与证据链分开；默认规范 + 公司二次完善
+
+- **背景**：公司文档形式差异大（PDF/Word/Excel/Wiki/原理图/BOM/DOORS），小公司文档弱；证据链重要但属于开发/测试；公司规范各不相同。
+- **选择**：
+  1. **文档**：读现有 + 生成/补全项目文档（需求/设计/接口/测试/决策）；做 PDF/Word/Excel、Wiki、原理图/BOM/器件手册、DOORS/需求/测试/认证的适配（Phase 2-3）。
+  2. **规范**：不做“公司专属规范包”；用 aiflow 默认公认规范；公司有具体规范时，由 developer 角色按公司二次完善。
+  3. **证据链**：collect/serial/debug/logs/measurement/case；属于开发/测试，不属于文档；复审/调试引用 evidence/artifact。
+- **否决**：做公司规范库；把证据链当文档；只读文档不生成；为每家公司的规范做独立 pack。
+- **后果**：小公司也能补文档；证据链独立可审计；规范保持轻。
+- **复评**：真实项目出现文档/规范强需求时。
+
+---
+
+_最后更新：2026-11-27｜v4.2 活跃 ADR；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

@@ -1,6 +1,7 @@
 # Conductor：主 CC 的流程手册
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
+> **本文描述 Target；Current 无 conductor skill / state.yaml / handoffs（见 `STATUS.md` §0）。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`ROLES.md`（角色契约）、`PLAYBOOKS.md`（剧本）、`VAULT.md`（state/handoff）
 
@@ -29,7 +30,7 @@ description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角
 
 **主 CC 的流程 SOP。** 它规定主 CC：
 
-1. 读 `state.yaml` + `playbook.yaml` + 用户意图。
+1. 读 `state.yaml`（含 `mode`/`industry`/`role`）+ `playbook.yaml` + 用户意图。
 2. 用一行话提路线，等用户确认；允许用户改阶段/角色/跳过/换路线。
 3. 每个 stage：
    - 读 `role.yaml`；
@@ -39,6 +40,8 @@ description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角
    - 更新 state，写 events。
 4. 复审失败：按失败分类回退；最多 3 轮。
 5. 结束：汇总 + 提议记忆归档（用户确认）。
+
+**子 agent 权限（Target）**：默认只读 + 返回报告；写只允许 `vault/`/`handoffs/`；公司项目写只能由主 CC 过 policy 后应用 patch。当前 aiflow policy 只覆盖 aiflow 工具入口，CC 原生 `Write`/`Edit` 需 Phase -1 验证权限/ hooks；在验证前，零写入靠“子 agent 不给写工具”。
 
 **不做**：不读全仓库、不做具体分析、不直接改代码、不替角色做决定。
 
@@ -99,7 +102,7 @@ done/maintenance → requirement（新需求/回归）
 | `development` | 需求确认 | developer | patch + build/run 通过 |
 | `review` | 开发完成 | reviewer | approved |
 | `test` | 复审通过（可选） | tester | test-run 完成 |
-| `done` | 全部通过 | git/主 CC | 记忆归档 |
+| `done` | 全部通过 | git（主 CC 帽子） | 记忆归档 |
 | `blocked` | 缺信息/权限/硬件 | — | 用户补齐 |
 
 阶段显式；`brief` 只给建议，不自动切换。
@@ -174,6 +177,7 @@ done/maintenance → requirement（新需求/回归）
 - **默认**：角色子 agent 在报告里返回结构化内容/文件内容，主 CC 写入 `handoffs/` 和 `vault/`（避免并发写冲突）。
 - 如果子 agent 有 tool-side 写权限，可直接写 `vault/`/`handoffs/`；**不得写公司项目**。
 - **公司项目文件只能由主 CC 过 policy 后应用 patch**；子 agent 不直接碰项目。
+- **强制机制现状**：aiflow policy 只包住 aiflow 工具入口，不拦 CC 原生 `Write`/`Edit`；Phase -1 必须先验证“子 agent 只给只读工具 + 报告返回”，否则零写入无法保证。hooks/权限硬化放 Phase 2（见 `FUTURE_BACKLOG.md`）。
 - 任何写入都要 frontmatter + 原子写；失败不留下半成品。
 
 ---
@@ -207,7 +211,7 @@ done/maintenance → requirement（新需求/回归）
 
 **上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。
 
-**子角色失败**：超时/崩溃/报告不完整 → 重试 1-2 次（带失败信息）；仍失败 → 主 CC 自己做该角色，或 `blocked` 问你；不无限重开。
+**子角色失败**：超时/崩溃/报告不完整 → 重试 1-2 次（带失败信息）；仍失败 → 主 CC **显式换帽子**做该角色（记录 `route_overrides` 与原因），或 `blocked` 问你；不无限重开。换帽子是降级模式，不改变主 CC 本体“不越界”的默认边界。
 
 ---
 
@@ -223,6 +227,7 @@ done/maintenance → requirement（新需求/回归）
 - 检测“无进展”：同一错误 3 次、同一文件改 3 次仍失败 → 停；
 - 超限写 checkpoint，emit `budget_exceeded`，停下来问；
 - 先靠指令 + aiflow policy；Phase -1 若发现漂移，再加 Claude Code hooks。
+- **v4 角色/剧本预算尚未接线**；Phase 1 实现 `state.yaml`/events 后再统计实际 token/时间。
 
 ---
 
@@ -271,7 +276,7 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 ## 14. Phase -1 检查清单
 
 1. 主 CC 能加载 conductor skill，按剧本开角色子 agent。
-2. 子 agent 独立读文件、调 aiflow CLI/MCP、返回结构化报告。
+2. 子 agent 独立读文件、调 aiflow CLI/MCP、返回结构化报告；默认只读，写仅 `vault/`/`handoffs/`。
 3. 子 agent 问问题，主 CC 能中转并继续；不能则重开成本可接受。
 4. 主 CC 能应用 patch、生成权威 `git diff`、让复审读。
 5. `state`/`handoff` 能在重启后恢复。
@@ -284,4 +289,4 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 
 ---
 
-_最后更新：2026-11-27｜v4 文档地基重构。_
+_最后更新：2026-11-27｜v4.1：子 agent 只读/零写入现状、主 CC 兜底边界、预算待接线。_

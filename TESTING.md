@@ -25,7 +25,7 @@
 | T-1.2 | `aiflow doctor` 后 `~/.config/pip/pip.conf` mtime 未变 | `tests/contract/test_no_trace_doctor.py` |
 | T-1.3 | `aiflow clean --purge --global-cache --yes` 后无 aiflow 注册、`data/` 删除 | `tests/contract/test_clean_purge.py` |
 | T-1.4 | 默认 DB 路径在工具侧，不在 CWD | `tests/unit/test_default_db_path.py` |
-| T-1.5 | `init` 不改 `.gitignore` | 合并入 T-1.1 |
+| T-1.5 | `init` 不改公司项目 `.gitignore` | 合并入 T-1.1 |
 | T-1.6 | `init` 生成的 profile.md 不含 `.aiflow/` 指引 | `tests/contract/test_no_trace_init_guidance.py` |
 | T-1.7 | `measurement` 无 db 时不写 CWD `.aiflow/` | `tests/contract/test_no_trace_measurement.py` |
 
@@ -138,4 +138,28 @@
 
 ---
 
-_最后更新：2026-11-27｜v4 测试基线；旧 W/C 验收归档。_
+## 10. v4 角色/剧本/vault 测试（Target；尚未实现）
+
+> **当前没有这些测试。** 以下为 Phase 0-1 必须补的契约；没有测试的承诺等于没有承诺。
+
+| # | 断言 | 测试（待建） |
+|---|---|---|
+| V-1 | `role.yaml` schema 校验；缺字段拒绝 | `tests/contract/test_role_schema.py` |
+| V-2 | `playbook.yaml` schema/节点引用/角色存在 | `tests/contract/test_playbook_schema.py` |
+| V-3 | `state.yaml` schema/阶段机/未知阶段拒绝 | `tests/contract/test_state_schema.py` |
+| V-4 | handoff frontmatter/质量门；缺文件不进入下一 stage | `tests/contract/test_handoff_gate.py` |
+| V-5 | conductor skill 能被加载并按步骤执行 | Phase -1 F-1 人工记录 |
+| V-6 | 子 agent 默认只读；零写入项目 | Phase -1 F-8 + `tests/contract/test_role_no_write.py` |
+| V-7 | vault 迁移 move 不丢、可回滚、生成 MIGRATION.md | `tests/contract/test_vault_migration.py` |
+| V-8 | `clean` 不删 `vault/`；`company purge` 清 data+vault | `tests/contract/test_vault_clean_purge.py` |
+| V-9 | `export` 脱敏/导入校验版本 | `tests/contract/test_export_import.py` |
+| V-10 | 角色 `tools` 白名单/`forbidden_actions` 生效 | `tests/contract/test_role_tools.py` |
+| V-11 | `project attach` 建 `PROJECT.md`/`index.yaml`/`state.yaml`；`code_root` 只指针、不复制；文档默认只读路径 | `tests/contract/test_project_attach.py` |
+| V-12 | `pack.yaml` schema/加载/requires；`packs/linux`/`packs/mcu` 只加文件不改核心 | `tests/contract/test_pack_contract.py` |
+| V-13 | career 资产 schema（competency/learning/reflections） | `tests/contract/test_career_schema.py`（Phase 2） |
+
+**Phase 0-1 完成标准**：V-1~V-4、V-6~V-8、V-11、V-12 通过；V-5 由 Phase -1 人工记录；V-9/V-13 后置。
+
+---
+
+_最后更新：2026-11-27｜v4.1 文档基线；v4 角色/剧本/vault 测试待建。_

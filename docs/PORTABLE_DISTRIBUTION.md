@@ -162,8 +162,8 @@ dist/
 - 所有依赖装进 `<aiflow>/.venv`；
 - `PIP_CACHE_DIR` 指向 `<aiflow>/.venv/.pip-cache`；离线模式不需要缓存；
 - 不写 `pip.conf`、`~/.bashrc`、公司项目 `.gitignore`；
-- 唯一全局写入：`~/.claude.json` 的 MCP 条目（`aiflow setup` 写，`--uninstall-mcp` 移除）；
-- `data/` 工具侧；`company purge` 可清公司数据；
+- 全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json` 的 MCP 条目（`aiflow setup` 写，`--uninstall-mcp` 移除）；可选的 `~/.claude/skills/`（`--install-cc-skills`）；可选的 `~/.aiflow/policy.global.yaml`（全局 policy）；
+- `data/` 工具侧；`vault/` 是资产（Target）；`company purge` 可清公司数据；
 - 构建/运行产物在 profile 指定的工具侧 `build_dir`。
 
 ---
@@ -186,8 +186,8 @@ dist/
 - [x] `~/.config/pip/pip.conf` mtime 未变。
 - [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
 - [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
-- [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 core+wheels 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`）；**Windows RAG 2026-11-25 通过**（HEAD `407000a`；pytest 1261 passed + 19 skipped；入口见 `docs/WINDOWS_ACCEPTANCE.md`）。
-- [x] Windows C6 复验（2026-11-25，HEAD `7505ecd`）：`accept_windows.ps1 -WithRag` PASS；pytest 1211 + 18 skipped；wirelessLed 2 PDF 离线索引 106 页/164 块/1024 维；见 `docs/WINDOWS_ACCEPTANCE.md` §10。
+- [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 core+wheels 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`）；**Windows RAG 2026-11-25 通过**（HEAD `407000a`；入口见 `docs/WINDOWS_ACCEPTANCE.md`）。**测试数见 `docs/STATUS.md`。**
+- [x] Windows C6 复验（2026-11-25，HEAD `7505ecd`）：`accept_windows.ps1 -WithRag` PASS；wirelessLed 2 PDF 离线索引 106 页/164 块/1024 维；见 `docs/WINDOWS_ACCEPTANCE.md` §10。**测试数见 `docs/STATUS.md`。**
 - [x] Linux RAG CPU 包：`dist/aiflow-0.1.0-wheels-linux-x86_64-cp310-rag-cpu.tar.gz`（1.8G）→ 离线 `install.sh --offline --with-rag` → 10 tools；`torch 2.14.1+cpu`；无 nvidia；`embed_texts` 1024 维 norm=1.0。
 - [x] Windows RAG 包：`dist/aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip`（1.7G）→ `accept_windows.ps1 -WithRag -TorchVersion 2.14.1` → `RESULT: PASS` @ `407000a`；`torch 2.14.1+cpu`；无 nvidia；`embed_texts` 1024 维；真实 `~/.claude.json` 未变。
 

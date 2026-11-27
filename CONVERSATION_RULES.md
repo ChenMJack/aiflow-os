@@ -18,8 +18,8 @@
 
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
-- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改 `.gitignore`。
-- 不改全局 `pip.conf`/终端环境；唯一全局写入是 `~/.claude.json` 的 MCP 条目（opt-in、可卸载）。
+- 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
 - **判断标准**：这次改动是否在用户的项目里留下未授权痕迹？是 → 停下报告。
 
 ### R-Meta-3｜证据优先
@@ -76,7 +76,7 @@
 ## 一、接手顺序（下一个对话）
 
 1. 读 `docs/BLUEPRINT.md`（L0）。
-2. 读 `docs/STATUS.md`（当前断点/Phase -1）。
+2. 读 `docs/STATUS.md`（**§0 当前态 vs 目标态**、当前断点/Phase -1）。
 3. 读 `ARCHITECTURE.md`（分层/红线）。
 4. 读 `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`（按任务）。
 5. 跑 sanity check：
@@ -96,24 +96,29 @@
 
 | 档 | 命令/动作 | 说明 |
 |---|---|---|
-| **可自主** | 读文件（`cat`/`rg`/`sed`）、git 只读、`pytest`、本仓库内 `Write`/`Edit` | 随便做，但改前必须先读 |
-| **必须确认** | `git commit`、`git push`、`pip install`、改 `pyproject.toml`、改 L0/L1 文档、单文件 `rm`、`mv`/`cp` 覆盖、`git restore`/`amend`/`rebase`、仓库外写入、改 `.claude/settings.json`、起子 agent、联网命令、长驻进程 | 先问指挥官 |
-| **绝对禁止** | `sudo`、`rm -rf`、`git reset --hard`、`git push --force`、`git add .`、`git commit -am`、`pip config set`、写 `.aiflow/`/`.mcp.json`/改 `.gitignore`、`curl \| bash`、读/打印密钥 | 任何理由都不行 |
+| **可自主** | 读文件（`cat`/`rg`/`sed`）、git 只读、`pytest`、本仓库内 `Write`/`Edit`（**L0/L1 文档除外**） | 随便做，但改前必须先读 |
+| **必须确认** | `git commit`、`git push`、`pip install`、改 `pyproject.toml`、改 L0/L1 文档、单文件 `rm`、`mv`/`cp` 覆盖、`git restore`/`amend`/`rebase`、仓库外写入、改 `.claude/settings.json`、改本仓库 `.gitignore`、公司项目工程文件（`.ewp`/`.uvprojx`/`.pro`/`CMakeLists` 等）、加依赖/改构建配置、重启生产设备、起子 agent、联网命令、长驻进程 | 先问指挥官 |
+| **绝对禁止** | `sudo`、`rm -rf`、`git reset --hard`、`git push --force`、`git add .`、`git commit -am`、`pip config set`、写公司项目 `.aiflow/`/`.mcp.json`、改公司项目 `.gitignore`、`curl \| bash`、读/打印密钥 | 任何理由都不行 |
 
 **拿不准时按“更高一档”处理。**
+
+**不可逆动作清单**（即使不在上表，也先确认）：烧写/部署/重启生产设备/改工程文件/加依赖/删除文件/推送到远程/覆盖配置。
 
 ---
 
 ## 三、代码修改与验证
 
-1. 先读相关文件/测试；不猜。
+1. **先读相关文件/测试；不读整个仓库；不凭文件名猜；不直接开始改代码。**
 2. 红 → 绿：先写/确认失败测试，再改实现。
 3. 跑相关测试；再跑全量。
 4. 同步文档（STATUS/ARCHITECTURE/ROLES/PLAYBOOKS/VAULT 按影响）。
-5. `git status` 确认无多余文件。
+5. `git status` 确认无多余文件；只提交本次相关文件。
 6. 停下报告；等确认再提交。
+7. **每次只做一件事**：build 失败先看错误，不同时改代码/烧写/重启。
+8. **不可逆动作先确认**：烧写/部署/重启生产/改工程文件/加依赖；不为了“省事”绕过 policy/无痕。
+9. **不 force、不推保护分支**；push 前展示 diff/文件清单/目标分支；公司禁止 push 时只 commit/生成 patch。
 
-**不写公司仓库；不复制公司项目；不把公司数据写入测试夹具。**
+**不写公司仓库；不复制公司代码（文档读原路径或你放 `docs/`，aiflow 不自动复制）；不把公司数据写入测试夹具；不在项目里写 `.mcp.json`/`CLAUDE.md`/`.aiflow/`。**
 
 ---
 
@@ -127,13 +132,15 @@
 6. 工具没有的能力：自己查 → 回填 profile/adapter → 再 doctor；不硬编命令。
 7. 结论引用 evidence/artifact；证据不足说“未验证”。
 8. 不可逆动作先确认。
+9. 工具失败先看结构化错误/`next_actions`；出现 `aiflow server stale` 时重启 MCP/CC 再继续。
+10. 只问工具查不到的：物理事实/权限合规/选择项/不可逆/凭据；一次列全；凭据只问是否可用，不要求明文。
 
 ---
 
 ## 五、项目接管（使用 aiflow 时）
 
 1. 在项目根打开 CC；`brief`/`doctor`。
-2. 没有 profile：`aiflow init <root>`（工具侧 `vault/projects/` 或 `data/workspaces/`）。
+2. 没有 profile：`aiflow init <root>`（工具侧 `data/workspaces/<name>_<hash>/`；`vault/projects/` 只存记忆，Target）。
 3. 只问工具查不到的字段（工具链 exe、project、target、board、deploy host/service、串口）。
 4. 填 profile；`doctor` 到 Missing 明确。
 5. 可选 host build 冒烟；**不自动 flash/deploy**。
@@ -160,6 +167,7 @@
 - 归档文档：`docs/archive/`；不读全文，按编号/关键词检索。
 - 不新增重复状态文档；测试数/平台状态只写 `STATUS.md`。
 - 文档中的旧 P/W/C 编号只作历史，不作为主线。
+- v4 文档必须标 **Current/Target**；未实现的命令（`vault`/`state`/`handoff`/`role`/`playbook`/`export`/`scaffold`/conductor skill）不得写成当前可用。
 - 新功能必须先回答“服务哪个阶段/角色/剧本”，否则不做。
 
 ---
@@ -175,4 +183,4 @@
 
 ---
 
-_最后更新：2026-11-27｜v4 规则；旧 P/W/C 流程已归档。_
+_最后更新：2026-11-27｜v4.2 规则；补回 commit/push、工程文件、不可逆、stale 等旧规则；旧 P/W/C 流程已归档。_

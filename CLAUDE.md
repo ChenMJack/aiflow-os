@@ -25,6 +25,8 @@
 
 **读完一句话总结“读懂了什么”，再动手。**
 
+> **v4 文档分层**：`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 默认是 **Target**；先读 `docs/STATUS.md` §0，不要把 Target 当 Current 执行。
+
 ## 文档地图
 
 | 文档 | 读什么 |
@@ -37,12 +39,14 @@
 | `docs/PLAYBOOKS.md` | 5 条默认剧本、阶段、失败回退、路线变更 |
 | `docs/VAULT.md` | vault/state/handoff/memory schema、导出、合规 |
 | `CONVERSATION_RULES.md` | 工作规则、边界、文档纪律、停止规则 |
-| `PROFILES.md` | 执行层 Profile v2 |
-| `EVIDENCE_AND_RAG.md` | 证据、知识、RAG |
+| `docs/PROFILES.md` | 执行层 Profile v2 |
+| `docs/EVIDENCE_AND_RAG.md` | 证据、知识、RAG |
 | `TESTING.md` | 测试策略、Phase -1、角色评估 |
 | `docs/PLAYBOOK_NEW_COMPANY.md` | 用户视角的新公司流程 |
+| `docs/extending.md` | 加角色/剧本/工具/adapter |
 | `docs/DECISIONS.md` | 活跃 ADR |
 | `docs/FUTURE_BACKLOG.md` | 后置/待评估 |
+| `docs/environment.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` | 环境/便携/Windows 验收（按任务） |
 
 **归档**：`docs/archive/` 是历史，不读全文；按编号/关键词检索。
 
@@ -57,22 +61,24 @@
 
 **发现冲突 → 先报告，不擅自改。**
 
-## 四条红线（详见 `ARCHITECTURE.md` §3）
+## 五条红线（详见 `ARCHITECTURE.md` §3）
 
 1. **无痕**：未授权不写已有项目；scaffold 显式授权 + dry-run + manifest + rollback。
 2. **契约执行**：schema 必须校验；gate 必须 `validate_answer`；无痕必须有测试。
 3. **副作用边界**：副作用声明类型；失败携带补偿；文件/远程原子；重试按 `(node, reason)` 隔离。
 4. **知识外置**：代码只做加载/调度/执行；角色/剧本/配置/记忆全部外置。
+5. **单一 Conductor**：一个工作流 = 一个主 CC；角色是工人，不做自治蜂群。
 
 ## 执行边界（完整见 `CONVERSATION_RULES.md` §二）
 
 | 档 | 动作 |
 |---|---|
-| **可自主** | 读文件、git 只读、`pytest`、本仓库内 `Write`/`Edit`（改前先读） |
-| **必须确认** | `git commit`/`push`、`pip install`、改 L0/L1 文档、单文件 `rm`、`mv`/`cp` 覆盖、仓库外写入、起子 agent、联网、长驻进程 |
-| **绝对禁止** | `sudo`、`rm -rf`、`git reset --hard`、`git push --force`、`git add .`、`git commit -am`、`pip config set`、写 `.aiflow/`/`.mcp.json`/改 `.gitignore`、`curl \| bash`、读/打印密钥 |
+| **可自主** | 读文件、git 只读、`pytest`、本仓库内 `Write`/`Edit`（**L0/L1 文档除外**；改前先读） |
+| **必须确认** | `git commit`/`push`、`pip install`、改 L0/L1 文档、单文件 `rm`、`mv`/`cp` 覆盖、`git restore`/`amend`/`rebase`、仓库外写入、改本仓库 `.gitignore`、公司项目工程文件/依赖/生产重启、起子 agent、联网、长驻进程 |
+| **绝对禁止** | `sudo`、`rm -rf`、`git reset --hard`、`git push --force`、`git add .`、`git commit -am`、`pip config set`、写公司项目 `.aiflow/`/`.mcp.json`、改公司项目 `.gitignore`、`curl \| bash`、读/打印密钥 |
 
 **拿不准按更高一档处理。**
+**不可逆动作**：烧写/部署/重启生产/改工程文件/加依赖/删除/远程推送/覆盖配置 → 先确认。
 
 ## 自主循环刹车
 
@@ -122,7 +128,9 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 执行类工具 `profile` 可省略：按 cwd 向上解析（嵌套取最深）；显式 profile 优先。
 
-## v4 角色/剧本（Phase 1 后生效）
+## v4 角色/剧本（Target；Phase 1 后生效）
+
+> 当前**未实现**：`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 都不存在。见 `docs/STATUS.md` §0。
 
 - 角色/剧本在 `vault/roles/`、`vault/playbooks/`；不在项目目录。
 - 主 CC 读 `state.yaml` + `playbook.yaml`，提路线，派角色子对话。
@@ -133,17 +141,17 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 ## 意图路由
 
-- **“帮我修 bug / 排错”**：传用户原话，不提炼关键词；优先 `collect/serial/debug/logs`；需要证据链可走 `workflow(action="start", mode="autonomous", intent="debug_crash", params={"symptom": "<原话>", "profile": "<路径>"})`。
+- **“帮我修 bug / 排错”**：传用户原话，不提炼关键词；优先 `collect/serial/debug/logs`；需要证据链可走 `workflow(action="start", mode="autonomous", intent="debug_crash", params={"symptom": "<原话>", "profile": "<路径>"})`。这里的 `autonomous` 是**旧确定性工作流模式**，不是多 Agent 自治；v4 角色编排不走它。
 - **“编译/烧写”**：`build`/`deploy`；不可逆动作先确认。
 - **“查手册/代码”**：`aiflow rag search-datasheet "<原话>"`；`aiflow retrieve --profile <p> "<描述>"`。
 - **“项目分析/接管”**：`brief` → `doctor` → `init`/profile → 记忆 → teach-back。
 
 ## 无痕（硬约束）
 
-- 不写公司项目；不建 `.mcp.json`/`.aiflow/`/项目 `CLAUDE.md`；不改 `.gitignore`。
-- profile/DB/artifacts/case 在工具侧 `vault/`/`data/`。
-- 不改全局 `pip.conf`/终端环境。
-- 不复制公司项目；profile 指向原路径。
+- 不写公司项目；不建 `.mcp.json`/`.aiflow/`/项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
+- profile/DB/artifacts/case 在工具侧 `data/`；角色/剧本/项目记忆在 `vault/`（Target；当前记忆在 data）。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
+- 不复制公司代码；profile/`code_root` 指向原路径；文档读原路径或你放 `docs/`，aiflow 不自动复制。
 - 发现需要写项目 → 停下，先问用户授权。
 
 ---
