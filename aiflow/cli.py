@@ -436,6 +436,21 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_career_reflect.add_argument("--vault-root", default=None)
     sp_career_reflect.add_argument("--yes", action="store_true")
 
+    from aiflow.tools.scaffold import TEMPLATES as _SCAFFOLD_TEMPLATES
+    sp_scaffold = sub.add_parser("scaffold", help="new-project scaffold (dry-run by default)")
+    scaffold_sub = sp_scaffold.add_subparsers(dest="scaffold_cmd", metavar="<subcommand>", required=True)
+    sp_scaffold_create = scaffold_sub.add_parser("create", help="scaffold into a new/empty dir")
+    sp_scaffold_create.add_argument("--dest", required=True)
+    sp_scaffold_create.add_argument("--template", required=True, choices=sorted(_SCAFFOLD_TEMPLATES))
+    sp_scaffold_create.add_argument("--name", default=None)
+    sp_scaffold_create.add_argument("--dry-run", action="store_true")
+    sp_scaffold_create.add_argument("--yes", action="store_true")
+    sp_scaffold_rollback = scaffold_sub.add_parser("rollback", help="remove files created by scaffold")
+    sp_scaffold_rollback.add_argument("--dest", required=True)
+    sp_scaffold_rollback.add_argument("--manifest", default=None)
+    sp_scaffold_rollback.add_argument("--dry-run", action="store_true")
+    sp_scaffold_rollback.add_argument("--yes", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1333,6 +1348,25 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_scaffold(args) -> int:
+    from aiflow.tools.scaffold import rollback_scaffold, scaffold_project
+    if args.scaffold_cmd == "create":
+        r = scaffold_project(
+            args.dest, args.template, name=args.name,
+            dry_run=(args.dry_run or not args.yes),
+        )
+    elif args.scaffold_cmd == "rollback":
+        r = rollback_scaffold(
+            args.dest, manifest_path=args.manifest,
+            dry_run=(args.dry_run or not args.yes),
+        )
+    else:
+        print("error: scaffold <subcommand> required (create/rollback)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_career(args) -> int:
     from aiflow.tools.career import reflect, status
     if args.career_cmd == "status":
@@ -2004,6 +2038,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_dashboard(args)
     if args.cmd == "career":
         return _cmd_career(args)
+    if args.cmd == "scaffold":
+        return _cmd_scaffold(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":

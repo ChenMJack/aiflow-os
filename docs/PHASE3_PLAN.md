@@ -59,7 +59,7 @@
 - 测试：career schema（V-13）扩展；复盘落盘/不自动写。
 - 依赖：无（Career 已在 P2-4）。
 
-### P3-5 `aiflow scaffold`
+### P3-5 `aiflow scaffold` ✅ 已完成（2026-11-27）
 
 - 新项目脚手架：显式授权 + `--dry-run` + manifest + rollback。
 - 只对新项目；不写已有公司项目；不改 `.gitignore`。
@@ -166,4 +166,4 @@ P3-12（最终验收）
 
 ---
 
-_最后更新：2026-11-27｜P3-1~P3-4 完成；下一个单元 P3-5 scaffold。_
+_最后更新：2026-11-27｜P3-1~P3-5 完成；下一个单元 P3-6 import 或 P3-7 行业包。_
