@@ -18,6 +18,7 @@
 | 行业包/角色包 | 无 | `packs/linux`（第一）、`packs/mcu`（第二）、汽车/制造/消费后置；角色包按阶段 |
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | 无 | `vault/personal/career/` + `architect`/`tech_lead`/`mentor`（Phase 1-2） |
+| 模式 | 无 | `state.yaml` 的 `mode/industry/role`；7 种 mode；ADR-069 |
 | 看板 | 无 | 只读本地看板（Phase 2） |
 
 **规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
@@ -63,6 +64,8 @@
 | 零写入 | ⬜ | 项目 `git status` 干净（除授权 patch） |
 | 子 agent 工具权限（附加） | ⬜ | 默认只读+报告；写仅 vault/handoffs；项目写由主 CC patch |
 
+**计数口径**：核心 8 项见 `CONDUCTOR.md` §14；表内“环境/场地”是准备项，“子 agent 工具权限”是附加项，**不计入 8 项 Go/No-Go**。
+
 **Go/No-Go**：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。详见 `CONDUCTOR.md`。
 
 ---
@@ -74,7 +77,7 @@
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
 - RAG：可选；datasheet 已用 HC32L110/SI24R1 真实 PDF 验证（106 页/164 块/1024 维）。
-- `git status`：本轮 v4.1 文档改动未提交；代码未改（HEAD `c8f7cfe` 基础上）。
+- `git status`：本轮 v4.2 文档改动提交后应为干净；代码未改；基线 commit 以 `git log -1` 为准。
 
 ---
 

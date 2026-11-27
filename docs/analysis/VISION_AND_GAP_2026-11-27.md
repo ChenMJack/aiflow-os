@@ -17,7 +17,7 @@
 |---|---|
 | `pytest -q` | **1232 passed, 1 skipped**（2026-11-27，33.45s） |
 | `aiflow serve --check` | **10 tools**：brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow；`stale=False` |
-| `git status --porcelain` | 空；HEAD `c8f7cfe docs: 同步执行层/测试/运营专题到 v4` |
+| `git status --porcelain` | 空；**分析时** HEAD `c8f7cfe docs: 同步执行层/测试/运营专题到 v4` |
 | 代码改动 | **无**（本轮只分析，只新增本分析稿） |
 
 ### 0.2 读过什么
@@ -221,7 +221,7 @@
 | D10 | **`extending.md` 标题承诺“加角色/剧本”，正文没有**。 | 标题与 §0 声明“角色/剧本是第一等扩展点”；正文只有工具、legacy workflow、adapter。 | 补“加角色 / 加剧本 / 给角色加工具”三节；否则改标题，避免误导。 |
 | D11 | **Conductor skill 不存在，但文档说可安装**。 | `CONDUCTOR` §1/§4 给 `aiflow-conductor` SKILL.md；`PLAYBOOK_NEW_COMPANY` §1.3 说 `setup --install-cc-skills` 安装 onboarding/usage/conductor/roles；实际 `cc_skills/manifest.yaml` 只有 onboarding/usage/router/architect/developer/qa。 | Phase 1 先写 `cc_skills/conductor/SKILL.md` 并加入 manifest；或把文档标记为“Phase 1 目标”。 |
 | D12 | **CLAUDE.md 说“四条红线”，ARCHITECTURE 有 5 条**。 | `CLAUDE.md` §A 列 4 条；`ARCHITECTURE` §3 有红线 1-5（第 5 条“单一 Conductor”）。 | 在 CLAUDE.md 补第 5 条，或改成“详见 ARCHITECTURE §3（5 条）”。 |
-| D13 | **STATUS 说“文档改动未提交”，实际工作区干净、文档已提交**。 | `STATUS` §3 最后一行；`git status --porcelain` 为空；HEAD `c8f7cfe`。 | 更新 STATUS §3。 |
+| D13 | **STATUS 说“文档改动未提交”，实际工作区干净、文档已提交**。 | `STATUS` §3 最后一行；**分析时** `git status --porcelain` 为空；HEAD `c8f7cfe`。 | 更新 STATUS §3。 |
 | D14 | **测试数/平台状态在活跃文档重复**，违反 R-Meta-10“只写 STATUS”。 | `PORTABLE_DISTRIBUTION` §9、`WINDOWS_ACCEPTANCE` 头部/§10 仍有 1261/1211 passed 等。 | 改成“见 STATUS”；保留日期/HEAD/验收结论即可。 |
 | D15 | **`clean --purge --global-cache` 会删 `data/`，但当前 `data/workspaces` 里是知识/案例/引用（资产）**。 | `aiflow/cli.py` `_cmd_clean` 删 `DATA_DIR`；`TESTING` T-1.3 也断言删 `data/`；而 `VAULT` 说 data 是缓存、vault 是资产。 | 迁移完成前，不要在文档里把 `clean --purge --global-cache` 当“安全清缓存”；或先实现 export/migrate。 |
 | D16 | **`company purge` 只删 `<data_root>/workspaces`，覆盖不到未来的 `vault/projects`**。 | `aiflow/tools/company.py` 明确只删 workspaces；`VAULT` §4.7 说 `company purge` 可清公司数据。 | vault 落地时，purge 需要同时覆盖 vault 项目记忆；或在文档写清“purge 只清 data，vault 需 export/手动删”。 |

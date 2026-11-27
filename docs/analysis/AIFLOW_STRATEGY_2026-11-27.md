@@ -295,7 +295,7 @@ toolchain: web | enterprise | embedded | industrial | automotive | game | data
 - `packs/industrial`：PLC/Modbus/RS485/安全（后置）。
 
 **角色包**（可插拔；按职业阶段开放）：
-- Phase 1：`developer` / `debugger` / `reviewer`；
+- Phase 1 核心 4 roles：`project-analyst` / `requirement` / `developer` / `reviewer`；`debugger` 是 developer 帽子；`architect` 是帽子；
 - Phase 1-2：`architect` 帽子；Phase 2：`architect` 正式角色 + `tech_lead`（架构+评审+少量代码）；
 - Phase 2：`mentor`（提问/出题/复盘/设计评审模拟）；`tester`（Phase 3 实现）；
 - Phase 2-3：`manager`（People Manager；你当前更接近 Tech Lead，先不做重 Manager）。
@@ -465,7 +465,7 @@ vault/personal/career/
 - **Phase 0**：纸面协议：vault/roles/playbooks/state/handoff/project attach/modes；`packs/linux` 与 `packs/mcu` 目录/契约；career 资产 schema。
 - **Phase 1**：
   - **Linux pack 第一优先**：driver/BSP、kernel-debug、userspace/Qt；
-  - **4 roles**：developer / debugger / reviewer + `architect` 帽子；
+  - **4 roles**：project-analyst / requirement / developer / reviewer；debug 用 developer 帽子；另有 `architect` 帽子；
   - **2 主闭环**：`existing_code_onboarding` + `feature_development`；
   - **`architecture_review`**（Phase 1-2）：读现有系统 → 架构图/边界/接口/权衡/风险/选项；
   - conductor skill + project attach + vault 迁移；

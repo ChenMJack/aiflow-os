@@ -108,7 +108,7 @@
 
 ### 4.2 `state.yaml`
 
-项目状态：`project/phase/goals/stack/constraints/open_questions/active_task/roles_used/playbook/route_overrides/git_profile/model_policy`。
+项目状态：`project/phase/goals/stack/constraints/open_questions/active_task/roles_used/playbook/route_overrides/git_profile/model_policy` + **`mode/industry/role`**（ADR-069）+ `workspace/execution`。
 详见 `docs/VAULT.md`。
 
 ### 4.3 `playbook.yaml`

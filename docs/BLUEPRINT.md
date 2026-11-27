@@ -63,6 +63,23 @@
 | **State** | 项目当前状态：阶段、目标、约束、开放问题、活跃任务。 |
 | **Handoff** | 任务级交接目录：需求/影响/diff/评审/测试/总结。 |
 | **Teach-back** | 你用自己的话复述理解，系统记录并对比，确保你真的懂。 |
+| **Mode** | 项目级配置：`mode/industry/role`，决定默认剧本/角色/数据策略；不是硬编码。 |
+
+### 1.6 项目模式（v4.2）
+
+每个项目在 `state.yaml` 选三个维度：
+
+```yaml
+mode: lite | standard | field | architecture | compliance | consulting | personal
+industry: linux | mcu | automotive | manufacturing | consumer | industrial
+role: project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester
+```
+
+- 默认 `standard`；强合规默认 `compliance`；嵌入式默认 `field`。
+- `lite` 是逃生舱：任何模式都可临时降级，避免流程压过任务。
+- 模式只影响默认角色/剧本/预算/数据策略，不改变执行层能力。
+- 变更记录到 `state.route_overrides` / `knowledge/decisions.md`。
+- 详见 ADR-069 与 `docs/VAULT.md` §2；剧本选择见 `docs/PLAYBOOKS.md` §2。
 
 ---
 
