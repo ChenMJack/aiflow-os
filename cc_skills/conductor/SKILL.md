@@ -71,3 +71,10 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 - Phase 2 已建独立 `architect` 角色（`vault/roles/architect/`）；`architecture_review`
   的 scope/architecture 阶段使用该角色；风险仍复用 reviewer。
 - 不写代码、不部署；不可逆动作先确认。
+
+## 9. 文档生成/补全（Phase 2）
+
+- 需要生成/补全需求/设计/接口/测试/决策文档时，用 `vault/templates/*.md`。
+- 先出草稿 → 用户确认 → 写 `vault/projects/<p>/docs/`；**不自动复制公司文档**，原文只登记路径/引用。
+- 只写派生结论与证据路径；公司机密不进 `packs/`/`career/`。
+- 每个文档带来源与最后更新时间。
