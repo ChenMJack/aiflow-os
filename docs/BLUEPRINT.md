@@ -162,7 +162,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 - 场地：`test_camera_qt` 副本 + 临时小项目 + 可选真实小任务。
 - 验证 8 项：conductor skill / 子 agent 独立上下文 / 工具访问 / 提问中转 / patch+权威 diff / state 恢复 / events 看板 / 零写入。
 - Go/No-Go：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。
-- 产出 `docs/STATUS.md` 的 Phase -1 记录 + 一份 `FEASIBILITY.md`。
+- 产出 `docs/STATUS.md` 的 Phase -1 记录 + 一份 `docs/FEASIBILITY.md`；**Phase -1 结束提交 FEASIBILITY.md，草稿不提交**。
 - 不改 aiflow 核心代码；不改公司项目。
 
 详见 `CONDUCTOR.md` §Phase -1 与 `STATUS.md`。
@@ -203,7 +203,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 
 - **Phase -1**（3-5 天）：可行性验证；Go/No-Go。
 - **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/conductor skill/4 roles/5 playbooks = ADR-052 第一批五条；schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`）。
-- **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development` + **Linux pack 第一优先** + `architect` 帽子/`architecture_review` + 最小学习闭环 + 一个真实 Linux 小功能）。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化为剧本；`debug_crash` Phase 1-2。
+- **Phase 1**（第 2-4 周）：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development` + **Linux pack 第一优先** + `architect` 帽子/`architecture_review` + 最小 Career 闭环（teach-back + thinking-profile + 架构视角） + 一个真实 Linux 小功能）。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化为剧本；`debug_crash` Phase 1-2。
 - **Phase 2**（第 5-8 周）：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二个项目/角色评估/需求与用户评审/独立 debugger 评估。
 - **Phase 3**（第 9-12 周）：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试计划/脚本、Git 模板、export/import、offline/air-gapped、文档重构。
 - **Phase 4**（按需）：UI 编辑器、测试自动化、内嵌运行时、并行只读 agent。

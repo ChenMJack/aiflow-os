@@ -12,7 +12,7 @@
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger） | 不变；补 `state`/`handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger） | 不变；补 `project attach`/`state`/`handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
 | 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
 | 角色/剧本 | `cc_skills/roles/*` 旧薄视角；YAML workflow legacy | `vault/roles/*/{role.yaml,SKILL.md}` + `vault/playbooks/*.yaml` + conductor skill |
 | 行业包/角色包 | 无 | `packs/linux`（第一）、`packs/mcu`（第二）、汽车/制造/消费后置；角色包按阶段 |
@@ -50,7 +50,7 @@
 
 ## 2. Phase -1 状态
 
-> **Phase -1 用一次性草稿**：临时 conductor SKILL / state / handoff 放 `/tmp` 或 `docs/analysis/feasibility-drafts/`，**不建 `vault/`、不写正式 Phase 0 文件、不提交**；正式文件 Phase 0 才写。这样 Phase -1 不会和 Phase 0 顺序冲突。
+> **Phase -1 用一次性草稿**：临时 conductor SKILL / state / handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准），**草稿不提交**；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束只把结论写 `docs/FEASIBILITY.md` 并回写本文 §2，随 Phase 0 文档一起提交。这样 Phase -1 不会和 Phase 0 顺序冲突。
 
 | # | 核心 8 项 | 状态 | 说明 |
 |---|---|---|---|
@@ -121,7 +121,7 @@
 
 | 项 | 状态 | 处理 |
 |---|---|---|
-| `cc_skills/` 旧角色（architect/developer/qa） | 遗留 | Phase 1 迁到 `vault/roles/` |
+| `cc_skills/` 旧角色（architect/developer/qa） | 遗留 | **不直接迁移**：developer 对应新 developer；architect 对应 `architect` 帽子（Phase 2 角色）；qa 对应 `tester`（Phase 3）；旧文件归档，Phase 1 只建 4 个新角色 |
 | YAML workflow engine | 保留为确定性证据链库 | 不再用于角色编排；停止扩展 |
 | `gate.create_gate/submit_gate` 存根 | 死代码 | Phase 1 清理 |
 | `core/skill.py` prompt 加载器 | 死代码 | Phase 1 清理 |

@@ -75,7 +75,7 @@
 
 ## 5. Phase -1 可行性验证（v4 新增）
 
-> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp` 或 `docs/analysis/feasibility-drafts/`；不建 `vault/`、不写正式 Phase 0 文件、不提交。
+> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准）；草稿不提交；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束提交 `docs/FEASIBILITY.md`。
 
 | # | 验证 | 通过标准 | 记录 |
 |---|---|---|---|
@@ -158,7 +158,7 @@
 | V-10 | 角色 `tools` 白名单/`forbidden_actions` 生效 | `tests/contract/test_role_tools.py` |
 | V-11 | `project attach` 建 `PROJECT.md`/`index.yaml`/`state.yaml`；`code_root` 只指针、不复制；文档默认只读路径 | `tests/contract/test_project_attach.py` |
 | V-12 | `pack.yaml` schema/加载/requires；`packs/linux`/`packs/mcu` 只加文件不改核心 | `tests/contract/test_pack_contract.py` |
-| V-13 | career 资产 schema（competency/learning/reflections） | `tests/contract/test_career_schema.py`（Phase 2） |
+| V-13 | career 资产 schema（competency/learning/reflections） | `docs/schema/career.schema.yaml` + `tests/contract/test_career_schema.py`（Phase 2） |
 
 **Phase 0-1 完成标准**：V-1~V-4、V-6~V-8、V-11、V-12 通过；V-5 由 Phase -1 人工记录；V-9/V-13 后置。
 

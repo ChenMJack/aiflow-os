@@ -12,6 +12,9 @@
 ```
 aiflow/                         # 仓库根
 ├── aiflow/                     # Python 代码
+├── packs/                      # 行业包（核心知识，git 跟踪）
+│   ├── linux/                  # driver/BSP、kernel-debug、userspace/Qt
+│   └── mcu/                    # IAR/Keil/JLink/串口/RTOS（Phase 2）
 ├── vault/                      # 你的资产（单独携带；不是 Python 包）
 │   ├── roles/                  # 角色（全局，跨公司复用）
 │   ├── playbooks/              # 剧本（全局）
@@ -33,6 +36,8 @@ aiflow/                         # 仓库根
 ├── data/                       # 运行时缓存/执行配置/DB/RAG（可大，可外置）
 └── ...
 ```
+
+**`packs/` 是核心知识/契约，git 跟踪；`vault/` 是个人资产/公司记忆，git-ignored。不要把公司数据放进 `packs/`。**
 
 ### 1.1 全局 vs 项目
 
@@ -333,7 +338,7 @@ review_at: 2027-02-26
 
 - `vault/personal/` 存可复用经验（调试套路、架构模式、工具坑、角色心得）。
 - `vault/personal/thinking-profile.md` 是一等资产：记录你的分析顺序、输出结构、提问偏好、证据标准、讨厌的 AI 行为；角色 `read_first` 必读；teach-back 差异经你确认后回写。
-- `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。
+- `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。Schema（Phase 2）：`docs/schema/career.schema.yaml`。
 - 只有你显式“提升”才写入；默认不自动跨项目复制。
 - 不含公司机密；导出时脱敏。
 

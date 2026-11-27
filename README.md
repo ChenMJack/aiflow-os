@@ -110,6 +110,7 @@ vault/                     # 仓库根；单独携带
 └── exports/               # 导出包
 ```
 
+- `packs/` 是 **git 跟踪**的行业包（`linux/`、`mcu/`），不是 `vault/`；公司数据不要放 `packs/`。
 - `vault/` **git-ignored**，单独私有仓库/U 盘备份（Target；Phase 0 在本仓库 `.gitignore` 增加 `vault/`，需指挥官批准）。
 - **代码不复制**：`PROJECT.md`/`state.yaml`/`index.yaml` 只存指针；VS Code + CC + aiflow 在原项目打开。
 - **文档读原路径或你放的 `docs/`**：`references/index.json` 只登记路径；aiflow 不自动复制。

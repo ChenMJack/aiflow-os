@@ -275,7 +275,7 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 
 ## 14. Phase -1 检查清单
 
-> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp` 或 `docs/analysis/feasibility-drafts/`；不建 `vault/`、不写正式 Phase 0 文件、不提交。Phase 0 才写正式契约。
+> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准）；草稿不提交；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束提交 `docs/FEASIBILITY.md`，Phase 0 才写正式契约。
 
 1. 主 CC 能加载 conductor skill（草稿即可），按剧本开角色子 agent。
 2. 子 agent **独立上下文**：只靠传入文件 + prompt 工作。

@@ -23,8 +23,9 @@
 │     project-analyst / requirement / developer / reviewer /    │
 │     git / architect / tester / product                        │
 ├──────────────────────────────────────────────────────────────┤
-│ L1  Vault + State + Handoff（资产与协议）                    │
+│ L1  Vault + State + Handoff（资产与协议） + packs/（行业包） │
 │     roles/ playbooks/ projects/ personal/ exports/            │
+│     packs/linux/ packs/mcu/（git 跟踪）                       │
 │     state.yaml / handoffs/<task>/ / events.jsonl              │
 ├──────────────────────────────────────────────────────────────┤
 │ L0  Substrate（aiflow 执行/证据层）                          │
@@ -174,7 +175,7 @@
 
 - **Phase -1**：可行性验证（Go/No-Go）。
 - **Phase 0**：纸面协议（vault/role/state/handoff/conductor skill/playbooks；schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`）。
-- **Phase 1**：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development`；**Linux pack 第一优先**；`architect` 帽子/`architecture_review`；最小学习闭环；Git 由主 CC 兼任；debug 先用 developer 帽子）。
+- **Phase 1**：行走骨架（CLI + conductor skill + 4 roles + 2 条主闭环 playbooks：`existing_code_onboarding` / `feature_development`；**Linux pack 第一优先**；`architect` 帽子/`architecture_review`；最小 Career 闭环（teach-back + thinking-profile + 架构视角）；Git 由主 CC 兼任；debug 先用 developer 帽子）。
 - **Phase 2**：`architect` 正式角色 + `tech_lead` + Career 层（competency-map/learning-plan/reflections/mentor）+ 文档生成/补全 + MCU pack + 复审回退/记忆/看板/第二项目/评估。
 - **Phase 3**：`manager`/`mentor` 完整实现、汽车/制造/消费 pack、`new_project_architecture`/scaffold、测试/Git 模板/export/offline。
 - **Phase 4**：UI 编辑器/自动化/可选运行时。

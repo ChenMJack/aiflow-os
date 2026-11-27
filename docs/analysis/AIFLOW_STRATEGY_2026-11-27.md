@@ -468,14 +468,14 @@ vault/personal/career/
 ### 8.1 近期（Phase -1 / Phase 0 / Phase 1）
 
 - **Phase -1**：验证 conductor/subagent/零写入/state/handoff/patch+diff；场地用 Linux/Qt 或 MCU 真实项目。
-- **Phase 0**：纸面协议：vault/roles/playbooks/state/handoff/project attach/modes；`packs/linux` 与 `packs/mcu` 目录/契约；career 资产 schema。
+- **Phase 0**：纸面协议：vault/roles/playbooks/state/handoff/project attach 契约（CLI Phase 1）/modes；`packs/linux` 目录/契约（mcu 只做纸面，Phase 2 实现）；career 资产 schema。
 - **Phase 1**：
   - **Linux pack 第一优先**：driver/BSP、kernel-debug、userspace/Qt；
   - **4 roles**：project-analyst / requirement / developer / reviewer；debug 用 developer 帽子；另有 `architect` 帽子；
   - **2 主闭环**：`existing_code_onboarding` + `feature_development`；
   - **`architecture_review`**（Phase 1-2）：读现有系统 → 架构图/边界/接口/权衡/风险/选项；
   - conductor skill + project attach + vault 迁移；
-  - **最小学习闭环**：teach-back + thinking-profile + 每次任务的“架构视角”；
+  - **最小 Career 闭环**：teach-back + thinking-profile + 每次任务的“架构视角”；
   - 跑通一个真实项目（优先 Linux）。
 - **模式**：Phase 1 先实现 `lite` / `standard`；`field` Phase 1-2；`architecture` Phase 1-2（review）/ Phase 3（new project）；`compliance` / `consulting` Phase 2-3；`personal` Phase 1-2。
 
