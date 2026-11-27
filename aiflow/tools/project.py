@@ -13,21 +13,17 @@
 from __future__ import annotations
 
 import os
-import re
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT, WORKSPACES_DIR, workspace_dir_for
+from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE
 
 TOOL_NAME = "project_attach"
-
-MODES = ("lite", "standard", "field", "architecture", "compliance", "consulting", "personal")
-INDUSTRIES = ("linux", "mcu", "automotive", "manufacturing", "consumer", "industrial")
-_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _SKELETON_DIRS = (
     "knowledge", "requirements", "standards", "handoffs",
     "cases", "references", "docs",
@@ -176,7 +172,7 @@ def attach_project(
                         actions=["pass an existing project directory"])
 
     project_name = (name or root.name).strip()
-    if not _NAME_RE.fullmatch(project_name) or project_name in {".", ".."}:
+    if not PROJECT_NAME_RE.fullmatch(project_name) or project_name in {".", ".."}:
         return _failure(
             f"invalid project name: {project_name!r}",
             actions=["use letters/digits/._- and no path separators"],

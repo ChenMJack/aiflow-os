@@ -12,7 +12,7 @@
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`） | 不变；补 `state`/`handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`） | 不变；补 `handoff`/`role`/`playbook`/`export`/`scaffold` CLI |
 | 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
 | 角色/剧本 | `vault/roles/*` 4 角色 + `vault/playbooks/*` 5 纸面（Phase 0）；`cc_skills/roles/*` 旧薄视角 | conductor skill 正式使用、角色评估、第二/三批角色（Phase 1-3） |
 | 行业包/角色包 | `packs/linux/pack.yaml` 纸面（Phase 0）；4 角色 + 5 剧本在 vault | `packs/linux` 知识落地、`packs/mcu` Phase 2、汽车/制造/消费后置；角色包按阶段 |
@@ -48,7 +48,7 @@
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
-- **Phase 1 进行中（2026-11-27）**：P1-1 `project attach` 已完成（V-11 9 条测试）；下一步 P1-2 `state` CLI。
+- **Phase 1 进行中（2026-11-27）**：P1-1 `project attach`、P1-2 `state` CLI 已完成；下一步 P1-3 `handoff` CLI。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -80,7 +80,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1346 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1 新增 9 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1358 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1/P1-2 新增 21 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -137,7 +137,7 @@
 | RAG 1.8G 默认包 | 过重 | 改为可选独立包 |
 | 文档重复状态 | 已收敛到本文 | 其他文档引用本文 |
 | `vault/` 目录与 `.gitignore` | ✅ Phase 0 已建 | `vault/` 已建并加入本仓库 `.gitignore`；vault 是个人资产，需单独备份 |
-| `state`/`handoff`/`role`/`playbook` CLI | Target | Phase 1 |
+| `state`/`handoff`/`role`/`playbook` CLI | 🚧 P1-2 `state` 已完成 | `handoff`/`role`/`playbook` 待做 |
 | `aiflow project attach` + `PROJECT.md`/`index.yaml` | ✅ P1-1 已完成 | CLI `project attach`；代码只存指针；V-11 契约测试 9 条 |
 | conductor skill | 🚧 Phase 0 已写 | `cc_skills/conductor/SKILL.md` + manifest 已登记（`setup --install-cc-skills` opt-in 安装）；Phase 1 正式验证/使用 |
 | `aiflow export` / `aiflow scaffold` | Target | `export` Phase 2；`scaffold` Phase 3 |

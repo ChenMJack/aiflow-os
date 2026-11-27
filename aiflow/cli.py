@@ -277,6 +277,22 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_attach.add_argument("--data-root", default=None)
     sp_attach.add_argument("--dry-run", action="store_true")
 
+    from aiflow.core.state_machine import PHASES as _PHASES
+    from aiflow.core.vault_schema import ROLES as _ROLES
+    sp_state = sub.add_parser("state", help="read/update vault project state")
+    state_sub = sp_state.add_subparsers(dest="state_cmd", metavar="<subcommand>", required=True)
+    sp_state_show = state_sub.add_parser("show", help="print state.yaml as JSON")
+    sp_state_show.add_argument("--project", required=True)
+    sp_state_show.add_argument("--vault-root", default=None)
+    sp_state_set = state_sub.add_parser("set", help="update phase/role/mode/playbook")
+    sp_state_set.add_argument("--project", required=True)
+    sp_state_set.add_argument("--phase", choices=list(_PHASES), default=None)
+    sp_state_set.add_argument("--role", choices=list(_ROLES), default=None)
+    sp_state_set.add_argument("--mode", choices=list(_MODES), default=None)
+    sp_state_set.add_argument("--playbook", default=None)
+    sp_state_set.add_argument("--vault-root", default=None)
+    sp_state_set.add_argument("--dry-run", action="store_true")
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1091,6 +1107,27 @@ def _cmd_project(args) -> int:
     return 2
 
 
+def _cmd_state(args) -> int:
+    from aiflow.tools.state import load_state, set_state
+    if args.state_cmd == "show":
+        r = load_state(args.project, vault_root=args.vault_root)
+    elif args.state_cmd == "set":
+        r = set_state(
+            args.project,
+            phase=args.phase,
+            role=args.role,
+            mode=args.mode,
+            playbook=args.playbook,
+            vault_root=args.vault_root,
+            dry_run=args.dry_run,
+        )
+    else:
+        print("error: state <subcommand> required (show/set)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
@@ -1605,6 +1642,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_init(args.project_dir, args.output, args.force)
     if args.cmd == "project":
         return _cmd_project(args)
+    if args.cmd == "state":
+        return _cmd_state(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":

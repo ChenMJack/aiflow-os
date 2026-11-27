@@ -15,6 +15,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from aiflow.core.state_machine import ALLOWED_TRANSITIONS as CORE_TRANSITIONS
+from aiflow.core.state_machine import PHASES as CORE_PHASES
+from aiflow.core.vault_schema import INDUSTRIES as CORE_INDUSTRIES
+from aiflow.core.vault_schema import MODES as CORE_MODES
+from aiflow.core.vault_schema import ROLES as CORE_ROLES
 from contract._schema_check import validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,6 +110,21 @@ def test_phase_enum_matches_documented_state_machine():
         "project-analyst", "requirement", "developer", "debugger", "reviewer",
         "architect", "tech_lead", "mentor", "manager", "tester", "product", "user", "git",
     }
+
+
+def test_core_state_machine_matches_contract():
+    """CLI 与测试共用同一张转移表；独立表在此对比，防漂移。"""
+    assert set(CORE_PHASES) == PHASES
+    assert {k: set(v) for k, v in CORE_TRANSITIONS.items()} == {
+        k: set(v) for k, v in ALLOWED_TRANSITIONS.items()
+    }
+
+
+def test_vault_schema_matches_state_schema():
+    schema = _load_schema()
+    assert set(CORE_MODES) == set(schema["properties"]["mode"]["enum"])
+    assert set(CORE_INDUSTRIES) == set(schema["properties"]["industry"]["enum"])
+    assert set(CORE_ROLES) == set(schema["properties"]["role"]["enum"])
 
 
 def test_valid_state_passes():
