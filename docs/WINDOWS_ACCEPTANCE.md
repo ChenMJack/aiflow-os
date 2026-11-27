@@ -1,7 +1,8 @@
-# Windows 真机验收（C3）
+# Windows 真机验收（C3，历史操作参考）
 
-> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过｜最后更新：2026-11-25
-> 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` C-3.7/C-3.8。
+> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过｜最后更新：2026-11-27
+> **v4 说明**：本文是执行层/打包的操作参考；C3/C6 标签为历史。当前产品/角色/记忆以 `docs/BLUEPRINT.md`、`docs/STATUS.md` 为准。
+> 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` §8。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
 > 结果：`RESULT: PASS` @ `407000a`；pytest 1261 passed + 19 skipped；离线安装 → 10 tools；RAG `torch 2.14.1+cpu` / `embed_texts` 1024 维；真实 `~/.claude.json` 哈希未变。C6 Windows 复验 @ `7505ecd` 见 §10。
 
@@ -116,8 +117,8 @@ embedding_dim: 1024
 ## 5. 给 Windows CC 的直接提示词（复制粘贴）
 
 ```text
-在 E:\aiflow\aiflow-git 打开 CC。先按 R1 接手：读 docs/WHAT_IT_IS.md、RESUME.md、
-ARCHITECTURE.md §2/§3、docs/PORTABLE_DISTRIBUTION.md §9/§10、
+在 E:\aiflow\aiflow-git 打开 CC。先按 v4 入口接手：读 docs/BLUEPRINT.md、docs/STATUS.md、
+ARCHITECTURE.md §3、docs/PORTABLE_DISTRIBUTION.md §9/§10、
 docs/WINDOWS_ACCEPTANCE.md。
 
 然后执行 Windows C3 验收：
@@ -168,7 +169,7 @@ cd "$E2E\aiflow-0.1.0"
 - `-WheelsDir` 只接受与目标 Windows/Python 匹配的 wheels；不匹配时 `install.ps1` 会报 `bundle platform mismatch`。`-WithRag` 不支持 `-WheelsDir`。
 - 内嵌 Python（零 pip）不在本轮；仍需要系统 Python 3.10+。
 - 2026-11-25 RAG 验收：`RESULT: PASS` @ `407000a`；Windows RAG CPU zip 1.7G；`torch 2.14.1+cpu`；`embedding_dim 1024`；真实 `~/.claude.json` 未变。
-- 已回填：`RESUME.md`、`PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md`、`PROGRESS.md`、`ROUTE.md`、`EVIDENCE_AND_RAG.md` §6.5（2026-11-25）。
+- 历史回填记录见 `docs/archive/PROGRESS.md`、`docs/archive/RESUME_PRE_V4.md`；当前状态见 `docs/STATUS.md`。
 
 ---
 

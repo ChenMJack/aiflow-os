@@ -1,7 +1,8 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3，2026-11-25；Linux/Windows core+wheels+RAG 实测；CPU-only 方案就绪）｜最后更新：2026-11-25
-> 上位：`docs/PRODUCT_MODEL.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
+> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测）｜最后更新：2026-11-27
+> **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
+> 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
 
 ---

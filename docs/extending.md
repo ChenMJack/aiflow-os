@@ -1,8 +1,10 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-19
-> **用途**：加新工具 / 新工作流 / 新 adapter 的统一指南。合并自原 `adding-a-tool.md` / `adding-a-workflow.md` / `adding-an-adapter.md`。
-> **上位文件**：`CONVERSATION_RULES.md`（R-Meta-2 知识外置）、`ARCHITECTURE.md` §2 红线 4。
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-27
+> **用途**：加角色/剧本/工具/adapter 的扩展指南。
+> **上位文件**：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`（红线 4）、`docs/ROLES.md`、`docs/PLAYBOOKS.md`。
+> **v4 扩展顺序**：① 角色/剧本（`vault/roles`、`vault/playbooks`）→ ② adapter（工具链差异）→ ③ 工具（执行原语）。
+> **v4 重要变化**：角色/剧本是第一等扩展点；YAML workflow 节点为 **legacy**（确定性证据链库），不再扩。新增角色/剧本不应改 Python 核心。
 
-# aiflow 扩展指南：加工具 / 加工作流 / 加 adapter
+# aiflow 扩展指南：加角色 / 剧本 / 工具 / adapter
 
 ---
 
@@ -123,11 +125,15 @@ def test_denied(monkeypatch):
     assert r.status.value == "denied"
 ```
 
-同时在 `tests/unit/test_mcp_server.py` 的 `EXPECTED_TOOLS` 里加 `"my_tool"`，并更新对应的工具数断言（当前工具数以 `docs/PROGRESS.md` §2 的"关键指标"为准）。
+同时在 `tests/unit/test_mcp_server.py` 的 `EXPECTED_TOOLS` 里加 `"my_tool"`，并更新对应的工具数断言（当前工具数以 `docs/STATUS.md` 为准）。
+
+> **v4 注意**：MCP 执行工具面保持 10 个。新增能力优先走 CLI；只有“CC 必须高频直接调用”的能力才加 MCP，并需要更新 STATUS/测试。
 
 ---
 
-## 2. 加一个新工作流（Workflow）
+## 2. 加一个新工作流（Workflow，legacy）
+
+> **v4 说明**：角色/剧本编排已移到 `vault/playbooks/` + 主 CC conductor；本节的 YAML 节点机制**只保留给确定性证据链库**，不再扩。不要用 YAML 节点编排角色。
 
 ### 2.1 整体机制
 
@@ -164,7 +170,7 @@ def gate_step(state: dict) -> dict:
 
 **注意**：新增的 node 文件必须在 `aiflow/nodes/__init__.py` 中 `import` 一次，确保装饰器被执行。
 
-**gate_type 选择**：必须用语义相符的类型（`review_diff` / `conflict_strategy` / `push_approval` / `gap_answer` / `hardware_anomaly` / `workspace_override`）。不要把所有 gate 都塞进 `review_diff`（见 `docs/PROGRESS.md` 的 P1-9）。
+**gate_type 选择**：必须用语义相符的类型（`review_diff` / `conflict_strategy` / `push_approval` / `gap_answer` / `hardware_anomaly` / `workspace_override`）。不要把所有 gate 都塞进 `review_diff`（历史 P1-9 见 `docs/archive/DECISIONS_PRE_V4.md`）。
 
 ### 2.3 定义工作流 YAML
 
@@ -288,7 +294,7 @@ def _ensure_adapter_loaded(adapter_name):
 - 文件名是 `aiflow/tools/build_<adapter_name>.py`
 - 文件里用 `@registry.register_adapter("build", "<adapter_name>")` 装饰类
 
-**注意**：`_ensure_adapter_loaded` 当前的 `except ModuleNotFoundError: pass` 会同时吞掉"adapter 文件不存在"和"adapter 内部 import 失败"两种情况（见 `docs/PROGRESS.md` 的 P2 待修项之一）。如果你的 adapter 加载后没生效，先检查文件内是否有 import 错误。
+**注意**：`_ensure_adapter_loaded` 当前的 `except ModuleNotFoundError: pass` 会同时吞掉"adapter 文件不存在"和"adapter 内部 import 失败"两种情况（历史 P2 记录见 `docs/archive/DECISIONS_PRE_V4.md`）。如果你的 adapter 加载后没生效，先检查文件内是否有 import 错误。
 
 ### 3.4 加测试
 
@@ -386,13 +392,13 @@ def test_meson_runs(tmp_path):
 - [ ] **policy 检查**：新工具有没有在入口处检查 policy？
 - [ ] **无痕**：新扩展会不会在用户项目目录写文件？会不会改全局配置？
 - [ ] **测试**：新增的测试断言，违约时是否会失败？（见 `TESTING.md` 的原则）
-- [ ] **文档同步**：`docs/PROGRESS.md` §2 的关键指标（工具数等）是否已更新？
+- [ ] **文档同步**：`docs/STATUS.md` 的关键指标（工具数/测试数）是否已更新？
 
 ---
 
 ## 7. Profile v2 / Capability / 新 adapter 契约（2026-11-19）
 
-> 新路线：能用 profile 表达就不写 adapter；能复用现有 adapter 就不改核心。见 `docs/PROFILES.md`、`docs/ROUTE.md` W4。
+> v4 原则：能用 profile 表达就不写 adapter；能复用现有 adapter 就不改核心。见 `docs/PROFILES.md`、`docs/BLUEPRINT.md`。
 
 ### 7.1 先判断：profile 能不能表达？
 

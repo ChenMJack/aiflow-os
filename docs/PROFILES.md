@@ -1,8 +1,9 @@
 # Profile v2：项目配置规范与真实例子
 
-> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-25
+> 📋 层级：L2 契约｜状态：✅ 当前有效｜必读：接手新项目时读｜最后更新：2026-11-27
+> **v4 说明**：Profile 是**执行层配置**（build/run/deploy/debug/telemetry）；角色/剧本/项目记忆在 `vault/`，不在 profile。旧 W/P 引用为历史，当前以 `docs/BLUEPRINT.md`/`docs/STATUS.md` 为准。
 > **用途**：把"一个项目怎么构建、怎么运行、怎么部署、怎么调试、用什么探针、日志在哪"写成声明式配置。换公司/换项目只换 profile，不改核心代码。
-> **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml`（工具侧），**不写公司仓库**。
+> **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml` 或 `vault/projects/<name>/profile.yaml`（工具侧），**不写公司仓库**。
 
 ---
 
@@ -21,7 +22,7 @@
 >
 > **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
 >
-> **结构契约（W4-1）**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约**见 `docs/WORKFLOWS.md` §4.1（W4-2）。
+> **结构契约**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约**见 `docs/PLAYBOOKS.md` 与 `docs/ROLES.md`（v4）。
 
 ---
 
