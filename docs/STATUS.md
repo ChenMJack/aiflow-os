@@ -48,7 +48,7 @@
 - **代码未改**：Phase -1 只验证机制；aiflow 现有代码保持可用。
 - **Phase -1 可行性验证已完成（2026-11-27）**：Go（8/8）；报告见 `docs/FEASIBILITY.md`，草稿在 `/tmp` 不提交。
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
-- **Phase 1 进行中（2026-11-27）**：P1-1~P1-9 已完成（CLI 四件套 / 记忆迁移 / clean+purge / Linux pack / architect 帽子 / Career 模板）；下一步 P1-10 端到端验收（需授权项目）。
+- **Phase 1 lab 端到端完成（2026-11-27）**：P1-1~P1-10 全部完成，见 `docs/PHASE1_REPORT.md`；**真实 Linux 项目验收待做**；下一步 Phase 2 计划。
 - **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
 
 ---
@@ -80,7 +80,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1404 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-9 新增 67 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1406 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1-1~P1-10 新增 69 个契约测试；vault 角色/剧本与 packs/linux 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -105,8 +105,9 @@
 9. `PROFILES.md` / `EVIDENCE_AND_RAG.md` / `../TESTING.md`（按任务）
 10. `docs/PLAYBOOK_NEW_COMPANY.md`（实际使用）
 11. `docs/DECISIONS.md`（改架构时）
-12. `docs/PHASE1_PLAN.md`（Phase 1 执行计划；当前任务）
-13. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+12. `docs/PHASE1_PLAN.md`（Phase 1 执行计划）
+13. `docs/PHASE1_REPORT.md`（Phase 1 lab 验收报告；真实项目验收待做）
+14. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -148,6 +149,7 @@
 | 个人思维画像 | 🚧 P1-9 模板已建 | `vault/personal/thinking-profile.md`（待用户逐项确认/改写） |
 | v4 角色/剧本/vault 契约测试 | ✅ Phase 0 完成 | V-1~V-4 + pack 结构已落地并实校 vault/packs；V-6~V-8/V-11/V-12 完整能力 Phase 1；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | ✅ P1-7 第一批知识已建 | `areas/*` checklist/glossary/build/debug；按真实项目继续补 |
+| Phase 1 端到端（lab） | ✅ P1-10 已完成 | `/tmp` lab 跑通 onboarding + feature_development；**真实项目验收待做** |
 | `packs/mcu` | Target | Phase 2 第二优先（现有 MCU adapter 在 Phase 1 仍可用） |
 | `architect` 帽子 + `architecture_review` | 🚧 P1-8 纸面已完成 | `vault/playbooks/architecture_review.yaml` + conductor skill §8；正式角色 Phase 2 |
 | `tech_lead` / `mentor` | Target | Phase 2 |
@@ -171,9 +173,9 @@
 1. 读本文 §0 + `docs/FEASIBILITY.md` + `BLUEPRINT.md` + `ARCHITECTURE.md`。
 2. Phase -1 已完成（Go 8/8）；提交 `docs/FEASIBILITY.md` + 本文 §2（待指挥官确认）。
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
-4. Phase 1：按 `docs/PHASE1_PLAN.md` 执行（P1-1 `project attach` 第一优先）；实现 project attach / state / handoff / role / playbook CLI；迁移记忆到 `vault/projects`（ADR-065）；**Linux pack 第一优先**；`architect` 帽子 + `architecture_review`；最小 Career 闭环；跑通 `existing_code_onboarding` + `feature_development`。
+4. Phase 1 已完成（P1-1~P1-10，`/tmp` lab 端到端，见 `docs/PHASE1_REPORT.md`）；**真实 Linux 项目验收待做**；验收后进入 Phase 2。
 5. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 Phase 0/1 用契约测试或 hook 收敛；不先改 aiflow 核心；不先做 UI 编辑器/测试自动化/RAG 打包。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 完成（Go 8/8）；Phase 0 完成；下一步 Phase 1。_
+_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1 lab 端到端完成（真实项目验收待做）；下一步 Phase 2。_

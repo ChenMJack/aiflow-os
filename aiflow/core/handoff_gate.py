@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -64,10 +65,15 @@ def validate_frontmatter(fm: dict[str, Any]) -> list[str]:
     if author is not None and author not in _AUTHORS:
         errors.append(f"unknown author_role {author!r}")
     created = fm.get("created_at")
-    if created is not None and (
-        not isinstance(created, str) or not _CREATED_RE.fullmatch(created)
-    ):
-        errors.append("created_at must be ISO8601 with timezone")
+    if created is not None:
+        # YAML 会把未加引号的 ISO 时间解析成 datetime；接受带时区的 datetime。
+        if isinstance(created, datetime):
+            if created.tzinfo is None:
+                errors.append("created_at must include timezone")
+        elif isinstance(created, date):
+            errors.append("created_at must be a datetime with timezone")
+        elif not isinstance(created, str) or not _CREATED_RE.fullmatch(created):
+            errors.append("created_at must be ISO8601 with timezone")
     status = fm.get("status")
     if status is not None and status not in STATUSES:
         errors.append(f"invalid status {status!r}")

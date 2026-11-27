@@ -169,6 +169,24 @@ def test_unknown_field_rejected():
     assert _errors(fm) != []
 
 
+def test_core_gate_accepts_yaml_parsed_datetime():
+    from aiflow.core.handoff_gate import validate_frontmatter
+    from datetime import datetime
+
+    fm = _valid_fm()
+    fm["created_at"] = datetime.fromisoformat("2026-11-27T14:10:00+08:00")
+    assert validate_frontmatter(fm) == []
+
+
+def test_core_gate_rejects_naive_datetime():
+    from aiflow.core.handoff_gate import validate_frontmatter
+    from datetime import datetime
+
+    fm = _valid_fm()
+    fm["created_at"] = datetime.fromisoformat("2026-11-27T14:10:00")
+    assert validate_frontmatter(fm) != []
+
+
 def test_file_without_frontmatter_is_not_a_handoff(tmp_path):
     path = tmp_path / "requirement.md"
     path.write_text("# no frontmatter\n", encoding="utf-8")
