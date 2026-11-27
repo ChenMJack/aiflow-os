@@ -157,7 +157,7 @@
 | V-9 | `export` 脱敏/导入校验版本 | `tests/contract/test_export_import.py` |
 | V-10 | 角色 `tools` 白名单/`forbidden_actions` 生效 | `tests/contract/test_role_tools.py` |
 | V-11 | `project attach` 建 `PROJECT.md`/`index.yaml`/`state.yaml`；`code_root` 只指针、不复制；文档默认只读路径 | `tests/contract/test_project_attach.py` |
-| V-12 | `pack.yaml` schema/结构（Phase 0 最小：`test_pack_schema.py`）；加载/requires/引用完整性 Phase 1 | `tests/contract/test_pack_schema.py` → `test_pack_contract.py` |
+| V-12 | `pack.yaml` schema/结构（Phase 0）+ 加载/requires/引用完整性（P2-6） | `tests/contract/test_pack_schema.py` / `test_pack_loader.py` |
 | V-13 | career 资产 schema（competency/learning/reflections） | `docs/schema/career.schema.yaml` + `tests/contract/test_career_schema.py`（Phase 2） |
 
 **完成标准**：Phase 0 = V-1~V-4 + pack 结构最小校验；Phase 1 = V-6~V-8、V-11、V-12 完整能力；V-5 由 Phase -1 人工记录；V-9/V-13 后置。**V-1~V-4 不是 Phase 0-1 一起做，而是 Phase 0 先做。**

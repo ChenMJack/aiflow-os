@@ -1,0 +1,49 @@
+name: mcu
+version: 1
+description: MCU 行业包（第二优先）：IAR/Keil/JLink/串口/RTOS；只写通用方法
+industry: mcu
+requires:
+  aiflow: ">=0.1"
+  packs: []
+areas:
+  - id: iar
+    title: IAR Embedded Workbench
+    docs:
+      - areas/iar/checklist.md
+      - areas/iar/build-notes.md
+      - areas/iar/debug-notes.md
+    playbooks: [existing_code_onboarding, feature_development, debug_crash]
+    roles: [project-analyst, requirement, developer, reviewer]
+  - id: keil
+    title: Keil MDK / uVision
+    docs:
+      - areas/keil/checklist.md
+      - areas/keil/build-notes.md
+      - areas/keil/debug-notes.md
+    playbooks: [existing_code_onboarding, feature_development, debug_crash]
+    roles: [project-analyst, requirement, developer, reviewer]
+  - id: jlink
+    title: J-Link / SWD / JTAG
+    docs:
+      - areas/jlink/checklist.md
+      - areas/jlink/debug-notes.md
+    playbooks: [debug_crash, feature_development]
+    roles: [developer, reviewer]
+  - id: serial
+    title: Serial console / bootloader
+    docs:
+      - areas/serial/checklist.md
+      - areas/serial/debug-notes.md
+    playbooks: [debug_crash]
+    roles: [developer]
+  - id: rtos
+    title: RTOS (FreeRTOS / RT-Thread)
+    docs:
+      - areas/rtos/checklist.md
+      - areas/rtos/debug-notes.md
+    playbooks: [feature_development, debug_crash]
+    roles: [developer, reviewer]
+notes:
+  - 不把公司/芯片知识写进 pack；公司数据只进 vault/projects
+  - 烧写/擦除是不可逆动作，先确认
+  - 只加文件，不改 Python 核心（ADR-066）

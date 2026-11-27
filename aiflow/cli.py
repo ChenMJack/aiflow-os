@@ -358,6 +358,19 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_pb_validate = playbook_sub.add_parser("validate", help="validate all playbooks + role refs")
     sp_pb_validate.add_argument("--vault-root", default=None)
 
+    sp_pack = sub.add_parser("pack", help="industry packs (list/show/validate)")
+    pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
+    sp_pack_list = pack_sub.add_parser("list", help="list packs under packs/")
+    sp_pack_list.add_argument("--root", default=None)
+    sp_pack_show = pack_sub.add_parser("show", help="show one pack.yaml")
+    sp_pack_show.add_argument("name")
+    sp_pack_show.add_argument("--root", default=None)
+    sp_pack_show.add_argument("--vault-root", default=None)
+    sp_pack_validate = pack_sub.add_parser("validate", help="validate packs + docs + requires + refs")
+    sp_pack_validate.add_argument("--root", default=None)
+    sp_pack_validate.add_argument("--vault-root", default=None)
+    sp_pack_validate.add_argument("--aiflow-version", default=None)
+
     sp_analyze = sub.add_parser("analyze", help="scan project and build symbol index (project.yaml)")
     sp_analyze.add_argument("profile")
     sp_analyze.add_argument("--force", action="store_true")
@@ -1235,6 +1248,32 @@ def _cmd_handoff(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_pack(args) -> int:
+    from aiflow.core.paths import TOOL_ROOT
+    from aiflow.tools.packs import list_packs, show_pack, validate_packs
+
+    vault_root = getattr(args, "vault_root", None)
+    if vault_root is None:
+        candidate = TOOL_ROOT / "vault"
+        if candidate.is_dir():
+            vault_root = candidate
+
+    if args.pack_cmd == "list":
+        r = list_packs(root=args.root)
+    elif args.pack_cmd == "show":
+        r = show_pack(args.name, root=args.root, vault_root=vault_root)
+    elif args.pack_cmd == "validate":
+        r = validate_packs(
+            root=args.root, vault_root=vault_root,
+            aiflow_version=getattr(args, "aiflow_version", None),
+        )
+    else:
+        print("error: pack <subcommand> required (list/show/validate)", file=sys.stderr)
+        return 2
+    print(r.to_json())
+    return 0 if r.ok else 1
+
+
 def _cmd_stage(args) -> int:
     from aiflow.tools.stage import advance_stage
     if args.stage_cmd == "advance":
@@ -1809,6 +1848,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_role(args)
     if args.cmd == "playbook":
         return _cmd_playbook(args)
+    if args.cmd == "pack":
+        return _cmd_pack(args)
     if args.cmd == "analyze":
         return _cmd_analyze(args.profile, args.force)
     if args.cmd == "retrieve":
