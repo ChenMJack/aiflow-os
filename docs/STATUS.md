@@ -58,7 +58,8 @@
 - **P4-3 测试自动化 runner 已实现（2026-11-28）**：`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 - **P4-7 记忆检索 recall 已实现（2026-11-28）**：`aiflow recall` 跨 vault/workspace 记忆 + references，关键词 + anchors，只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
 - **P4-2 安全编辑后端已实现（2026-11-28）**：`aiflow edit role|playbook|state` dry-run + schema + `.history` 备份 + rollback；10 条契约测试；**UI 未做**。见 `docs/PHASE4_P4-2_REPORT.md`。
-- **下一步：P4-4 内嵌运行时或 P4-9 加密/审计**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **P4-4 Linux 绿色运行时已实现（2026-11-28）**：`scripts/bundle_runtime.sh` → python-build-standalone 3.11 + app + core 依赖 + `aiflow` 启动器；48MB 包，10 工具验收；Windows 未实机验收。见 `docs/PHASE4_P4-4_REPORT.md`。
+- **下一步：P4-9 加密/审计或 P4-5 并行只读 agent**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -89,7 +90,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1605 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1612 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-4 新增 7 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -128,8 +129,9 @@
 23. `docs/PHASE4_P4-3_REPORT.md`（P4-3 测试自动化 runner）
 24. `docs/PHASE4_P4-7_REPORT.md`（P4-7 记忆检索 recall）
 25. `docs/PHASE4_P4-2_REPORT.md`（P4-2 安全编辑后端）
-26. `docs/PHASE4_BACKLOG.md`（Phase 4 按需 backlog）
-27. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+26. `docs/PHASE4_P4-4_REPORT.md`（P4-4 Linux 绿色运行时）
+27. `docs/PHASE4_BACKLOG.md`（Phase 4 按需 backlog）
+28. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -181,6 +183,7 @@
 | 记忆候选/写入 | ✅ P2-7 已完成 | `aiflow project remember`（dry-run/--yes）+ `memory list`；decisions/requirements/session/code-map |
 | 记忆检索 | ✅ P4-7 已完成 | `aiflow recall`：vault/workspace 记忆 + references；关键词 + anchors；只读、无 RAG |
 | 资产编辑 | ✅ P4-2 后端 | `aiflow edit role|playbook|state`：dry-run、schema、state 转移、`.history` 备份、rollback；UI 未做 |
+| 绿色运行时 | ✅ P4-4 Linux | `scripts/bundle_runtime.sh`：python-build-standalone 3.11 + app + core 依赖 + 启动器；48MB 包；10 工具；Windows 未验收 |
 | 只读看板 | ✅ P2-9 + P4-1 + P4-8 | `aiflow dashboard` 读 state/events/handoffs；文本/JSON/HTML；`--serve` 单/多项目本地只读 HTTP（loopback、固定路由、无写接口）；不控制 CC；多项目不暴露路径/正文 |
 | 角色评估 harness | ✅ P2-10 已完成 | `aiflow role eval list/record/summary`；10 角色各 5 场景；scores.md/jsonl |
 | tester 角色 + test 门 | ✅ P3-1 已完成 | test-plan/test-run schema；git 门要求 test-run `failed==0` |
@@ -221,9 +224,10 @@
 10. P4-3 测试自动化 runner 已实现（2026-11-28）：sandbox + test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 11. P4-7 记忆检索 recall 已实现（2026-11-28）：关键词 + anchors、只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
 12. P4-2 安全编辑后端已实现（2026-11-28）：dry-run + schema + `.history` + rollback；10 条契约测试；UI 未做。见 `docs/PHASE4_P4-2_REPORT.md`。
-13. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步 P4-4 内嵌运行时或 P4-9 加密/审计（按需）。
-14. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属 P4-4/容器，不宣称已解决。
+13. P4-4 Linux 绿色运行时已实现（2026-11-28）：python-build-standalone 3.11 + app + core 依赖；48MB 包，10 工具；Windows 未验收。见 `docs/PHASE4_P4-4_REPORT.md`。
+14. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步 P4-9 加密/审计或 P4-5 并行只读 agent（按需）。
+15. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端实现；测试基线 1605 passed + 1 skipped。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime 实现；测试基线 1612 passed + 1 skipped。_

@@ -50,11 +50,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-4 内嵌 Python 运行时（绿色版）
 
-- 现状：install.sh --offline 需要系统 Python 3.10+。
+- 现状：**✅ Linux 已实现（2026-11-28）**；`scripts/bundle_runtime.sh` → python-build-standalone 3.11 + app + core 依赖 + `aiflow` 启动器；48MB 包，解压 154MB。**Windows `.cmd` 已生成但未实机验收**。
 - 增量：python-build-standalone（Linux）/ Windows embeddable + site-packages + 启动脚本；完全不 pip。
 - 触发：公司电脑无 Python/禁止装 Python。
-- 风险：体积大、原生库/torch 需逐项验证；模型/大包分离。
+- 风险：体积大、原生库/torch 需逐项验证；模型/大包分离。**本版只含 core，不含 RAG。**
 - 前置：offline 审计（P3-8）；便携文档。
+- 证据：`docs/PHASE4_P4-4_REPORT.md`、`tests/contract/test_portable_runtime.py`。
 
 ### P4-5 并行只读 agent（fan-out）
 
@@ -121,4 +122,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime 已实现；其余 Phase 4 条目仍按需。_

@@ -16,6 +16,17 @@ def _get_version() -> str:
     try:
         return _pkg_version("aiflow")
     except PackageNotFoundError:
+        # Portable runtime: source tree is on PYTHONPATH, not installed as a distribution.
+        for candidate in (
+            Path(__file__).resolve().parents[1] / "VERSION",
+            Path(__file__).resolve().parents[2] / "VERSION",
+        ):
+            try:
+                value = candidate.read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if value:
+                return value
         return "0.0.0+unknown"
 
 

@@ -174,7 +174,8 @@
 | P4-3 | test runner 沙箱执行、RLIMIT_CORE=0、超时、test-run 归一化、输出边界 | `tests/contract/test_test_runner.py`（12 条，2026-11-28） |
 | P4-7 | recall 跨 vault/workspace 记忆 + anchors 过滤；只读；缺项目拒绝 | `tests/contract/test_recall.py`（6 条，2026-11-28） |
 | P4-2 | edit role/playbook/state：dry-run、schema、state 转移、history/rollback | `tests/contract/test_asset_edit.py`（10 条，2026-11-28） |
+| P4-4 | runtime 资产选择、安全解压、app 复制、launcher/manifest、from-runtime 全流程 | `tests/contract/test_portable_runtime.py`（7 条，2026-11-28） |
 
 ---
 
-_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）、P4-1/P4-8（看板）、P4-3（test runner）、P4-7（recall）、P4-2（edit）已落地；测试基线见 `docs/STATUS.md` §3。_
+_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）、P4-1/P4-8（看板）、P4-3（test runner）、P4-7（recall）、P4-2（edit）、P4-4（runtime）已落地；测试基线见 `docs/STATUS.md` §3。_

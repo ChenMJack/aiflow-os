@@ -454,4 +454,19 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-076：P4-4 Linux 绿色运行时用 python-build-standalone
+
+- **背景**：`install.sh --offline` 仍需要系统 Python 3.10+；公司电脑可能无 Python/禁装。GitHub release 下载慢但可用，需支持预下载。
+- **选择**：
+  1. `scripts/bundle_runtime.sh`（底层 `aiflow/tools/portable_runtime.py`）下载 python-build-standalone 3.11 `install_only_stripped`；支持 `--asset-file` 预下载（慢网/离线构建）。
+  2. 安全解压：拒绝绝对路径、越界 `..`、越界软链；校验 GitHub `sha256` digest。
+  3. 复制 app 源码（排除 data/dist/wheels/vault/__pycache__），把 core 依赖装到 `pylib/`；生成 `aiflow` 启动器与 `RUNTIME.json`。
+  4. 启动器先 `cd` 到 runtime 根，避免当前目录的 `aiflow` 抢先导入；`_get_version` 回退读 `VERSION`。
+  5. 只含 core；RAG/models 仍分离。Linux 实机验收；Windows `.cmd` 生成但未验收。
+- **否决**：复制 venv（绝对路径不可移植）；依赖系统 Python；把 RAG/torch 塞进本体；无校验直接解压。
+- **后果**：目标机可无 Python 运行；包 48MB、解压 154MB；构建机需网络（或 `--asset-file`）。
+- **复评**：Windows 实机验收；公司老系统 glibc 兼容性；体积优化。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

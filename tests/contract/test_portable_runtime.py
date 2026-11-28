@@ -1,0 +1,188 @@
+"""P4-4 契约：绿色 Python runtime 打包。
+
+位置：tests/contract/test_portable_runtime.py
+契约：
+  1) 选择 python-build-standalone 资产（Linux stripped / Windows）；
+  2) 解压拒绝 ../、绝对路径、越界链接；
+  3) app 复制排除 data/dist/wheels/vault/__pycache__；
+  4) launcher/manifest 生成；dry-run 不下载；
+  5) from-runtime 全流程（无网络）可产出 runtime 包。
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import tarfile
+from pathlib import Path
+
+import pytest
+
+from aiflow.tools.portable_runtime import (
+    build,
+    copy_app,
+    safe_extract,
+    select_asset,
+    write_launcher,
+    write_manifest,
+)
+
+
+def _release() -> dict:
+    return {
+        "tag_name": "20260101",
+        "assets": [
+            {
+                "name": "cpython-3.12.1+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz",
+                "browser_download_url": "https://example/312",
+                "digest": "sha256:abc",
+            },
+            {
+                "name": "cpython-3.11.1+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz",
+                "browser_download_url": "https://example/311",
+                "digest": "sha256:def",
+            },
+            {
+                "name": "cpython-3.11.1+20260101-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+                "browser_download_url": "https://example/311-stripped",
+                "digest": "sha256:ghi",
+            },
+            {
+                "name": "cpython-3.11.1+20260101-x86_64-pc-windows-msvc-install_only.tar.gz",
+                "browser_download_url": "https://example/win",
+                "digest": "sha256:jkl",
+            },
+        ],
+    }
+
+
+def test_select_asset_linux_prefers_stripped():
+    asset = select_asset(_release(), python_version="3.11", os_name="linux")
+    assert asset["name"].endswith("install_only_stripped.tar.gz")
+    assert asset["browser_download_url"] == "https://example/311-stripped"
+
+
+def test_select_asset_windows_and_missing():
+    asset = select_asset(_release(), python_version="3.11", os_name="windows")
+    assert "pc-windows-msvc" in asset["name"]
+    with pytest.raises(ValueError):
+        select_asset(_release(), python_version="3.10", os_name="linux")
+
+
+def _tar_with(tmp_path: Path, names: list[tuple[str, str | None]]) -> Path:
+    path = tmp_path / "runtime.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        for name, link in names:
+            info = tarfile.TarInfo(name)
+            if link:
+                info.type = tarfile.SYMTYPE
+                info.linkname = link
+                archive.addfile(info)
+            else:
+                data = b"x"
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_safe_extract_rejects_traversal_and_links(tmp_path):
+    with pytest.raises(ValueError):
+        safe_extract(_tar_with(tmp_path, [("../evil", None)]), tmp_path / "out")
+
+    with pytest.raises(ValueError):
+        safe_extract(_tar_with(tmp_path, [("python/link", "../../etc")]), tmp_path / "out2")
+
+    safe_extract(_tar_with(tmp_path, [("python/bin/python3", None)]), tmp_path / "ok")
+    assert (tmp_path / "ok" / "python" / "bin" / "python3").is_file()
+
+    # relative symlink with .. that stays inside the archive is allowed
+    safe_extract(
+        _tar_with(tmp_path, [("python/share/terminfo/1/1178", "../a/adm1178")]),
+        tmp_path / "ok2",
+    )
+    assert (tmp_path / "ok2" / "python" / "share" / "terminfo" / "1" / "1178").is_symlink()
+
+
+def test_copy_app_excludes_runtime_noise(tmp_path):
+    repo = tmp_path / "repo"
+    for rel in (
+        "aiflow/__init__.py",
+        "docs/schema/role.schema.yaml",
+        "README.md",
+        "data/secret.txt",
+        "dist/bundle.tar.gz",
+        "wheels/x.whl",
+        "vault/personal/x.md",
+        "__pycache__/x.pyc",
+    ):
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x", encoding="utf-8")
+
+    app = tmp_path / "runtime" / "app"
+    copied = copy_app(repo, app, version="0.1.0")
+
+    assert copied == 3
+    assert (app / "aiflow" / "__init__.py").is_file()
+    assert (app / "docs" / "schema" / "role.schema.yaml").is_file()
+    assert (app / "README.md").is_file()
+    assert not (app / "data").exists()
+    assert not (app / "wheels").exists()
+    assert not (app / "vault").exists()
+    assert (app / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0"
+
+
+def test_launcher_and_manifest(tmp_path):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    launcher = write_launcher(runtime)
+    assert launcher.is_file() and os.access(launcher, os.X_OK)
+    body = launcher.read_text(encoding="utf-8")
+    assert "PYTHONPATH" in body and "python/bin/python3" in body and "aiflow.cli" in body
+    assert 'cd "$ROOT"' in body
+
+    manifest = write_manifest(runtime, {"schema": "aiflow-runtime/v1"})
+    assert json.loads(manifest.read_text(encoding="utf-8"))["schema"] == "aiflow-runtime/v1"
+
+
+def test_build_dry_run_does_not_download(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pyproject.toml").write_text('version = "0.1.0"\n', encoding="utf-8")
+    result = build(
+        repo_root=repo,
+        out_dir=tmp_path / "dist",
+        release=_release(),
+        dry_run=True,
+    )
+    assert result["dry_run"] is True
+    assert result["asset"].endswith("install_only_stripped.tar.gz")
+    assert not (tmp_path / "dist").exists() or not list((tmp_path / "dist").iterdir())
+
+
+def test_build_from_runtime_end_to_end_without_network(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "aiflow").mkdir(parents=True)
+    (repo / "aiflow" / "cli.py").write_text("print('x')\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('version = "0.1.0"\n', encoding="utf-8")
+
+    runtime = tmp_path / "runtime"
+    python_bin = runtime / "python" / "bin" / "python3"
+    python_bin.parent.mkdir(parents=True)
+    python_bin.write_text("#!/usr/bin/env bash\necho 'aiflow 0.1.0'\nexit 0\n", encoding="utf-8")
+    python_bin.chmod(0o755)
+
+    result = build(
+        repo_root=repo,
+        out_dir=tmp_path / "dist",
+        from_runtime=runtime,
+        skip_smoke=False,
+    )
+
+    assert result["manifest"]["aiflow_version"] == "0.1.0"
+    assert (runtime / "app" / "aiflow" / "cli.py").is_file()
+    assert (runtime / "RUNTIME.json").is_file()
+    archive = Path(result["manifest"]["archive"])
+    assert archive.is_file()
+    assert Path(str(archive) + ".sha256").is_file()
+    assert "aiflow 0.1.0" in result["manifest"]["smoke"]
