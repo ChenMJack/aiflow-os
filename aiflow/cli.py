@@ -198,6 +198,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case_search.add_argument("--limit", type=int, default=20)
     sp_case_search.add_argument("--json", action="store_true")
 
+    sp_recall = sub.add_parser("recall", help="anchor-aware recall across project memory")
+    sp_recall.add_argument("--project", required=True)
+    sp_recall.add_argument("--query", required=True, help="keyword, or anchor:uart / @uart")
+    sp_recall.add_argument("--limit", type=int, default=10)
+    sp_recall.add_argument("--vault-root", default=None)
+    sp_recall.add_argument("--data-root", default=None)
+
     sp_knowledge = sub.add_parser("knowledge", help="project knowledge (tool-side)")
     knowledge_sub = sp_knowledge.add_subparsers(dest="knowledge_cmd", metavar="<subcommand>")
     sp_knowledge_add = knowledge_sub.add_parser("add", help="add architecture/decision/glossary/session")
@@ -933,6 +940,20 @@ def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
     else:
         print(render_diff(r.data))
     return 0 if r.ok else 1
+
+
+def _cmd_recall(args) -> int:
+    from aiflow.tools.recall import recall
+
+    result = recall(
+        args.project,
+        args.query,
+        vault_root=args.vault_root,
+        data_root=args.data_root,
+        limit=args.limit,
+    )
+    print(result.to_json())
+    return 0 if result.ok else 1
 
 
 def _cmd_case(args) -> int:
@@ -2176,6 +2197,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_company(args)
     if args.cmd == "case":
         return _cmd_case(args)
+    if args.cmd == "recall":
+        return _cmd_recall(args)
     if args.cmd == "knowledge":
         return _cmd_knowledge(args)
     if args.cmd == "reference":

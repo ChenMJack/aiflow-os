@@ -426,4 +426,18 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-074：P4-7 recall 用关键词 + anchors，不默认 RAG
+
+- **背景**：knowledge/case/reference 各有检索，但记忆条目已有 anchors 却没被统一利用；RAG 体积大、隐私敏感，不适合默认。
+- **选择**：
+  1. `aiflow recall --project <p> --query <q>` 统一检索 vault 记忆（decisions/requirements/sessions/cases）、workspace knowledge/cases、两个 references/index.json。
+  2. 关键词 + anchors：`anchor:uart` / `@uart` 作为过滤；命中 anchors 加权；返回 kind/title/path/line/score/anchors/snippet。
+  3. 决策/code-map 按 `##` 分节检索，锚点按节保留。
+  4. 只读、无新依赖；RAG 仍可选、默认关闭；不复制公司文档。
+- **否决**：默认建向量索引/RAG 包；跨项目全局搜索（隐私/噪声）；写入记忆；只做语义检索。
+- **后果**：本地快、可解释、可审计；但依赖 anchors 质量，非语义检索。
+- **复评**：记忆量增长/关键词召回不足时，再评估可选 RAG 索引。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

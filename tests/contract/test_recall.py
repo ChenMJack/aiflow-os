@@ -1,0 +1,151 @@
+"""P4-7 契约：anchor-aware recall。
+
+位置：tests/contract/test_recall.py
+契约：
+  1) 跨 vault 记忆（决策/需求/会话）、workspace knowledge/cases、references；
+  2) 关键词 + anchors（anchor:xxx / @xxx）评分；
+  3) 只读；缺项目/非法项目名拒绝；
+  4) CLI recall 走通。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+from aiflow.core.paths import workspace_dir_for
+from aiflow.tools.memory import remember
+from aiflow.tools.project import attach_project
+from aiflow.tools.recall import recall
+
+
+def _setup(tmp_path: Path) -> tuple[Path, Path, Path]:
+    code = tmp_path / "company" / "proj"
+    code.mkdir(parents=True)
+    vault = tmp_path / "vault"
+    data = tmp_path / "data"
+    assert attach_project(code, name="proj", vault_root=vault, data_root=data).ok
+
+    assert remember(
+        "proj", type="decision", title="UART DMA fix", summary="DMA on UART",
+        details="uart dma anchor", anchors=["uart", "dma"], yes=True, vault_root=vault,
+    ).ok
+    assert remember(
+        "proj", type="requirement", title="UART timeout", summary="uart timeout",
+        anchors=["uart"], yes=True, vault_root=vault,
+    ).ok
+    assert remember(
+        "proj", type="session", title="Boot log", summary="uart boot",
+        anchors=["boot"], yes=True, vault_root=vault,
+    ).ok
+
+    workspace = workspace_dir_for(code, data_root=data)
+    knowledge = workspace / "knowledge"
+    knowledge.mkdir(parents=True)
+    (knowledge / "decisions.md").write_text(
+        "## DEC-ws UART ISR\n\n- anchors: [uart, isr]\n\nuart isr note\n",
+        encoding="utf-8",
+    )
+    cases = workspace / "cases"
+    cases.mkdir(parents=True)
+    (cases / "uart-case.md").write_text(
+        "---\n" + yaml.safe_dump({
+            "id": "CASE-1", "title": "UART glitch", "tags": ["uart", "emi"],
+        }, sort_keys=False) + "---\nuart case body\n",
+        encoding="utf-8",
+    )
+    refs = workspace / "references"
+    refs.mkdir(parents=True)
+    (refs / "index.json").write_text(
+        json.dumps({
+            "schema": "aiflow-references/v1",
+            "references": [{
+                "title": "UART datasheet", "type": "datasheet",
+                "source_path": "/opt/x.pdf", "stored_path": "",
+            }],
+        }),
+        encoding="utf-8",
+    )
+    return vault, data, workspace
+
+
+def test_recall_across_sources(tmp_path):
+    vault, data, _workspace = _setup(tmp_path)
+    result = recall("proj", "uart", vault_root=vault, data_root=data)
+
+    assert result.ok, result.to_dict()
+    kinds = {item["kind"] for item in result.data["results"]}
+    assert {"decision", "requirement", "session", "case", "reference"} <= kinds
+    assert result.data["total"] >= 6
+    assert all(item["score"] > 0 for item in result.data["results"])
+    assert result.data["results"][0]["anchors"]
+
+
+def test_anchor_filter(tmp_path):
+    vault, data, _workspace = _setup(tmp_path)
+
+    isr = recall("proj", "anchor:isr", vault_root=vault, data_root=data)
+    assert isr.ok
+    assert isr.data["results"]
+    assert all("isr" in item["anchors"] for item in isr.data["results"])
+
+    dma = recall("proj", "@dma", vault_root=vault, data_root=data)
+    assert dma.ok
+    assert dma.data["results"]
+    assert all("dma" in item["anchors"] for item in dma.data["results"])
+
+
+def test_limit_and_no_result(tmp_path):
+    vault, data, _workspace = _setup(tmp_path)
+    limited = recall("proj", "uart", vault_root=vault, data_root=data, limit=1)
+    assert limited.ok
+    assert limited.data["count"] == 1
+    assert limited.data["total"] > 1
+
+    empty = recall("proj", "zzz-no-such-word", vault_root=vault, data_root=data)
+    assert empty.ok
+    assert empty.data["count"] == 0
+
+
+def test_missing_and_invalid_project(tmp_path):
+    missing = recall("ghost", "uart", vault_root=tmp_path / "vault")
+    assert not missing.ok
+    assert "not found" in missing.errors[0].message
+
+    invalid = recall("../evil", "uart", vault_root=tmp_path / "vault")
+    assert not invalid.ok
+    assert "invalid project name" in invalid.errors[0].message
+
+
+def test_recall_is_read_only(tmp_path):
+    vault, data, workspace = _setup(tmp_path)
+    roots = [vault, workspace]
+    before = {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for root in roots
+        for path in root.rglob("*") if path.is_file()
+    }
+
+    recall("proj", "uart", vault_root=vault, data_root=data)
+
+    after = {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for root in roots
+        for path in root.rglob("*") if path.is_file()
+    }
+    assert before == after
+
+
+def test_cli_recall(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault, data, _workspace = _setup(tmp_path)
+    rc = main([
+        "recall", "--project", "proj", "--query", "uart",
+        "--vault-root", str(vault), "--data-root", str(data),
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0
+    assert payload["data"]["project"] == "proj"
+    assert payload["data"]["count"] >= 1

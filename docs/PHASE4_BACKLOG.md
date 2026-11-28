@@ -74,11 +74,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-7 记忆/决策检索增强
 
-- 现状：`knowledge`/`case`/`reference` + 锚点；RAG 可选。
-- 增量：按 anchors 检索决策/案例；可选 RAG 本地索引；不默认大包。
+- 现状：**✅ 已实现（2026-11-28）**；`aiflow recall --project --query` 跨 vault 记忆（决策/需求/会话）、workspace knowledge/cases、references index；关键词 + anchors；不建 RAG。
+- 增量：按 anchors 检索决策/案例；可选 RAG 本地索引；不默认大包。**本版不启用 RAG**。
 - 触发：项目记忆增长、检索变慢。
-- 风险：RAG 体积/隐私；默认关闭。
+- 风险：RAG 体积/隐私；默认关闭。**本版无新依赖、只读**。
 - 前置：记忆写入（P2-7）；脱敏。
+- 证据：`docs/PHASE4_P4-7_REPORT.md`、`tests/contract/test_recall.py`。
 
 ### P4-8 多项目看板 / Career 指标
 
@@ -119,4 +120,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 只读看板、P4-3 test runner 已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall 已实现；其余 Phase 4 条目仍按需。_

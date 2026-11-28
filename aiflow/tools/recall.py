@@ -1,0 +1,334 @@
+"""Anchor-aware recall（Phase 4 P4-7）。
+
+位置：aiflow/tools/recall.py
+依赖：aiflow.core.handoff_gate、aiflow.core.paths、aiflow.core.result、pyyaml。
+被依赖：cli.py、tests。
+
+范围（只读，不建 RAG）：
+- vault/projects/<p>/knowledge|requirements|cases 下的记忆；
+- data/workspaces/<p>/knowledge|cases 下的旧记忆；
+- 两个 references/index.json 的元数据。
+检索：关键词 + anchors（`anchor:uart` / `@uart`），按命中评分排序。
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from aiflow.core.handoff_gate import read_frontmatter
+from aiflow.core.paths import DATA_DIR, TOOL_ROOT, workspace_dir_for
+from aiflow.core.result import make_failure, make_success
+from aiflow.core.vault_schema import PROJECT_NAME_RE
+
+TOOL_NAME = "recall"
+_ANCHOR_RE = re.compile(r"anchors?\s*:\s*\[([^\]]*)\]", re.IGNORECASE)
+_SECTION_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
+
+
+def _failure(message: str, *, actions: list[str] | None = None):
+    return make_failure(
+        TOOL_NAME,
+        errors=[{"type": "env", "message": message}],
+        next_actions=actions or [],
+    )
+
+
+def _vault_root(vault_root) -> Path:
+    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+
+
+def _data_root(data_root) -> Path:
+    return Path(data_root).expanduser().resolve() if data_root else DATA_DIR
+
+
+def _read_state(project_dir: Path) -> dict:
+    path = project_dir / "state.yaml"
+    if not path.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _workspace(project_dir: Path, data: Path) -> Path | None:
+    state = _read_state(project_dir)
+    project = state.get("project") if isinstance(state.get("project"), dict) else {}
+    workspace = state.get("workspace") if isinstance(state.get("workspace"), dict) else {}
+    code_root = (
+        workspace.get("code_root")
+        or project.get("root")
+        or (project.get("execution") or {}).get("code_root")
+    )
+    if not code_root:
+        return None
+    return workspace_dir_for(str(code_root), data_root=data)
+
+
+def _as_list(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [part.strip() for part in re.split(r"[,;]", value) if part.strip()]
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return []
+
+
+def _anchors(text: str, fm: dict | None) -> list[str]:
+    found: list[str] = []
+    for key in ("anchors", "tags"):
+        if fm and key in fm:
+            found.extend(_as_list(fm.get(key)))
+    for match in _ANCHOR_RE.finditer(text):
+        found.extend(_as_list(match.group(1)))
+    seen: set[str] = set()
+    result: list[str] = []
+    for value in found:
+        normalized = value.strip().lower()
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            result.append(normalized)
+    return result
+
+
+def _title(text: str, fm: dict | None, path: Path) -> str:
+    if fm and str(fm.get("title") or "").strip():
+        return str(fm["title"]).strip()
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    for line in text.splitlines():
+        if line.startswith("## "):
+            return line[3:].strip()
+    return path.stem
+
+
+def _sections(kind: str, text: str) -> list[tuple[str, str, int]]:
+    """决策/code-map 按 ## 分节；其余文件整体一节。"""
+    if kind not in {"decision", "code-map"}:
+        return [("", text, 1)]
+    matches = list(_SECTION_RE.finditer(text))
+    if not matches:
+        return [("", text, 1)]
+    out: list[tuple[str, str, int]] = []
+    for index, match in enumerate(matches):
+        start = match.start()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body = text[start:end]
+        line = text[:start].count("\n") + 1
+        out.append((match.group(1).strip(), body, line))
+    return out
+
+
+def _kind_for(path: Path, root: Path) -> str:
+    rel = path.relative_to(root).as_posix()
+    name = path.name
+    if "/requirements/" in f"/{rel}" or rel.startswith("requirements/"):
+        return "requirement"
+    if "/cases/" in f"/{rel}" or rel.startswith("cases/"):
+        return "case"
+    if name == "decisions.md":
+        return "decision"
+    if name == "code-map.md":
+        return "code-map"
+    if "/sessions/" in f"/{rel}" or rel.startswith("sessions/"):
+        return "session"
+    return "knowledge"
+
+
+def _iter_docs(vault_project: Path, workspace: Path | None) -> tuple[list[dict], list[str]]:
+    docs: list[dict] = []
+    warnings: list[str] = []
+    seen: set[str] = set()
+
+    def add_file(path: Path, root: Path, kind: str | None = None) -> None:
+        key = str(path.resolve())
+        if key in seen:
+            return
+        seen.add(key)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            warnings.append(f"{path}: {exc}")
+            return
+        fm = read_frontmatter(path)
+        doc_kind = kind or _kind_for(path, root)
+        for heading, body, line in _sections(doc_kind, text):
+            docs.append({
+                "kind": doc_kind,
+                "path": str(path),
+                "line": line,
+                "title": heading or _title(body, fm, path),
+                "text": body,
+                "anchors": _anchors(body, fm),
+            })
+
+    for sub in ("knowledge", "requirements", "cases"):
+        base = vault_project / sub
+        if base.is_dir():
+            for path in sorted(base.rglob("*.md")):
+                add_file(path, vault_project)
+
+    if workspace is not None and workspace.is_dir():
+        for sub in ("knowledge", "cases"):
+            base = workspace / sub
+            if base.is_dir():
+                for path in sorted(base.rglob("*.md")):
+                    add_file(path, workspace)
+
+    for index_path in (
+        vault_project / "references" / "index.json",
+        (workspace / "references" / "index.json") if workspace else None,
+    ):
+        if index_path is None or not index_path.is_file():
+            continue
+        key = str(index_path.resolve())
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            data = json.loads(index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            warnings.append(f"{index_path}: {exc}")
+            continue
+        for entry in (data.get("references") if isinstance(data, dict) else None) or []:
+            if not isinstance(entry, dict):
+                continue
+            title = str(entry.get("title") or entry.get("source_path") or "reference")
+            text = " ".join(str(entry.get(key, "")) for key in (
+                "title", "type", "source_path", "stored_path",
+            ))
+            docs.append({
+                "kind": "reference",
+                "path": str(index_path),
+                "line": 0,
+                "title": title,
+                "text": text,
+                "anchors": [],
+            })
+    return docs, warnings
+
+
+def _parse_query(query: str) -> tuple[list[str], list[str]]:
+    words: list[str] = []
+    anchors: list[str] = []
+    for part in (query or "").split():
+        value = part.strip().lower()
+        if not value:
+            continue
+        if value.startswith("anchor:"):
+            anchor = value.split(":", 1)[1].strip()
+            if anchor:
+                anchors.append(anchor)
+        elif value.startswith("@"):
+            anchor = value[1:].strip()
+            if anchor:
+                anchors.append(anchor)
+        else:
+            words.append(value)
+    return words, anchors
+
+
+def _snippet(text: str, needles: list[str], *, before: int = 80, after: int = 140) -> str:
+    lower = text.lower()
+    idx = -1
+    for needle in needles:
+        idx = lower.find(needle)
+        if idx >= 0:
+            break
+    if idx < 0:
+        return re.sub(r"\s+", " ", text[: before + after]).strip()
+    start = max(0, idx - before)
+    end = min(len(text), idx + max(len(needles[0]) if needles else 1, 1) + after)
+    frag = re.sub(r"\s+", " ", text[start:end]).strip()
+    if start > 0:
+        frag = "…" + frag
+    if end < len(text):
+        frag += "…"
+    return frag
+
+
+def recall(
+    project: str,
+    query: str,
+    *,
+    vault_root=None,
+    data_root=None,
+    limit: int = 10,
+):
+    """只读检索项目记忆；返回按分数排序的结果。"""
+    if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
+        return _failure(f"invalid project name: {project!r}")
+    vault = _vault_root(vault_root)
+    project_dir = vault / "projects" / project
+    if not project_dir.is_dir():
+        return _failure(
+            f"vault project not found: {project_dir}",
+            actions=["run `aiflow project attach <code_root>` first"],
+        )
+    words, anchor_filters = _parse_query(query)
+    if not words and not anchor_filters:
+        return _failure("query is required (keyword or anchor:xxx)")
+
+    workspace = _workspace(project_dir, _data_root(data_root))
+    docs, warnings = _iter_docs(project_dir, workspace)
+
+    matches: list[dict] = []
+    for doc in docs:
+        text = doc["text"]
+        lower = text.lower()
+        title = doc["title"].lower()
+        anchors = doc["anchors"]
+        score = 0
+        for word in words:
+            count = lower.count(word)
+            if count:
+                score += min(count, 5)
+            if word in title:
+                score += 3
+            if word in anchors:
+                score += 5
+        for anchor in anchor_filters:
+            if anchor in anchors:
+                score += 6
+            elif anchor in lower:
+                score += 1
+            else:
+                score = -1
+                break
+        if score <= 0:
+            continue
+        matches.append({
+            "kind": doc["kind"],
+            "title": doc["title"],
+            "path": doc["path"],
+            "line": doc["line"] + lower[: lower.find(words[0])].count("\n") if words and lower.find(words[0]) >= 0 else doc["line"],
+            "score": score,
+            "anchors": anchors,
+            "snippet": _snippet(text, [*words, *anchor_filters]),
+        })
+
+    matches.sort(key=lambda m: (m["score"], m["path"], m["line"]), reverse=True)
+    try:
+        keep = max(0, int(limit))
+    except (TypeError, ValueError):
+        keep = 10
+    shown = matches[:keep]
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "query": query,
+            "results": shown,
+            "count": len(shown),
+            "total": len(matches),
+            "workspace": str(workspace) if workspace else None,
+            "sources": len(docs),
+            "warnings": warnings,
+        },
+        warnings=warnings,
+    )
