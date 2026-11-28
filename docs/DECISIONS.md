@@ -506,7 +506,7 @@
   1. `aiflow role eval record --label <name>`：`baseline` 沿用旧路径；其他 label 写 `evals/<label>/scores.jsonl`，互不覆盖。
   2. `aiflow role eval summary --label`；`aiflow role eval coverage --label` 审计 expected/scored/missing。
   3. 独立评估必须有真实证据；无证据不伪造分数。
-  4. 本次试点用 T-005 真实产物评估 reviewer/tester/git/manager 20 条（lab 副本，不写个人 vault）；其余 8 角色待真实任务。
+  4. 本次试点用 T-003/T-004/T-005 真实产物评估 10 角色 50 条（lab 副本，不写个人 vault）；tech_lead/mentor 待真实任务。
 - **否决**：混写 baseline；自动生成“独立”分数；把 desk evaluation 说成 live role run；未覆盖却宣称完成。
 - **后果**：评估可审计、可对比；独立评估仍是持续任务。
 - **复评**：每个真实任务结束后按 label 记录；8 角色覆盖后再汇总。

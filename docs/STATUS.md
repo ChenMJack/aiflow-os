@@ -19,7 +19,7 @@
 | 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（Phase 3） |
-| 看板 | `aiflow dashboard`（文本/JSON/HTML；单/多项目本地只读 serve，P2-9/P4-1/P4-8） | 编辑器 P4-2；看板增强按需 |
+| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8）；`aiflow edit serve` 中文工作台（P4-2） | 看板/编辑增强按需 |
 
 **规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
 
@@ -57,13 +57,12 @@
 - **P4-8 多项目看板已实现（2026-11-28）**：不带 `--project` 的 `--serve` → 项目索引 + Career 计数；`/projects.json`、`/p/<name>`；不暴露 code_root/路径/正文 + 9 条契约测试。见 `docs/PHASE4_P4-8_REPORT.md`。
 - **P4-3 测试自动化 runner 已实现（2026-11-28）**：`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 - **P4-7 记忆检索 recall 已实现（2026-11-28）**：`aiflow recall` 跨 vault/workspace 记忆 + references，关键词 + anchors，只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
-- **P4-2 安全编辑后端已实现（2026-11-28）**：`aiflow edit role|playbook|state` dry-run + schema + `.history` 备份 + rollback；10 条契约测试；**UI 未做**。见 `docs/PHASE4_P4-2_REPORT.md`。
+- **P4-2 后端 + UI 已实现（2026-11-28）**：`aiflow edit role|playbook|state` + `edit serve` 中文工作台（角色表单、剧本流程拖拽/蛇形/缩放/全屏、项目 state、项目总览、使用指南）；18 条 UI 契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
 - **P4-4 Linux 绿色运行时已实现（2026-11-28）**：`scripts/bundle_runtime.sh` → python-build-standalone 3.11 + app + core 依赖 + `aiflow` 启动器；48MB 包，10 工具验收；Windows 未实机验收。见 `docs/PHASE4_P4-4_REPORT.md`。
 - **P4-9 加密/审计已实现（2026-11-28）**：`export --encrypt` / `import --decrypt`（AES-GCM）+ `audit` JSONL + `company purge --confirm`；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 - **P4-5 只读 fan-out 规划器已实现（2026-11-28）**：`aiflow fanout plan` 有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
-- **P3-11 独立评估试点（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；reviewer/tester/git/manager 20 条试点均分 11.4；其余 8 角色待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-- **P4-2 UI 已实现（2026-11-28）**：`aiflow edit serve`（loopback + token）提供列表/编辑/preview/apply/rollback；7 条契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
-- **下一步：补齐 8 角色独立评估或 P4-4 Windows/RAG**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **P3-11 独立评估试点（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；10 角色 50 条试点均分 11.48；tech_lead/mentor 待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
+- **下一步：补齐 tech_lead/mentor 评估或 P4-4 Windows/RAG**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -132,7 +131,7 @@
 22. `docs/PHASE4_P4-8_REPORT.md`（P4-8 多项目只读看板）
 23. `docs/PHASE4_P4-3_REPORT.md`（P4-3 测试自动化 runner）
 24. `docs/PHASE4_P4-7_REPORT.md`（P4-7 记忆检索 recall）
-25. `docs/PHASE4_P4-2_REPORT.md`（P4-2 安全编辑后端）
+25. `docs/PHASE4_P4-2_REPORT.md`（P4-2 安全编辑后端 + UI）
 26. `docs/PHASE4_P4-4_REPORT.md`（P4-4 Linux 绿色运行时）
 27. `docs/PHASE4_P4-9_REPORT.md`（P4-9 加密/审计）
 28. `docs/PHASE4_P4-5_REPORT.md`（P4-5 只读 fan-out 规划器）
@@ -202,7 +201,7 @@
 | 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
 | offline / air-gapped | ✅ P3-8 审计 | core bundle 含 packs、不含 vault/data；core 无 requests/httpx；vault 单独 export |
 | 权限硬化 | ✅ P3-10 + P4-6（已安装） | `aiflow role guard`（forbidden/tools）+ `aiflow hooks install/status/uninstall`；write guard 已测试/lab 验收/安装 |
-| 完整角色评估 | 🚧 P3-11 试点 | baseline 12×5=60/60，total_avg 11.0；reviewer/tester/git/manager 独立试点 20 条均分 11.4；其余 8 角色待真实任务 |
+| 完整角色评估 | 🚧 P3-11 试点 | baseline 12×5=60/60，total_avg 11.0；10 角色独立试点 50 条均分 11.48；tech_lead/mentor 待真实任务 |
 | Phase 3 端到端（T-005） | ✅ P3-12 已完成 | tester 34/34 + git plan + manager plan；原目录未修改 |
 | 测试自动化 runner | ✅ P4-3 已完成 | `aiflow test run --script`：工具侧 sandbox、RLIMIT_CORE=0、超时、test-run 归一化；真实 34/34 冒烟 |
 | 文档生成/补全 + lint | ✅ P2-5/P3-9 已完成 | 模板 + `aiflow docs new/lint`；不自动复制公司文档 |
@@ -226,20 +225,19 @@
 3. Phase 0 已完成：vault/.gitignore、conductor skill、4 roles、5 纸面 playbooks、V-1~V-4、`pack.schema.yaml` + `packs/linux` 纸面。
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
 5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）。
-6. Phase 3 已完成（P3-1~P3-12；P3-10 部分、P3-11 基线，见 `docs/PHASE3_REPORT.md`）。
+6. Phase 3 已完成（P3-1~P3-12；P3-10 后由 P4-6 取代、P3-11 已做 10/12 角色试点，见 `docs/PHASE3_REPORT.md`）。
 7. P4-6 write guard 已实现并安装（2026-11-28）：严格子 agent 模式、策略/安装/卸载、34 条契约测试、`/tmp` 端到端。见 `docs/PHASE4_REPORT.md`。
 8. P4-1 本地只读看板已实现（2026-11-28）：`aiflow dashboard --serve` + 10 条契约测试。见 `docs/PHASE4_P4-1_REPORT.md`。
 9. P4-8 多项目看板已实现（2026-11-28）：多项目索引 + Career 计数 + 9 条契约测试。见 `docs/PHASE4_P4-8_REPORT.md`。
 10. P4-3 测试自动化 runner 已实现（2026-11-28）：sandbox + test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 11. P4-7 记忆检索 recall 已实现（2026-11-28）：关键词 + anchors、只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
-12. P4-2 安全编辑后端已实现（2026-11-28）：dry-run + schema + `.history` + rollback；10 条契约测试；UI 未做。见 `docs/PHASE4_P4-2_REPORT.md`。
+12. P4-2 后端 + UI 已实现（2026-11-28）：`edit` dry-run/schema/.history/rollback + `edit serve` 中文工作台；18 条 UI 契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
 13. P4-4 Linux 绿色运行时已实现（2026-11-28）：python-build-standalone 3.11 + app + core 依赖；48MB 包，10 工具；Windows 未验收。见 `docs/PHASE4_P4-4_REPORT.md`。
 14. P4-9 加密/审计已实现（2026-11-28）：AES-GCM 导出/导入、audit JSONL、purge 二次确认；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 15. P4-5 只读 fan-out 规划器已实现（2026-11-28）：有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
-16. P3-11 独立评估试点已完成（2026-11-28）：label 隔离 + coverage；4 角色 20 条均分 11.4；其余 8 角色待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-17. P4-2 UI 已实现（2026-11-28）：`aiflow edit serve` loopback+token；preview/apply/rollback；7 条契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
-18. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步补齐 8 角色独立评估或 P4-4 Windows/RAG（按需）。
-19. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
+16. P3-11 独立评估试点已完成（2026-11-28）：label 隔离 + coverage；10 角色 50 条均分 11.48；tech_lead/mentor 待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
+17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步补齐 tech_lead/mentor 评估或 P4-4 Windows/RAG（按需）。
+18. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 
 ---
 

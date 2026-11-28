@@ -1,6 +1,6 @@
 # Phase 4 backlog（按需）
 
-> 层级：L2 backlog｜状态：P4-6 ✅ 已实现并安装；其余 📝 待评估｜日期：2026-11-28
+> 层级：L2 backlog｜状态：P4-1~P4-9 已实现；P4-4 Windows/RAG 待验收｜日期：2026-11-28
 > 上位：`docs/BLUEPRINT.md` §6、`docs/STATUS.md` §7、`docs/PHASE3_REPORT.md`
 > 原则：Phase 4 是**按需**能力；没有触发条件不启动。每个条目必须先回答“服务哪个阶段/角色/剧本”。
 
