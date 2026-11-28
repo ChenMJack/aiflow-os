@@ -174,6 +174,10 @@ def test_build_dry_run_does_not_download(tmp_path):
     assert not (tmp_path / "dist").exists() or not list((tmp_path / "dist").iterdir())
 
 
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="fake python is a POSIX shebang script; Windows launcher covered by test_windows_launcher_has_pywin32_paths",
+)
 def test_build_from_runtime_end_to_end_without_network(tmp_path):
     repo = tmp_path / "repo"
     (repo / "aiflow").mkdir(parents=True)

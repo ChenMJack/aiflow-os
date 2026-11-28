@@ -15,6 +15,21 @@ from pathlib import Path
 from aiflow.tools.docs import lint_docs, new_doc
 from aiflow.tools.project import attach_project
 
+_TEMPLATES = {
+    "requirement.md": (
+        "# Requirement — <title>\n\n## Goal\n\n## Scope\n\n"
+        "## Acceptance criteria\n\n## Open questions\n"
+    ),
+    "design.md": (
+        "# Design — <title>\n\n## Context\n\n## Boundaries\n\n"
+        "## Options & tradeoffs\n\n## Decision\n\n## Risks & rollback\n"
+    ),
+    "decision.md": (
+        "# Decision — <title>\n\n## Context\n\n## Decision\n\n"
+        "## Alternatives\n\n## Consequences\n\n## Review\n"
+    ),
+}
+
 
 def _setup(tmp_path: Path, name: str = "proj"):
     code = tmp_path / "company" / name
@@ -22,6 +37,10 @@ def _setup(tmp_path: Path, name: str = "proj"):
     (code / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
     vault = tmp_path / "vault"
     assert attach_project(code, name=name, vault_root=vault, data_root=tmp_path / "data").ok
+    templates = vault / "templates"
+    templates.mkdir(parents=True, exist_ok=True)
+    for filename, text in _TEMPLATES.items():
+        (templates / filename).write_text(text, encoding="utf-8")
     return vault, vault / "projects" / name
 
 

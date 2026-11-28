@@ -197,7 +197,7 @@ def list_memory(project: str, *, vault_root: str | Path | None = None):
         for path in sorted(base.rglob("*.md")):
             items.append({
                 "kind": sub,
-                "path": str(path.relative_to(project_dir)),
+                "path": path.relative_to(project_dir).as_posix(),
                 "size": path.stat().st_size,
             })
     return make_success(TOOL_NAME, data={"project": project, "items": items})

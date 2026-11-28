@@ -1,6 +1,6 @@
 # Windows 真机验收（C3，历史操作参考）
 
-> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过；2026-11-28 增补 P4-4 绿色运行时验收清单（待跑）｜最后更新：2026-11-28
+> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过；2026-11-28 P4-4 绿色运行时验收 PASS｜最后更新：2026-11-28
 > **v4 说明**：本文是执行层/打包的操作参考；C3/C6 标签为历史。当前产品/角色/记忆以 `docs/BLUEPRINT.md`、`docs/STATUS.md` 为准。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` §8。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
@@ -224,12 +224,12 @@ aiflow rag index-datasheet <profile.yaml> --path <workspace>\references
 
 ---
 
-## 11. P4-4 绿色运行时（内嵌 Python）验收清单（2026-11-28 构建 PASS / 运行 FAIL）
+## 11. P4-4 绿色运行时（内嵌 Python）验收清单（2026-11-28 PASS）
 
 > 目标：验证 `python-build-standalone + app + core 依赖 + aiflow.cmd` 在 **无系统 Python** 的 Windows 上可离线运行 10 工具。
 > 与 §2~§6 的 C3 路径不同：**不装 pip、不用 wheels、不需要系统 Python 3.10+**。
 > 上位：`docs/PHASE4_P4-4_REPORT.md`、`docs/DECISIONS.md` ADR-076。
-> 实跑结果见 §11.7 与 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`；当前 **未通过**，阻断点为 `serve --check` 的 pywin32 路径。
+> 实跑结果见 §11.7~§11.9 与 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`；当前 **已通过**。
 
 ### 11.1 前提
 
@@ -343,7 +343,7 @@ aiflow.cmd serve --check
 - **未改脚本**：按 11.5 失败规则保留现场，未修改 `portable_runtime.py` / 启动器；现场与完整证据见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 - **其它**：本机 `NoDefaultCurrentDirectoryInExePath=1` 使裸 `aiflow.cmd` 不搜当前目录（`.\aiflow.cmd` 正常）；`brief` 的 Root 因启动器 `cd /d "%ROOT%"` 指向 runtime；`serve --check` 当前输出无 `stale=False`。
 
-### 11.8 2026-11-28 修复（待 Windows 重跑）
+### 11.8 2026-11-28 修复（已重跑 PASS，见 §11.9）
 
 - `aiflow/tools/portable_runtime.py` 的 `write_launcher`：
   - Windows：`PYTHONPATH` 追加 `pylib\win32`、`pylib\win32\lib`；`PATH` 前置 `pylib\pywin32_system32`，解决 `pywintypes`。
@@ -351,4 +351,13 @@ aiflow.cmd serve --check
   - `PYTHONPATH` 改为覆盖：空段等于 cwd，会破坏 `-P` 隔离。
 - 契约测试：新增 Windows launcher pywin32 路径断言；Linux 断言 `-P` 且无 `cd "$ROOT"`；`pytest -q` → 1649 passed + 1 skipped。
 - Linux 用现有 runtime 包（`/tmp`）替换 launcher 后复验：`--version`、`serve --check` 10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
-- 待办：Windows 重建包后重跑 11.3 #1~#7（尤其 #2 与 #7）。
+- Windows 重跑结果见 §11.9。
+
+### 11.9 2026-11-28 修复后 Windows 重跑（PASS）
+
+- HEAD `3f432f7`；重建 `aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz`（70,078,723 B，sha256 `d9e8a80d…`）；smoke `aiflow 0.1.0`。
+- 11.3 #1~#7 全过：`--version` → `aiflow 0.1.0`；`serve --check` → 10 tools（`running_server none` 时无 `stale=` 属正常）；空目录 `brief` 的 Root 为调用者 cwd；中文/空格路径 #1/#2 通过。
+- `where python` 在收窄 PATH 下找不到；真实 `~/.claude.json` sha256 未变；`git status` 干净。
+- 定向契约测试：`tests/contract/test_portable_runtime.py` → 7 passed + 1 skipped（from-runtime 全流程测试因依赖 POSIX shebang 假 python 在 Windows skip）。
+- 完整 Windows `pytest -q`：1599 passed + 51 skipped，0 failed（2026-11-28，HEAD `3f432f7` + Windows 可移植性修复）；测试基线以 `docs/STATUS.md` §3 为准。
+- 修复范围：docs CLI 用临时模板、role guard 用临时 vault、fanout/memory 输出 POSIX 相对路径、hooks allowed_glob 用临时路径、test-runner 兼容 Windows（无 `resource`；`.txt` 不再当可执行）、qmake fake 用 `.cmd`。

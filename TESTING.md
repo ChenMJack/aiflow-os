@@ -175,7 +175,7 @@
 | P4-7 | recall 跨 vault/workspace 记忆 + anchors 过滤；只读；缺项目拒绝 | `tests/contract/test_recall.py`（6 条，2026-11-28） |
 | P4-2 | edit role/playbook/state：dry-run、schema、state 转移、history/rollback | `tests/contract/test_asset_edit.py`（10 条，2026-11-28） |
 | P4-2 UI | edit serve：工作台/角色表单/剧本流程/项目 state/项目总览/使用指南、loopback、token、preview 不写、apply/rollback、body 上限 | `tests/contract/test_edit_server.py`（18 条，2026-11-28） |
-| P4-4 | runtime 资产选择、安全解压、app 复制、launcher/manifest、from-runtime 全流程 | `tests/contract/test_portable_runtime.py`（7 条，2026-11-28） |
+| P4-4 | runtime 资产选择、安全解压、app 复制、launcher/manifest（含 Windows pywin32/-P）、from-runtime 全流程 | `tests/contract/test_portable_runtime.py`（8 条，含 1 条 POSIX-only skip，2026-11-28） |
 | P4-9 | AES-GCM 导出/导入、审计日志、purge 二次确认 | `tests/contract/test_audit_crypto.py`（6 条，2026-11-28） |
 | P4-5 | fan-out 规划：有界输入、max_agents/files、越界/二进制/大文件跳过、只读 | `tests/contract/test_fanout.py`（8 条，2026-11-28） |
 | P3-11 | role eval `--label` 隔离 + `coverage` 审计 | `tests/contract/test_role_eval_labels.py`（4 条，2026-11-28） |

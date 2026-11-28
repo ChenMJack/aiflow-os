@@ -461,11 +461,11 @@
   1. `scripts/bundle_runtime.sh`（底层 `aiflow/tools/portable_runtime.py`）下载 python-build-standalone 3.11 `install_only_stripped`；支持 `--asset-file` 预下载（慢网/离线构建）。
   2. 安全解压：拒绝绝对路径、越界 `..`、越界软链；校验 GitHub `sha256` digest。
   3. 复制 app 源码（排除 data/dist/wheels/vault/__pycache__），把 core 依赖装到 `pylib/`；生成 `aiflow` 启动器与 `RUNTIME.json`。
-  4. 启动器先 `cd` 到 runtime 根，避免当前目录的 `aiflow` 抢先导入；`_get_version` 回退读 `VERSION`。
-  5. 只含 core；RAG/models 仍分离。Linux 实机验收；Windows `.cmd` 生成但未验收。
+  4. 启动器用 `python -P` 防止当前目录的 `aiflow` 抢先导入，同时不改变调用者 cwd；`_get_version` 回退读 `VERSION`。Windows 另补 pywin32 的 `win32`/`pywin32_system32` 路径。
+  5. 只含 core；RAG/models 仍分离。Linux 与 Windows 均已实机验收（Windows 2026-11-28 PASS）。
 - **否决**：复制 venv（绝对路径不可移植）；依赖系统 Python；把 RAG/torch 塞进本体；无校验直接解压。
 - **后果**：目标机可无 Python 运行；包 48MB、解压 154MB；构建机需网络（或 `--asset-file`）。
-- **复评**：Windows 实机验收；公司老系统 glibc 兼容性；体积优化。
+- **复评**：Windows 已验收（2026-11-28）；公司老系统 glibc 兼容性；体积优化。
 
 ---
 

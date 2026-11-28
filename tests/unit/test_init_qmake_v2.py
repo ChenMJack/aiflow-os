@@ -23,8 +23,8 @@ def _qmake_project(tmp_path: Path) -> Path:
 def _fake_qmake_on_path(tmp_path: Path, monkeypatch) -> Path:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    qmake = bin_dir / "qmake"
-    qmake.write_text("#!/bin/sh\n")
+    qmake = bin_dir / ("qmake.cmd" if os.name == "nt" else "qmake")
+    qmake.write_text("@echo off\n" if os.name == "nt" else "#!/bin/sh\n")
     qmake.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
     return qmake
@@ -43,7 +43,7 @@ def test_qmake_init_generates_v2_host_profile(tmp_path, monkeypatch):
     assert data["version"] == 2
     host = data["build"]["host"]
     assert host["adapter"] == "qmake"
-    assert host["qmake"] == str(qmake)
+    assert Path(host["qmake"]).resolve() == qmake.resolve()
     assert host["pro_file"] == "app.pro"
     assert host["build_dir"] == str(out / "build-host")
     assert not (proj / "build").exists()

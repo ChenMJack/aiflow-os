@@ -174,7 +174,7 @@ def plan_fanout(
             "id": f"A{index}",
             "role": role,
             "read_only": True,
-            "inputs": [str(path.relative_to(root)) for path in group],
+            "inputs": [path.relative_to(root).as_posix() for path in group],
             "file_count": len(group),
             "bytes": sum(path.stat().st_size for path in group),
         })

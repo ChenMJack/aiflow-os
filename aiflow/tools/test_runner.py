@@ -81,7 +81,7 @@ def _command_for(script: Path) -> list[str]:
         return [sys.executable, "-I", str(script)]
     if suffix == ".sh":
         return ["/bin/bash", str(script)]
-    if os.access(script, os.X_OK):
+    if os.name == "posix" and os.access(script, os.X_OK):
         return [str(script)]
     raise ValueError(f"unsupported test script type: {script.name} (use .py/.sh or executable)")
 

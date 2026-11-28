@@ -255,12 +255,13 @@ def test_bash_protected_path_enforced_outside_scope(tmp_path, guard):
 
 def test_subagent_allowed_glob(tmp_path, guard):
     roots = _make_roots(tmp_path)
-    policy = _policy(tmp_path)
+    lab = tmp_path / "lab-x" / "scratch.txt"
+    policy = _policy(tmp_path, allowed_globs=[str(tmp_path / "lab-*")])
     result = guard.decide(
         _payload(
             tmp_path,
             "Write",
-            file_path="/tmp/aiflow-lab-x/scratch.txt",
+            file_path=lab,
             subagent=True,
             cwd=roots["company"],
         ),

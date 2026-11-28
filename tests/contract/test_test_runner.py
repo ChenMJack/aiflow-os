@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,11 +51,16 @@ def _emit(cases: list[dict], exit_code: int = 0) -> str:
         "skipped": sum(1 for c in cases if c["status"] in ("skip", "skipped")),
     }
     return (
-        "import json, resource, sys\n"
+        "import json, sys\n"
+        "try:\n"
+        "    import resource\n"
+        "    core = str(resource.getrlimit(resource.RLIMIT_CORE))\n"
+        "except ImportError:\n"
+        "    core = 'unsupported'\n"
         f"cases = {cases!r}\n"
         "for c in cases:\n"
         "    if c['id'] == 'core':\n"
-        "        c['evidence'] = [str(resource.getrlimit(resource.RLIMIT_CORE))]\n"
+        "        c['evidence'] = [core]\n"
         f"print(json.dumps({{'cases': cases, 'summary': {summary!r}}}))\n"
         f"sys.exit({exit_code})\n"
     )
@@ -82,7 +88,11 @@ def test_normalizes_statuses_and_recomputes_summary(tmp_path):
     assert result.data["timed_out"] is False
     assert Path(result.data["stdout_log"]).is_file()
     assert Path(result.data["stderr_log"]).is_file()
-    assert "(0, 0)" in str(test_run["cases"][3]["evidence"])
+    core_evidence = str(test_run["cases"][3]["evidence"])
+    if os.name == "posix":
+        assert "(0, 0)" in core_evidence
+    else:
+        assert "unsupported" in core_evidence
 
 
 def test_out_writes_valid_test_run(tmp_path):

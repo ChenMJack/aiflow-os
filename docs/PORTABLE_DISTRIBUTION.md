@@ -36,7 +36,7 @@
 - 构建：`scripts/bundle_runtime.sh --out dist`（联网）；慢网/离线用 `--asset-file <install_only_stripped.tar.gz>`。
 - 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB，解压 154MB）+ `.sha256`。
 - 使用：解压后 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
-- 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已生成但未实机验收**。
+- 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
 - 证据：`docs/PHASE4_P4-4_REPORT.md`、ADR-076。
 
 ---
@@ -46,7 +46,7 @@
 | 包 | 内容 | 大小 | 放置 |
 |---|---|---|---|
 | **本体包** | 源码（含 docs/templates/scripts）、版本文件、安装/卸载脚本 | 约 0.7MB | GitHub/Gitee/U 盘/云盘 |
-| **Windows 配件包** | Windows wheels；内嵌 Python 后置；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
+| **Windows 配件包** | Windows wheels；内嵌 Python 已实现（P4-4）；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 | **Linux 配件包** | Linux wheels；内嵌 Python 已实现（`bundle_runtime.sh`）；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
 
 RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`（CUDA）或 `...-rag-cpu`（CPU，推荐），与 core 配件分开；默认不产。
@@ -204,6 +204,6 @@ dist/
 | Linux core 本体包 + wheels 包 | ✅ 已实测 | 2026-11-24 C3 |
 | `install.ps1 -Offline` + `bundle_*.ps1` + `uninstall.ps1` + `accept_windows.ps1` | ✅ Windows 真机 core+wheels 实测（`RESULT: PASS` @ e6c8657；10 tools；隔离 profile）；RAG 实测（PASS @ 407000a） | 已完成 2026-11-24 / 2026-11-25 |
 | RAG 配件包（`--with-rag --cpu-torch`） | ✅ Linux CPU 1.8G + Windows RAG CPU 1.7G 均已实产并验证（10 tools；torch 2.14.1+cpu；无 nvidia；embed 1024 维；Windows PASS @ 407000a） | 完成 2026-11-25 |
-| 内嵌 Python（零 pip） | ✅ Linux 已实现（P4-4，48MB）；Windows ⬜ 后置 | 公司电脑无 Python / venv 被策略禁止时 |
+| 内嵌 Python（零 pip） | ✅ Linux + Windows 已实现/验收（P4-4；Linux 48MB，Windows 67MB） | 公司电脑无 Python / venv 被策略禁止时 |
 
 > Windows core+wheels+RAG 均已验收；RAG 配件包不阻塞 C5 或真实项目。

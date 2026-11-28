@@ -1,15 +1,15 @@
 # Phase 4 P4-4 Windows 绿色运行时验收记录
 
-> 层级：L2 记录｜状态：❌ 运行验收未通过（11.3 #2）｜日期：2026-11-28
+> 层级：L2 记录｜状态：✅ 修复后重跑 PASS（11.3 #1~#7）｜日期：2026-11-28
 > 上位：`docs/WINDOWS_ACCEPTANCE.md` §11、`docs/PHASE4_P4-4_REPORT.md`、`docs/DECISIONS.md` ADR-076
-> 结论：**11.2 构建 PASS；11.3 运行验收 FAIL**，阻断点为 `aiflow.cmd serve --check` 的 `pywintypes` 缺失。
-> 本记录只陈述现状与证据；**未改脚本、未修复、未写公司项目**。
+> 结论：初跑（HEAD `4233a4b`）11.3 #2 FAIL（`pywintypes`）；修复后（HEAD `3f432f7`）重跑 **PASS**，详见 §9。
+> §1~§7 保留初跑现场；修复与重跑见 §8/§9。未写公司项目。
 
 ---
 
 ## 1. 结论
 
-- HEAD：`4233a4bf413eae129f522074448f4e5b49573cc9`（`docs: P4-4 Windows 绿色运行时验收清单`）。
+- 初跑 HEAD：`4233a4bf413eae129f522074448f4e5b49573cc9`（`docs: P4-4 Windows 绿色运行时验收清单`）；修复后重跑 HEAD `3f432f7`，见 §9。
 - 11.2 构建：PASS。产出 `aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz`（70,073,743 B）+ `.sha256`；构建 smoke `aiflow 0.1.0`。
 - 11.3 验收：#1、#3、#4、#5、#6 通过；**#2 FAIL**；#7 的 #1 通过、#2 同 #2 失败。
 - 根因：`pip install --target pylib` 安装了 `pywin32`，但 `pywin32.pth` 在 `PYTHONPATH` 下不会被处理，`pylib\win32\lib\pywintypes.py` 不在 `sys.path`；Windows 上 `mcp` 导入链触发 `ModuleNotFoundError: No module named 'pywintypes'`。
@@ -167,14 +167,29 @@ E:\aiflow\p44_build3.log
 
 ## 8. 后续修复（2026-11-28，Linux 侧）
 
-已按 §7 方向 2 + 方向 3 实施，**尚未在 Windows 重跑**：
+已按 §7 方向 2 + 方向 3 实施，**已于 2026-11-28 在 Windows 重跑通过**（见 §9）：
 
 - Windows launcher：`PYTHONPATH` 追加 `pylib\win32`、`pylib\win32\lib`；`PATH` 前置 `pylib\pywin32_system32`。
 - 两平台 launcher：去掉 `cd` / `cd /d`，改用 `python -P -m aiflow.cli`，保留 cwd（`brief`/profile 按 cwd 解析项目）并防同名包遮蔽。
 - 契约测试：新增 Windows launcher 路径断言；Linux 断言 `-P` 且无 `cd`；全量 **1649 passed + 1 skipped**。
 - Linux 复验（现有 runtime 包）：`--version`、`serve --check` 10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
-- 待办：Windows 重建 `aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz` 后重跑 11.3 #1~#7，通过后更新本文状态为 PASS。
+- Windows 重建与 #1~#7 重跑结果见 §9。
 
 ---
 
-_最后更新：2026-11-28｜Windows 构建 PASS、运行验收 FAIL；pywin32/cwd 修复已实现（Linux 复验通过），待 Windows 重跑。_
+## 9. 修复后 Windows 重跑（2026-11-28，PASS）
+
+- HEAD：`3f432f7959d66ec3d539b317b4c1acc811af4843`。
+- 重建：`dist\aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz`，70,078,723 B，sha256 `d9e8a80dab5069bc63a01c825d697fed3417bd10bf04e2a34927f0885d4ef51c`；smoke `aiflow 0.1.0`。
+- 11.3 #1~#7 全过：
+  - `aiflow.cmd --version` → `aiflow 0.1.0`。
+  - `aiflow.cmd serve --check` → 10 tools（`running_server none; current_fingerprint=4e60a7955fa3224c`）。
+  - 空目录 `brief` → Root 为调用者 cwd；中文/空格路径下 #1/#2 同样通过。
+  - `where python` 在 `PATH=C:\Windows\System32;C:\Windows` 下找不到；真实 `~/.claude.json` sha256 未变；`git status` 干净。
+- 定向契约测试：`tests/contract/test_portable_runtime.py` → **7 passed + 1 skipped**（from-runtime 全流程测试依赖 POSIX shebang 假 python，在 Windows skip；Windows launcher 由 `test_windows_launcher_has_pywin32_paths` 覆盖）。
+- 完整 Windows `pytest -q`：**1599 passed + 51 skipped，0 failed**（2026-11-28，HEAD `3f432f7` + Windows 可移植性修复）；基线以 `docs/STATUS.md` §3 为准。
+- 一并修复的 Windows 可移植性项：docs CLI 用临时模板、role guard 用临时 vault、fanout/memory 输出 POSIX 相对路径、hooks allowed_glob 用临时路径、test-runner 兼容无 `resource` / `.txt` 不再当可执行、qmake fake 用 `.cmd`。
+
+---
+
+_最后更新：2026-11-28｜Windows 初跑 FAIL（pywintypes）；修复后 HEAD 3f432f7 重建重跑 #1~#7 PASS；Windows 全量 1599 passed + 51 skipped。_

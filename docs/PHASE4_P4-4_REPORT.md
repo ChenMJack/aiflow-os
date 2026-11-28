@@ -1,6 +1,6 @@
 # Phase 4 P4-4 报告：绿色 Python 运行时（Linux / Windows）
 
-> 层级：L2 报告｜状态：✅ Linux 实现/验收；⚠️ Windows 构建 PASS、运行验收 FAIL（pywintypes）｜日期：2026-11-28
+> 层级：L2 报告｜状态：✅ Linux/Windows 实现与验收 PASS｜日期：2026-11-28
 > 上位：`docs/PHASE4_BACKLOG.md` P4-4、`docs/DECISIONS.md` ADR-076、`docs/STATUS.md` §1/§5/§7
 > 边界：构建机联网下载；目标机可无系统 Python；只含 core，不含 RAG/models。
 
@@ -12,8 +12,8 @@
 - 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB）+ `.sha256`；解压 154MB。
 - 目标机解压后直接 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
 - Linux 实测：Python 3.11.18；`aiflow 0.1.0`；`aiflow serve --check` → **10 tools**；`TOOL_ROOT` 指向 runtime/app。
-- 新增 8 条契约测试；全量 **1649 passed + 1 skipped**（2026-11-28 修复后）。
-- Windows 构建 PASS（2026-11-28，HEAD `4233a4b`）；但 11.3 `serve --check` 因 `pywintypes` 缺失 FAIL，详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
+- 新增 8 条契约测试；测试基线见 `docs/STATUS.md` §3。
+- Windows 重建包（HEAD `3f432f7`）11.3 #1~#7 PASS；10 tools；中文/空格路径通过；详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 
 ## 2. 使用
 
@@ -66,7 +66,7 @@ runtime/
 - launcher（`-P`、不 `cd`；Windows 含 pywin32 路径）/ manifest。
 - dry-run 不下载；from-runtime 全流程产出 tar + sha256。
 
-全量：`pytest -q` → **1649 passed + 1 skipped**（2026-11-28，修复后）。
+全量基线见 `docs/STATUS.md` §3（Linux/Windows 分别记录）。
 
 真实构建（Linux）：
 
@@ -79,8 +79,8 @@ runtime/
 
 ## 6. 残余与后续
 
-- **Windows 运行验收未通过（2026-11-28）**：构建与 `--version` PASS；`serve --check` 因 pywin32 的 `.pth` 在 `PYTHONPATH` 下不生效而报 `No module named 'pywintypes'`。详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
-- **Windows pywin32/cwd 修复（2026-11-28）**：Windows launcher 追加 `pylib\win32`、`pylib\win32\lib` 到 `PYTHONPATH`，`pylib\pywin32_system32` 到 `PATH`；两平台去掉 `cd`、改用 `python -P`。Linux 用现有 runtime 包复验：10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽；全量 1649 passed + 1 skipped。待 Windows 重建后重跑 11.3 #1~#7。
+- **Windows 验收 PASS（2026-11-28，HEAD 3f432f7）**：初跑因 pywin32 的 `.pth` 在 `PYTHONPATH` 下不生效而报 `No module named 'pywintypes'`；修复 launcher 后重建，11.3 #1~#7 全过、10 工具。详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md` §9。
+- **Windows pywin32/cwd 修复（2026-11-28）**：Windows launcher 追加 `pylib\win32`、`pylib\win32\lib` 到 `PYTHONPATH`，`pylib\pywin32_system32` 到 `PATH`；两平台去掉 `cd`、改用 `python -P`。Linux 用现有 runtime 包复验：10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
 - **glibc 兼容性**：python-build-standalone 目标机需兼容构建产物的 glibc；老系统需另选 asset。
 - **构建机联网**：默认从 GitHub + PyPI 下载；慢网用 `--asset-file`，依赖仍来自 PyPI。
 - **不含 RAG/torch/models**；需要时另做 runtime-RAG 包。
@@ -88,4 +88,4 @@ runtime/
 
 ---
 
-_最后更新：2026-11-28｜P4-4 Linux 运行时实现/验收完成；Windows 构建 PASS、运行验收 FAIL（pywintypes）；pywin32/cwd 修复已实现（Linux 复验通过），待 Windows 重跑；未修改公司项目。_
+_最后更新：2026-11-28｜P4-4 Linux/Windows 运行时实现与验收 PASS；Windows 全量基线见 `docs/STATUS.md` §3；未修改公司项目。_
