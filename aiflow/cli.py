@@ -417,6 +417,27 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_pb_validate = playbook_sub.add_parser("validate", help="validate all playbooks + role refs")
     sp_pb_validate.add_argument("--vault-root", default=None)
 
+    sp_edit = sub.add_parser("edit", help="safe YAML asset edit (dry-run/version/rollback)")
+    edit_sub = sp_edit.add_subparsers(dest="edit_cmd", metavar="<subcommand>", required=True)
+    for _kind in ("role", "playbook", "state"):
+        _p = edit_sub.add_parser(_kind, help=f"edit {_kind} YAML from a file")
+        _p.add_argument("name")
+        _p.add_argument("--from", dest="from_file", required=True)
+        _p.add_argument("--vault-root", default=None)
+        _p.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+        _p.add_argument("--force", action="store_true", help="allow unsafe state phase transition")
+    sp_edit_history = edit_sub.add_parser("history", help="list saved versions")
+    sp_edit_history.add_argument("kind", choices=["role", "playbook", "state"])
+    sp_edit_history.add_argument("name")
+    sp_edit_history.add_argument("--vault-root", default=None)
+    sp_edit_rollback = edit_sub.add_parser("rollback", help="restore a saved version")
+    sp_edit_rollback.add_argument("kind", choices=["role", "playbook", "state"])
+    sp_edit_rollback.add_argument("name")
+    sp_edit_rollback.add_argument("--version", default=None)
+    sp_edit_rollback.add_argument("--vault-root", default=None)
+    sp_edit_rollback.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+    sp_edit_rollback.add_argument("--force", action="store_true", help="allow unsafe phase transition")
+
     sp_pack = sub.add_parser("pack", help="industry packs (list/show/validate)")
     pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
     sp_pack_list = pack_sub.add_parser("list", help="list packs under packs/")
@@ -1684,6 +1705,36 @@ def _cmd_role(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_edit(args) -> int:
+    from aiflow.tools.asset_edit import KINDS, edit, history, rollback
+
+    cmd = args.edit_cmd
+    if cmd in KINDS:
+        result = edit(
+            cmd,
+            args.name,
+            from_file=args.from_file,
+            vault_root=args.vault_root,
+            yes=args.yes,
+            force=args.force,
+        )
+    elif cmd == "history":
+        result = history(args.kind, args.name, vault_root=args.vault_root)
+    elif cmd == "rollback":
+        result = rollback(
+            args.kind,
+            args.name,
+            version=args.version,
+            vault_root=args.vault_root,
+            yes=args.yes,
+            force=args.force,
+        )
+    else:
+        return 2
+    print(result.to_json())
+    return 0 if result.ok else 1
+
+
 def _cmd_playbook(args) -> int:
     from aiflow.tools.playbooks import list_playbooks, show_playbook, validate_playbooks
     if args.playbook_cmd == "list":
@@ -2232,6 +2283,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_role(args)
     if args.cmd == "playbook":
         return _cmd_playbook(args)
+    if args.cmd == "edit":
+        return _cmd_edit(args)
     if args.cmd == "pack":
         return _cmd_pack(args)
     if args.cmd == "export":

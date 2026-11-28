@@ -440,4 +440,18 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-075：P4-2 先做安全编辑后端，不先做重 UI
+
+- **背景**：角色/剧本/state 手改 YAML 易错；P4-2 原设想是 UI 编辑器，但直接做 UI 容易变成通用 workflow DSL，且拖慢验证。
+- **选择**：
+  1. `aiflow edit role|playbook|state <name> --from <yaml>`；默认 dry-run，`--yes` 才写。
+  2. 复用现有 schema：role/playbook/state；playbook 检查 stage role 引用；state 阶段转移默认必须满足状态机，`--force` 只用于有意 rollback。
+  3. 写前备份到 `vault/.history/<kind>/<name>/<stamp>.yaml`；`edit history` / `edit rollback`。
+  4. 只写 vault；不改公司项目；不做 Web/桌面 UI、不做通用 YAML path 编辑。
+- **否决**：先做重 UI；自动应用草稿；绕过 schema/state machine；把编辑做成工作流调度器。
+- **后果**：安全、可审计、可回滚；但编辑仍需准备 YAML 文件，UI 留待真实使用后再评估。
+- **复评**：角色/剧本编辑频率与手改错误率；若确实高频，再做只读 diff + 表单 UI。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
