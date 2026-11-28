@@ -94,11 +94,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-9 export/import 加密与审计
 
-- 现状：export/import 脱敏/版本校验（P2-8/P3-6）。
+- 现状：**✅ 已实现（2026-11-28）**；`export --encrypt` / `import --decrypt`（AIFLOW-ENC1 AES-GCM）+ 本地 audit JSONL + `company purge --confirm`。
 - 增量：导出加密、审计日志、company purge 二次确认。
 - 触发：公司合规要求。
-- 风险：密钥管理；不默认云同步。
+- 风险：密钥管理；不默认云同步。**本版口令由用户提供，不存口令；cryptography 可选依赖。**
 - 前置：P3-6；合规需求。
+- 证据：`docs/PHASE4_P4-9_REPORT.md`、`tests/contract/test_audit_crypto.py`。
 
 ---
 
@@ -122,4 +123,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime 已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime、P4-9 加密/审计已实现；其余 Phase 4 条目仍按需。_

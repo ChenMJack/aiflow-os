@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 core = ["mcp>=2.3,<3", "pyyaml>=6.0", "pyserial>=3.5"]
+crypto = ["cryptography>=41"]
 graph = ["langgraph>=0.2"]
 retrieval = ["lancedb"]
 rag = [

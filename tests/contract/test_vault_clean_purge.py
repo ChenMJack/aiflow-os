@@ -112,7 +112,7 @@ def test_company_purge_dry_run_lists_data_and_vault(tmp_path):
 def test_company_purge_deletes_data_and_matching_vault_projects(tmp_path):
     vault = _vault(tmp_path)
     data = _data_root(tmp_path)
-    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault)
+    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault, confirm="acme")
     assert r.ok, r.to_dict()
     assert not (data / "workspaces").exists()
     assert (data / "models").exists(), "只删 workspaces，不动 data root 其他资产"
@@ -135,7 +135,7 @@ def test_company_purge_missing_workspaces_with_company_is_ok(tmp_path):
     vault = _vault(tmp_path)
     data = tmp_path / "empty-root"
     data.mkdir()
-    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault)
+    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault, confirm="acme")
     assert r.ok, r.to_dict()
     assert not (vault / "projects" / "acme1").exists()
     assert (vault / "projects" / "other").is_dir()
@@ -153,7 +153,7 @@ def test_company_purge_rejects_invalid_vault_project_name(tmp_path):
         encoding="utf-8",
     )
     data = _data_root(tmp_path)
-    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault)
+    r = purge_company_data(str(data), yes=True, company="acme", vault_root=vault, confirm="acme")
     assert not r.ok
     assert (data / "workspaces" / "ws1").is_dir(), "校验失败时不得先删 data"
 

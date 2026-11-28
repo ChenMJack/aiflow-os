@@ -174,6 +174,7 @@ def _build_parser() -> argparse.ArgumentParser:
                                   help="also purge matching vault/projects entries")
     sp_company_purge.add_argument("--vault-root", default=None)
     sp_company_purge.add_argument("--yes", action="store_true")
+    sp_company_purge.add_argument("--confirm", default=None, help="repeat the company name to confirm deletion")
     sp_company_purge.add_argument("--json", action="store_true")
 
     sp_case = sub.add_parser("case", help="case file save/list/show/search")
@@ -468,6 +469,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_export.add_argument("--out", default=None)
     sp_export.add_argument("--dry-run", action="store_true")
     sp_export.add_argument("--force", action="store_true")
+    sp_export.add_argument("--encrypt", action="store_true", help="AES-GCM encrypt the tar.gz bundle")
+    sp_export.add_argument("--passphrase-file", default=None, help="passphrase file (or AIFLOW_PASSPHRASE)")
+
+    sp_audit = sub.add_parser("audit", help="read the local audit log")
+    audit_sub = sp_audit.add_subparsers(dest="audit_cmd", metavar="<subcommand>", required=True)
+    sp_audit_list = audit_sub.add_parser("list", help="list recent audit events")
+    sp_audit_list.add_argument("--limit", type=int, default=50)
+    sp_audit_list.add_argument("--json", action="store_true")
 
     sp_dashboard = sub.add_parser("dashboard", help="read-only project dashboard")
     sp_dashboard.add_argument("--project", default=None, help="project name; omit with --serve for multi-project")
@@ -516,6 +525,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_import.add_argument("--vault-root", default=None)
     sp_import.add_argument("--dry-run", action="store_true")
     sp_import.add_argument("--yes", action="store_true")
+    sp_import.add_argument("--decrypt", action="store_true", help="decrypt an AIFLOW-ENC1 bundle")
+    sp_import.add_argument("--passphrase-file", default=None, help="passphrase file (or AIFLOW_PASSPHRASE)")
 
     from aiflow.tools.docs import DOC_TYPES as _DOC_TYPES
     sp_docs = sub.add_parser("docs", help="generate/lint project docs from templates")
@@ -1197,6 +1208,7 @@ def _cmd_company(args) -> int:
         r = purge_company_data(
             args.data_root, yes=args.yes,
             company=args.company, vault_root=args.vault_root,
+            confirm=args.confirm,
         )
         _record_cli("company", r, t0, action="purge")
         print(r.to_json())
@@ -1547,10 +1559,18 @@ def _cmd_docs(args) -> int:
 
 
 def _cmd_import(args) -> int:
+    from aiflow.core.crypto import resolve_passphrase
     from aiflow.tools.importer import import_bundle
+    try:
+        passphrase = resolve_passphrase(args.passphrase_file) if args.decrypt else None
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"ok": False, "errors": [{"type": "env", "message": str(exc)}]},
+                         ensure_ascii=False))
+        return 1
     r = import_bundle(
         args.bundle, vault_root=args.vault_root, project=args.project,
         dry_run=(args.dry_run or not args.yes),
+        decrypt=args.decrypt, passphrase=passphrase,
     )
     print(r.to_json())
     return 0 if r.ok else 1
@@ -1624,13 +1644,34 @@ def _cmd_dashboard(args) -> int:
 
 
 def _cmd_export(args) -> int:
+    from aiflow.core.crypto import resolve_passphrase
     from aiflow.tools.export import export_project
+    try:
+        passphrase = resolve_passphrase(args.passphrase_file) if args.encrypt else None
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"ok": False, "errors": [{"type": "env", "message": str(exc)}]},
+                         ensure_ascii=False))
+        return 1
     r = export_project(
         args.project, vault_root=args.vault_root, out=args.out,
         dry_run=args.dry_run, force=args.force,
+        encrypt=args.encrypt, passphrase=passphrase,
     )
     print(r.to_json())
     return 0 if r.ok else 1
+
+
+def _cmd_audit(args) -> int:
+    from aiflow.core.audit import audit_path, read_audit
+
+    if args.audit_cmd != "list":
+        return 2
+    rows = read_audit(args.limit)
+    print(json.dumps({
+        "ok": True,
+        "data": {"path": str(audit_path()), "events": rows, "count": len(rows)},
+    }, ensure_ascii=False))
+    return 0
 
 
 def _cmd_pack(args) -> int:
@@ -2300,6 +2341,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_pack(args)
     if args.cmd == "export":
         return _cmd_export(args)
+    if args.cmd == "audit":
+        return _cmd_audit(args)
     if args.cmd == "dashboard":
         return _cmd_dashboard(args)
     if args.cmd == "career":

@@ -22,6 +22,8 @@ from pathlib import Path
 
 import yaml
 
+from aiflow.core.audit import audit
+from aiflow.core.crypto import encrypt_file
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.redact import redact
 from aiflow.core.result import make_failure, make_success
@@ -91,6 +93,8 @@ def export_project(
     out: str | Path | None = None,
     dry_run: bool = False,
     force: bool = False,
+    encrypt: bool = False,
+    passphrase: str | None = None,
 ):
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return _failure(f"invalid project name: {project!r}")
@@ -115,6 +119,17 @@ def export_project(
         if not out_path.is_absolute():
             out_path = (Path.cwd() / out_path).resolve()
 
+    if encrypt:
+        if out is None:
+            return _failure("--encrypt requires --out <bundle.tar.gz>")
+        if not out_path.name.endswith((".tar.gz", ".tgz")):
+            return _failure("--encrypt requires --out ending in .tar.gz or .tgz")
+        if not passphrase and not dry_run:
+            return _failure(
+                "--encrypt requires a passphrase (--passphrase-file or AIFLOW_PASSPHRASE)",
+                actions=["put the passphrase in a file and pass --passphrase-file"],
+            )
+
     if dry_run:
         return make_success(TOOL_NAME, data={
             "dry_run": True,
@@ -125,6 +140,7 @@ def export_project(
             "profile": profile_ref,
             "roles": roles,
             "playbooks": playbooks,
+            "encrypt": encrypt,
         })
 
     if out_path.exists() and not force:
@@ -191,9 +207,23 @@ def export_project(
 
         if is_tar:
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            with tarfile.open(out_path, "w:gz") as tar:
+            plain_path = out_path
+            if encrypt:
+                plain_path = out_path.with_name(out_path.name + f".plain-{os.getpid()}")
+            with tarfile.open(plain_path, "w:gz") as tar:
                 tar.add(staging, arcname=f"{project}")
             shutil.rmtree(tmp_dir)
+            if encrypt:
+                try:
+                    assert passphrase is not None
+                    encrypt_file(plain_path, out_path, passphrase)
+                except Exception as exc:
+                    return _failure(f"encryption failed: {exc}")
+                finally:
+                    try:
+                        plain_path.unlink()
+                    except OSError:
+                        pass
         else:
             if out_path.exists():
                 shutil.rmtree(out_path) if out_path.is_dir() else out_path.unlink()
@@ -205,6 +235,14 @@ def export_project(
             pass
         return _failure(f"export failed: {e}")
 
+    audit(
+        "export",
+        project=project,
+        out=str(out_path),
+        encrypted=bool(encrypt),
+        files=len(files),
+        redacted=len(redacted_files),
+    )
     return make_success(TOOL_NAME, data={
         "dry_run": False,
         "project": project,
@@ -212,5 +250,6 @@ def export_project(
         "files": len(files),
         "redacted": redacted_files,
         "profile": profile_ref,
+        "encrypted": bool(encrypt),
         "manifest": str(out_path if is_tar else out_path / "MANIFEST.json"),
     }, warnings=warnings)

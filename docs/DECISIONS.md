@@ -469,4 +469,19 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-077：P4-9 导出加密用 AES-GCM + 本地审计 + purge 二次确认
+
+- **背景**：export/import 已有脱敏/版本校验，但导出包可能含公司记忆；company purge 是破坏性操作；合规场景需要审计轨迹。
+- **选择**：
+  1. 加密格式 `AIFLOW-ENC1`：PBKDF2-HMAC-SHA256（200k）+ AES-GCM；magic 作 AAD。
+  2. `export --encrypt --passphrase-file`（或 `AIFLOW_PASSPHRASE`）；只接受 `.tar.gz/.tgz` 输出；明文临时 tar 用完即删。
+  3. `import --decrypt --passphrase-file`；解密到临时文件后走现有校验/解压。
+  4. 审计日志 `data/audit.jsonl`（`AIFLOW_AUDIT_LOG` 可覆盖）：export/import/purge；不记口令/密钥/文件内容，日志失败不阻塞。
+  5. `company purge --yes --company` 必须 `--confirm <company>`；dry-run 不变。
+- **否决**：默认加密（增加摩擦）；把口令写进配置/日志/CLI argv；云密钥管理；破坏性 purge 只靠 `--yes`。
+- **后果**：合规基线可用；口令丢失不可恢复；审计本地无轮转/签名。
+- **复评**：需要签名/密钥轮换/集中审计时再扩展。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import yaml
 
+from aiflow.core.audit import audit
 from aiflow.core.paths import DATA_DIR, TOOL_ROOT
 from aiflow.core.profile import load_profile
 from aiflow.core.result import make_failure, make_success
@@ -106,6 +107,7 @@ def purge_company_data(
     *,
     company: str | None = None,
     vault_root: str | Path | None = None,
+    confirm: str | None = None,
 ):
     """删除 <data_root>/workspaces；若指定 company，同时删 vault 内该公司项目。
 
@@ -155,7 +157,19 @@ def purge_company_data(
             )
 
     vault_names = [path.name for _, path in vault_targets]
+    if company and yes and confirm != company:
+        return make_failure(
+            "company_purge",
+            errors=[{
+                "type": "policy_denied",
+                "message": f"second confirmation required: pass --confirm {company}",
+            }],
+            next_actions=["re-run with --confirm <company> after checking the dry-run"],
+        )
+
     if not yes:
+        audit("company_purge", data_root=str(root), company=company, dry_run=True,
+              workspaces=len(entries), vault_projects=len(vault_targets))
         return make_success(
             "company_purge",
             data={
@@ -166,6 +180,7 @@ def purge_company_data(
                 "company": company,
                 "vault_root": str(_vault_root(vault_root)),
                 "vault_would_delete": vault_names,
+                "confirmed": False,
             },
         )
 
@@ -185,6 +200,8 @@ def purge_company_data(
             yaml.safe_dump(index, allow_unicode=True, sort_keys=False),
         )
 
+    audit("company_purge", data_root=str(root), company=company, dry_run=False,
+          workspaces=len(entries), vault_projects=len(vault_targets))
     return make_success(
         "company_purge",
         data={
@@ -195,5 +212,6 @@ def purge_company_data(
             "company": company,
             "vault_root": str(_vault_root(vault_root)),
             "vault_deleted": vault_names,
+            "confirmed": bool(company and confirm == company),
         },
     )

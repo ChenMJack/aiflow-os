@@ -21,6 +21,8 @@ from pathlib import Path
 
 import yaml
 
+from aiflow.core.audit import audit
+from aiflow.core.crypto import decrypt_file
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -93,19 +95,37 @@ def import_bundle(
     vault_root=None,
     project: str | None = None,
     dry_run: bool = True,
+    decrypt: bool = False,
+    passphrase: str | None = None,
 ):
     src = Path(bundle).expanduser()
     if not src.exists():
         return _failure(f"bundle not found: {src}")
     vault = _vault_root(vault_root)
     tmp_dir = None
+    decrypt_dir = None
+    open_src = src
     try:
-        if src.is_dir():
-            root, err = _find_root(src)
+        if decrypt:
+            if not src.is_file():
+                return _failure("--decrypt requires a single encrypted bundle file")
+            if not passphrase:
+                return _failure(
+                    "--decrypt requires a passphrase (--passphrase-file or AIFLOW_PASSPHRASE)"
+                )
+            decrypt_dir = Path(tempfile.mkdtemp(prefix="aiflow-decrypt-"))
+            open_src = decrypt_dir / "bundle.tar.gz"
+            try:
+                decrypt_file(src, open_src, passphrase)
+            except Exception as exc:
+                return _failure(f"cannot decrypt bundle: {exc}")
+
+        if open_src.is_dir():
+            root, err = _find_root(open_src)
         else:
             tmp_dir = Path(tempfile.mkdtemp(prefix="aiflow-import-"))
             try:
-                with tarfile.open(src, "r:*") as tar:
+                with tarfile.open(open_src, "r:*") as tar:
                     err = _safe_extract(tar, tmp_dir)
             except (OSError, tarfile.TarError) as e:
                 err = f"cannot read bundle: {e}"
@@ -170,14 +190,24 @@ def import_bundle(
             shutil.rmtree(staging, ignore_errors=True)
             return _failure(f"import failed: {e}")
 
+        audit(
+            "import",
+            project=name,
+            dest=str(dest),
+            decrypted=bool(decrypt),
+            files=len(files),
+        )
         return make_success(TOOL_NAME, data={
             "dry_run": False,
             "project": name,
             "dest": str(dest),
             "files": files,
+            "decrypted": bool(decrypt),
             "manifest": str(dest / "IMPORT.json"),
             "warnings": warnings,
         })
     finally:
         if tmp_dir is not None:
             shutil.rmtree(tmp_dir, ignore_errors=True)
+        if decrypt_dir is not None:
+            shutil.rmtree(decrypt_dir, ignore_errors=True)
