@@ -484,4 +484,19 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-078：P4-5 fan-out 只做规划器，由单一 conductor 派工
+
+- **背景**：大型项目只读分析耗时；主 CC 串行派子 agent。直接自动并发有 token 爆炸/上下文污染风险，且 CLI 无法真正控制 CC 子 agent。
+- **选择**：
+  1. `aiflow fanout plan` 只生成**有界分组**（`agents[].inputs` + 预算），不启动 agent、不写项目。
+  2. 输入必须在 project `code_root` 下；`max_agents`/`max_files_per_agent` 硬上限，超限截断并警告。
+  3. 默认跳过 `.git/build/dist/__pycache__`、二进制（含无后缀 NUL 采样）、>2MB 大文件。
+  4. 子 agent 只读、不嵌套派工；单一 conductor 合并；超预算取消该组。
+  5. conductor 协议写入 `docs/CONDUCTOR.md` §7.5；write guard 已安装时硬拦子 agent 写公司项目。
+- **否决**：CLI 自动 spawn 多个 CC 子 agent；无上限 fan-out；agent 并发写 handoff/项目；把规划器做成 workflow 调度器。
+- **后果**：预算/输入可审计；但 token 统计/取消仍靠 conductor 执行，不是程序强制。
+- **复评**：真实大型项目使用后看耗时/合并质量；若 CC 提供官方并行预算 API 再升级。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

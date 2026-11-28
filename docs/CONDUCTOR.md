@@ -180,6 +180,25 @@ done/maintenance → requirement（新需求/回归）
 - **强制机制现状**：aiflow policy 只包住 aiflow 工具入口，不拦 CC 原生 `Write`/`Edit`；Phase -1 必须先验证“子 agent 只给只读工具 + 报告返回”，否则零写入无法保证。hooks/权限硬化放 Phase 2（见 `FUTURE_BACKLOG.md`）。
 - 任何写入都要 frontmatter + 原子写；失败不留下半成品。
 
+### 7.5 只读 fan-out（P4-5）
+
+适用：大型项目/多模块/多文档的**只读分析**耗时；不用于写、构建、部署、提交。
+
+```bash
+aiflow fanout plan --project <p> --vault-root <v> \
+  --input src --input docs --max-agents 3 --max-files 8
+```
+
+规则：
+
+1. 只给每个 agent **有界输入**（`agents[].inputs`），不给全仓库；
+2. `max_agents`/`max_files_per_agent` 是硬上限；超限截断并警告，不静默；
+3. 默认跳过 `.git/build/dist/__pycache__`、二进制/大文件（>2MB）；
+4. 子 agent **只读**、不嵌套派工；问题/报告回主 CC，由主 CC 合并；
+5. 单一 conductor 汇总；任何 agent 超预算/丢证据 → 取消该组，不并发写；
+6. 若已安装 write guard，子 agent 写公司项目会被 PreToolUse 拒绝；
+7. 合并后写一份 `handoffs/<task>/analysis-summary.md`，引用各 agent 的证据。
+
 ---
 
 ## 8. 产物校验

@@ -33,6 +33,8 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
 6. 写 `handoffs/<task>/`、更新 `state.yaml`、追加 events。
 
+**只读 fan-out（P4-5）**：大型只读分析可先 `aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8`，按 `agents[].inputs` 并行派只读子 agent；单一主 CC 合并，超预算取消，不并发写公司项目。规则见 `docs/CONDUCTOR.md` §7.5。
+
 ## 3. Patch + 验证
 
 1. developer 只返回 unified diff，不写项目。

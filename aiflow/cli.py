@@ -109,6 +109,17 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_test_run.add_argument("--vault-root", default=None)
     sp_test_run.add_argument("--data-root", default=None)
 
+    sp_fanout = sub.add_parser("fanout", help="plan read-only subagent fan-out (no execution)")
+    fanout_sub = sp_fanout.add_subparsers(dest="fanout_cmd", metavar="<subcommand>", required=True)
+    sp_fanout_plan = fanout_sub.add_parser("plan", help="group inputs into bounded read-only agents")
+    sp_fanout_plan.add_argument("--project", required=True)
+    sp_fanout_plan.add_argument("--input", action="append", required=True,
+                                help="file/dir/glob under code_root (repeatable)")
+    sp_fanout_plan.add_argument("--max-agents", type=int, default=4)
+    sp_fanout_plan.add_argument("--max-files", type=int, default=10)
+    sp_fanout_plan.add_argument("--role", default="project-analyst")
+    sp_fanout_plan.add_argument("--vault-root", default=None)
+
     sp_debug = sub.add_parser("debug", help="attach gdbserver + cross gdb to target process")
     sp_debug.add_argument("--profile", required=True)
     sp_debug.add_argument("--pid", type=int, default=None)
@@ -836,6 +847,23 @@ def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     _record_cli("build", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
+
+
+def _cmd_fanout(args) -> int:
+    from aiflow.tools.fanout import plan_fanout
+
+    if args.fanout_cmd != "plan":
+        return 2
+    result = plan_fanout(
+        args.project,
+        args.input,
+        vault_root=args.vault_root,
+        max_agents=args.max_agents,
+        max_files_per_agent=args.max_files,
+        role=args.role,
+    )
+    print(result.to_json())
+    return 0 if result.ok else 1
 
 
 def _cmd_test(args) -> int:
@@ -2276,6 +2304,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_build(args.profile, args.timeout, args.side)
     if args.cmd == "test":
         return _cmd_test(args)
+    if args.cmd == "fanout":
+        return _cmd_fanout(args)
     if args.cmd == "run":
         return _cmd_run(
             args.profile, args.side, args.timeout, args.background, args.lines,

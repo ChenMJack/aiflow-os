@@ -59,11 +59,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-5 并行只读 agent（fan-out）
 
-- 现状：主 CC 串行派子 agent。
+- 现状：**✅ 规划器 + 协议已实现（2026-11-28）**；`aiflow fanout plan` 生成有界只读 agent 分组；单 conductor 合并；不自动起 agent。
 - 增量：并行只读分析（如多模块/多文档），仍由单一 conductor 汇总；预算/配额。
 - 触发：大型项目分析耗时。
-- 风险：token 爆炸、上下文污染；只读、有限并发、可取消。
+- 风险：token 爆炸、上下文污染；只读、有限并发、可取消。**本版用 max_agents/max_files 硬上限 + 默认跳过二进制/大文件。**
 - 前置：角色评估基线（P3-11）；预算接线。
+- 证据：`docs/PHASE4_P4-5_REPORT.md`、`tests/contract/test_fanout.py`、`docs/CONDUCTOR.md` §7.5。
 
 ### P4-6 Hooks 硬化安装
 
@@ -123,4 +124,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime、P4-9 加密/审计已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out 规划器已实现；其余 Phase 4 条目仍按需。_
