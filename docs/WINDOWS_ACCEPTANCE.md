@@ -1,6 +1,6 @@
 # Windows 真机验收（C3，历史操作参考）
 
-> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过｜最后更新：2026-11-27
+> 层级：L2 操作｜状态：✅ 2026-11-25 Windows core+wheels+RAG 真机通过；2026-11-28 增补 P4-4 绿色运行时验收清单（待跑）｜最后更新：2026-11-28
 > **v4 说明**：本文是执行层/打包的操作参考；C3/C6 标签为历史。当前产品/角色/记忆以 `docs/BLUEPRINT.md`、`docs/STATUS.md` 为准。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §9/§10、`TESTING.md` §8。
 > 目标：在 Windows 上一条命令完成 C3 验收；不碰真实 `%USERPROFILE%\.claude.json`，不写公司项目。
@@ -221,3 +221,114 @@ aiflow rag index-datasheet <profile.yaml> --path <workspace>\references
 - 离线索引：`status=ready`、`files_indexed=2`、`pages_total=106`、`pages_with_text=106`、`chunks_indexed=164`、`dim=1024`、`ocr_required=false`，约 207s。
 - 检索命中：HC32 SPI p54/p53、引脚 p20/p18、NVIC p8、存储区 p25、ADC p48；SI24R1 SPI p17/p18、RF_CH p21、CE/CSN p7；`output power setting` top-3 落 p27（p26 未进前三）；`GPIO 寄存器` 返回概述页，无编造寄存器地址。
 - `rag status`：wirelessLed code 107 rows / 1024 / stale=false；datasheet 164 rows / 1024 / stale=false。
+
+---
+
+## 11. P4-4 绿色运行时（内嵌 Python）验收清单（待跑）
+
+> 目标：验证 `python-build-standalone + app + core 依赖 + aiflow.cmd` 在 **无系统 Python** 的 Windows 上可离线运行 10 工具。
+> 与 §2~§6 的 C3 路径不同：**不装 pip、不用 wheels、不需要系统 Python 3.10+**。
+> 上位：`docs/PHASE4_P4-4_REPORT.md`、`docs/DECISIONS.md` ADR-076。
+
+### 11.1 前提
+
+- Windows 10/11（`tar.exe` 自带；Git Bash 可选）。
+- 构建机需要 **Python 3.10+**（仅用于跑 bundler，标准库即可）与**联网**（GitHub + PyPI）。
+- 仓库已拉最新代码（`git pull --ff-only`），`git status --porcelain` 为空。
+- **构建必须在 Windows 上执行**：`install_deps` 要运行包内 `python\python.exe` 装 Windows 依赖（`aiflow/tools/portable_runtime.py:345-348`）；Linux 无法交叉打包。
+- 不碰公司项目；构建产物默认在仓库 `dist/`（已 gitignore）。
+
+### 11.2 构建
+
+```powershell
+cd E:\aiflow\aiflow-git
+chcp 65001
+$env:PYTHONIOENCODING = "utf-8"
+git status --porcelain          # 必须为空
+git pull --ff-only
+git log --oneline -1            # 记下 HEAD
+
+# 先确认能选中 Windows 资产（只打印，不下载）
+python scripts\bundle_runtime.py --out dist --os windows --dry-run
+
+# 正式构建
+python scripts\bundle_runtime.py --out dist --os windows
+```
+
+期望：
+
+- 产物 `dist\aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz` + `.sha256`。
+- `RUNTIME.json`：`os=windows`、`python_version=3.11`、`launcher=aiflow.cmd`、`requirements` 3 项（pyyaml/mcp/pyserial）。
+- 构建末尾 smoke 输出包含 `aiflow 0.1.0`。
+
+慢网 / 离线：
+
+- 资产慢：先手动下载 python-build-standalone 的 `*-x86_64-pc-windows-msvc-install_only.tar.gz`，再 `--asset-file <路径>`（仍需 PyPI 装依赖；可配 `PIP_INDEX_URL` 镜像）。
+- 完全离线：先用 `pip download --platform win_amd64` 备好依赖，再设 `PIP_NO_INDEX=1` + `PIP_FIND_LINKS=<wheels>`；或先在有网构建机产出 tar.gz，目标机只解压运行（推荐）。
+
+**可能问题（构建 smoke）**：`build()` 用 `subprocess.run([aiflow.cmd, "--version"])` 跑 smoke；Windows 上 `.cmd` 由系统 shell 启动，个别环境可能因执行/参数转义差异报 `WinError 193` 或找不到文件。若命中：
+
+```powershell
+python scripts\bundle_runtime.py --out dist --os windows --skip-smoke
+# 然后按 11.3 手工验收
+```
+
+并记录该失败；不要为了让它过而改脚本。
+
+### 11.3 干净目录验收（不依赖系统 Python）
+
+```powershell
+$E2E = "$env:TEMP\aiflow-p44-$(Get-Date -Format yyyyMMdd-HHmmss)"
+New-Item -ItemType Directory -Force -Path $E2E | Out-Null
+tar -xzf .\dist\aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz -C $E2E
+cd "$E2E\runtime"
+echo $E2E      # 记下路径，下一步用
+```
+
+另开一个 **cmd** 窗口（不是 PowerShell），进入解压后的 `runtime\`，把 PATH 收窄到系统目录，证明不依赖系统 Python：
+
+```cmd
+cd /d "%TEMP%\aiflow-p44-<时间戳>\runtime"
+set PATH=C:\Windows\System32;C:\Windows
+where python
+:: 期望：找不到 Python（信息: 用提供的模式无法找到文件）
+aiflow.cmd --version
+aiflow.cmd serve --check
+```
+
+逐项检查：
+
+| # | 命令（在解压后的 `runtime\` 下） | 期望 |
+|---|---|---|
+| 1 | `.\aiflow.cmd --version` | `aiflow 0.1.0` |
+| 2 | `.\aiflow.cmd serve --check` | `10 tool(s) exposed`，列表为 brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow；`stale=False` |
+| 3 | `.\aiflow.cmd brief`（在空目录） | 正常返回（verified/inferred/unknown），不崩溃 |
+| 4 | `type RUNTIME.json` | `os=windows`、`launcher=aiflow.cmd`、`requirements` 3 项 |
+| 5 | `dir python\python.exe`、`dir pylib` | 均存在；`pylib` 含 yaml/mcp/serial |
+| 6 | `git -C E:\aiflow\aiflow-git status --porcelain` | 空（`dist/` 被忽略） |
+| 7 | 解压目录放在**含空格/中文**的路径再跑 #1/#2 | 同样通过（验证 `%ROOT%` 引号） |
+
+### 11.4 不写真实配置
+
+- 构建/运行只写解压目录与仓库 `dist/`；不写真实 `%USERPROFILE%\.claude.json`。
+- 可选：验收前后对真实 `.claude.json` 取 sha256 比对。
+- 不写公司项目；不在公司项目目录内解压/构建。
+
+### 11.5 通过标准
+
+同时满足即 PASS：
+
+- 11.2 构建产出 tar.gz + sha256，`RUNTIME.json` 字段正确。
+- 11.3 #1~#7 全过；`serve --check` 为 10 tools。
+- 全程未安装 pip、未使用系统 Python 运行 aiflow。
+- `git status` 干净；真实 `~/.claude.json` 未变。
+
+失败时：记录失败步骤编号、完整报错、HEAD、解压目录路径；保留现场，**不要改脚本/项目来“让它过”**，先贴回分析。
+
+### 11.6 残余风险
+
+- 本机（Linux）`--dry-run --os windows` 因外网超时未确认资产名；构建机先跑 dry-run 确认。
+- 构建 smoke 若在 `.cmd` 执行上报错，按 11.2 用 `--skip-smoke` 并手工验收；不是已确认缺陷。
+- Windows Defender/杀软可能拦截或拖慢 `python.exe` / 解压；必要时加排除目录。
+- 包只含 core，不含 RAG/models/torch；RAG 仍走独立配件包。
+- 长路径（>260）可能失败；解压目录保持短路径。
