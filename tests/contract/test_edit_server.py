@@ -264,6 +264,21 @@ def _state_form_data(**overrides) -> dict:
     return data
 
 
+def test_guide_page(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/guide")
+    assert status == 200
+    assert "使用指南" in body
+    assert "角色怎么改" in body
+    assert "剧本怎么排" in body
+    assert "改完怎么生效" in body
+    assert "公司代码" in body
+
+    status, home = _get(port, "/")
+    assert status == 200
+    assert 'href="/guide"' in home
+
+
 def test_projects_page(live_server):
     port, _vault = live_server
     status, body = _get(port, "/projects")

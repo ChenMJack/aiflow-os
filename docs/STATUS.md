@@ -94,7 +94,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1647 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 17 + P4-4 新增 7 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1648 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 7 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -243,4 +243,4 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览）、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 独立评估试点；测试基线 1647 passed + 1 skipped。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 独立评估试点；测试基线 1648 passed + 1 skipped。_

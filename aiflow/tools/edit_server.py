@@ -175,6 +175,18 @@ border-radius:999px;padding:3px 9px}
 .phase-step.blocked{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
 .project-card h2{margin-bottom:4px}
 .project-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.guide h2{margin-top:26px}
+.guide p,.guide li{line-height:1.7}
+.example-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.good,.bad{border-radius:10px;padding:12px 14px;font-size:13px}
+.good{background:#ecfdf5;border-left:4px solid #059669}
+.bad{background:#fef2f2;border-left:4px solid #b91c1c}
+.good b{color:#047857}.bad b{color:#b91c1c}
+.step-list{counter-reset:s;list-style:none;padding-left:0}
+.step-list li{counter-increment:s;margin:8px 0;padding-left:34px;position:relative}
+.step-list li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;
+border-radius:50%;background:#dbeafe;color:#1d4ed8;font-weight:700;display:flex;
+align-items:center;justify-content:center;font-size:12px}
 .stage-detail{border-left:4px solid #cbd5e1}
 .detail-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .detail-head b{font-size:15px}
@@ -349,9 +361,11 @@ def _sidebar(assets: dict, active: str = "") -> str:
     playbooks = links(assets.get("playbook", []), "playbooks", active)
     projects = links(assets.get("state", []), "projects", active)
     home = ' class="active"' if active == "home" else ""
+    guide = ' class="active"' if active == "guide" else ""
     return (
         '<aside><div class="brand">aiflow<small>编排工作台 · local</small></div>'
         f'<a href="/"{home}>🏠 工作台</a>'
+        f'<a href="/guide"{guide}>📘 使用指南</a>'
         f'<div class="navlabel">角色</div>{roles}'
         f'<div class="navlabel">剧本</div>{playbooks}'
         f'<div class="navlabel">项目</div>{projects or "<span class=small style=color:#64748b>（暂无）</span>"}'
@@ -1084,6 +1098,7 @@ def _home_page(assets: dict) -> str:
   <li>点 <b>项目</b> 改 state；改完回到主 CC，用 conductor 读取新配置。</li>
 </ol>
 <p class="small muted">所有写入先备份到 vault/.history，可回滚；本 UI 只绑 127.0.0.1，POST 需要启动 token。</p>
+<p class="actions"><a class="btn btn-primary" href="/guide">打开使用指南</a></p>
 </section>
 <section class="card"><h2>角色</h2><div class="chips">__ROLECHIPS__</div></section>
 """.replace("__ROLES__", str(len(assets["role"]))).replace(
@@ -1093,6 +1108,87 @@ def _home_page(assets: dict) -> str:
         "".join(f'<a class="chip" href="/roles/{_esc(n)}">{_esc(n)}</a>' for n in assets["role"]),
     )
     return _layout("工作台", body, assets, active="home")
+
+
+def _guide_page(assets: dict) -> str:
+    body = """
+<div class="page-head"><div><h1>使用指南</h1>
+<p class="sub">从“改哪个文件”到“主 CC 怎么用”，先看这一页。</p></div></div>
+<div class="callout"><b>一句话：</b>这个工作台改的是 aiflow 的“编排资产”（角色/剧本/项目 state），
+不是公司代码。改完先预览，保存后由主 CC 在下一个阶段/新会话读取。</div>
+<section class="card guide">
+<h2>1. 它在 aiflow 的哪一环</h2>
+<div class="flow">
+  <div class="step"><b>① 编排（本工作台）</b><small>角色：谁来做、读什么、禁止什么<br>剧本：阶段顺序、每阶段角色、产物<br>项目 state：当前阶段/模式/任务</small></div>
+  <div class="step"><b>② 执行（主 CC / conductor）</b><small>读 state + playbook + role，派只读子 agent，跑工具，收 handoff</small></div>
+  <div class="step"><b>③ 查看（dashboard）</b><small>阶段、事件、交接、证据、审计</small></div>
+</div>
+
+<h2>2. 角色怎么改（先改 4 个字段就够）</h2>
+<ol class="step-list">
+  <li><b>purpose</b>：一句话说清这个角色为什么存在、边界在哪。</li>
+  <li><b>inputs / outputs</b>：只给有界输入；输出写具体文件名和格式。</li>
+  <li><b>forbidden_actions</b>：至少写一项，例如 write_project / deploy / commit。</li>
+  <li><b>handoff</b>：交给谁、交哪些文件；这是和下一阶段的契约。</li>
+</ol>
+<div class="example-pair">
+  <div class="good"><b>好例子</b><br>purpose：把需求转成可验证的 AC，不写代码。<br>
+  inputs：state.yaml / requirement.md / 相关源码片段<br>
+  outputs：requirement.md、接口表<br>
+  forbidden：write_project / commit</div>
+  <div class="bad"><b>常见坏例子</b><br>inputs：整个仓库<br>
+  outputs：一份报告<br>
+  forbidden：（空）<br>
+  读：聊天全文 / 公司机密</div>
+</div>
+<p class="small muted">改完点“预览修改（不写入）”看 diff；确认后“保存并生效”。保存前自动备份，可在历史版本回滚。</p>
+
+<h2>3. 剧本怎么排</h2>
+<ul>
+  <li>流程就是“阶段顺序”；每个阶段选一个角色，写进入条件和产物。</li>
+  <li>颜色代表角色类别：<b>蓝=定义、紫=设计、绿=实现、橙=质量、灰=交付、黑=主 CC</b>。</li>
+  <li>点角色卡片进入角色编辑；拖动卡片排序；蛇形模式用 ↑/↓。</li>
+  <li>阶段不要太多：先 4-7 个；每个阶段只做一类事，产物要能被下一阶段直接消费。</li>
+  <li>预算在下方：复审轮数、每角色问题数、提问轮数。</li>
+</ul>
+
+<h2>4. 项目 state 怎么走</h2>
+<ul>
+  <li>阶段只能按状态机前进；表单只列“允许的下一步”。要跳转/回退，用 YAML 高级模式并说明原因。</li>
+  <li>role 是“当前帽子”，不是历史 roles_used；mode/industry 影响默认角色与行业包。</li>
+  <li>active_task 写任务号；goals/stack/constraints 一行一个。</li>
+  <li>项目卡片上的进度条：绿色=已完成，蓝色=当前。</li>
+</ul>
+
+<h2>5. 改完怎么生效</h2>
+<ol class="step-list">
+  <li>先 <b>预览修改</b>，看 diff 和校验错误；预览不写文件。</li>
+  <li>点 <b>保存并生效</b>；写入前自动备份到 <code>vault/.history/</code>。</li>
+  <li>主 CC 在<b>下一个阶段或新会话</b>读取新角色/剧本/state；已经启动的子 agent 不会热更新。</li>
+  <li>如果主 CC 已经在跑，告诉它“重新读取 state/playbook/role”，或让它进入下一阶段。</li>
+</ol>
+
+<h2>6. 常见错误</h2>
+<ul>
+  <li><b>角色输入太大</b>：给全仓库会让子 agent 上下文爆炸；只给需要的文件。</li>
+  <li><b>输出太虚</b>：“一份报告”无法交接；写清文件名/格式/验收点。</li>
+  <li><b>禁止项为空</b>：至少写 write_project；配合 write guard 更稳。</li>
+  <li><b>阶段太多/角色错配</b>：先少后多；测试/复审单独阶段，不要塞进开发。</li>
+  <li><b>跳阶段</b>：状态机不允许；用 YAML 高级模式并记录原因。</li>
+</ul>
+
+<h2>7. 安全与回滚</h2>
+<ul>
+  <li>本地 UI 只绑 127.0.0.1；POST 需要启动 token；GET 只读。</li>
+  <li>预览不写；保存/回滚才写；写入前备份。</li>
+  <li>历史版本页可回滚；回滚也会先备份当前文件。</li>
+  <li>公司代码不在这个 UI 里；公司项目写入只由主 CC 按授权 patch 执行。</li>
+</ul>
+<p class="actions"><a class="btn btn-primary" href="/roles">去改角色</a>
+<a class="btn" href="/playbooks">去排剧本</a><a class="btn" href="/projects">看项目状态</a></p>
+</section>
+"""
+    return _layout("使用指南", body, assets, active="guide")
 
 
 def _handler_factory(vault: Path, token: str):
@@ -1197,6 +1293,9 @@ def _handler_factory(vault: Path, token: str):
                 return
             if path in ("/", "/index.html"):
                 self._send(200, _home_page(assets))
+                return
+            if path == "/guide":
+                self._send(200, _guide_page(assets))
                 return
             if path == "/roles":
                 self._send(200, _roles_page(assets, vault))
