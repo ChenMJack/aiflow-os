@@ -165,4 +165,12 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）已落地；测试基线见 `docs/STATUS.md` §3。_
+## 11. Phase 4 按需能力
+
+| # | 断言 | 测试 |
+|---|---|---|
+| P4-1 | `aiflow dashboard --serve` 只绑 loopback、固定只读路由、404/405、请求前后项目零写入 | `tests/contract/test_dashboard_serve.py`（10 条，2026-11-28） |
+
+---
+
+_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）、P4-1（本地只读看板）已落地；测试基线见 `docs/STATUS.md` §3。_

@@ -379,4 +379,20 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-071：P4-1 本地只读看板用 stdlib HTTP + loopback
+
+- **背景**：P2-9 已有 `aiflow dashboard` 文本/JSON/静态 HTML；P4-1 要求本地 Web/桌面只读看板，但 Phase 4 是“按需”，要避免 UI 过度。
+- **选择**：
+  1. `aiflow dashboard --serve` 用 stdlib `ThreadingHTTPServer`，零新依赖。
+  2. 固定路由：`/`（HTML）、`/data.json`、`/healthz`；只有 GET，写方法 405，未知路径 404。
+  3. 只绑 `127.0.0.1`/`localhost`；拒绝非 loopback；无认证、无远程绑定；远程需求走 SSH 隧道。
+  4. 每次请求重读 `state.yaml`/`events.jsonl`/`handoffs`，不缓存、不写项目、不控制 CC。
+  5. HTML 只含内联 CSS；CSP `default-src 'none'`；自动刷新用 meta refresh（可 `--refresh 0` 关闭）。
+  6. 单项目视图；多项目阶段/待办归 P4-8。
+- **否决**：Electron/桌面壳；前端框架/JS；远程绑定；写接口；从看板控制 CC；一开始就做多项目 UI。
+- **后果**：零依赖、可审计、崩了不影响流程；但只有本机单项目，远程/多项目需后续增量。
+- **复评**：日常使用 2-4 周后看是否真的打开；若不需要则保持 CLI/静态 HTML。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 本地只读看板）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

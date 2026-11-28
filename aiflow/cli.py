@@ -425,6 +425,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_dashboard.add_argument("--html", default=None, help="write a static HTML file")
     sp_dashboard.add_argument("--json", action="store_true")
     sp_dashboard.add_argument("--events", type=int, default=20)
+    sp_dashboard.add_argument("--serve", action="store_true", help="run a local read-only HTTP dashboard")
+    sp_dashboard.add_argument("--host", default="127.0.0.1", help="loopback host (default: 127.0.0.1)")
+    sp_dashboard.add_argument("--port", type=int, default=8765)
+    sp_dashboard.add_argument("--refresh", type=int, default=10, help="auto-refresh seconds; 0 disables")
 
     sp_career = sub.add_parser("career", help="career loop (status/reflect)")
     career_sub = sp_career.add_subparsers(dest="career_cmd", metavar="<subcommand>", required=True)
@@ -1506,7 +1510,21 @@ def _cmd_career(args) -> int:
 
 
 def _cmd_dashboard(args) -> int:
-    from aiflow.tools.dashboard import dashboard
+    from aiflow.tools.dashboard import dashboard, serve_dashboard
+    if args.serve:
+        if args.html or args.json:
+            print("error: --serve cannot be combined with --html/--json", file=sys.stderr)
+            return 2
+        r = serve_dashboard(
+            args.project,
+            vault_root=args.vault_root,
+            event_limit=args.events,
+            host=args.host,
+            port=args.port,
+            refresh_seconds=args.refresh,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
     r = dashboard(
         args.project, vault_root=args.vault_root, html_out=args.html,
         as_json=args.json, event_limit=args.events,

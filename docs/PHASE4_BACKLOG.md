@@ -23,11 +23,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-1 只读本地看板 UI
 
-- 现状：`aiflow dashboard` 文本/JSON/静态 HTML（P2-9）。
-- 增量：本地 Web/桌面只读看板；读 state/events/handoffs；不控制 CC。
+- 现状：**✅ 已实现（2026-11-28）**；`aiflow dashboard --serve` 本地只读 HTTP（stdlib、仅 loopback、固定路由、无写接口）；文本/JSON/静态 HTML 保留。
+- 增量：本地 Web 只读看板；读 state/events/handoffs；不控制 CC。
 - 触发：多项目日常使用、需要一眼看阶段/待办。
-- 风险：UI 过度；需保持只读、独立进程、崩了不影响流程。
-- 前置：多项目注册表稳定（P2-1/P1-1）。
+- 风险：UI 过度；需保持只读、独立进程、崩了不影响流程。**已按最小范围控制**：单项目、无认证、仅本机。
+- 前置：多项目注册表稳定（P2-1/P1-1）；多项目视图仍属 P4-8。
+- 证据：`docs/PHASE4_P4-1_REPORT.md`、`tests/contract/test_dashboard_serve.py`。
 
 ### P4-2 角色/剧本/state UI 编辑器
 
@@ -116,4 +117,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/测试/lab 验收/安装；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1 已实现（本地只读 serve）；其余 Phase 4 条目仍按需。_

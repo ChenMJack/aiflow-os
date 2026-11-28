@@ -1,18 +1,22 @@
-"""Read-only dashboard（Phase 2 P2-9）。
+"""Read-only dashboard（Phase 2 P2-9；Phase 4 P4-1 本地 Web）。
 
 位置：aiflow/tools/dashboard.py
 依赖：aiflow.core.paths、aiflow.core.handoff_gate、aiflow.core.result。
 被依赖：cli.py。
 
 只读：读取 state.yaml / events.jsonl / handoffs；不控制 CC、不改项目。
-可选 --html 写一个静态文件（用户指定路径），默认只打印文本。
+- 默认打印文本；`--json` 输出 JSON；`--html` 写静态文件。
+- `--serve` 启动 stdlib HTTP 只读看板：只绑 loopback、固定路由、无写接口。
 """
 from __future__ import annotations
 
 import html
 import json
 import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -134,9 +138,13 @@ def render_text(data: dict) -> str:
     return "\n".join(lines)
 
 
-def render_html(data: dict) -> str:
+def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
     def esc(value) -> str:
         return html.escape(str(value if value is not None else ""))
+
+    refresh = ""
+    if refresh_seconds is not None and refresh_seconds > 0:
+        refresh = f'<meta http-equiv="refresh" content="{int(refresh_seconds)}">'
 
     rows = "\n".join(
         f"<tr><td>{esc(e.get('ts'))}</td><td>{esc(e.get('stage'))}</td>"
@@ -150,7 +158,7 @@ def render_html(data: dict) -> str:
         for h in data["handoffs"]
     ) or "<tr><td colspan='3'>(none)</td></tr>"
     return f"""<!doctype html>
-<html><head><meta charset="utf-8"><title>aiflow dashboard - {esc(data['project'])}</title>
+<html><head><meta charset="utf-8">{refresh}<title>aiflow dashboard - {esc(data['project'])}</title>
 <style>body{{font-family:sans-serif;margin:2em}}table{{border-collapse:collapse}}
 td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}</style></head>
 <body>
@@ -203,3 +211,168 @@ def dashboard(
     if as_json:
         return make_success(TOOL_NAME, data=data)
     return make_success(TOOL_NAME, data={"text": render_text(data), "path": data["path"]})
+
+
+# ---------------------------------------------------------------------------
+# P4-1：本地只读 Web 看板（stdlib HTTP，仅 loopback，固定路由）
+# ---------------------------------------------------------------------------
+
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost"}
+
+
+def _handler_factory(project: str, vault_root, event_limit: int, refresh_seconds: int | None):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "aiflow-dashboard/1.0"
+        sys_version = ""
+
+        def log_message(self, fmt, *args):  # noqa: A003 - silence per-request logs
+            pass
+
+        def _send(self, status: int, body: str, content_type: str) -> None:
+            payload = body.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'",
+            )
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_GET(self):  # noqa: N802 - stdlib naming
+            path = urlsplit(self.path).path
+            if path == "/healthz":
+                self._send(
+                    200,
+                    json.dumps({"ok": True, "project": project}),
+                    "application/json; charset=utf-8",
+                )
+                return
+            if path in ("/", "/index.html"):
+                data, err = build_dashboard(
+                    project, vault_root=vault_root, event_limit=event_limit
+                )
+                if err:
+                    self._send(500, f"dashboard error: {err}", "text/plain; charset=utf-8")
+                    return
+                self._send(
+                    200,
+                    render_html(data, refresh_seconds=refresh_seconds),
+                    "text/html; charset=utf-8",
+                )
+                return
+            if path == "/data.json":
+                data, err = build_dashboard(
+                    project, vault_root=vault_root, event_limit=event_limit
+                )
+                if err:
+                    self._send(500, f"dashboard error: {err}", "text/plain; charset=utf-8")
+                    return
+                self._send(
+                    200,
+                    json.dumps(data, ensure_ascii=False),
+                    "application/json; charset=utf-8",
+                )
+                return
+            self._send(404, "not found", "text/plain; charset=utf-8")
+
+        def _read_only(self):
+            self._send(405, "read-only", "text/plain; charset=utf-8")
+
+        do_POST = _read_only  # noqa: N815
+        do_PUT = _read_only  # noqa: N815
+        do_PATCH = _read_only  # noqa: N815
+        do_DELETE = _read_only  # noqa: N815
+
+    return Handler
+
+
+def create_dashboard_server(
+    project: str,
+    *,
+    vault_root=None,
+    event_limit: int = 20,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    refresh_seconds: int = 10,
+) -> tuple[ThreadingHTTPServer | None, str | None]:
+    """创建只读 HTTP server（不启动）；测试与 CLI 共用。"""
+    if host not in _LOOPBACK_HOSTS:
+        return None, (
+            f"refusing non-loopback host {host!r}; the dashboard is local-only "
+            "(use 127.0.0.1 or localhost, or an SSH tunnel)"
+        )
+    try:
+        port_int = int(port)
+    except (TypeError, ValueError):
+        return None, f"invalid port: {port!r}"
+    if not 0 <= port_int <= 65535:
+        return None, f"invalid port: {port_int} (expected 0-65535)"
+    if refresh_seconds < 0:
+        return None, f"invalid refresh interval: {refresh_seconds}"
+
+    _data, err = build_dashboard(project, vault_root=vault_root, event_limit=event_limit)
+    if err:
+        return None, err
+
+    handler = _handler_factory(project, vault_root, event_limit, refresh_seconds)
+    try:
+        server = ThreadingHTTPServer((host, port_int), handler)
+    except OSError as exc:
+        return None, f"cannot bind {host}:{port_int}: {exc}"
+    server.daemon_threads = True
+    return server, None
+
+
+def serve_dashboard(
+    project: str,
+    *,
+    vault_root=None,
+    event_limit: int = 20,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    refresh_seconds: int = 10,
+):
+    """阻塞运行本地只读看板；Ctrl-C 退出。"""
+    server, err = create_dashboard_server(
+        project,
+        vault_root=vault_root,
+        event_limit=event_limit,
+        host=host,
+        port=port,
+        refresh_seconds=refresh_seconds,
+    )
+    if err:
+        return _failure(
+            err,
+            actions=[
+                "run with --host 127.0.0.1 --port <free-port>",
+                "use an SSH tunnel if you need remote access",
+            ],
+        )
+    assert server is not None
+    actual_host, actual_port = server.server_address[:2]
+    print(
+        f"aiflow dashboard: http://{actual_host}:{actual_port}/ "
+        "(read-only; Ctrl-C to stop)",
+        file=sys.stderr,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return make_success(
+        TOOL_NAME,
+        data={
+            "served": True,
+            "project": project,
+            "host": actual_host,
+            "port": actual_port,
+            "readonly": True,
+        },
+    )
