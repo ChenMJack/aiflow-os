@@ -1,6 +1,6 @@
 # Phase 4 backlog（按需）
 
-> 层级：L2 backlog｜状态：P4-1~P4-9 已实现；P4-4 Windows 构建 PASS / 运行 FAIL（pywintypes）；RAG 待验收｜日期：2026-11-28
+> 层级：L2 backlog｜状态：P4-1~P4-9 已实现；P4-4 Windows 构建 PASS / 运行 FAIL（pywintypes），修复已实现待重跑；RAG 待验收｜日期：2026-11-28
 > 上位：`docs/BLUEPRINT.md` §6、`docs/STATUS.md` §7、`docs/PHASE3_REPORT.md`
 > 原则：Phase 4 是**按需**能力；没有触发条件不启动。每个条目必须先回答“服务哪个阶段/角色/剧本”。
 
@@ -110,7 +110,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 当前真实残余（均按需，不默认启动）：
 
-1. P4-4 Windows 运行验收（2026-11-28 已实跑：构建 PASS，`serve --check` 因 pywin32 路径报 `No module named 'pywintypes'`；修复后重跑 #1~#7）。见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
+1. P4-4 Windows 运行验收（2026-11-28 已实跑：构建 PASS，`serve --check` 因 pywin32 路径报 `No module named 'pywintypes'`；launcher 修复已实现，待 Windows 重建重跑 #1~#7）。见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 2. RAG 可选独立包（默认关闭，体积/隐私风险）。
 
 （P3-11 tech_lead/mentor 独立评估已于 2026-11-28 完成，见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5；不属 Phase 4。）

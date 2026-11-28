@@ -302,7 +302,7 @@ aiflow.cmd serve --check
 | # | 命令（在解压后的 `runtime\` 下） | 期望 |
 |---|---|---|
 | 1 | `.\aiflow.cmd --version` | `aiflow 0.1.0` |
-| 2 | `.\aiflow.cmd serve --check` | `10 tool(s) exposed`，列表为 brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow；`stale=False` |
+| 2 | `.\aiflow.cmd serve --check` | `10 tool(s) exposed`，列表为 brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow；`running_server none` 时无 `stale=` 字段属正常 |
 | 3 | `.\aiflow.cmd brief`（在空目录） | 正常返回（verified/inferred/unknown），不崩溃 |
 | 4 | `type RUNTIME.json` | `os=windows`、`launcher=aiflow.cmd`、`requirements` 3 项 |
 | 5 | `dir python\python.exe`、`dir pylib` | 均存在；`pylib` 含 yaml/mcp/serial |
@@ -342,3 +342,13 @@ aiflow.cmd serve --check
 - **诊断**：额外把 `pylib\win32;pylib\win32\lib` 加入 `PYTHONPATH` 后可输出 10 tools；证明 core/mcp 本身正常，缺陷在路径装配。
 - **未改脚本**：按 11.5 失败规则保留现场，未修改 `portable_runtime.py` / 启动器；现场与完整证据见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 - **其它**：本机 `NoDefaultCurrentDirectoryInExePath=1` 使裸 `aiflow.cmd` 不搜当前目录（`.\aiflow.cmd` 正常）；`brief` 的 Root 因启动器 `cd /d "%ROOT%"` 指向 runtime；`serve --check` 当前输出无 `stale=False`。
+
+### 11.8 2026-11-28 修复（待 Windows 重跑）
+
+- `aiflow/tools/portable_runtime.py` 的 `write_launcher`：
+  - Windows：`PYTHONPATH` 追加 `pylib\win32`、`pylib\win32\lib`；`PATH` 前置 `pylib\pywin32_system32`，解决 `pywintypes`。
+  - 两平台：去掉 `cd` / `cd /d`，改用 `python -P -m aiflow.cli`；不改变调用者 cwd（`brief`/profile 按 cwd 解析项目），`-P` 仍防 cwd 同名包遮蔽。
+  - `PYTHONPATH` 改为覆盖：空段等于 cwd，会破坏 `-P` 隔离。
+- 契约测试：新增 Windows launcher pywin32 路径断言；Linux 断言 `-P` 且无 `cd "$ROOT"`；`pytest -q` → 1649 passed + 1 skipped。
+- Linux 用现有 runtime 包（`/tmp`）替换 launcher 后复验：`--version`、`serve --check` 10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
+- 待办：Windows 重建包后重跑 11.3 #1~#7（尤其 #2 与 #7）。

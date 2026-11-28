@@ -139,10 +139,24 @@ def test_launcher_and_manifest(tmp_path):
     assert launcher.is_file() and os.access(launcher, os.X_OK)
     body = launcher.read_text(encoding="utf-8")
     assert "PYTHONPATH" in body and "python/bin/python3" in body and "aiflow.cli" in body
-    assert 'cd "$ROOT"' in body
+    assert "-P" in body
+    assert 'cd "$ROOT"' not in body
 
     manifest = write_manifest(runtime, {"schema": "aiflow-runtime/v1"})
     assert json.loads(manifest.read_text(encoding="utf-8"))["schema"] == "aiflow-runtime/v1"
+
+
+def test_windows_launcher_has_pywin32_paths(tmp_path):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    launcher = write_launcher(runtime, os_name="windows")
+    assert launcher.name == "aiflow.cmd"
+    body = launcher.read_text(encoding="utf-8")
+    assert "python\\python.exe" in body
+    assert "pylib\\win32" in body and "pylib\\win32\\lib" in body
+    assert "pywin32_system32" in body
+    assert "-P" in body and "-m aiflow.cli" in body
+    assert "cd /d" not in body
 
 
 def test_build_dry_run_does_not_download(tmp_path):

@@ -217,15 +217,19 @@ def install_deps(python_bin: str | Path, pylib: str | Path, *, timeout: int = 90
 
 
 def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
+    # 不 cd：保留调用者 cwd（brief/profile 等按 cwd 解析项目）。
+    # -P：不把 cwd 放进 sys.path，避免项目里的同名包遮蔽 runtime。
+    # PYTHONPATH 覆盖而非追加：空段等于 cwd，会破坏 -P 的隔离。
+    # Windows 的 pywin32 用 .pth 配路径，PYTHONPATH 下不生效，需显式补 win32 目录。
     root = Path(runtime_dir)
     if os_name == "windows":
         path = root / "aiflow.cmd"
         path.write_text(
             "@echo off\r\n"
-            "set ROOT=%~dp0\r\n"
-            "cd /d \"%ROOT%\"\r\n"
-            "set PYTHONPATH=%ROOT%app;%ROOT%pylib;%PYTHONPATH%\r\n"
-            "\"%ROOT%python\\python.exe\" -m aiflow.cli %*\r\n",
+            "set \"ROOT=%~dp0\"\r\n"
+            "set \"PYTHONPATH=%ROOT%app;%ROOT%pylib;%ROOT%pylib\\win32;%ROOT%pylib\\win32\\lib\"\r\n"
+            "set \"PATH=%ROOT%pylib\\pywin32_system32;%PATH%\"\r\n"
+            "\"%ROOT%python\\python.exe\" -P -m aiflow.cli %*\r\n",
             encoding="utf-8",
         )
         return path
@@ -234,9 +238,8 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        'cd "$ROOT"\n'
-        'export PYTHONPATH="$ROOT/app:$ROOT/pylib${PYTHONPATH:+:$PYTHONPATH}"\n'
-        'exec "$ROOT/python/bin/python3" -m aiflow.cli "$@"\n',
+        'export PYTHONPATH="$ROOT/app:$ROOT/pylib"\n'
+        'exec "$ROOT/python/bin/python3" -P -m aiflow.cli "$@"\n',
         encoding="utf-8",
     )
     path.chmod(0o755)

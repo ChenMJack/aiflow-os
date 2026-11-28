@@ -165,4 +165,16 @@ E:\aiflow\p44_build3.log
 
 ---
 
-_最后更新：2026-11-28｜Windows 构建 PASS、运行验收 FAIL（pywintypes）；未改脚本、未写公司项目。_
+## 8. 后续修复（2026-11-28，Linux 侧）
+
+已按 §7 方向 2 + 方向 3 实施，**尚未在 Windows 重跑**：
+
+- Windows launcher：`PYTHONPATH` 追加 `pylib\win32`、`pylib\win32\lib`；`PATH` 前置 `pylib\pywin32_system32`。
+- 两平台 launcher：去掉 `cd` / `cd /d`，改用 `python -P -m aiflow.cli`，保留 cwd（`brief`/profile 按 cwd 解析项目）并防同名包遮蔽。
+- 契约测试：新增 Windows launcher 路径断言；Linux 断言 `-P` 且无 `cd`；全量 **1649 passed + 1 skipped**。
+- Linux 复验（现有 runtime 包）：`--version`、`serve --check` 10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
+- 待办：Windows 重建 `aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz` 后重跑 11.3 #1~#7，通过后更新本文状态为 PASS。
+
+---
+
+_最后更新：2026-11-28｜Windows 构建 PASS、运行验收 FAIL；pywin32/cwd 修复已实现（Linux 复验通过），待 Windows 重跑。_
