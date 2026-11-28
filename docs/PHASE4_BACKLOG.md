@@ -112,7 +112,8 @@ Phase 4 任一条目启动前，至少满足一项：
 
 1. P4-4 Windows 实机验收（`.cmd` 已生成，尚未在 Windows 跑通 10 工具）。
 2. RAG 可选独立包（默认关闭，体积/隐私风险）。
-3. P3-11 tech_lead/mentor 独立评估（需真实任务样本，非 Phase 4 功能）。
+
+（P3-11 tech_lead/mentor 独立评估已于 2026-11-28 完成，见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5；不属 Phase 4。）
 
 任何新条目仍须先满足 §0 触发条件；**不排序即不启动**；每项先写 ADR + 测试计划。
 

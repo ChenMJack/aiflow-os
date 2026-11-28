@@ -61,8 +61,8 @@
 - **P4-4 Linux 绿色运行时已实现（2026-11-28）**：`scripts/bundle_runtime.sh` → python-build-standalone 3.11 + app + core 依赖 + `aiflow` 启动器；48MB 包，10 工具验收；Windows 未实机验收。见 `docs/PHASE4_P4-4_REPORT.md`。
 - **P4-9 加密/审计已实现（2026-11-28）**：`export --encrypt` / `import --decrypt`（AES-GCM）+ `audit` JSONL + `company purge --confirm`；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 - **P4-5 只读 fan-out 规划器已实现（2026-11-28）**：`aiflow fanout plan` 有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
-- **P3-11 独立评估试点（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；10 角色 50 条试点均分 11.48；tech_lead/mentor 待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-- **下一步：补齐 tech_lead/mentor 评估或 P4-4 Windows/RAG**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **P3-11 独立评估完成（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；10 角色 desk 50 条均分 11.48 + tech_lead/mentor live 补评各 11.8；label 覆盖 60/60，全 label 均分 11.53。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5。
+- **下一步：P4-4 Windows 实机验收或 RAG 可选包**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -201,7 +201,7 @@
 | 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
 | offline / air-gapped | ✅ P3-8 审计 | core bundle 含 packs、不含 vault/data；core 无 requests/httpx；vault 单独 export |
 | 权限硬化 | ✅ P3-10 + P4-6（已安装） | `aiflow role guard`（forbidden/tools）+ `aiflow hooks install/status/uninstall`；write guard 已测试/lab 验收/安装 |
-| 完整角色评估 | 🚧 P3-11 试点 | baseline 12×5=60/60，total_avg 11.0；10 角色独立试点 50 条均分 11.48；tech_lead/mentor 待真实任务 |
+| 完整角色评估 | ✅ P3-11 完成 | baseline 12×5=60/60；10 角色 desk 均分 11.48 + tech_lead/mentor live 各 11.8；label 60/60，均分 11.53 |
 | Phase 3 端到端（T-005） | ✅ P3-12 已完成 | tester 34/34 + git plan + manager plan；原目录未修改 |
 | 测试自动化 runner | ✅ P4-3 已完成 | `aiflow test run --script`：工具侧 sandbox、RLIMIT_CORE=0、超时、test-run 归一化；真实 34/34 冒烟 |
 | 文档生成/补全 + lint | ✅ P2-5/P3-9 已完成 | 模板 + `aiflow docs new/lint`；不自动复制公司文档 |
@@ -235,10 +235,10 @@
 13. P4-4 Linux 绿色运行时已实现（2026-11-28）：python-build-standalone 3.11 + app + core 依赖；48MB 包，10 工具；Windows 未验收。见 `docs/PHASE4_P4-4_REPORT.md`。
 14. P4-9 加密/审计已实现（2026-11-28）：AES-GCM 导出/导入、audit JSONL、purge 二次确认；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 15. P4-5 只读 fan-out 规划器已实现（2026-11-28）：有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
-16. P3-11 独立评估试点已完成（2026-11-28）：label 隔离 + coverage；10 角色 50 条均分 11.48；tech_lead/mentor 待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步补齐 tech_lead/mentor 评估或 P4-4 Windows/RAG（按需）。
+16. P3-11 独立评估完成（2026-11-28）：10 角色 desk + tech_lead/mentor live 补评各 11.8；label 覆盖 60/60，均分 11.53。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5。
+17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步 P4-4 Windows 验收或 RAG 可选包（按需）。
 18. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 独立评估试点；测试基线 1648 passed + 1 skipped。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 12/12 角色评估（label 均分 11.53）；测试基线 1648 passed + 1 skipped。_
