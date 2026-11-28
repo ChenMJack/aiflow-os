@@ -247,6 +247,63 @@ def test_playbook_delete_stage(live_server):
     assert len(saved["stages"]) == 1
 
 
+def _state_form_data(**overrides) -> dict:
+    data = {
+        "token": TOKEN,
+        "phase": "requirement",
+        "role": "developer",
+        "mode": "standard",
+        "industry": "linux",
+        "playbook": "test_playbook",
+        "active_task": "T-20261128-001",
+        "goals": "goal one\ngoal two",
+        "stack": "cpp17\nqt5",
+        "constraints": "no-trace",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_project_state_form_page(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/projects/proj")
+    assert status == 200
+    assert "项目状态" in body
+    assert "可转阶段" in body
+    assert "code_init" in body
+    assert TOKEN in body
+
+
+def test_project_state_preview_and_apply(live_server):
+    port, vault = live_server
+    path = vault / "projects" / "proj" / "state.yaml"
+    before = path.read_bytes()
+
+    status, body = _post(port, "/projects/proj/preview", _state_form_data())
+    assert status == 200
+    assert "预览通过（未写入）" in body
+    assert path.read_bytes() == before
+
+    status, body = _post(port, "/projects/proj/apply", _state_form_data())
+    assert status == 200
+    assert "已保存并生效" in body
+    state = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert state["project"]["phase"] == "requirement"
+    assert state["role"] == "developer"
+    assert state["project"]["active_task"] == "T-20261128-001"
+
+
+def test_project_state_invalid_transition_rejected(live_server):
+    port, vault = live_server
+    path = vault / "projects" / "proj" / "state.yaml"
+    before = path.read_bytes()
+
+    status, body = _post(port, "/projects/proj/apply", _state_form_data(phase="done"))
+    assert status == 200
+    assert "校验失败" in body
+    assert path.read_bytes() == before
+
+
 def test_preview_requires_token_and_does_not_write(live_server):
     port, vault = live_server
     path = vault / "roles" / "test-role" / "role.yaml"

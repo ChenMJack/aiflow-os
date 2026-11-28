@@ -42,6 +42,7 @@ UI（第一批）：
 - 流程：改字段 → 预览修改（dry-run+diff）→ 保存并生效 → 历史/回滚。
 - 剧本可视化编排：**上方一条流程** + 角色卡片（序号/角色/职责摘要/类别色）；点卡片进入角色编辑；拖动排序、↑/↓、增删；下方滚动区编辑阶段细节与预算；预览/保存/回滚。
 - 流程布局：自动（少横排/多蛇形）、左→右、右→左、蛇形换行；行宽自适应；缩放 50–160%、适应、Ctrl+滚轮；全屏流程（Esc 退出）；蛇形模式用 ↑/↓ 排序。
+- 项目 state 表单：当前阶段/角色/模式/行业/任务；只列状态机允许的阶段；目标/技术栈/约束；预览/保存/历史；只读展示 company/code_root/profile。
 - 项目暂用 YAML 高级编辑页。
 - 所有 POST 必须带启动 token；GET 只读。
 
@@ -76,16 +77,17 @@ UI（第一批）：
 - state 合法转移 + rollback 需 force；非法转移拒绝；project.name 不匹配。
 - 非法名称/缺资产；CLI dry-run/history。
 
-`tests/contract/test_edit_server.py`（13 条）：
+`tests/contract/test_edit_server.py`（16 条）：
 
 - 工作台/角色列表/角色表单页；中文说明与 token。
 - 角色表单 preview 不写；apply 写入；校验失败不写。
-- 剧本页阶段卡片/拖拽/角色链接；reorder preview 不写；apply 保存顺序；删除阶段；未知角色拒绝。
+- 剧本页流程/布局控件/角色链接；reorder preview 不写；apply 保存顺序；删除阶段；未知角色拒绝。
+- 项目 state 表单页；preview 不写；apply 写入；非法阶段转移拒绝。
 - 旧 YAML edit 页；preview 无 token 403 且不写。
 - apply 写 + history；rollback 恢复。
 - 非法 YAML 不写；body 上限 413；非 loopback/CLI 拒绝。
 
-全量：`pytest -q` → **1643 passed + 1 skipped**（2026-11-28）。
+全量：`pytest -q` → **1646 passed + 1 skipped**（2026-11-28）。
 
 真实 vault 冒烟：`edit serve` 列出 12 角色；工作台/角色表单/预览/保存路径正常；reviewer role 未改时 sha 不变。
 

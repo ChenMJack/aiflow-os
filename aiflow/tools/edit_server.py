@@ -15,6 +15,7 @@ from __future__ import annotations
 import html
 import secrets
 import sys
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -22,6 +23,8 @@ from urllib.parse import parse_qs, urlsplit
 import yaml
 
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.state_machine import PHASES, allowed_targets
+from aiflow.core.vault_schema import INDUSTRIES, MODES, ROLES
 from aiflow.tools.asset_edit import KINDS, _asset_path, _vault_root, history, rollback
 
 TOOL_NAME = "edit_serve"
@@ -395,6 +398,118 @@ def _load_playbook(vault: Path, name: str) -> dict | None:
     except (OSError, yaml.YAMLError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def _load_state(vault: Path, name: str) -> dict | None:
+    path = vault / "projects" / name / "state.yaml"
+    if not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _lines(value) -> list[str]:
+    return [line.strip() for line in str(value or "").splitlines() if line.strip()]
+
+
+def _select_field(label: str, name: str, value: str, options: list[str], help_text: str) -> str:
+    opts = "".join(
+        f'<option value="{_esc(opt)}"{" selected" if str(value) == opt else ""}>{_esc(opt or "（未设置）")}</option>'
+        for opt in options
+    )
+    return (
+        f'<div class="field"><label>{_esc(label)}</label>'
+        f'<select name="{_esc(name)}">{opts}</select>'
+        f'<div class="help">{help_text}</div></div>'
+    )
+
+
+def _state_form(assets: dict, name: str, state: dict, token: str, result=None) -> str:
+    project = state.get("project") if isinstance(state.get("project"), dict) else {}
+    phase = str(project.get("phase") or "")
+    role = str(state.get("role") or "")
+    mode = str(state.get("mode") or "")
+    industry = str(state.get("industry") or "")
+    playbook = str(project.get("playbook") or "")
+    profile = str(((project.get("execution") or {}) if isinstance(project.get("execution"), dict) else {}).get("profile") or "")
+    allowed = list(allowed_targets(phase)) if phase else list(PHASES)
+    phase_options = list(dict.fromkeys([phase, *allowed])) if phase else list(PHASES)
+    role_options = list(dict.fromkeys([role, *ROLES])) if role else list(ROLES)
+    mode_options = list(dict.fromkeys([mode, *MODES])) if mode else list(MODES)
+    industry_options = list(dict.fromkeys([industry, *INDUSTRIES])) if industry else list(INDUSTRIES)
+    playbook_options = ["", *assets.get("playbook", [])]
+    if playbook and playbook not in playbook_options:
+        playbook_options.append(playbook)
+    chips = "".join(f'<span class="chip">{_esc(item)}</span>' for item in allowed) or '<span class="muted">（无）</span>'
+    body = f"""
+<div class="page-head"><div><h1>项目：{_esc(name)}</h1>
+<p class="sub">当前阶段、角色、模式与剧本。阶段只能按状态机允许的方向前进。</p></div>
+<div class="actions"><a class="btn" href="/projects">← 项目列表</a>
+<a class="btn" href="/edit/state/{_esc(name)}">YAML 高级模式</a>
+<a class="btn" href="/history/state/{_esc(name)}">历史版本</a></div></div>
+{_result_panel(result)}
+<div class="grid">
+  <div class="card stat"><div class="l">当前阶段</div><div class="n">{_esc(phase or "?")}</div></div>
+  <div class="card stat"><div class="l">当前角色</div><div class="n">{_esc(role or "?")}</div></div>
+  <div class="card stat"><div class="l">模式/行业</div><div class="n" style="font-size:16px">{_esc(mode or "?")} / {_esc(industry or "?")}</div></div>
+  <div class="card stat"><div class="l">当前任务</div><div class="n" style="font-size:16px">{_esc(project.get("active_task") or "—")}</div></div>
+</div>
+<div class="card"><b>可转阶段：</b>{chips}
+<p class="small muted" style="margin-bottom:0">需要跳转/回退请用 YAML 高级模式；表单只提供状态机允许的下一步。</p></div>
+<form method="post" data-dirty class="card">
+<input type="hidden" name="token" value="{_esc(token)}">
+<div class="section-title">项目状态</div>
+<div class="form-grid">
+  {_select_field("阶段 phase", "phase", phase, phase_options, "当前阶段；只列出状态机允许的下一步。")}
+  {_select_field("当前角色 role", "role", role, role_options, "当前帽子/工作角色；不是历史 roles_used。")}
+  {_select_field("模式 mode", "mode", mode, mode_options, "影响默认角色/预算/文档策略。")}
+  {_select_field("行业 industry", "industry", industry, industry_options, "决定默认行业包/pack。")}
+  {_select_field("剧本 playbook", "playbook", playbook, playbook_options, "主 CC 读取的阶段编排。")}
+  {_role_field("当前任务 active_task", "active_task", project.get("active_task", ""), "任务号或简短描述；可为空。", kind="text", example="T-20261128-001")}
+</div>
+<div class="section-title">目标 / 技术栈 / 约束</div>
+<div class="form-grid">
+  {_role_field("目标 goals", "goals", project.get("goals", []), "一行一个；可验证的目标。", kind="textarea", rows=4)}
+  {_role_field("技术栈 stack", "stack", project.get("stack", []), "一行一个；语言/框架/板卡/工具链。", kind="textarea", rows=4)}
+  {_role_field("约束 constraints", "constraints", project.get("constraints", []), "一行一个；例如 no-trace、不能联网。", kind="textarea", rows=4)}
+</div>
+<div class="section-title">只读信息</div>
+<div class="form-grid">
+  <div class="field"><label>公司</label><input type="text" value="{_esc(project.get("company") or "")}" disabled></div>
+  <div class="field"><label>代码根 code_root</label><input type="text" value="{_esc(project.get("root") or "")}" disabled></div>
+  <div class="field"><label>执行 profile</label><input type="text" value="{_esc(profile)}" disabled></div>
+  <div class="field"><label>更新时间</label><input type="text" value="{_esc(project.get("updated_at") or "")}" disabled></div>
+</div>
+<div class="actions" style="margin-top:22px">
+  <button class="btn" type="submit" formaction="/projects/{_esc(name)}/preview">预览修改（不写入）</button>
+  <button class="btn btn-primary" type="submit" formaction="/projects/{_esc(name)}/apply"
+    data-confirm="确认保存并生效？会先备份当前版本。">保存并生效</button>
+</div>
+</form>
+<details class="card"><summary>查看当前 YAML（只读）</summary>
+<pre>{_esc(yaml.safe_dump(state, allow_unicode=True, sort_keys=False))}</pre></details>
+"""
+    return _layout(f"项目 {name}", body, assets, active=f"projects/{name}")
+
+
+def _state_from_form(form: dict, original: dict) -> dict:
+    state = dict(original)
+    project = dict(state.get("project") or {})
+    project["phase"] = str(form.get("phase") or project.get("phase") or "")
+    project["playbook"] = str(form.get("playbook") or "")
+    project["active_task"] = str(form.get("active_task") or "").strip()
+    project["goals"] = _lines(form.get("goals"))
+    project["stack"] = _lines(form.get("stack"))
+    project["constraints"] = _lines(form.get("constraints"))
+    project["updated_at"] = date.today().isoformat()
+    state["project"] = project
+    state["role"] = str(form.get("role") or state.get("role") or "")
+    state["mode"] = str(form.get("mode") or state.get("mode") or "")
+    state["industry"] = str(form.get("industry") or state.get("industry") or "")
+    return state
 
 
 def _role_options(roles: list[str], selected: str) -> str:
@@ -882,8 +997,9 @@ def _projects_page(assets: dict) -> str:
     for name in assets["state"]:
         cards.append(
             f'<div class="card"><h2>{_esc(name)}</h2>'
-            f'<p class="muted">项目 state：当前阶段/模式/角色/剧本。编辑仍走 YAML + 校验。</p>'
-            f'<p class="actions"><a class="btn" href="/edit/state/{_esc(name)}">编辑 state</a></p></div>'
+            f'<p class="muted">项目 state：当前阶段/模式/角色/剧本。表单只提供状态机允许的下一步。</p>'
+            f'<p class="actions"><a class="btn btn-primary" href="/projects/{_esc(name)}">打开项目状态</a>'
+            f'<a class="btn" href="/edit/state/{_esc(name)}">YAML</a></p></div>'
         )
     body = (
         '<div class="page-head"><div><h1>项目</h1>'
@@ -1057,6 +1173,15 @@ def _handler_factory(vault: Path, token: str):
             if path == "/projects":
                 self._send(200, _projects_page(assets))
                 return
+            if path.startswith("/projects/"):
+                parts = path[len("/projects/"):].split("/")
+                if len(parts) == 1 and parts[0]:
+                    state = _load_state(vault, parts[0])
+                    if state is None:
+                        self._send(404, _layout("未找到", "<p>项目 state 不存在。</p>", assets))
+                        return
+                    self._send(200, _state_form(assets, parts[0], state, token))
+                    return
             if path.startswith("/edit/"):
                 parts = path[len("/edit/"):].split("/")
                 if len(parts) == 2:
@@ -1108,9 +1233,32 @@ def _handler_factory(vault: Path, token: str):
             result = _edit_from_text("playbook", name, text, vault_root=vault, yes=apply)
             self._send(200, _playbook_form(assets, name, playbook, token, result=result, vault=vault))
 
+        def _handle_state_post(self, name: str, apply: bool, form: dict[str, str]):
+            assets = self._assets()
+            if not self._check_token(form):
+                self._forbidden()
+                return
+            original = _load_state(vault, name)
+            if original is None:
+                self._send(404, _layout("未找到", "<p>项目 state 不存在。</p>", assets))
+                return
+            state = _state_from_form(form, original)
+            text = yaml.safe_dump(state, allow_unicode=True, sort_keys=False)
+            result = _edit_from_text("state", name, text, vault_root=vault, yes=apply)
+            self._send(200, _state_form(assets, name, state, token, result=result))
+
         def do_POST(self):  # noqa: N802
             path = urlsplit(self.path).path
             assets = self._assets()
+            if path.startswith("/projects/") and path.endswith(("/preview", "/apply")):
+                parts = path[len("/projects/"):].split("/")
+                if len(parts) == 2 and parts[0]:
+                    form = self._form()
+                    if form is None:
+                        self._send(413, _layout("请求过大", "<p class='bad'>请求体无效或过大。</p>", assets))
+                        return
+                    self._handle_state_post(parts[0], apply=parts[1] == "apply", form=form)
+                    return
             if path.startswith("/playbooks/") and path.endswith(("/preview", "/apply")):
                 parts = path[len("/playbooks/"):].split("/")
                 if len(parts) == 2 and parts[0]:
