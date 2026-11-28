@@ -81,6 +81,8 @@ runtime/
 
 - **Windows 验收 PASS（2026-11-28，HEAD 3f432f7）**：初跑因 pywin32 的 `.pth` 在 `PYTHONPATH` 下不生效而报 `No module named 'pywintypes'`；修复 launcher 后重建，11.3 #1~#7 全过、10 工具。详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md` §9。
 - **Windows pywin32/cwd 修复（2026-11-28）**：Windows launcher 追加 `pylib\win32`、`pylib\win32\lib` 到 `PYTHONPATH`，`pylib\pywin32_system32` 到 `PATH`；两平台去掉 `cd`、改用 `python -P`。Linux 用现有 runtime 包复验：10 工具、`brief` 根目录为调用者 cwd、cwd 同名包不遮蔽。
+- **最终重建（2026-11-28，HEAD `35e41de`）**：Windows 包 70,084,271 B，sha256 `88153315…`；`--version` + `serve --check` 10 tools 快速验证通过；Windows 全量 **1600 passed + 51 skipped, 0 failed**。完整 11.3 #1~#7 在 `3f432f7` 执行（launcher 未变）。
+- **Python 3.14 tarfile 告警**：Windows 测试 7 条 `tarfile.extract` 未显式 `filter` 的 DeprecationWarning（不影响 PASS）；后续可在 3.12+ 传 `filter="fully_trusted"`。
 - **glibc 兼容性**：python-build-standalone 目标机需兼容构建产物的 glibc；老系统需另选 asset。
 - **构建机联网**：默认从 GitHub + PyPI 下载；慢网用 `--asset-file`，依赖仍来自 PyPI。
 - **不含 RAG/torch/models**；需要时另做 runtime-RAG 包。

@@ -362,3 +362,12 @@ aiflow.cmd serve --check
 - 完整 Windows `pytest -q`：1599 passed + 51 skipped，0 failed（2026-11-28，HEAD `3f432f7` + Windows 可移植性修复）；测试基线以 `docs/STATUS.md` §3 为准。
 - 修复范围：docs CLI 用临时模板、role guard 用临时 vault、fanout/memory 输出 POSIX 相对路径、hooks allowed_glob 用临时路径、test-runner 兼容 Windows（无 `resource`；`.txt` 不再当可执行）、qmake fake 用 `.cmd`。
 - **跨平台回归门**：本次 16 条是“Linux 全绿、Windows 红”的典型；后续测试改动必须双平台跑全量，不能只凭 Linux 结果判定完成（见 `docs/environment.md` §5.5）。
+
+### 11.10 2026-11-28 最终重建（HEAD 35e41de）
+
+- 资产重新下载：49,096,635 B，sha256 `3e4a35e3…`（南大镜像，与官方一致）。
+- 包：70,084,271 B，sha256 `88153315…`；smoke `aiflow 0.1.0`。
+- 快速验证：`--version`；`serve --check` 10 tools；收窄 PATH 下 `where python` 找不到。
+- 包内 test_runner 含 Windows 分支（`.cmd/.bat` → `cmd /c`，`.exe` 直接，`.sh` 拒绝）。
+- 全量 Windows `pytest -q`：1600 passed + 51 skipped, 0 failed；7 条 tarfile DeprecationWarning（Python 3.14）不影响。
+- 完整 11.3 #1~#7 在 `3f432f7` 执行；本次仅快速验证（launcher 未变）。

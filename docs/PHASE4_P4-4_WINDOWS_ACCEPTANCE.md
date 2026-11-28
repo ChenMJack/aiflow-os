@@ -1,8 +1,8 @@
 # Phase 4 P4-4 Windows 绿色运行时验收记录
 
-> 层级：L2 记录｜状态：✅ 修复后重跑 PASS（11.3 #1~#7）｜日期：2026-11-28
+> 层级：L2 记录｜状态：✅ 修复后重跑 PASS（11.3 #1~#7）；35e41de 最终重建快速验证通过｜日期：2026-11-28
 > 上位：`docs/WINDOWS_ACCEPTANCE.md` §11、`docs/PHASE4_P4-4_REPORT.md`、`docs/DECISIONS.md` ADR-076
-> 结论：初跑（HEAD `4233a4b`）11.3 #2 FAIL（`pywintypes`）；修复后（HEAD `3f432f7`）重跑 **PASS**，详见 §9。
+> 结论：初跑（HEAD `4233a4b`）11.3 #2 FAIL（`pywintypes`）；修复后（HEAD `3f432f7`）重跑 **PASS**，详见 §9；`35e41de` 最终重建快速验证见 §9.1。
 > §1~§7 保留初跑现场；修复与重跑见 §8/§9。未写公司项目。
 
 ---
@@ -191,6 +191,16 @@ E:\aiflow\p44_build3.log
 - 一并修复的 Windows 可移植性项：docs CLI 用临时模板、role guard 用临时 vault、fanout/memory 输出 POSIX 相对路径、hooks allowed_glob 用临时路径、test-runner 兼容无 `resource` / `.txt` 不再当可执行、qmake fake 用 `.cmd`。
 - **教训**：Linux 全量绿不代表 Windows 可运行；本次 Windows 首跑 16 failed。后续新增/修改测试必须双平台跑，见 `docs/environment.md` §5.5。
 
+### 9.1 最终重建（HEAD 35e41de，2026-11-28）
+
+- 为把 test_runner Windows 修复（`35e41de`）打进绿色包，重新下载资产（南大镜像，49,096,635 B，sha256 `3e4a35e3…`，与官方一致）并重建。
+- 新包：70,084,271 B，sha256 `881533156feada27e0c1c00c79f35b9cf856f34378d682a4570a1f65007f348b`；smoke `aiflow 0.1.0`。
+- 快速验证：`aiflow.cmd --version` → `aiflow 0.1.0`；`aiflow.cmd serve --check` → 10 tools（`current_fingerprint=65681336d1acb5a6`）；收窄 PATH 下 `where python` 找不到。
+- 包内 `test_runner` 已含 Windows 分支：`.cmd/.bat` → `cmd /c`，`.exe` 直接执行，`.sh` 明确拒绝。
+- 全量 `pytest -q`：**1600 passed + 51 skipped, 0 failed**；7 条 warning 为 Python 3.14 `tarfile` DeprecationWarning，不影响结果。
+- 真实 `~/.claude.json` sha256 未变；未改代码/脚本；未 push。
+- 注：完整 11.3 #1~#7 于 `3f432f7` 执行；本次 `35e41de` 为快速验证（launcher 未变）。
+
 ---
 
-_最后更新：2026-11-28｜Windows 初跑 FAIL（pywintypes）；修复后 HEAD 3f432f7 重建重跑 #1~#7 PASS；Windows 全量 1599 passed + 51 skipped。_
+_最后更新：2026-11-28｜初跑 FAIL（pywintypes）；3f432f7 重建重跑 11.3 PASS；35e41de 最终重建快速验证通过；Windows 全量 1600 passed + 51 skipped。_

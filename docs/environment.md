@@ -153,7 +153,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - **注意**：`debug_jlink.get_default_script` 已不再静默回退到 `.uvprojx` 的 `<Device>`（P1-13 ✅，2026-11-16）；`jlink_device` 缺失时脚本不含 device 行，JLink 会通过 SWD 自动扫内核。
 5. **测试可移植性与双平台门（Linux 绿 ≠ Windows 绿）**：
    - **硬规则**：新增/修改测试或跨平台代码后，必须分别在 Linux 和 Windows 跑 `pytest -q`；Windows 必须 **0 failed**（平台相关 skip 允许，如无 bash 的 install 测试）。不能只凭 Linux 全绿判定完成；无法跑 Windows 时，至少跑改动测试并在报告中标 `unverified`。
-   - 2026-11-28 实测：Linux `1649 passed + 1 skipped` 全绿，但 Windows 首跑 **16 failed**（docs CLI、fanout、hooks、memory、role guard、test-runner、qmake）。修复后 Windows `1599 passed + 51 skipped, 0 failed`；这 16 条不是 P4-4 功能问题，而是测试里的 POSIX 假设。
+   - 2026-11-28 实测：Linux `1650 passed + 1 skipped` 全绿，但 Windows 首跑 **16 failed**（docs CLI、fanout、hooks、memory、role guard、test-runner、qmake）。修复后 Windows `1600 passed + 51 skipped, 0 failed`；这 16 条不是 P4-4 功能问题，而是测试里的 POSIX 假设。
    - 常见 Windows 红模式：
      - 依赖 gitignored 的 `vault/` 资产 → 测试自建临时 `vault` 夹具（模板/role.yaml），不要把机器上的 `vault/` 当测试数据。
      - 断言路径前缀 `src/`、`requirements/` → 生产输出用 `Path(...).as_posix()`，测试比较 POSIX 相对路径。

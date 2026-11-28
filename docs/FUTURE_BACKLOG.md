@@ -46,6 +46,7 @@
 | **跨项目 personal 知识自动提升** | 默认手动 | 有稳定提升规则 |
 | **RAG 默认包含** | 本体包要小 | 真实项目频繁用 RAG |
 | **完全不 pip/零安装** | 离线 wheels 够用 | 公司策略禁止 venv |
+| **Python 3.14 tarfile.extract filter** | 仅 7 条 DeprecationWarning，不影响验收；显式 `filter=` 需 3.12+ | 构建/测试机升 3.14+ 或 warning 变 error |
 
 ---
 
@@ -92,4 +93,4 @@
 
 ---
 
-_最后更新：2026-11-27｜v4；旧 C5/Stage C 条目已归档。_
+_最后更新：2026-11-28｜v4；旧 C5/Stage C 条目已归档；增补 Python 3.14 tarfile 告警。_

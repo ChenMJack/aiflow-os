@@ -112,7 +112,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 1. RAG 可选独立包（默认关闭，体积/隐私风险）。
 
-P4-4 Windows 已于 2026-11-28 PASS（HEAD `3f432f7`，11.3 #1~#7）；Windows 全量测试基线见 `docs/STATUS.md` §3。
+P4-4 Windows 已于 2026-11-28 PASS（HEAD `3f432f7`，11.3 #1~#7）；最终 HEAD `35e41de` 重建包快速验证 10 工具；Windows 全量 1600 passed + 51 skipped，基线见 `docs/STATUS.md` §3。
 
 （P3-11 tech_lead/mentor 独立评估已于 2026-11-28 完成，见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5；不属 Phase 4。）
 
