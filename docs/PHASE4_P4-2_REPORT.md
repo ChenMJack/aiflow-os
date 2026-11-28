@@ -40,7 +40,9 @@ UI（第一批）：
 - 侧边导航：角色 / 剧本 / 项目。
 - 角色列表卡片 + 角色表单：按职责/阶段/输入输出/工具禁止/提问预算/交接分组，每个字段带中文说明和示例。
 - 流程：改字段 → 预览修改（dry-run+diff）→ 保存并生效 → 历史/回滚。
-- 剧本/项目暂用 YAML 高级编辑页；剧本拖拽编排是第二批。
+- 剧本可视化编排：**上方一条流程** + 角色卡片（序号/角色/职责摘要/类别色）；点卡片进入角色编辑；拖动排序、↑/↓、增删；下方滚动区编辑阶段细节与预算；预览/保存/回滚。
+- 流程布局：自动（少横排/多蛇形）、左→右、右→左、蛇形换行；行宽自适应；缩放 50–160%、适应、Ctrl+滚轮；全屏流程（Esc 退出）；蛇形模式用 ↑/↓ 排序。
+- 项目暂用 YAML 高级编辑页。
 - 所有 POST 必须带启动 token；GET 只读。
 
 ## 3. 校验
@@ -74,22 +76,23 @@ UI（第一批）：
 - state 合法转移 + rollback 需 force；非法转移拒绝；project.name 不匹配。
 - 非法名称/缺资产；CLI dry-run/history。
 
-`tests/contract/test_edit_server.py`（9 条）：
+`tests/contract/test_edit_server.py`（13 条）：
 
 - 工作台/角色列表/角色表单页；中文说明与 token。
 - 角色表单 preview 不写；apply 写入；校验失败不写。
+- 剧本页阶段卡片/拖拽/角色链接；reorder preview 不写；apply 保存顺序；删除阶段；未知角色拒绝。
 - 旧 YAML edit 页；preview 无 token 403 且不写。
 - apply 写 + history；rollback 恢复。
 - 非法 YAML 不写；body 上限 413；非 loopback/CLI 拒绝。
 
-全量：`pytest -q` → **1639 passed + 1 skipped**（2026-11-28）。
+全量：`pytest -q` → **1643 passed + 1 skipped**（2026-11-28）。
 
 真实 vault 冒烟：`edit serve` 列出 12 角色；工作台/角色表单/预览/保存路径正常；reviewer role 未改时 sha 不变。
 
 ## 7. 残余与后续
 
 - UI 仅 loopback + token，不是多用户认证；远程需 SSH 隧道。
-- 第二批：剧本拖拽卡片（阶段排序/增删/角色选择/查看角色）；当前剧本仍用 YAML 编辑。
+- 剧本拖拽依赖浏览器 HTML5 drag；保留 ↑/↓ 与 YAML 高级模式作为回退。
 - 不创建新资产（role/playbook/state 必须已存在）。
 - 不做通用 YAML path 编辑/表单；避免 workflow DSL。
 - 版本历史在 `vault/.history/`，随 vault 备份；不自动清理。

@@ -32,7 +32,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-2 角色/剧本/state UI 编辑器
 
-- 现状：**✅ 后端 + 本地 UI 已实现（2026-11-28）**；`aiflow edit role|playbook|state` + `aiflow edit serve`（loopback + token，preview/apply/rollback）。
+- 现状：**✅ 后端 + 本地 UI 已实现（2026-11-28）**；`aiflow edit role|playbook|state` + `aiflow edit serve`（中文工作台、角色表单、剧本流程卡片拖拽/蛇形/缩放/全屏编排；loopback + token，preview/apply/rollback）。
 - 增量：编辑角色/剧本/state；dry-run、版本、rollback；草稿不自动生效。
 - 触发：角色/剧本数量增长、手改易错。
 - 风险：变成通用 workflow DSL；必须“建议，不调度”。**本版只做资产编辑，不调度流程**。

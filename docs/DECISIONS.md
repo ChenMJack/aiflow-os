@@ -520,9 +520,12 @@
   1. 独立 `aiflow edit serve`（默认 127.0.0.1:8766），与 `dashboard --serve` 分离。
   2. GET 只读列表/编辑页；POST `preview/apply/rollback` 必须带启动时生成的 token。
   3. preview 调 `asset_edit.edit(yes=False)`；apply/rollback 才写；仍走 schema/state machine。
-  4. 请求体上限 1MB；HTML 全转义；CSP；无 JS；无远程绑定。
+  4. 请求体上限 1MB；HTML 全转义；CSP；无远程绑定。
   5. token 可 `--token` 固定（测试/自动化），默认随机并打印到 stderr。
-- **否决**：在只读 dashboard 开写接口；无 token POST；远程绑定/HTTPS 自签；自动保存。
+  6. 角色编辑用中文表单 + 字段说明；剧本上方是**一条流程 + 角色卡片**（序号/角色/职责/类别色，点卡片进角色），下方滚动区放阶段细节/预算/保存；阶段可拖拽/↑↓/增删；提交前经隐藏 `stages_json` 归一化，服务端再校验。
+  7. 保留 YAML 高级模式；拖拽失败时仍可上下移动或改 YAML。
+8. 流程布局支持 自动/左→右/右→左/蛇形；自动按数量选横排或蛇形；支持缩放（50–160%/适应/Ctrl+滚轮）与全屏流程；蛇形模式禁用拖拽，保留 ↑/↓。
+- **否决**：在只读 dashboard 开写接口；无 token POST；远程绑定/HTTPS 自签；自动保存；纯拖拽无回退。
 - **后果**：本地浏览器可编辑 role/playbook/state；token 只防误触/CSRF，不是多用户认证。
 - **复评**：需要多人/远程时再加认证/TLS；否则保持 loopback。
 

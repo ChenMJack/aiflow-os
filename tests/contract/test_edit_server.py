@@ -37,11 +37,27 @@ def _role(name: str = "test-role", purpose: str = "test role") -> dict:
     }
 
 
+def _playbook(name: str = "test_playbook") -> dict:
+    return {
+        "name": name,
+        "version": 1,
+        "description": "test playbook",
+        "stages": [
+            {"id": "req", "role": "test-role", "entry": "start", "outputs": ["requirement.md"]},
+            {"id": "dev", "role": "test-role", "entry": "requirement approved", "outputs": ["patch"]},
+        ],
+        "budgets": {"max_review_loops": 3, "max_questions_per_role": 8},
+    }
+
+
 def _setup(tmp_path: Path) -> Path:
     vault = tmp_path / "vault"
     role_path = vault / "roles" / "test-role" / "role.yaml"
     role_path.parent.mkdir(parents=True)
     role_path.write_text(yaml.safe_dump(_role()), encoding="utf-8")
+    playbook_path = vault / "playbooks" / "test_playbook.yaml"
+    playbook_path.parent.mkdir(parents=True)
+    playbook_path.write_text(yaml.safe_dump(_playbook()), encoding="utf-8")
     code = tmp_path / "code"
     code.mkdir()
     assert attach_project(code, name="proj", vault_root=vault, data_root=tmp_path / "data").ok
@@ -159,6 +175,76 @@ def test_role_form_validation_error(live_server):
     assert status == 200
     assert "校验失败" in body
     assert path.read_bytes() == before
+
+
+def _playbook_form_data(stages: list[dict] | None = None) -> dict:
+    return {
+        "token": TOKEN,
+        "version": "1",
+        "description": "test playbook",
+        "max_review_loops": "3",
+        "max_questions_per_role": "8",
+        "max_question_rounds": "3",
+        "stages_json": json.dumps(stages if stages is not None else _playbook()["stages"]),
+    }
+
+
+def test_playbook_visual_page(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/playbooks/test_playbook")
+    assert status == 200
+    assert "流程" in body
+    assert "阶段细节" in body
+    assert "拖动" in body
+    assert "test-role" in body
+    assert TOKEN in body
+    assert "/roles/test-role" in body
+    assert "flow-orientation" in body
+    assert "全屏流程" in body
+    assert "zoom-label" in body
+    assert "蛇形换行" in body
+
+
+def test_playbook_reorder_preview_and_apply(live_server):
+    port, vault = live_server
+    path = vault / "playbooks" / "test_playbook.yaml"
+    before = path.read_bytes()
+    reordered = list(reversed(_playbook()["stages"]))
+
+    status, body = _post(port, "/playbooks/test_playbook/preview", _playbook_form_data(reordered))
+    assert status == 200
+    assert "预览通过（未写入）" in body
+    assert path.read_bytes() == before
+
+    status, body = _post(port, "/playbooks/test_playbook/apply", _playbook_form_data(reordered))
+    assert status == 200
+    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert [s["id"] for s in saved["stages"]] == ["dev", "req"]
+
+
+def test_playbook_unknown_role_rejected(live_server):
+    port, vault = live_server
+    path = vault / "playbooks" / "test_playbook.yaml"
+    before = path.read_bytes()
+    stages = _playbook()["stages"]
+    stages[0]["role"] = "ghost"
+
+    status, body = _post(port, "/playbooks/test_playbook/apply", _playbook_form_data(stages))
+    assert status == 200
+    assert "校验失败" in body
+    assert path.read_bytes() == before
+
+
+def test_playbook_delete_stage(live_server):
+    port, vault = live_server
+    path = vault / "playbooks" / "test_playbook.yaml"
+    one = [_playbook()["stages"][0]]
+
+    status, body = _post(port, "/playbooks/test_playbook/apply", _playbook_form_data(one))
+    assert status == 200
+    assert "已保存并生效" in body
+    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert len(saved["stages"]) == 1
 
 
 def test_preview_requires_token_and_does_not_write(live_server):

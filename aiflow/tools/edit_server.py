@@ -97,8 +97,199 @@ ul.clean{margin:6px 0 0;padding-left:20px}ul.clean li{margin:3px 0}
 .muted{color:var(--muted)}.small{font-size:12px}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}
 th{font-size:12px;color:var(--muted);font-weight:600}
+.stage-card{display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;
+margin-bottom:10px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.stage-card.dragging{opacity:.45;border-style:dashed}
+.stage-card .drag{cursor:grab;color:#94a3b8;font-size:22px;padding:4px 2px;user-select:none}
+.stage-main{flex:1;min-width:0}
+.stage-actions{display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:88px}
+.stage-actions .btn{padding:4px 8px;font-size:12px}
+.stage-actions a{font-size:12px;text-align:center}
+.stage-index{font-size:12px;color:var(--muted);margin-bottom:4px}
+#stage-list{min-height:60px}
+.empty-stages{border:2px dashed #cbd5e1;border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
+.flow-track{display:block;overflow:auto;padding:8px 4px 18px}
+.flow-row{display:flex;gap:22px;align-items:stretch;margin-bottom:30px;position:relative}
+.flow-row.row-reverse{flex-direction:row-reverse}
+.flow-row:last-child{margin-bottom:4px}
+.flow-row > .flow-node{flex:1 1 0;min-width:220px;max-width:none}
+.flow-row.connector-right::after{content:"";position:absolute;right:24px;bottom:-30px;height:30px;
+border-right:2px dashed #cbd5e1}
+.flow-row.connector-left::after{content:"";position:absolute;left:24px;bottom:-30px;height:30px;
+border-left:2px dashed #cbd5e1}
+.flow-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flow-toolbar label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.flow-toolbar select{border:1px solid #cbd5e1;border-radius:7px;padding:5px 8px;background:#fff}
+.flow-toolbar .zoom{font-size:12px;color:#475569;min-width:42px;text-align:center}
+body.focus-flow aside{display:none}
+body.focus-flow main{max-width:none;padding:0;background:var(--bg)}
+body.focus-flow .page-head,body.focus-flow .callout,body.focus-flow .legend,
+body.focus-flow #stage-details,body.focus-flow .playbook-info,body.focus-flow details.card{display:none!important}
+body.focus-flow .flow-section{position:fixed;inset:0;z-index:100;margin:0;border-radius:0;
+padding:18px;display:flex;flex-direction:column;background:var(--bg);box-shadow:none}
+body.focus-flow .flow-section .page-head{display:flex!important;margin-bottom:8px}
+body.focus-flow .flow-track{flex:1;overflow:auto;padding:8px}
+body.focus-flow .flow-row > .flow-node{min-height:130px}
+.flow-node{position:relative;flex:0 0 228px;background:#fff;border:1px solid var(--line);
+border-radius:14px;border-top:5px solid #64748b;box-shadow:0 2px 8px rgba(15,23,42,.05);
+transition:transform .12s ease,box-shadow .12s ease;cursor:grab}
+.flow-node:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(15,23,42,.10)}
+.flow-node.dragging{opacity:.45;border-style:dashed}
+.flow-node:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:46%;color:#94a3b8;font-size:18px}
+.flow-main{display:block;padding:14px 14px 10px;color:var(--ink);text-decoration:none}
+.flow-main:hover{text-decoration:none}
+.flow-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flow-index{font-size:12px;color:#64748b;font-weight:700}
+.flow-id{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#94a3b8;
+background:#f8fafc;border-radius:5px;padding:1px 5px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.flow-role{font-size:17px;font-weight:700;margin:6px 0 4px}
+.flow-note{font-size:12.5px;color:#64748b;line-height:1.45;min-height:36px}
+.flow-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.flow-meta span{font-size:11px;color:#475569;background:#f1f5f9;border-radius:999px;padding:2px 8px}
+.flow-actions{display:flex;gap:4px;align-items:center;padding:0 10px 10px}
+.flow-actions button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 7px;
+font-size:12px;cursor:pointer}
+.flow-actions button:hover{background:#f8fafc}
+.flow-actions .drag{color:#94a3b8;font-size:18px;cursor:grab;margin-left:auto;padding:0 4px}
+.role-define{border-top-color:#2563eb}.role-define .flow-role{color:#1d4ed8}
+.role-design{border-top-color:#7c3aed}.role-design .flow-role{color:#6d28d9}
+.role-build{border-top-color:#059669}.role-build .flow-role{color:#047857}
+.role-quality{border-top-color:#d97706}.role-quality .flow-role{color:#b45309}
+.role-deliver{border-top-color:#64748b}.role-deliver .flow-role{color:#475569}
+.role-conductor{border-top-color:#0f172a}.role-conductor .flow-role{color:#0f172a}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:2px 0 16px;font-size:12.5px;color:#475569}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;
+margin-right:5px;vertical-align:-1px;background:var(--dot,#64748b)}
+.legend .l-define{--dot:#2563eb}.legend .l-design{--dot:#7c3aed}.legend .l-build{--dot:#059669}
+.legend .l-quality{--dot:#d97706}.legend .l-deliver{--dot:#64748b}.legend .l-conductor{--dot:#0f172a}
+.callout{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 16px;
+font-size:13px;color:#1e3a8a;margin-bottom:16px}
+.stage-detail{border-left:4px solid #cbd5e1}
+.detail-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.detail-head b{font-size:15px}
 @media(max-width:860px){.shell{display:block}aside{width:auto;height:auto;position:static}
-main{padding:20px}.page-head{display:block}.actions{margin-top:10px}}
+main{padding:20px}.page-head{display:block}.actions{margin-top:10px}.stage-card{flex-wrap:wrap}}
+"""
+
+_STAGE_JS = """
+(function(){
+  var flow=document.getElementById('flow-track');
+  var details=document.getElementById('detail-list');
+  var hidden=document.getElementById('stages_json');
+  var form=document.getElementById('playbook-form');
+  var orient=document.getElementById('flow-orientation');
+  var zoomLabel=document.getElementById('zoom-label');
+  var focusBtn=document.getElementById('focus-flow');
+  if(!flow||!details||!hidden) return;
+  var meta=window.AIFLOW_ROLE_META||{};
+  var LABELS={define:'定义',design:'设计',build:'实现',quality:'质量',deliver:'交付',conductor:'主 CC'};
+  var newId=0;
+  var zoom=parseFloat(localStorage.getItem('aiflow.flow.zoom')||'1')||1;
+  function node(key){return flow.querySelector('[data-flow-key="'+key+'"]');}
+  function pane(key){return details.querySelector('[data-detail-key="'+key+'"]');}
+  function field(key,name){var p=pane(key);var el=p?p.querySelector('[data-field="'+name+'"]'):null;return el?el.value:'';}
+  function keys(){return [].slice.call(flow.querySelectorAll('[data-flow-key]')).map(function(n){return n.getAttribute('data-flow-key');});}
+  function updateCard(key){
+    var n=node(key),p=pane(key); if(!n||!p) return;
+    var role=field(key,'role'), id=field(key,'id');
+    var info=meta[role]||{purpose:'（角色不存在）',category:'deliver'};
+    n.className='flow-node role-'+info.category;
+    var main=n.querySelector('.flow-main');
+    main.setAttribute('href', role==='conductor'?'/':'/roles/'+encodeURIComponent(role));
+    n.querySelector('[data-flow-role]').textContent=role||'（未选角色）';
+    n.querySelector('[data-flow-note]').textContent=info.purpose||'';
+    n.querySelector('[data-flow-id]').textContent=id;
+    var outs=field(key,'outputs').split('\\n').filter(function(x){return x.trim();});
+    n.querySelector('[data-flow-outputs]').textContent=outs.length+' 产物';
+    n.querySelector('[data-flow-label]').textContent=LABELS[info.category]||info.category;
+    var title=p.querySelector('[data-detail-title]');
+    if(title) title.textContent='阶段 '+(role||'?')+'（'+(id||'?')+'）';
+    var link=p.querySelector('[data-role-link]');
+    if(link){link.textContent=role==='conductor'?'主 CC':'查看角色';link.href=role==='conductor'?'/':'/roles/'+encodeURIComponent(role);}
+  }
+  function reindex(){keys().forEach(function(k,i){var n=node(k);if(n)n.querySelector('[data-flow-index]').textContent='#'+(i+1);});}
+  function reorderDetails(){keys().forEach(function(k){var p=pane(k);if(p)details.appendChild(p);});}
+  function serialize(){
+    var stages=[].slice.call(details.querySelectorAll('[data-detail-key]')).map(function(p){
+      var k=p.getAttribute('data-detail-key');
+      return {id:field(k,'id').trim(),role:field(k,'role'),entry:field(k,'entry').trim(),
+        outputs:field(k,'outputs').split('\\n').map(function(x){return x.trim();}).filter(Boolean)};
+    });
+    hidden.value=JSON.stringify(stages);
+    reindex(); keys().forEach(updateCard);
+  }
+  function mode(){
+    var v=orient?orient.value:'auto';
+    if(v!=='auto') return v;
+    return keys().length<=4?'ltr':'snake';
+  }
+  function renderLayout(){
+    var order=keys(), nodes=order.map(node), m=mode();
+    if(!order.length){flow.innerHTML='<div class="empty-stages">还没有阶段，点“+ 添加阶段”。</div>';return;}
+    var per=order.length;
+    if(m==='snake'){
+      var width=flow.clientWidth||900;
+      per=Math.max(2,Math.min(order.length,Math.floor(width/270)));
+    }
+    flow.innerHTML='';
+    var rows=Math.ceil(order.length/per);
+    for(var r=0;r<rows;r++){
+      var row=document.createElement('div');
+      row.className='flow-row'+(m==='rtl'||(m==='snake'&&r%2===1)?' row-reverse':'');
+      if(m==='snake'&&r<rows-1){row.classList.add(r%2===0?'connector-right':'connector-left');}
+      var slice=nodes.slice(r*per,(r+1)*per);
+      slice.forEach(function(n){row.appendChild(n);});
+      flow.appendChild(row);
+    }
+    order.forEach(function(k){var n=node(k);if(n)n.draggable=(m!=='snake');});
+    reindex(); order.forEach(updateCard);
+  }
+  function syncOrder(){reorderDetails();serialize();renderLayout();}
+  function applyZoom(){
+    zoom=Math.max(0.5,Math.min(1.6,Math.round(zoom*100)/100));
+    flow.style.zoom=zoom;
+    if(zoomLabel) zoomLabel.textContent=Math.round(zoom*100)+'%';
+    localStorage.setItem('aiflow.flow.zoom',String(zoom));
+  }
+  details.addEventListener('input',function(e){var p=e.target.closest('[data-detail-key]');if(p){updateCard(p.getAttribute('data-detail-key'));serialize();}});
+  details.addEventListener('change',function(e){var p=e.target.closest('[data-detail-key]');if(p){updateCard(p.getAttribute('data-detail-key'));serialize();}});
+  flow.addEventListener('click',function(e){
+    var n=e.target.closest('[data-flow-key]'); if(!n) return;
+    var k=n.getAttribute('data-flow-key');
+    if(e.target.matches('[data-up]')){if(n.previousElementSibling)flow.insertBefore(n,n.previousElementSibling);syncOrder();}
+    else if(e.target.matches('[data-down]')){if(n.nextElementSibling)flow.insertBefore(n.nextElementSibling,n);syncOrder();}
+    else if(e.target.matches('[data-del]')){if(confirm('删除该阶段？')){n.remove();var p=pane(k);if(p)p.remove();syncOrder();}}
+  });
+  var drag=null;
+  flow.addEventListener('dragstart',function(e){var n=e.target.closest('[data-flow-key]');if(!n||!n.draggable)return;drag=n;n.classList.add('dragging');if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','stage');}catch(x){}}});
+  flow.addEventListener('dragend',function(){if(drag)drag.classList.remove('dragging');drag=null;syncOrder();});
+  flow.addEventListener('dragover',function(e){e.preventDefault();var t=e.target.closest('[data-flow-key]');if(!drag||!t||t===drag)return;var r=t.getBoundingClientRect();var after=e.clientX>r.left+r.width/2;flow.insertBefore(drag,after?t.nextSibling:t);});
+  var add=document.getElementById('add-stage');
+  if(add){
+    add.addEventListener('click',function(){
+      newId+=1; var k='new'+newId;
+      var ft=document.getElementById('flow-template').content.cloneNode(true);
+      var dt=document.getElementById('detail-template').content.cloneNode(true);
+      var fn=ft.querySelector('[data-flow-key]'); fn.setAttribute('data-flow-key',k);
+      var dn=dt.querySelector('[data-detail-key]'); dn.setAttribute('data-detail-key',k);
+      var count=details.querySelectorAll('[data-detail-key]').length+1;
+      dn.querySelector('[data-field=id]').value='stage_'+count;
+      details.appendChild(dt); flow.appendChild(ft);
+      updateCard(k); syncOrder();
+    });
+  }
+  if(orient){orient.value=localStorage.getItem('aiflow.flow.orientation')||orient.value;
+    orient.addEventListener('change',function(){localStorage.setItem('aiflow.flow.orientation',orient.value);renderLayout();});}
+  var zi=document.getElementById('zoom-in'),zo=document.getElementById('zoom-out'),zf=document.getElementById('zoom-fit');
+  if(zi)zi.addEventListener('click',function(){zoom+=0.1;applyZoom();});
+  if(zo)zo.addEventListener('click',function(){zoom-=0.1;applyZoom();});
+  if(zf)zf.addEventListener('click',function(){var n=keys().length;zoom=n<=3?1:n<=5?0.9:n<=8?0.8:0.65;applyZoom();});
+  flow.addEventListener('wheel',function(e){if(e.ctrlKey){e.preventDefault();zoom+=(e.deltaY<0?0.1:-0.1);applyZoom();}},{passive:false});
+  if(focusBtn){focusBtn.addEventListener('click',function(){document.body.classList.toggle('focus-flow');focusBtn.textContent=document.body.classList.contains('focus-flow')?'退出全屏':'全屏流程';setTimeout(renderLayout,30);});}
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('focus-flow')){document.body.classList.remove('focus-flow');if(focusBtn)focusBtn.textContent='全屏流程';setTimeout(renderLayout,30);}});
+  if(form) form.addEventListener('submit',function(){serialize();});
+  applyZoom(); renderLayout(); serialize();
+})();
 """
 
 
@@ -193,6 +384,284 @@ def _load_role(vault: Path, name: str) -> dict | None:
     except (OSError, yaml.YAMLError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def _load_playbook(vault: Path, name: str) -> dict | None:
+    path = vault / "playbooks" / f"{name}.yaml"
+    if not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _role_options(roles: list[str], selected: str) -> str:
+    options = list(roles)
+    if "conductor" not in options:
+        options.append("conductor")
+    return "".join(
+        f'<option value="{_esc(role)}"{" selected" if role == selected else ""}>{_esc(role)}</option>'
+        for role in options
+    )
+
+
+_ROLE_CATEGORY = {
+    "requirement": "define", "product": "define", "user": "define",
+    "architect": "design", "tech_lead": "design",
+    "developer": "build",
+    "reviewer": "quality", "tester": "quality",
+    "git": "deliver", "manager": "deliver", "mentor": "deliver",
+    "project-analyst": "deliver", "conductor": "conductor",
+}
+_CATEGORY_LABEL = {
+    "define": "定义", "design": "设计", "build": "实现",
+    "quality": "质量", "deliver": "交付", "conductor": "主 CC",
+}
+
+
+def _role_meta(vault: Path, roles: list[str]) -> dict:
+    meta = {}
+    for role in roles:
+        data = _load_role(vault, role) or {}
+        meta[role] = {
+            "purpose": str(data.get("purpose") or "（未填写职责）"),
+            "category": _ROLE_CATEGORY.get(role, "deliver"),
+        }
+    meta["conductor"] = {
+        "purpose": "主 CC 执行 patch/build/deploy 等副作用",
+        "category": "conductor",
+    }
+    return meta
+
+
+def _flow_node(stage: dict, key: str, index: int, meta: dict) -> str:
+    role = str(stage.get("role") or "")
+    info = meta.get(role) or {"purpose": "（角色不存在）", "category": "deliver"}
+    outputs = stage.get("outputs") or []
+    href = "/" if role == "conductor" else f"/roles/{role}"
+    note = str(info.get("purpose") or "")[:90]
+    return f"""
+<div class="flow-node role-{_esc(info.get('category', 'deliver'))}" data-flow-key="{_esc(key)}" draggable="true">
+  <a class="flow-main" href="{_esc(href)}">
+    <div class="flow-top"><span class="flow-index" data-flow-index>#{index}</span>
+      <span class="flow-id" data-flow-id>{_esc(stage.get('id', ''))}</span></div>
+    <div class="flow-role" data-flow-role>{_esc(role or '（未选角色）')}</div>
+    <div class="flow-note" data-flow-note>{_esc(note)}</div>
+    <div class="flow-meta"><span data-flow-outputs>{len(outputs)} 产物</span>
+      <span data-flow-label>{_esc(_CATEGORY_LABEL.get(info.get('category', 'deliver'), '交付'))}</span></div>
+  </a>
+  <div class="flow-actions">
+    <button type="button" data-up title="上移">↑</button>
+    <button type="button" data-down title="下移">↓</button>
+    <button type="button" class="btn-danger" data-del title="删除">删除</button>
+    <span class="drag" title="拖动排序">⠿</span>
+  </div>
+</div>"""
+
+
+def _stage_detail(stage: dict, key: str, roles: list[str]) -> str:
+    role = str(stage.get("role") or "")
+    outputs = _list_text(stage.get("outputs") or [])
+    return f"""
+<div class="stage-detail card" data-detail-key="{_esc(key)}">
+  <div class="detail-head"><b data-detail-title>阶段 {_esc(role or '?')}（{_esc(stage.get('id', '?'))}）</b>
+    <a data-role-link href="/roles/{_esc(role) if role and role != 'conductor' else 'roles'}">查看角色</a></div>
+  <div class="form-grid">
+    <div class="field"><label>阶段 id</label>
+      <input data-field="id" required value="{_esc(stage.get('id', ''))}" placeholder="requirement">
+      <div class="help">小写字母/数字/下划线，唯一；用于 stage 引用。</div></div>
+    <div class="field"><label>角色</label>
+      <select data-field="role" required>{_role_options(roles, role)}</select>
+      <div class="help">这一阶段由谁做；conductor 表示主 CC 自己执行副作用。</div></div>
+    <div class="field"><label>进入条件 entry</label>
+      <input data-field="entry" required value="{_esc(stage.get('entry', ''))}" placeholder="需求已确认 / 上一阶段 approved">
+      <div class="help">人读的进入条件；aiflow 不执行它。</div></div>
+    <div class="field"><label>产物 outputs（一行一个）</label>
+      <textarea data-field="outputs" rows="3" placeholder="requirement.md">{_esc(outputs)}</textarea>
+      <div class="help">下一阶段会消费这些文件。</div></div>
+  </div>
+</div>"""
+
+
+def _flow_template(roles: list[str], meta: dict) -> str:
+    role = roles[0] if roles else "conductor"
+    info = meta.get(role) or {"purpose": "", "category": "deliver"}
+    return f"""
+<template id="flow-template">
+  <div class="flow-node role-{_esc(info.get('category', 'deliver'))}" data-flow-key="new" draggable="true">
+    <a class="flow-main" href="/roles/{_esc(role)}">
+      <div class="flow-top"><span class="flow-index" data-flow-index>#</span>
+        <span class="flow-id" data-flow-id></span></div>
+      <div class="flow-role" data-flow-role>{_esc(role)}</div>
+      <div class="flow-note" data-flow-note>{_esc(info.get('purpose', ''))}</div>
+      <div class="flow-meta"><span data-flow-outputs>0 产物</span>
+        <span data-flow-label>{_esc(_CATEGORY_LABEL.get(info.get('category', 'deliver'), '交付'))}</span></div>
+    </a>
+    <div class="flow-actions">
+      <button type="button" data-up>↑</button><button type="button" data-down>↓</button>
+      <button type="button" class="btn-danger" data-del>删除</button>
+      <span class="drag">⠿</span>
+    </div>
+  </div>
+</template>"""
+
+
+def _detail_template(roles: list[str]) -> str:
+    role = roles[0] if roles else "conductor"
+    return f"""
+<template id="detail-template">
+  <div class="stage-detail card" data-detail-key="new">
+    <div class="detail-head"><b data-detail-title>阶段</b>
+      <a data-role-link href="/roles/{_esc(role)}">查看角色</a></div>
+    <div class="form-grid">
+      <div class="field"><label>阶段 id</label><input data-field="id" required value=""></div>
+      <div class="field"><label>角色</label>
+        <select data-field="role" required>{_role_options(roles, role)}</select></div>
+      <div class="field"><label>进入条件 entry</label><input data-field="entry" required value=""></div>
+      <div class="field"><label>产物 outputs（一行一个）</label>
+        <textarea data-field="outputs" rows="3"></textarea></div>
+    </div>
+  </div>
+</template>"""
+
+
+def _playbook_form(assets: dict, name: str, playbook: dict, token: str, result=None, *, vault: Path) -> str:
+    stages = playbook.get("stages") or []
+    budgets = playbook.get("budgets") or {}
+    roles = assets.get("role", [])
+    meta = _role_meta(vault, roles)
+    flow = "".join(
+        _flow_node(stage if isinstance(stage, dict) else {}, f"s{i}", i + 1, meta)
+        for i, stage in enumerate(stages)
+    )
+    details = "".join(
+        _stage_detail(stage if isinstance(stage, dict) else {}, f"s{i}", roles)
+        for i, stage in enumerate(stages)
+    )
+    import json
+    initial_stages = json.dumps([
+        {
+            "id": str(stage.get("id") or ""),
+            "role": str(stage.get("role") or ""),
+            "entry": str(stage.get("entry") or ""),
+            "outputs": [str(x) for x in (stage.get("outputs") or [])],
+        }
+        for stage in stages if isinstance(stage, dict)
+    ], ensure_ascii=False)
+    meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
+    body = f"""
+<div class="page-head"><div><h1>剧本：{_esc(name)}</h1>
+<p class="sub">{_esc(playbook.get("description") or "按阶段编排角色与产物。")}</p></div>
+<div class="actions"><a class="btn" href="/playbooks">← 剧本列表</a>
+<a class="btn" href="/edit/playbook/{_esc(name)}">YAML 高级模式</a>
+<a class="btn" href="/history/playbook/{_esc(name)}">历史版本</a></div></div>
+{_result_panel(result)}
+<div class="callout"><b>先看流程：</b>点角色卡片进入角色编辑；拖动卡片或用 ↑/↓ 调整顺序；
+<b>阶段细节、预算和保存</b>在下方滚动区域。</div>
+<div class="legend">
+  <span class="l-define">定义</span><span class="l-design">设计</span><span class="l-build">实现</span>
+  <span class="l-quality">质量</span><span class="l-deliver">交付</span><span class="l-conductor">主 CC</span>
+</div>
+<section class="card flow-section">
+  <div class="page-head" style="margin-bottom:8px"><div><h2>流程</h2>
+    <p class="sub" style="margin:0">一条流：可切换方向/蛇形，可缩放；点卡片进角色，拖动排序。</p></div>
+    <div class="flow-toolbar">
+      <label>布局 <select id="flow-orientation">
+        <option value="auto">自动（少则横排，多则蛇形）</option>
+        <option value="ltr">左 → 右</option>
+        <option value="rtl">右 → 左</option>
+        <option value="snake">蛇形换行</option>
+      </select></label>
+      <button class="btn" type="button" id="zoom-out">−</button>
+      <span class="zoom" id="zoom-label">100%</span>
+      <button class="btn" type="button" id="zoom-in">+</button>
+      <button class="btn" type="button" id="zoom-fit">适应</button>
+      <button class="btn" type="button" id="focus-flow">全屏流程</button>
+      <button class="btn btn-primary" type="button" id="add-stage">+ 添加阶段</button>
+      <a class="btn" href="#stage-details">阶段细节 ↓</a>
+    </div></div>
+  <div class="flow-track" id="flow-track"><div class="flow-row">{flow}</div></div>
+</section>
+<form method="post" id="playbook-form" data-dirty>
+<input type="hidden" name="token" value="{_esc(token)}">
+<input type="hidden" name="stages_json" id="stages_json" value="{_esc(initial_stages)}">
+<section class="card" id="stage-details">
+  <h2>阶段细节</h2><p class="sub">这里改每阶段的 id/角色/进入条件/产物；上方卡片会同步更新。</p>
+  <div id="detail-list">{details}</div>
+</section>
+<section class="card playbook-info">
+  <h2>剧本信息与预算</h2>
+  <div class="form-grid">
+    <div class="field"><label>剧本名</label><input type="text" value="{_esc(name)}" disabled>
+      <div class="help">文件名，不可在这里改。</div></div>
+    {_role_field("版本", "version", playbook.get("version", 1), "整数；重要修改递增。", kind="number")}
+    {_role_field("描述 description", "description", playbook.get("description", ""), "一句话说明这个剧本适用什么任务。", kind="textarea", rows=3, example="从需求到复审到提交的常规功能开发。")}
+    {_role_field("最大复审轮数 max_review_loops", "max_review_loops", budgets.get("max_review_loops", 3), "复审回环上限。", kind="number")}
+    {_role_field("每角色最多问题 max_questions_per_role", "max_questions_per_role", budgets.get("max_questions_per_role", 8), "1-8；避免追问爆炸。", kind="number")}
+    {_role_field("最多提问轮数 max_question_rounds", "max_question_rounds", budgets.get("max_question_rounds", 3), "1-3；可选。", kind="number")}
+  </div>
+  <div class="actions" style="margin-top:22px">
+    <button class="btn" type="submit" formaction="/playbooks/{_esc(name)}/preview">预览修改（不写入）</button>
+    <button class="btn btn-primary" type="submit" formaction="/playbooks/{_esc(name)}/apply"
+      data-confirm="确认保存并生效？会先备份当前版本。">保存并生效</button>
+  </div>
+</section>
+</form>
+{_flow_template(roles, meta)}
+{_detail_template(roles)}
+<script>window.AIFLOW_ROLE_META={meta_json};</script>
+<script>{_STAGE_JS}</script>
+<details class="card"><summary>查看当前 YAML（只读）</summary>
+<pre>{_esc(yaml.safe_dump(playbook, allow_unicode=True, sort_keys=False))}</pre></details>
+"""
+    return _layout(f"剧本 {name}", body, assets, active=f"playbooks/{name}")
+
+
+def _playbook_from_form(form: dict, original: dict) -> dict:
+    import json
+
+    raw = str(form.get("stages_json") or "[]")
+    try:
+        stages_raw = json.loads(raw)
+    except ValueError as exc:
+        raise ValueError(f"stages_json 不是合法 JSON: {exc}") from exc
+    if not isinstance(stages_raw, list):
+        raise ValueError("stages 必须是数组")
+    stages = []
+    for item in stages_raw:
+        if not isinstance(item, dict):
+            raise ValueError("每个 stage 必须是对象")
+        outputs = item.get("outputs")
+        if isinstance(outputs, str):
+            outputs = [line.strip() for line in outputs.splitlines() if line.strip()]
+        elif not isinstance(outputs, list):
+            outputs = []
+        stages.append({
+            "id": str(item.get("id") or "").strip(),
+            "role": str(item.get("role") or "").strip(),
+            "entry": str(item.get("entry") or "").strip(),
+            "outputs": [str(x).strip() for x in outputs if str(x).strip()],
+        })
+
+    def maybe_int(key: str, default: int) -> int:
+        raw_value = str(form.get(key) or "").strip()
+        return int(raw_value) if raw_value else default
+
+    playbook = dict(original)
+    playbook["version"] = maybe_int("version", original.get("version", 1))
+    playbook["description"] = str(form.get("description") or "").strip()
+    playbook["stages"] = stages
+    budgets = {
+        "max_review_loops": maybe_int("max_review_loops", 3),
+        "max_questions_per_role": maybe_int("max_questions_per_role", 8),
+    }
+    rounds = str(form.get("max_question_rounds") or "").strip()
+    if rounds:
+        budgets["max_question_rounds"] = int(rounds)
+    playbook["budgets"] = budgets
+    return playbook
 
 
 def _result_panel(result) -> str:
@@ -396,8 +865,9 @@ def _playbooks_page(assets: dict) -> str:
     for name in assets["playbook"]:
         cards.append(
             f'<div class="card"><h2>{_esc(name)}</h2>'
-            f'<p class="muted">阶段顺序与角色编排。拖拽编辑器在第二批，当前可先用 YAML 查看/编辑。</p>'
-            f'<p class="actions"><a class="btn" href="/edit/playbook/{_esc(name)}">YAML 编辑</a></p></div>'
+            f'<p class="muted">阶段顺序、每阶段角色、进入条件与产物。支持拖拽排序、增删阶段。</p>'
+            f'<p class="actions"><a class="btn btn-primary" href="/playbooks/{_esc(name)}">打开编排</a>'
+            f'<a class="btn" href="/edit/playbook/{_esc(name)}">YAML</a></p></div>'
         )
     body = (
         '<div class="page-head"><div><h1>剧本</h1>'
@@ -575,6 +1045,15 @@ def _handler_factory(vault: Path, token: str):
             if path == "/playbooks":
                 self._send(200, _playbooks_page(assets))
                 return
+            if path.startswith("/playbooks/"):
+                parts = path[len("/playbooks/"):].split("/")
+                if len(parts) == 1 and parts[0]:
+                    playbook = _load_playbook(vault, parts[0])
+                    if playbook is None:
+                        self._send(404, _layout("未找到", "<p>剧本不存在。</p>", assets))
+                        return
+                    self._send(200, _playbook_form(assets, parts[0], playbook, token, vault=vault))
+                    return
             if path == "/projects":
                 self._send(200, _projects_page(assets))
                 return
@@ -609,9 +1088,38 @@ def _handler_factory(vault: Path, token: str):
             result = _edit_from_text("role", name, text, vault_root=vault, yes=apply)
             self._send(200, _role_form(assets, name, role, token, result=result))
 
+        def _handle_playbook_post(self, name: str, apply: bool, form: dict[str, str]):
+            assets = self._assets()
+            if not self._check_token(form):
+                self._forbidden()
+                return
+            original = _load_playbook(vault, name)
+            if original is None:
+                self._send(404, _layout("未找到", "<p>剧本不存在。</p>", assets))
+                return
+            try:
+                playbook = _playbook_from_form(form, original)
+            except ValueError as exc:
+                self._send(200, _playbook_form(assets, name, original, token,
+                                                result=make_failure("edit", errors=[{"type": "env", "message": f"字段格式错误：{exc}"}]),
+                                                vault=vault))
+                return
+            text = yaml.safe_dump(playbook, allow_unicode=True, sort_keys=False)
+            result = _edit_from_text("playbook", name, text, vault_root=vault, yes=apply)
+            self._send(200, _playbook_form(assets, name, playbook, token, result=result, vault=vault))
+
         def do_POST(self):  # noqa: N802
             path = urlsplit(self.path).path
             assets = self._assets()
+            if path.startswith("/playbooks/") and path.endswith(("/preview", "/apply")):
+                parts = path[len("/playbooks/"):].split("/")
+                if len(parts) == 2 and parts[0]:
+                    form = self._form()
+                    if form is None:
+                        self._send(413, _layout("请求过大", "<p class='bad'>请求体无效或过大。</p>", assets))
+                        return
+                    self._handle_playbook_post(parts[0], apply=parts[1] == "apply", form=form)
+                    return
             if path.startswith("/roles/") and path.endswith(("/preview", "/apply")):
                 parts = path[len("/roles/"):].split("/")
                 if len(parts) == 2 and parts[0]:
