@@ -87,6 +87,17 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="target: journal lines after restart")
     sp_run.set_defaults(side="host")
 
+    sp_test = sub.add_parser("test", help="run tester test scripts in a sandbox")
+    test_sub = sp_test.add_subparsers(dest="test_cmd", metavar="<subcommand>", required=True)
+    sp_test_run = test_sub.add_parser("run", help="execute a test script and normalize test-run")
+    sp_test_run.add_argument("--script", required=True)
+    sp_test_run.add_argument("--task-id", default=None, help="default: handoffs/T-.../ parent dir")
+    sp_test_run.add_argument("--plan", default="test-plan.md")
+    sp_test_run.add_argument("--timeout", type=float, default=60.0)
+    sp_test_run.add_argument("--out", default=None, help="write normalized test-run.json (vault/data//tmp/aiflow-*)")
+    sp_test_run.add_argument("--vault-root", default=None)
+    sp_test_run.add_argument("--data-root", default=None)
+
     sp_debug = sub.add_parser("debug", help="attach gdbserver + cross gdb to target process")
     sp_debug.add_argument("--profile", required=True)
     sp_debug.add_argument("--pid", type=int, default=None)
@@ -775,6 +786,26 @@ def _cmd_build(profile: str, timeout: int, side: str | None = None) -> int:
     _record_cli("build", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
+
+
+def _cmd_test(args) -> int:
+    from aiflow.tools.test_runner import run_test_script
+
+    if args.test_cmd != "run":
+        return 2
+    result = run_test_script(
+        args.script,
+        task_id=args.task_id,
+        plan=args.plan,
+        timeout=args.timeout,
+        out=args.out,
+        vault_root=args.vault_root,
+        data_root=args.data_root,
+    )
+    print(result.to_json())
+    if not result.ok:
+        return 1
+    return 0 if result.data.get("exit_code") == 0 and not result.data.get("timed_out") else 1
 
 
 def _cmd_run(
@@ -2119,6 +2150,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_git(args)
     if args.cmd == "build":
         return _cmd_build(args.profile, args.timeout, args.side)
+    if args.cmd == "test":
+        return _cmd_test(args)
     if args.cmd == "run":
         return _cmd_run(
             args.profile, args.side, args.timeout, args.background, args.lines,

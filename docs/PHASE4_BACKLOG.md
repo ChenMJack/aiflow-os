@@ -40,11 +40,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-3 测试自动化 runner
 
-- 现状：tester 产出 test-plan/test-script；主 CC 运行。
-- 增量：沙箱执行 test-script、收集 test-run、超时/隔离/证据。
-- 触发：测试用例增多、手工运行成本高。
-- 风险：执行不可逆/环境污染；必须在 `/tmp`/工具侧、RLIMIT_CORE=0。
+- 现状：**✅ 已实现（2026-11-28）**；`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化。
+- 增量：沙箱执行 test-script、收集 test-run、超时/隔离/证据。**本版为 best-effort 隔离，不是强沙箱**。
+- 触发：测试用例增多、手工运行成本高。Phase 3 34 例手工运行已触发。
+- 风险：执行不可逆/环境污染；脚本限制在 vault/data//tmp，输出限制 allowed roots。
 - 前置：P3-1；V-10 工具白名单。
+- 证据：`docs/PHASE4_P4-3_REPORT.md`、`tests/contract/test_test_runner.py`；真实 34/34 冒烟。
 
 ### P4-4 内嵌 Python 运行时（绿色版）
 
@@ -118,4 +119,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1 单项目、P4-8 多项目只读看板已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 只读看板、P4-3 test runner 已实现；其余 Phase 4 条目仍按需。_

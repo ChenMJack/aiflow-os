@@ -410,4 +410,20 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 本地只读看板）、ADR-072（P4-8 多项目看板）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-073：P4-3 test runner 在工具侧 sandbox 执行脚本
+
+- **背景**：Phase 3 的 tester 产出 test-script，主 CC 手工运行；34 例脚本输出的 `passed/failed/skipped` 与 test-run schema 的 `pass/fail/skip` 漂移，需要归一化。执行测试有环境污染/不可逆风险。
+- **选择**：
+  1. `aiflow test run --script <path>`；脚本必须位于 `vault/`、`data/` 或 `/tmp/aiflow-*`，拒绝公司项目路径。
+  2. 复制脚本到工具侧 `data/test-runs/run-*/`；cwd=`work/`，`TMPDIR` 指向 sandbox，保留 stdout/stderr。
+  3. POSIX 下 `RLIMIT_CORE=0` + CPU 上限；超时杀整个进程组（exit 124）。
+  4. 解析 sandbox `work/test-run.json` 或 stdout 最后一条 `cases/summary` JSON；状态映射 `passed/failed/skipped → pass/fail/skip`，summary 按 cases 重算。
+  5. `--out` 只允许 vault/data//tmp/aiflow-*；没有 cases/summary 时不伪造 pass。
+  6. 不是强沙箱：脚本仍可访问绝对路径；这是 best-effort。
+- **否决**：在公司项目 cwd 直接运行；只信脚本 exit code；自动覆盖 handoff 的 test-run；容器/namespace（超出 P4-3 v1）。
+- **后果**：34 例可重复执行且形态统一；隔离有限，脚本仍以用户权限运行。
+- **复评**：出现不可信脚本/需要网络隔离时，评估容器或 P4-4 运行时。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
