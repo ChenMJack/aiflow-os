@@ -83,16 +83,82 @@ def _post(port: int, path: str, data: dict):
         return exc.code, exc.read().decode("utf-8")
 
 
+def _role_form_data(role: dict | None = None) -> dict:
+    role = role or _role()
+    return {
+        "token": TOKEN,
+        "version": str(role.get("version", 1)),
+        "model": role.get("model", "default"),
+        "purpose": role.get("purpose", ""),
+        "stages": "\n".join(role.get("stages", [])),
+        "inputs": "\n".join(role.get("inputs", [])),
+        "outputs": "\n".join(role.get("outputs", [])),
+        "read_first": "\n".join(role.get("read_first", [])),
+        "do_not_read": "\n".join(role.get("do_not_read", [])),
+        "tools": "\n".join(role.get("tools", [])),
+        "recommended_tools": "\n".join(role.get("recommended_tools", [])),
+        "forbidden_actions": "\n".join(role.get("forbidden_actions", [])),
+        "batch": "on",
+        "max_rounds": "3",
+        "max_questions_per_round": "8",
+        "max_tool_calls": "10",
+        "max_wall_minutes": "",
+        "conditions": "",
+        "handoff_to": "\n".join((role.get("handoff") or {}).get("to", [])),
+        "handoff_files": "\n".join((role.get("handoff") or {}).get("files", [])),
+    }
+
+
 def test_index_and_edit_page(live_server):
     port, _vault = live_server
     status, body = _get(port, "/")
     assert status == 200
     assert "test-role" in body
+    assert "编排工作台" in body
+
+    status, body = _get(port, "/roles")
+    assert status == 200
+    assert "test-role" in body
+
+    status, body = _get(port, "/roles/test-role")
+    assert status == 200
+    assert "职责 purpose" in body
+    assert "预览修改（不写入）" in body
+    assert TOKEN in body
 
     status, body = _get(port, "/edit/role/test-role")
     assert status == 200
     assert "<textarea" in body
     assert TOKEN in body
+
+
+def test_role_form_preview_and_apply(live_server):
+    port, vault = live_server
+    path = vault / "roles" / "test-role" / "role.yaml"
+    before = path.read_bytes()
+
+    data = _role_form_data(_role(purpose="表单预览"))
+    status, body = _post(port, "/roles/test-role/preview", data)
+    assert status == 200
+    assert "预览通过（未写入）" in body
+    assert path.read_bytes() == before
+
+    status, body = _post(port, "/roles/test-role/apply", data)
+    assert status == 200
+    assert "已保存并生效" in body
+    assert "表单预览" in path.read_text(encoding="utf-8")
+
+
+def test_role_form_validation_error(live_server):
+    port, vault = live_server
+    path = vault / "roles" / "test-role" / "role.yaml"
+    before = path.read_bytes()
+    data = _role_form_data(_role(purpose=""))
+
+    status, body = _post(port, "/roles/test-role/apply", data)
+    assert status == 200
+    assert "校验失败" in body
+    assert path.read_bytes() == before
 
 
 def test_preview_requires_token_and_does_not_write(live_server):
@@ -149,7 +215,7 @@ def test_invalid_yaml_does_not_write(live_server):
         "text": "name: [broken",
     })
     assert status == 200
-    assert "Failed" in body
+    assert "校验失败" in body
     assert path.read_bytes() == before
 
 

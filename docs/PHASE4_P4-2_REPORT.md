@@ -34,8 +34,14 @@ aiflow edit serve --vault-root vault --port 8766
 # http://127.0.0.1:8766/
 ```
 
-UI 流程：列表 → 编辑页 textarea → **Preview (dry-run)** 看 diff/校验 → **Apply** 写入 → history/rollback。
-所有 POST 必须带启动 token；GET 只读。
+UI（第一批）：
+
+- 中文工作台首页：aiflow 三层流程（编排 → 执行 → 查看）、角色/剧本/项目统计、第一次使用步骤。
+- 侧边导航：角色 / 剧本 / 项目。
+- 角色列表卡片 + 角色表单：按职责/阶段/输入输出/工具禁止/提问预算/交接分组，每个字段带中文说明和示例。
+- 流程：改字段 → 预览修改（dry-run+diff）→ 保存并生效 → 历史/回滚。
+- 剧本/项目暂用 YAML 高级编辑页；剧本拖拽编排是第二批。
+- 所有 POST 必须带启动 token；GET 只读。
 
 ## 3. 校验
 
@@ -68,19 +74,22 @@ UI 流程：列表 → 编辑页 textarea → **Preview (dry-run)** 看 diff/校
 - state 合法转移 + rollback 需 force；非法转移拒绝；project.name 不匹配。
 - 非法名称/缺资产；CLI dry-run/history。
 
-`tests/contract/test_edit_server.py`（7 条）：
+`tests/contract/test_edit_server.py`（9 条）：
 
-- index/edit 页；preview 无 token 403 且不写。
+- 工作台/角色列表/角色表单页；中文说明与 token。
+- 角色表单 preview 不写；apply 写入；校验失败不写。
+- 旧 YAML edit 页；preview 无 token 403 且不写。
 - apply 写 + history；rollback 恢复。
 - 非法 YAML 不写；body 上限 413；非 loopback/CLI 拒绝。
 
-全量：`pytest -q` → **1637 passed + 1 skipped**（2026-11-28）。
+全量：`pytest -q` → **1639 passed + 1 skipped**（2026-11-28）。
 
-真实 vault 冒烟：`edit serve` 列出 12 角色；打开 reviewer 编辑页；preview 同内容 → no-write；reviewer role sha 不变。
+真实 vault 冒烟：`edit serve` 列出 12 角色；工作台/角色表单/预览/保存路径正常；reviewer role 未改时 sha 不变。
 
 ## 7. 残余与后续
 
 - UI 仅 loopback + token，不是多用户认证；远程需 SSH 隧道。
+- 第二批：剧本拖拽卡片（阶段排序/增删/角色选择/查看角色）；当前剧本仍用 YAML 编辑。
 - 不创建新资产（role/playbook/state 必须已存在）。
 - 不做通用 YAML path 编辑/表单；避免 workflow DSL。
 - 版本历史在 `vault/.history/`，随 vault 备份；不自动清理。
