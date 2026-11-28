@@ -361,3 +361,4 @@ aiflow.cmd serve --check
 - 定向契约测试：`tests/contract/test_portable_runtime.py` → 7 passed + 1 skipped（from-runtime 全流程测试因依赖 POSIX shebang 假 python 在 Windows skip）。
 - 完整 Windows `pytest -q`：1599 passed + 51 skipped，0 failed（2026-11-28，HEAD `3f432f7` + Windows 可移植性修复）；测试基线以 `docs/STATUS.md` §3 为准。
 - 修复范围：docs CLI 用临时模板、role guard 用临时 vault、fanout/memory 输出 POSIX 相对路径、hooks allowed_glob 用临时路径、test-runner 兼容 Windows（无 `resource`；`.txt` 不再当可执行）、qmake fake 用 `.cmd`。
+- **跨平台回归门**：本次 16 条是“Linux 全绿、Windows 红”的典型；后续测试改动必须双平台跑全量，不能只凭 Linux 结果判定完成（见 `docs/environment.md` §5.5）。

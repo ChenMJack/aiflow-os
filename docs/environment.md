@@ -151,12 +151,20 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - Keil 工程里的芯片全名（如 `HC32L110C4UA`）JLink 独立版通常不认，会强制拉起 GUI 弹窗（即使加了 `-NoGui 1` 也会卡住内核等待输入）。
    - **终极解法**：在 `profile.yaml` 中明确配置 `debug.jlink_device: "Cortex-M0"`（或对应内核名）。`init.py` 也会在扫描出 Keil 工程时提示用户补填。
    - **注意**：`debug_jlink.get_default_script` 已不再静默回退到 `.uvprojx` 的 `<Device>`（P1-13 ✅，2026-11-16）；`jlink_device` 缺失时脚本不含 device 行，JLink 会通过 SWD 自动扫内核。
-5. **测试可移植性（Linux 绿、Windows 红）**：
-   - 不要硬编码 POSIX 路径/分隔符（`/tmp`、`/`）；用 `tmp_path` + `Path` 比较。
-   - 不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台：`pathlib.Path` 仍按真实平台选 `WindowsPath`，且 Windows 没有 `os.getpgid/killpg`。POSIX-only 测试用 `@pytest.mark.skipif(os.name != "posix", ...)`。
-   - 成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
+5. **测试可移植性与双平台门（Linux 绿 ≠ Windows 绿）**：
+   - **硬规则**：新增/修改测试或跨平台代码后，必须分别在 Linux 和 Windows 跑 `pytest -q`；Windows 必须 **0 failed**（平台相关 skip 允许，如无 bash 的 install 测试）。不能只凭 Linux 全绿判定完成；无法跑 Windows 时，至少跑改动测试并在报告中标 `unverified`。
+   - 2026-11-28 实测：Linux `1649 passed + 1 skipped` 全绿，但 Windows 首跑 **16 failed**（docs CLI、fanout、hooks、memory、role guard、test-runner、qmake）。修复后 Windows `1599 passed + 51 skipped, 0 failed`；这 16 条不是 P4-4 功能问题，而是测试里的 POSIX 假设。
+   - 常见 Windows 红模式：
+     - 依赖 gitignored 的 `vault/` 资产 → 测试自建临时 `vault` 夹具（模板/role.yaml），不要把机器上的 `vault/` 当测试数据。
+     - 断言路径前缀 `src/`、`requirements/` → 生产输出用 `Path(...).as_posix()`，测试比较 POSIX 相对路径。
+     - 硬编码 `/tmp` → 用 `tmp_path` 或 `tempfile.gettempdir()`。
+     - 测试里执行 bash/shebang 假脚本 → 用 `sys.executable` 跑 Python；确实 POSIX-only 的测试加 `@pytest.mark.skipif(os.name != "posix", ...)`。
+     - 测试脚本 `import resource` → try/except ImportError；RLIMIT 断言按平台分支。
+     - `os.access(path, os.X_OK)` 在 Windows 不可靠 → 只把它当 POSIX 可执行判断；Windows 只认 `.py`/`.sh`/`.cmd`/`.bat` 等显式类型。
+     - fake 工具（如 qmake）无扩展名 → Windows 建 `.cmd`/`.exe`，路径比较用 `Path.resolve()`。
+   - 其它平台差异：不要硬编码 POSIX 分隔符；不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台（`pathlib.Path` 仍按真实平台选 `WindowsPath`，Windows 也没有 `os.getpgid/killpg`）；成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
    - `subprocess.run(..., text=True)` 必须显式 `encoding="utf-8"`（可加 `errors="replace"`）：Windows 默认用 GBK 解码，脚本输出的 UTF-8 中文会让 reader 线程抛 `UnicodeDecodeError`，`stdout` 变成 `None`。
-   - 验收：Windows `pytest -q` 应与 Linux 同等通过（无 bash 时 3 条 install 测试 skip）；不能出现“Linux 全绿、Windows 6 条失败”。
+   - 验收口径：Windows `pytest -q` 应与 Linux 同等通过（平台相关 skip 除外）；不能出现“Linux 全绿、Windows 红”。
 6. **生产代码子进程输出解码（G6）**：
    - 禁止新代码写 `subprocess.run(..., text=True)`：解码会跟随平台默认编码（Windows GBK），Git Bash / Linux 工具的 UTF-8 输出会抛 `UnicodeDecodeError`。
    - 统一用 `aiflow.core.proc.run_capture`（bytes 捕获 + `decode_output` 按 UTF-8 → GBK → Latin-1 严格回退）；超时分支的输出用 `decode_output(e.stdout/e.stderr)`。

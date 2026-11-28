@@ -95,6 +95,7 @@
 
 - **测试基线（Linux）**：`pytest -q` → **1649 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：`pytest -q` → **1599 passed + 51 skipped**（2026-11-28 HEAD `3f432f7` + Windows 可移植性修复；51 skip 为平台相关；旧基线 1211 passed + 18 skipped @ `7505ecd`）。
+- **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
 - RAG：可选；datasheet 已用 HC32L110/SI24R1 真实 PDF 验证（106 页/164 块/1024 维）。

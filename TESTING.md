@@ -136,6 +136,7 @@
 - 每条断言必须标注测试文件；没有测试文件的断言视为未实现。
 - 新增承诺时先写断言，再写实现。
 - 测试数/平台状态只写 `docs/STATUS.md`。
+- **双平台门**：新增/修改测试必须在 Linux + Windows 分别跑；Linux 全绿不等于完成。Windows `pytest -q` 必须 0 failed（平台相关 skip 允许）；无法跑 Windows 时至少跑改动测试并在报告中标 `unverified`。详见 `docs/environment.md` §5.5。
 - 旧 P/W/C 编号不再作为主线；如需引用，标“历史”。
 
 ---
