@@ -32,12 +32,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-2 角色/剧本/state UI 编辑器
 
-- 现状：**✅ 后端已实现（2026-11-28）**；`aiflow edit role|playbook|state` dry-run + schema 校验 + `.history` 备份 + rollback。**未做 Web/桌面 UI**。
+- 现状：**✅ 后端 + 本地 UI 已实现（2026-11-28）**；`aiflow edit role|playbook|state` + `aiflow edit serve`（loopback + token，preview/apply/rollback）。
 - 增量：编辑角色/剧本/state；dry-run、版本、rollback；草稿不自动生效。
 - 触发：角色/剧本数量增长、手改易错。
 - 风险：变成通用 workflow DSL；必须“建议，不调度”。**本版只做资产编辑，不调度流程**。
 - 前置：P4-1；schema 稳定。
-- 证据：`docs/PHASE4_P4-2_REPORT.md`、`tests/contract/test_asset_edit.py`。
+- 证据：`docs/PHASE4_P4-2_REPORT.md`、`tests/contract/test_asset_edit.py`、`tests/contract/test_edit_server.py`。
 
 ### P4-3 测试自动化 runner
 
@@ -124,4 +124,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out 规划器已实现；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端+UI、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out 规划器已实现；其余 Phase 4 条目仍按需。_

@@ -466,6 +466,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_edit_rollback.add_argument("--vault-root", default=None)
     sp_edit_rollback.add_argument("--yes", action="store_true", help="actually write; default dry-run")
     sp_edit_rollback.add_argument("--force", action="store_true", help="allow unsafe phase transition")
+    sp_edit_serve = edit_sub.add_parser("serve", help="local YAML edit UI (loopback + token)")
+    sp_edit_serve.add_argument("--host", default="127.0.0.1")
+    sp_edit_serve.add_argument("--port", type=int, default=8766)
+    sp_edit_serve.add_argument("--vault-root", default=None)
+    sp_edit_serve.add_argument("--token", default=None, help="fixed token (default: random)")
 
     sp_pack = sub.add_parser("pack", help="industry packs (list/show/validate)")
     pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
@@ -1797,6 +1802,14 @@ def _cmd_edit(args) -> int:
     from aiflow.tools.asset_edit import KINDS, edit, history, rollback
 
     cmd = args.edit_cmd
+    if cmd == "serve":
+        from aiflow.tools.edit_server import serve_edit
+        result = serve_edit(
+            host=args.host, port=args.port,
+            vault_root=args.vault_root, token=args.token,
+        )
+        print(result.to_json())
+        return 0 if result.ok else 1
     if cmd in KINDS:
         result = edit(
             cmd,

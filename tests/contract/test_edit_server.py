@@ -1,0 +1,180 @@
+"""P4-2 UI 契约：本地编辑服务。
+
+位置：tests/contract/test_edit_server.py
+契约：
+  1) 只绑 loopback；GET 只读；
+  2) POST preview/apply/rollback 必须 token；
+  3) preview 不写；apply 写 + history；rollback 恢复；
+  4) 非法 YAML 不写；请求体上限；非 loopback 拒绝。
+"""
+from __future__ import annotations
+
+import json
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import pytest
+import yaml
+
+from aiflow.tools.edit_server import create_edit_server
+from aiflow.tools.project import attach_project
+
+TOKEN = "test-token"
+
+
+def _role(name: str = "test-role", purpose: str = "test role") -> dict:
+    return {
+        "name": name, "version": 1, "purpose": purpose, "stages": ["dev"],
+        "inputs": ["requirement.md"], "outputs": ["summary.md"],
+        "read_first": ["role.yaml"], "do_not_read": [],
+        "recommended_tools": ["Read"], "forbidden_actions": ["write_project"],
+        "question_protocol": {"batch": True, "max_rounds": 3, "max_questions_per_round": 8},
+        "stop_rules": {"max_tool_calls": 10},
+        "handoff": {"to": ["reviewer"], "files": ["summary.md"]},
+    }
+
+
+def _setup(tmp_path: Path) -> Path:
+    vault = tmp_path / "vault"
+    role_path = vault / "roles" / "test-role" / "role.yaml"
+    role_path.parent.mkdir(parents=True)
+    role_path.write_text(yaml.safe_dump(_role()), encoding="utf-8")
+    code = tmp_path / "code"
+    code.mkdir()
+    assert attach_project(code, name="proj", vault_root=vault, data_root=tmp_path / "data").ok
+    return vault
+
+
+@pytest.fixture
+def live_server(tmp_path):
+    vault = _setup(tmp_path)
+    server, token, err = create_edit_server(vault_root=vault, port=0, token=TOKEN)
+    assert err is None and server is not None
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1], vault
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def _get(port: int, path: str):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
+            return response.status, response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8")
+
+
+def _post(port: int, path: str, data: dict):
+    body = urllib.parse.urlencode(data).encode()
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}{path}", data=body, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8")
+
+
+def test_index_and_edit_page(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/")
+    assert status == 200
+    assert "test-role" in body
+
+    status, body = _get(port, "/edit/role/test-role")
+    assert status == 200
+    assert "<textarea" in body
+    assert TOKEN in body
+
+
+def test_preview_requires_token_and_does_not_write(live_server):
+    port, vault = live_server
+    path = vault / "roles" / "test-role" / "role.yaml"
+    before = path.read_bytes()
+    text = yaml.safe_dump(_role(purpose="changed purpose"))
+
+    status, _body = _post(port, "/preview", {
+        "kind": "role", "name": "test-role", "text": text,
+    })
+    assert status == 403
+    assert path.read_bytes() == before
+
+    status, body = _post(port, "/preview", {
+        "token": TOKEN, "kind": "role", "name": "test-role", "text": text,
+    })
+    assert status == 200
+    assert "changed purpose" in body
+    assert path.read_bytes() == before
+
+
+def test_apply_and_rollback(live_server):
+    port, vault = live_server
+    path = vault / "roles" / "test-role" / "role.yaml"
+    original = path.read_text(encoding="utf-8")
+    text = yaml.safe_dump(_role(purpose="applied purpose"))
+
+    status, body = _post(port, "/apply", {
+        "token": TOKEN, "kind": "role", "name": "test-role", "text": text,
+    })
+    assert status == 200
+    assert "applied purpose" in path.read_text(encoding="utf-8")
+
+    status, body = _get(port, "/history/role/test-role")
+    assert status == 200
+    assert "rollback" in body
+
+    # rollback latest version (the pre-apply content)
+    status, body = _post(port, "/rollback", {
+        "token": TOKEN, "kind": "role", "name": "test-role",
+    })
+    assert status == 200
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_invalid_yaml_does_not_write(live_server):
+    port, vault = live_server
+    path = vault / "roles" / "test-role" / "role.yaml"
+    before = path.read_bytes()
+
+    status, body = _post(port, "/apply", {
+        "token": TOKEN, "kind": "role", "name": "test-role",
+        "text": "name: [broken",
+    })
+    assert status == 200
+    assert "Failed" in body
+    assert path.read_bytes() == before
+
+
+def test_body_limit(live_server, monkeypatch):
+    port, _vault = live_server
+    from aiflow.tools import edit_server
+    monkeypatch.setattr(edit_server, "_MAX_BODY", 10)
+
+    status, _body = _post(port, "/preview", {"token": TOKEN, "text": "x" * 50})
+    assert status == 413
+
+
+def test_rejects_non_loopback(tmp_path):
+    vault = _setup(tmp_path)
+    server, token, err = create_edit_server(vault_root=vault, host="0.0.0.0")
+    assert server is None and token == ""
+    assert "non-loopback" in err
+
+
+def test_cli_serve_rejects_remote_host(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault = _setup(tmp_path)
+    rc = main(["edit", "serve", "--host", "0.0.0.0", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 1
+    assert not payload["ok"]
+    assert "non-loopback" in payload["errors"][0]["message"]

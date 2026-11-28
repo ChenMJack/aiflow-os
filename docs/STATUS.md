@@ -12,7 +12,7 @@
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`） | 不变；补 `export`/`scaffold` CLI |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`） | 不变；补 `export`/`scaffold` CLI |
 | 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（Phase 3+） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 角色包按阶段 |
@@ -62,7 +62,8 @@
 - **P4-9 加密/审计已实现（2026-11-28）**：`export --encrypt` / `import --decrypt`（AES-GCM）+ `audit` JSONL + `company purge --confirm`；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 - **P4-5 只读 fan-out 规划器已实现（2026-11-28）**：`aiflow fanout plan` 有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
 - **P3-11 独立评估试点（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；reviewer/tester/git/manager 20 条试点均分 11.4；其余 8 角色待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-- **下一步：P4-2 UI 或补齐 8 角色独立评估**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **P4-2 UI 已实现（2026-11-28）**：`aiflow edit serve`（loopback + token）提供列表/编辑/preview/apply/rollback；7 条契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
+- **下一步：补齐 8 角色独立评估或 P4-4 Windows/RAG**（按需）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -93,7 +94,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1630 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-4 新增 7 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1637 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 7 + P4-4 新增 7 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -188,7 +189,7 @@
 | Career 层 | ✅ P2-4 已完成 | `career.yaml` + schema + competency-map/learning-plan/architecture/management + V-13 |
 | 记忆候选/写入 | ✅ P2-7 已完成 | `aiflow project remember`（dry-run/--yes）+ `memory list`；decisions/requirements/session/code-map |
 | 记忆检索 | ✅ P4-7 已完成 | `aiflow recall`：vault/workspace 记忆 + references；关键词 + anchors；只读、无 RAG |
-| 资产编辑 | ✅ P4-2 后端 | `aiflow edit role|playbook|state`：dry-run、schema、state 转移、`.history` 备份、rollback；UI 未做 |
+| 资产编辑 | ✅ P4-2 后端 + UI | `aiflow edit role|playbook|state`：dry-run、schema、state 转移、`.history`、rollback；`edit serve` loopback+token 本地 UI |
 | 绿色运行时 | ✅ P4-4 Linux | `scripts/bundle_runtime.sh`：python-build-standalone 3.11 + app + core 依赖 + 启动器；48MB 包；10 工具；Windows 未验收 |
 | 加密/审计 | ✅ P4-9 | `export --encrypt` / `import --decrypt`（AES-GCM）+ `audit` JSONL + `company purge --confirm`；cryptography 可选 |
 | Fan-out | ✅ P4-5 规划器 | `aiflow fanout plan`：有界只读分组 + max_agents/files + conductor 合并协议；不自动起 agent |
@@ -236,9 +237,10 @@
 14. P4-9 加密/审计已实现（2026-11-28）：AES-GCM 导出/导入、audit JSONL、purge 二次确认；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 15. P4-5 只读 fan-out 规划器已实现（2026-11-28）：有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
 16. P3-11 独立评估试点已完成（2026-11-28）：label 隔离 + coverage；4 角色 20 条均分 11.4；其余 8 角色待真实任务。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
-17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步 P4-2 UI 或补齐 8 角色独立评估（按需）。
-18. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
+17. P4-2 UI 已实现（2026-11-28）：`aiflow edit serve` loopback+token；preview/apply/rollback；7 条契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
+18. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；下一步补齐 8 角色独立评估或 P4-4 Windows/RAG（按需）。
+19. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 独立评估试点；测试基线 1630 passed + 1 skipped。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux runtime、P4-9 加密/审计、P4-5 fan-out、P3-11 独立评估试点；测试基线 1637 passed + 1 skipped。_

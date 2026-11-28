@@ -513,4 +513,19 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-080：P4-2 UI 独立本地编辑服务 + token
+
+- **背景**：P4-2 后端 `aiflow edit` 已就绪；需要 UI，但不能把写接口塞进只读 dashboard，也不能远程暴露 vault。
+- **选择**：
+  1. 独立 `aiflow edit serve`（默认 127.0.0.1:8766），与 `dashboard --serve` 分离。
+  2. GET 只读列表/编辑页；POST `preview/apply/rollback` 必须带启动时生成的 token。
+  3. preview 调 `asset_edit.edit(yes=False)`；apply/rollback 才写；仍走 schema/state machine。
+  4. 请求体上限 1MB；HTML 全转义；CSP；无 JS；无远程绑定。
+  5. token 可 `--token` 固定（测试/自动化），默认随机并打印到 stderr。
+- **否决**：在只读 dashboard 开写接口；无 token POST；远程绑定/HTTPS 自签；自动保存。
+- **后果**：本地浏览器可编辑 role/playbook/state；token 只防误触/CSRF，不是多用户认证。
+- **复评**：需要多人/远程时再加认证/TLS；否则保持 loopback。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

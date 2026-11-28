@@ -1,41 +1,47 @@
-# Phase 4 P4-2 报告：安全 YAML 资产编辑（后端）
+# Phase 4 P4-2 报告：安全 YAML 资产编辑（后端 + 本地 UI）
 
-> 层级：L2 报告｜状态：✅ 后端/测试完成；UI 未做｜日期：2026-11-28
-> 上位：`docs/PHASE4_BACKLOG.md` P4-2、`docs/DECISIONS.md` ADR-075、`docs/STATUS.md` §1/§5/§7
-> 边界：只写 vault；dry-run 默认；不改公司项目；不做通用 workflow DSL。
+> 层级：L2 报告｜状态：✅ 后端 + 本地 UI/测试完成｜日期：2026-11-28
+> 上位：`docs/PHASE4_BACKLOG.md` P4-2、`docs/DECISIONS.md` ADR-075/ADR-080、`docs/STATUS.md` §1/§5/§7
+> 边界：只写 vault；dry-run 默认；UI 仅 loopback + token；不改公司项目。
 
 ---
 
 ## 1. 结论
 
-- 新增 `aiflow edit role|playbook|state <name> --from <yaml>`。
-- 默认 dry-run + unified diff + schema 校验；`--yes` 才写。
-- 写前备份到 `vault/.history/<kind>/<name>/<stamp>.yaml`；`edit history` / `edit rollback`。
+- 后端：`aiflow edit role|playbook|state <name> --from <yaml>`，默认 dry-run + schema + `.history` + rollback。
+- UI：`aiflow edit serve`（loopback + token）提供列表、编辑 textarea、preview/apply/rollback。
 - state 阶段变更默认必须满足状态机；`--force` 只用于有意 rollback。
-- 新增 10 条契约测试；全量 **1605 passed + 1 skipped**。
+- 新增 17 条契约测试（后端 10 + UI 7）；全量 **1637 passed + 1 skipped**。
 
 ## 2. 使用
 
 ```bash
-# 预演（不写）
+# CLI 预演（不写）
 aiflow edit role reviewer --from /tmp/reviewer.yaml
 aiflow edit playbook debug_crash --from /tmp/debug_crash.yaml
 aiflow edit state <project> --from /tmp/state.yaml
 
-# 确认后写
+# CLI 写入
 aiflow edit role reviewer --from /tmp/reviewer.yaml --yes
 
 # 历史与回滚（默认 dry-run）
 aiflow edit history role reviewer
 aiflow edit rollback role reviewer
-aiflow edit rollback state <project> --force --yes   # 有意回退阶段
+aiflow edit rollback state <project> --force --yes
+
+# 本地 UI（打印 token；Ctrl-C 停止）
+aiflow edit serve --vault-root vault --port 8766
+# http://127.0.0.1:8766/
 ```
+
+UI 流程：列表 → 编辑页 textarea → **Preview (dry-run)** 看 diff/校验 → **Apply** 写入 → history/rollback。
+所有 POST 必须带启动 token；GET 只读。
 
 ## 3. 校验
 
 - role/playbook/state：复用 `docs/schema/*.schema.yaml`。
-- playbook：stage role 必须存在于 `vault/roles/`；stage id 唯一；name 匹配文件名。
-- state：project.name 匹配；阶段变更必须 `can_transition`；schema 字段/枚举。
+- playbook：stage role 必须存在；stage id 唯一；name 匹配文件名。
+- state：project.name 匹配；阶段变更必须 `can_transition`。
 - 只写 `vault/roles|playbooks|projects`；源 YAML 可来自任意可读文件。
 
 ## 4. 版本与回滚
@@ -45,7 +51,15 @@ aiflow edit rollback state <project> --force --yes   # 有意回退阶段
 - rollback 也校验目标；state 阶段回退默认被状态机拒绝，需 `--force`。
 - rollback 写前也会备份当前文件（可再回滚）。
 
-## 5. 验证
+## 5. 安全（UI）
+
+- 只绑 `127.0.0.1/localhost`；拒绝远程绑定。
+- POST preview/apply/rollback 必须 token；preview 不写。
+- 请求体上限 1MB；HTML 全转义；CSP `default-src 'none'`；无 JS。
+- token 默认随机并打印到 stderr；`--token` 仅供测试/自动化。
+- 与只读 dashboard 分离：`dashboard --serve` 仍无写接口。
+
+## 6. 验证
 
 `tests/contract/test_asset_edit.py`（10 条）：
 
@@ -54,19 +68,23 @@ aiflow edit rollback state <project> --force --yes   # 有意回退阶段
 - state 合法转移 + rollback 需 force；非法转移拒绝；project.name 不匹配。
 - 非法名称/缺资产；CLI dry-run/history。
 
-全量：`pytest -q` → **1605 passed + 1 skipped**（2026-11-28）。
+`tests/contract/test_edit_server.py`（7 条）：
 
-真实 vault dry-run：
+- index/edit 页；preview 无 token 403 且不写。
+- apply 写 + history；rollback 恢复。
+- 非法 YAML 不写；body 上限 413；非 loopback/CLI 拒绝。
 
-- `edit role reviewer` / `edit playbook debug_crash` / `/tmp` realcrash state → `ok=True, errors=[]`。
+全量：`pytest -q` → **1637 passed + 1 skipped**（2026-11-28）。
 
-## 6. 残余与后续
+真实 vault 冒烟：`edit serve` 列出 12 角色；打开 reviewer 编辑页；preview 同内容 → no-write；reviewer role sha 不变。
 
-- **未做 Web/桌面 UI**；当前是 CLI + `--from` 文件流程。
+## 7. 残余与后续
+
+- UI 仅 loopback + token，不是多用户认证；远程需 SSH 隧道。
 - 不创建新资产（role/playbook/state 必须已存在）。
 - 不做通用 YAML path 编辑/表单；避免 workflow DSL。
 - 版本历史在 `vault/.history/`，随 vault 备份；不自动清理。
 
 ---
 
-_最后更新：2026-11-28｜P4-2 后端/测试完成；公司项目未修改；UI 待评估。_
+_最后更新：2026-11-28｜P4-2 后端 + UI/测试完成；公司项目未修改。_
