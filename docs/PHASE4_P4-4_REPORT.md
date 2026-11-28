@@ -1,6 +1,6 @@
-# Phase 4 P4-4 报告：Linux 绿色 Python 运行时
+# Phase 4 P4-4 报告：绿色 Python 运行时（Linux / Windows）
 
-> 层级：L2 报告｜状态：✅ Linux 实现/验收；Windows 未验收｜日期：2026-11-28
+> 层级：L2 报告｜状态：✅ Linux 实现/验收；⚠️ Windows 构建 PASS、运行验收 FAIL（pywintypes）｜日期：2026-11-28
 > 上位：`docs/PHASE4_BACKLOG.md` P4-4、`docs/DECISIONS.md` ADR-076、`docs/STATUS.md` §1/§5/§7
 > 边界：构建机联网下载；目标机可无系统 Python；只含 core，不含 RAG/models。
 
@@ -13,6 +13,7 @@
 - 目标机解压后直接 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
 - Linux 实测：Python 3.11.18；`aiflow 0.1.0`；`aiflow serve --check` → **10 tools**；`TOOL_ROOT` 指向 runtime/app。
 - 新增 7 条契约测试；全量 **1612 passed + 1 skipped**。
+- Windows 构建 PASS（2026-11-28，HEAD `4233a4b`）；但 11.3 `serve --check` 因 `pywintypes` 缺失 FAIL，详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 
 ## 2. 使用
 
@@ -78,7 +79,7 @@ runtime/
 
 ## 6. 残余与后续
 
-- **Windows 未实机验收**：`.cmd` 已生成，但未在 Windows 跑。
+- **Windows 运行验收未通过（2026-11-28）**：构建与 `--version` PASS；`serve --check` 因 pywin32 的 `.pth` 在 `PYTHONPATH` 下不生效而报 `No module named 'pywintypes'`。详见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
 - **glibc 兼容性**：python-build-standalone 目标机需兼容构建产物的 glibc；老系统需另选 asset。
 - **构建机联网**：默认从 GitHub + PyPI 下载；慢网用 `--asset-file`，依赖仍来自 PyPI。
 - **不含 RAG/torch/models**；需要时另做 runtime-RAG 包。
@@ -86,4 +87,4 @@ runtime/
 
 ---
 
-_最后更新：2026-11-28｜P4-4 Linux 运行时实现/验收完成；未修改公司项目。_
+_最后更新：2026-11-28｜P4-4 Linux 运行时实现/验收完成；Windows 构建 PASS、运行验收 FAIL（pywintypes）；未修改公司项目。_

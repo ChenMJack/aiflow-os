@@ -224,11 +224,12 @@ aiflow rag index-datasheet <profile.yaml> --path <workspace>\references
 
 ---
 
-## 11. P4-4 绿色运行时（内嵌 Python）验收清单（待跑）
+## 11. P4-4 绿色运行时（内嵌 Python）验收清单（2026-11-28 构建 PASS / 运行 FAIL）
 
 > 目标：验证 `python-build-standalone + app + core 依赖 + aiflow.cmd` 在 **无系统 Python** 的 Windows 上可离线运行 10 工具。
 > 与 §2~§6 的 C3 路径不同：**不装 pip、不用 wheels、不需要系统 Python 3.10+**。
 > 上位：`docs/PHASE4_P4-4_REPORT.md`、`docs/DECISIONS.md` ADR-076。
+> 实跑结果见 §11.7 与 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`；当前 **未通过**，阻断点为 `serve --check` 的 pywin32 路径。
 
 ### 11.1 前提
 
@@ -332,3 +333,12 @@ aiflow.cmd serve --check
 - Windows Defender/杀软可能拦截或拖慢 `python.exe` / 解压；必要时加排除目录。
 - 包只含 core，不含 RAG/models/torch；RAG 仍走独立配件包。
 - 长路径（>260）可能失败；解压目录保持短路径。
+
+### 11.7 2026-11-28 Windows 实跑记录（HEAD 4233a4b）
+
+- **11.2 构建 PASS**：`aiflow-0.1.0-runtime-windows-x86_64-cp311.tar.gz`（70,073,743 B，sha256 `1d17426d…`）；`RUNTIME.json` 字段正确；smoke `aiflow 0.1.0`。
+- **11.3 运行 FAIL**：#1、#3、#4、#5、#6 通过；**#2 `serve --check` 报 `ModuleNotFoundError: No module named 'pywintypes'`**；#7 的 #1 通过、#2 同 #2 失败。
+- **根因**：`install_deps` 用 `pip --target pylib` 装入 pywin32，但 `pywin32.pth` 在 `PYTHONPATH` 下不生效，`pylib\win32\lib` 不在 `sys.path`；`mcp` 的 Windows 导入链触发缺模块。
+- **诊断**：额外把 `pylib\win32;pylib\win32\lib` 加入 `PYTHONPATH` 后可输出 10 tools；证明 core/mcp 本身正常，缺陷在路径装配。
+- **未改脚本**：按 11.5 失败规则保留现场，未修改 `portable_runtime.py` / 启动器；现场与完整证据见 `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
+- **其它**：本机 `NoDefaultCurrentDirectoryInExePath=1` 使裸 `aiflow.cmd` 不搜当前目录（`.\aiflow.cmd` 正常）；`brief` 的 Root 因启动器 `cd /d "%ROOT%"` 指向 runtime；`serve --check` 当前输出无 `stale=False`。
