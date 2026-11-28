@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from aiflow.tools.test_runner import normalize_test_run, run_test_script
+from aiflow.tools.test_runner import _command_for, normalize_test_run, run_test_script
 
 TASK = "T-20261128-201"
 
@@ -233,3 +233,35 @@ def test_cli_test_run_pass_and_fail(tmp_path, capsys):
     ])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 1 and payload["data"]["test_run"]["summary"]["failed"] == 1
+
+
+def test_command_for_windows_and_posix_types(tmp_path):
+    py = tmp_path / "t.py"
+    py.write_text("", encoding="utf-8")
+    assert _command_for(py, os_name="nt")[:2] == [sys.executable, "-I"]
+    assert _command_for(py, os_name="posix")[:2] == [sys.executable, "-I"]
+
+    for suffix in (".cmd", ".bat"):
+        script = tmp_path / f"t{suffix}"
+        script.write_text("", encoding="utf-8")
+        assert _command_for(script, os_name="nt") == ["cmd", "/c", str(script)]
+
+    exe = tmp_path / "t.exe"
+    exe.write_text("", encoding="utf-8")
+    assert _command_for(exe, os_name="nt") == [str(exe)]
+
+    sh = tmp_path / "t.sh"
+    sh.write_text("", encoding="utf-8")
+    assert _command_for(sh, os_name="posix") == ["/bin/bash", str(sh)]
+    with pytest.raises(ValueError, match="POSIX"):
+        _command_for(sh, os_name="nt")
+
+    txt = tmp_path / "t.txt"
+    txt.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="unsupported"):
+        _command_for(txt, os_name="nt")
+
+    bare = tmp_path / "runme"
+    bare.write_text("", encoding="utf-8")
+    bare.chmod(0o755)
+    assert _command_for(bare, os_name="posix") == [str(bare)]

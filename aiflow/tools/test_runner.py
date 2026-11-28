@@ -75,13 +75,26 @@ def _derive_task_id(script: Path) -> str | None:
     return parent if TASK_ID_RE.fullmatch(parent) else None
 
 
-def _command_for(script: Path) -> list[str]:
+def _command_for(script: Path, *, os_name: str | None = None) -> list[str]:
+    name = os_name or os.name
     suffix = script.suffix.lower()
     if suffix == ".py":
         return [sys.executable, "-I", str(script)]
+    if name == "nt":
+        if suffix in (".cmd", ".bat"):
+            return ["cmd", "/c", str(script)]
+        if suffix == ".exe":
+            return [str(script)]
+        if suffix == ".sh":
+            raise ValueError(
+                ".sh test scripts require POSIX bash; on Windows use .py/.cmd/.bat/.exe"
+            )
+        raise ValueError(
+            f"unsupported test script type: {script.name} (use .py/.cmd/.bat/.exe on Windows)"
+        )
     if suffix == ".sh":
         return ["/bin/bash", str(script)]
-    if os.name == "posix" and os.access(script, os.X_OK):
+    if name == "posix" and os.access(script, os.X_OK):
         return [str(script)]
     raise ValueError(f"unsupported test script type: {script.name} (use .py/.sh or executable)")
 

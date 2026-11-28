@@ -160,7 +160,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
      - 硬编码 `/tmp` → 用 `tmp_path` 或 `tempfile.gettempdir()`。
      - 测试里执行 bash/shebang 假脚本 → 用 `sys.executable` 跑 Python；确实 POSIX-only 的测试加 `@pytest.mark.skipif(os.name != "posix", ...)`。
      - 测试脚本 `import resource` → try/except ImportError；RLIMIT 断言按平台分支。
-     - `os.access(path, os.X_OK)` 在 Windows 不可靠 → 只把它当 POSIX 可执行判断；Windows 只认 `.py`/`.sh`/`.cmd`/`.bat` 等显式类型。
+     - `os.access(path, os.X_OK)` 在 Windows 不可靠 → 只把它当 POSIX 可执行判断；Windows 只认 `.py`/`.cmd`/`.bat`/`.exe`，`.sh` 需 POSIX bash。
      - fake 工具（如 qmake）无扩展名 → Windows 建 `.cmd`/`.exe`，路径比较用 `Path.resolve()`。
    - 其它平台差异：不要硬编码 POSIX 分隔符；不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台（`pathlib.Path` 仍按真实平台选 `WindowsPath`，Windows 也没有 `os.getpgid/killpg`）；成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
    - `subprocess.run(..., text=True)` 必须显式 `encoding="utf-8"`（可加 `errors="replace"`）：Windows 默认用 GBK 解码，脚本输出的 UTF-8 中文会让 reader 线程抛 `UnicodeDecodeError`，`stdout` 变成 `None`。

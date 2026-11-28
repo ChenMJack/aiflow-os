@@ -55,7 +55,7 @@
 - **P4-6 write guard 已实现并安装（2026-11-28）**：严格子 agent 模式（仅注册项目内生效）+ 策略/安装/卸载 + 34 条契约测试 + `/tmp` 端到端；已安装到用户 `~/.claude/settings.json`（备份在 `~/.aiflow/backups/`）。见 `docs/PHASE4_REPORT.md`。
 - **P4-1 本地只读看板已实现（2026-11-28）**：`aiflow dashboard --serve`（stdlib、仅 loopback、固定路由、无写接口）+ 10 条契约测试。见 `docs/PHASE4_P4-1_REPORT.md`。
 - **P4-8 多项目看板已实现（2026-11-28）**：不带 `--project` 的 `--serve` → 项目索引 + Career 计数；`/projects.json`、`/p/<name>`；不暴露 code_root/路径/正文 + 9 条契约测试。见 `docs/PHASE4_P4-8_REPORT.md`。
-- **P4-3 测试自动化 runner 已实现（2026-11-28）**：`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
+- **P4-3 测试自动化 runner 已实现（2026-11-28）**：`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化；Windows 支持 `.cmd`/`.bat`/`.exe`（`.sh` 拒绝）+ 13 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 - **P4-7 记忆检索 recall 已实现（2026-11-28）**：`aiflow recall` 跨 vault/workspace 记忆 + references，关键词 + anchors，只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
 - **P4-2 后端 + UI 已实现（2026-11-28）**：`aiflow edit role|playbook|state` + `edit serve` 中文工作台（角色表单、剧本流程拖拽/蛇形/缩放/全屏、项目 state、项目总览、使用指南）；18 条 UI 契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
 - **P4-4 绿色运行时（Linux + Windows）已通过验收（2026-11-28）**：Linux 48MB runtime；Windows 重建包 HEAD `3f432f7`，archive sha256 `d9e8a80d…`，11.3 #1~#7 全过（`serve --check` 10 tools；中文/空格路径通过）。Windows 全量测试基线见 §3。见 `docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
@@ -93,7 +93,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1649 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 12 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1650 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：`pytest -q` → **1599 passed + 51 skipped**（2026-11-28 HEAD `3f432f7` + Windows 可移植性修复；51 skip 为平台相关；旧基线 1211 passed + 18 skipped @ `7505ecd`）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
@@ -204,7 +204,7 @@
 | 权限硬化 | ✅ P3-10 + P4-6（已安装） | `aiflow role guard`（forbidden/tools）+ `aiflow hooks install/status/uninstall`；write guard 已测试/lab 验收/安装 |
 | 完整角色评估 | ✅ P3-11 完成 | baseline 12×5=60/60；10 角色 desk 均分 11.48 + tech_lead/mentor live 各 11.8；label 60/60，均分 11.53 |
 | Phase 3 端到端（T-005） | ✅ P3-12 已完成 | tester 34/34 + git plan + manager plan；原目录未修改 |
-| 测试自动化 runner | ✅ P4-3 已完成 | `aiflow test run --script`：工具侧 sandbox、RLIMIT_CORE=0、超时、test-run 归一化；真实 34/34 冒烟 |
+| 测试自动化 runner | ✅ P4-3 已完成 | `aiflow test run --script`：工具侧 sandbox、RLIMIT_CORE=0、超时、test-run 归一化；Windows 支持 `.cmd`/`.bat`/`.exe`（`.sh` 拒绝）；真实 34/34 冒烟 |
 | 文档生成/补全 + lint | ✅ P2-5/P3-9 已完成 | 模板 + `aiflow docs new/lint`；不自动复制公司文档 |
 | `manager`（People Manager） | Target | Phase 2-3；先轻做 |
 
@@ -230,7 +230,7 @@
 7. P4-6 write guard 已实现并安装（2026-11-28）：严格子 agent 模式、策略/安装/卸载、34 条契约测试、`/tmp` 端到端。见 `docs/PHASE4_REPORT.md`。
 8. P4-1 本地只读看板已实现（2026-11-28）：`aiflow dashboard --serve` + 10 条契约测试。见 `docs/PHASE4_P4-1_REPORT.md`。
 9. P4-8 多项目看板已实现（2026-11-28）：多项目索引 + Career 计数 + 9 条契约测试。见 `docs/PHASE4_P4-8_REPORT.md`。
-10. P4-3 测试自动化 runner 已实现（2026-11-28）：sandbox + test-run 归一化 + 12 条契约测试；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
+10. P4-3 测试自动化 runner 已实现（2026-11-28）：sandbox + test-run 归一化 + 13 条契约测试；Windows 支持 `.cmd`/`.bat`/`.exe`（`.sh` 拒绝）；真实 34/34 冒烟。见 `docs/PHASE4_P4-3_REPORT.md`。
 11. P4-7 记忆检索 recall 已实现（2026-11-28）：关键词 + anchors、只读、无 RAG；6 条契约测试。见 `docs/PHASE4_P4-7_REPORT.md`。
 12. P4-2 后端 + UI 已实现（2026-11-28）：`edit` dry-run/schema/.history/rollback + `edit serve` 中文工作台；18 条 UI 契约测试。见 `docs/PHASE4_P4-2_REPORT.md`。
 13. P4-4 绿色运行时（Linux + Windows）已通过验收（2026-11-28）：python-build-standalone 3.11 + app + core 依赖；Linux 48MB 包；Windows HEAD `3f432f7` 重建包 #1~#7 全过、10 工具；Windows 全量基线见 §3。见 `docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`。
@@ -242,4 +242,4 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P3-11 12/12 角色评估（label 均分 11.53）；测试基线 Linux 1649 passed + 1 skipped、Windows 1599 passed + 51 skipped。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P3-11 12/12 角色评估（label 均分 11.53）；测试基线 Linux 1650 passed + 1 skipped、Windows 1599 passed + 51 skipped。_

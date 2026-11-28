@@ -172,7 +172,7 @@
 |---|---|---|
 | P4-1 | `aiflow dashboard --serve` 只绑 loopback、固定只读路由、404/405、请求前后项目零写入 | `tests/contract/test_dashboard_serve.py`（10 条，2026-11-28） |
 | P4-8 | 多项目索引/`/p/<name>`/Career 计数；不暴露 code_root/路径/正文；只读 | `tests/contract/test_dashboard_multi.py`（9 条，2026-11-28） |
-| P4-3 | test runner 沙箱执行、RLIMIT_CORE=0、超时、test-run 归一化、输出边界 | `tests/contract/test_test_runner.py`（12 条，2026-11-28） |
+| P4-3 | test runner 沙箱执行、RLIMIT_CORE=0、超时、test-run 归一化、输出边界、Windows 脚本类型 | `tests/contract/test_test_runner.py`（13 条，2026-11-28） |
 | P4-7 | recall 跨 vault/workspace 记忆 + anchors 过滤；只读；缺项目拒绝 | `tests/contract/test_recall.py`（6 条，2026-11-28） |
 | P4-2 | edit role/playbook/state：dry-run、schema、state 转移、history/rollback | `tests/contract/test_asset_edit.py`（10 条，2026-11-28） |
 | P4-2 UI | edit serve：工作台/角色表单/剧本流程/项目 state/项目总览/使用指南、loopback、token、preview 不写、apply/rollback、body 上限 | `tests/contract/test_edit_server.py`（18 条，2026-11-28） |

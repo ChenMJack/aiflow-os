@@ -41,7 +41,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-3 测试自动化 runner
 
-- 现状：**✅ 已实现（2026-11-28）**；`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化。
+- 现状：**✅ 已实现（2026-11-28）**；`aiflow test run --script`，工具侧 sandbox、RLIMIT_CORE=0、超时杀进程组、test-run 归一化。POSIX 支持 `.py`/`.sh`/可执行文件；Windows 支持 `.py`/`.cmd`/`.bat`/`.exe`（`.sh` 拒绝）。
 - 增量：沙箱执行 test-script、收集 test-run、超时/隔离/证据。**本版为 best-effort 隔离，不是强沙箱**。
 - 触发：测试用例增多、手工运行成本高。Phase 3 34 例手工运行已触发。
 - 风险：执行不可逆/环境污染；脚本限制在 vault/data//tmp，输出限制 allowed roots。
