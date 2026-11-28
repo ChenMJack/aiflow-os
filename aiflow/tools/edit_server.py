@@ -167,6 +167,14 @@ margin-right:5px;vertical-align:-1px;background:var(--dot,#64748b)}
 .legend .l-quality{--dot:#d97706}.legend .l-deliver{--dot:#64748b}.legend .l-conductor{--dot:#0f172a}
 .callout{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 16px;
 font-size:13px;color:#1e3a8a;margin-bottom:16px}
+.phase-bar{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.phase-step{font-size:11.5px;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;
+border-radius:999px;padding:3px 9px}
+.phase-step.done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.phase-step.active{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
+.phase-step.blocked{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.project-card h2{margin-bottom:4px}
+.project-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .stage-detail{border-left:4px solid #cbd5e1}
 .detail-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .detail-head b{font-size:15px}
@@ -400,6 +408,28 @@ def _load_playbook(vault: Path, name: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+_PHASE_FLOW = ("docs_only", "code_init", "requirement", "development", "review", "test", "done")
+
+
+def _phase_bar(phase: str) -> str:
+    phase = str(phase or "")
+    steps = []
+    current = _PHASE_FLOW.index(phase) if phase in _PHASE_FLOW else -1
+    for index, name in enumerate(_PHASE_FLOW):
+        if phase in ("blocked", "maintenance"):
+            cls = "phase-step blocked" if index == 0 and phase == "blocked" else "phase-step"
+        elif index < current:
+            cls = "phase-step done"
+        elif index == current:
+            cls = "phase-step active"
+        else:
+            cls = "phase-step"
+        steps.append(f'<span class="{cls}">{_esc(name)}</span>')
+    if phase in ("blocked", "maintenance"):
+        steps.append(f'<span class="phase-step blocked">{_esc(phase)}</span>')
+    return f'<div class="phase-bar">{"".join(steps)}</div>'
+
+
 def _load_state(vault: Path, name: str) -> dict | None:
     path = vault / "projects" / name / "state.yaml"
     if not path.is_file():
@@ -451,6 +481,8 @@ def _state_form(assets: dict, name: str, state: dict, token: str, result=None) -
 <a class="btn" href="/edit/state/{_esc(name)}">YAML 高级模式</a>
 <a class="btn" href="/history/state/{_esc(name)}">历史版本</a></div></div>
 {_result_panel(result)}
+<div class="card">{_phase_bar(phase)}
+<p class="small muted" style="margin-bottom:0">蓝色=当前阶段，绿色=已完成；blocked/maintenance 单独显示。</p></div>
 <div class="grid">
   <div class="card stat"><div class="l">当前阶段</div><div class="n">{_esc(phase or "?")}</div></div>
   <div class="card stat"><div class="l">当前角色</div><div class="n">{_esc(role or "?")}</div></div>
@@ -992,18 +1024,38 @@ def _playbooks_page(assets: dict) -> str:
     return _layout("剧本", body, assets, active="playbooks")
 
 
-def _projects_page(assets: dict) -> str:
+def _projects_page(assets: dict, vault: Path) -> str:
     cards = []
     for name in assets["state"]:
+        state = _load_state(vault, name) or {}
+        project = state.get("project") if isinstance(state.get("project"), dict) else {}
+        phase = str(project.get("phase") or "")
+        role = str(state.get("role") or "")
+        mode = str(state.get("mode") or "")
+        industry = str(state.get("industry") or "")
+        task = str(project.get("active_task") or "")
+        playbook = str(project.get("playbook") or "")
+        allowed = list(allowed_targets(phase)) if phase else []
+        next_chips = "".join(f'<span class="badge warn">{_esc(item)}</span>' for item in allowed)
         cards.append(
-            f'<div class="card"><h2>{_esc(name)}</h2>'
-            f'<p class="muted">项目 state：当前阶段/模式/角色/剧本。表单只提供状态机允许的下一步。</p>'
-            f'<p class="actions"><a class="btn btn-primary" href="/projects/{_esc(name)}">打开项目状态</a>'
+            f'<div class="card project-card"><div class="page-head" style="margin-bottom:4px">'
+            f'<h2><a href="/projects/{_esc(name)}">{_esc(name)}</a></h2>'
+            f'<span class="badge ok">{_esc(phase or "?")}</span></div>'
+            f'<p class="muted">{_esc(project.get("company") or "personal")} · 剧本 {_esc(playbook or "未设置")}</p>'
+            f'{_phase_bar(phase)}'
+            f'<div class="project-meta"><span class="badge">角色 {_esc(role or "?")}</span>'
+            f'<span class="badge">{_esc(mode or "?")}/{_esc(industry or "?")}</span>'
+            f'<span class="badge">任务 {_esc(task or "—")}</span>'
+            f'<span class="badge">更新 {_esc(project.get("updated_at") or "—")}</span></div>'
+            f'<p class="small muted">下一步：{next_chips or "（无）"}</p>'
+            f'<p class="actions" style="margin-bottom:0">'
+            f'<a class="btn btn-primary" href="/projects/{_esc(name)}">打开项目状态</a>'
             f'<a class="btn" href="/edit/state/{_esc(name)}">YAML</a></p></div>'
         )
     body = (
         '<div class="page-head"><div><h1>项目</h1>'
-        '<p class="sub">项目 state 决定主 CC 从哪个阶段、用哪个角色/剧本开始。</p></div></div>'
+        '<p class="sub">项目 state 决定主 CC 从哪个阶段、用哪个角色/剧本开始。'
+        '打开卡片查看阶段进度和下一步。</p></div></div>'
         '<div class="grid">' + ("".join(cards) or '<div class="card">（真实 vault 暂无项目；用 `aiflow project attach` 创建）</div>') + '</div>'
     )
     return _layout("项目", body, assets, active="projects")
@@ -1171,7 +1223,7 @@ def _handler_factory(vault: Path, token: str):
                     self._send(200, _playbook_form(assets, parts[0], playbook, token, vault=vault))
                     return
             if path == "/projects":
-                self._send(200, _projects_page(assets))
+                self._send(200, _projects_page(assets, vault))
                 return
             if path.startswith("/projects/"):
                 parts = path[len("/projects/"):].split("/")

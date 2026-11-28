@@ -264,6 +264,16 @@ def _state_form_data(**overrides) -> dict:
     return data
 
 
+def test_projects_page(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/projects")
+    assert status == 200
+    assert "code_init" in body
+    assert "project-analyst" in body
+    assert "打开项目状态" in body
+    assert "phase-bar" in body
+
+
 def test_project_state_form_page(live_server):
     port, _vault = live_server
     status, body = _get(port, "/projects/proj")
@@ -271,6 +281,7 @@ def test_project_state_form_page(live_server):
     assert "项目状态" in body
     assert "可转阶段" in body
     assert "code_init" in body
+    assert "phase-bar" in body
     assert TOKEN in body
 
 
