@@ -1,13 +1,13 @@
 {
-  "_comment": "Phase 3 P3-10 template; merge manually after approval. Deny Write/Edit for read-only subagents.",
+  "_comment": "P4-6 reference only. Prefer `aiflow hooks install --yes`; it copies write_guard.py to ~/.aiflow/hooks/ and writes a site-specific policy. Placeholders below are not installed automatically.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit|NotebookEdit",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Agent|Task",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"import json,sys; d=json.load(sys.stdin); sys.exit(2 if d.get('tool_input',{}).get('file_path','').startswith('/') else 0)\""
+            "command": "python3 -I /home/<you>/.aiflow/hooks/write_guard.py --policy /home/<you>/.aiflow/hooks/write-policy.json"
           }
         ]
       }

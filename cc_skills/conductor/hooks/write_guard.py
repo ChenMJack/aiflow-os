@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""aiflow write guard — Claude Code PreToolUse hook（Phase 4 P4-6）。
+
+设计（严格子 agent 模式，2026-11-28 探测确认 CC 提供 agent_id/agent_type）：
+- 主 CC（无 agent_id）：放行；写入已登记公司根只记审计日志。
+- 子 agent（有 agent_id）：只允许写策略里的 allowed_roots / allowed_globs；
+  公司源码、系统路径、其他项目一律拒绝，要求返回 patch/报告由主 CC 应用。
+- Bash：子 agent 默认按写命令模式拒绝（best-effort，不是沙箱）。
+- 嵌套 Agent：子 agent 默认不允许再派子 agent。
+
+依赖：仅标准库。安装位置：~/.aiflow/hooks/write_guard.py
+策略：$AIFLOW_WRITE_POLICY 或 ~/.aiflow/hooks/write-policy.json
+日志：策略里的 log_path（默认 ~/.aiflow/logs/write-guard.jsonl）
+
+失败语义：
+- stdin 不是合法 JSON → 放行（不能让坏 hook 锁死编辑器）。
+- 策略缺失/损坏 → 主 CC 放行，子 agent 的写/Bash/Agent 拒绝（fail-closed）。
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
+PATH_KEYS = ("file_path", "notebook_path", "path")
+AGENT_TOOLS = frozenset({"Agent", "Task"})
+
+# Bash 写模式（best-effort；真正的沙箱不在本 hook 范围内）。
+_BASH_WRITE_RE = re.compile(
+    r"(?:^|\s)(?:tee|cp|mv|rm|rmdir|mkdir|touch|chmod|chown|dd|truncate|install|patch)\b"
+    r"|(?<![0-9])>{1,2}(?!&)"
+    r"|\bsed\b[^\n]*\s-i"
+    r"|\bperl\b[^\n]*\s-i"
+    r"|\bgit\s+(?:apply|checkout|reset|clean|stash|commit|merge|rebase|pull|push|cherry-pick|revert)\b"
+    r"|\b(?:python[0-9.]*|node)\s+(?:-c|-e)\b"
+    r"|\b(?:bash|sh|zsh)\s+-c\b"
+    r"|\b(?:curl|wget)\b[^\n]*(?:\s-o|\s-O)\b",
+    re.IGNORECASE,
+)
+
+
+def normalize_path(value: str, *, cwd: str | None = None) -> str:
+    path = Path(os.path.expanduser(value))
+    if not path.is_absolute():
+        path = Path(cwd or os.getcwd()) / path
+    return os.path.realpath(str(path))
+
+
+def is_under(path: str, root: str) -> bool:
+    p = normalize_path(path)
+    r = normalize_path(root).rstrip(os.sep) or os.sep
+    return p == r or p.startswith(r + os.sep)
+
+
+def matches_glob(path: str, pattern: str) -> bool:
+    return fnmatch.fnmatch(normalize_path(path), pattern)
+
+
+def payload_path(payload: dict[str, Any]) -> str | None:
+    tool_input = payload.get("tool_input") or {}
+    cwd = payload.get("cwd")
+    for key in PATH_KEYS:
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            return normalize_path(value, cwd=cwd)
+    return None
+
+
+def load_policy(path: str | Path | None = None) -> tuple[dict[str, Any] | None, str | None]:
+    """返回 (policy, error)。路径优先级：显式参数 > 环境变量 > ~/.aiflow。"""
+    if path is None:
+        env = os.environ.get("AIFLOW_WRITE_POLICY")
+        path = env if env else str(Path.home() / ".aiflow" / "hooks" / "write-policy.json")
+    policy_path = Path(path).expanduser()
+    if not policy_path.is_file():
+        return None, f"write policy not found: {policy_path}"
+    try:
+        data = json.loads(policy_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"cannot read write policy {policy_path}: {exc}"
+    if not isinstance(data, dict):
+        return None, f"invalid write policy (expected object): {policy_path}"
+    return data, None
+
+
+def _allow(reason: str, *, path: str | None = None, protected: bool = False) -> dict[str, Any]:
+    return {"decision": "allow", "reason": reason, "path": path, "protected": protected}
+
+
+def _deny(reason: str, *, path: str | None = None) -> dict[str, Any]:
+    return {"decision": "deny", "reason": reason, "path": path, "protected": False}
+
+
+def decide(
+    payload: dict[str, Any],
+    policy: dict[str, Any] | None,
+    *,
+    policy_error: str | None = None,
+) -> dict[str, Any]:
+    """纯决策函数（方便单测）；不写日志、不打印。"""
+    tool = str(payload.get("tool_name") or "")
+    agent_id = payload.get("agent_id")
+    actor = "subagent" if agent_id else "main"
+    path = payload_path(payload)
+
+    if policy is None:
+        if actor == "main":
+            return _allow("policy unavailable; main agent allowed")
+        if tool in WRITE_TOOLS or tool == "Bash" or tool in AGENT_TOOLS:
+            reason = policy_error or "write policy unavailable"
+            return _deny(f"aiflow write guard: {reason}; subagents are read-only until `aiflow hooks refresh-policy` runs.")
+        return _allow("policy unavailable; non-write tool allowed")
+
+    if policy.get("enabled") is False:
+        return _allow("write guard disabled by policy")
+
+    allowed_roots = [str(r) for r in (policy.get("allowed_roots") or [])]
+    allowed_globs = [str(g) for g in (policy.get("allowed_globs") or [])]
+    protected = [str(r) for r in (policy.get("protected_roots") or [])]
+    scope = [str(r) for r in (policy.get("scope_roots") or protected)]
+
+    if actor == "main":
+        is_protected = bool(path) and any(is_under(path, root) for root in protected)
+        return _allow("main agent allowed", path=path, protected=is_protected)
+
+    agent_type = payload.get("agent_type") or "subagent"
+    tool_input = payload.get("tool_input") or {}
+    command = str(tool_input.get("command") or "")
+    cwd = payload.get("cwd")
+
+    # 只在 aiflow 已登记公司项目内生效：cwd 在项目内，或目标/命令命中项目根。
+    # 其他项目的子 agent 不受影响（全局 hook 的 blast radius 控制）。
+    target_protected = bool(path) and any(is_under(path, root) for root in protected)
+    cwd_in_scope = bool(cwd) and any(is_under(cwd, root) for root in scope)
+    command_hits_protected = bool(command) and any(root in command for root in protected)
+    if not (target_protected or cwd_in_scope or command_hits_protected):
+        return _allow("outside aiflow scope; no-op")
+
+    if tool in WRITE_TOOLS:
+        if path is None:
+            return _allow("write tool without a recognized path field", path=None)
+        if any(is_under(path, root) for root in allowed_roots) or any(
+            matches_glob(path, pattern) for pattern in allowed_globs
+        ):
+            return _allow("inside allowed write roots", path=path)
+        roots = ", ".join([*allowed_roots, *allowed_globs]) or "(none)"
+        return _deny(
+            f"aiflow write guard: subagent {agent_type!r} may not write {path}; "
+            f"allowed roots: {roots}. Return a patch/report and let the main CC apply it.",
+            path=path,
+        )
+
+    if tool == "Bash":
+        bash_policy = str(policy.get("bash_policy") or "deny_write_patterns")
+        if bash_policy not in {"deny", "deny_write_patterns", "audit"}:
+            bash_policy = "deny"  # 未知配置 fail-closed
+        if bash_policy == "deny":
+            return _deny(
+                "aiflow write guard: subagent Bash is disabled; use Read/Grep/Glob for analysis."
+            )
+        if bash_policy == "deny_write_patterns" and _BASH_WRITE_RE.search(command):
+            return _deny(
+                "aiflow write guard: subagent shell command looks write-capable; "
+                "read-only subagents may use rg/grep/find/git status."
+            )
+        return _allow("subagent Bash allowed (no write pattern matched)")
+
+    if tool in AGENT_TOOLS:
+        if policy.get("allow_nested_agents") is not True:
+            return _deny(
+                "aiflow write guard: subagents may not spawn nested agents; report back to the main CC."
+            )
+        return _allow("nested agents allowed by policy")
+
+    return _allow("tool not covered by the write guard")
+
+
+def _log_path(policy: dict[str, Any] | None) -> Path:
+    if policy and policy.get("log_path"):
+        return Path(str(policy["log_path"])).expanduser()
+    env = os.environ.get("AIFLOW_WRITE_GUARD_LOG")
+    if env:
+        return Path(env).expanduser()
+    return Path.home() / ".aiflow" / "logs" / "write-guard.jsonl"
+
+
+def log_decision(
+    payload: dict[str, Any],
+    result: dict[str, Any],
+    *,
+    policy: dict[str, Any] | None,
+) -> None:
+    """只记必要字段，不记文件内容；日志失败不影响放行/拒绝。"""
+    actor = "subagent" if payload.get("agent_id") else "main"
+    tool = str(payload.get("tool_name") or "")
+    # 拒绝必记；子 agent 的写/嵌套派工记审计；只读 Bash 不记，避免刷屏。
+    should_log = (
+        result["decision"] == "deny"
+        or (actor == "subagent" and (tool in WRITE_TOOLS or tool in AGENT_TOOLS))
+        or result.get("protected")
+    )
+    if not should_log:
+        return
+    tool_input = payload.get("tool_input") or {}
+    record = {
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "session_id": payload.get("session_id"),
+        "agent_id": payload.get("agent_id"),
+        "agent_type": payload.get("agent_type"),
+        "actor": actor,
+        "tool": payload.get("tool_name"),
+        "decision": result["decision"],
+        "reason": result["reason"],
+        "path": result.get("path"),
+        "protected": bool(result.get("protected")),
+        "cwd": payload.get("cwd"),
+    }
+    command = tool_input.get("command")
+    if isinstance(command, str):
+        record["command"] = command[:200]
+    try:
+        log_path = _log_path(policy)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _policy_arg(argv: list[str]) -> str | None:
+    """支持 `--policy <path>`（安装时写入命令行，跨平台，不依赖环境变量）。"""
+    for index, value in enumerate(argv):
+        if value == "--policy" and index + 1 < len(argv):
+            return argv[index + 1]
+    return None
+
+
+def main() -> int:
+    raw = sys.stdin.read()
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return 0
+    if not isinstance(payload, dict):
+        return 0
+
+    policy, policy_error = load_policy(_policy_arg(sys.argv[1:]))
+    result = decide(payload, policy, policy_error=policy_error)
+    log_decision(payload, result, policy=policy)
+
+    if result["decision"] == "deny":
+        print(json.dumps({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": result["reason"],
+            }
+        }))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -63,7 +63,11 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 ## 7. 零写入
 
 - 不给子 agent 项目写权限；公司项目只由主 CC 应用授权 patch。
-- 用前后 checksum 证明零写入；hooks/沙箱是 Phase 2 的硬化项。
+- 用前后 checksum 证明零写入。
+- P4-6 可选硬化：`aiflow hooks install --yes` 安装 PreToolUse write guard 后，
+  子 agent 的 `Write`/`Edit` 只能写 `vault/`、`data/`、`/tmp/aiflow-*`；
+  Bash 写模式 best-effort 拦截（不是沙箱）。默认不安装，安装需用户批准。
+  详见 `hooks/README.md`、`docs/PHASE4_REPORT.md`。
 
 ## 8. Architect 帽子（Phase 1-2）
 

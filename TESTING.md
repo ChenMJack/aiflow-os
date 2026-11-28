@@ -140,9 +140,9 @@
 
 ---
 
-## 10. v4 角色/剧本/vault 测试（Target；尚未实现）
+## 10. v4 角色/剧本/vault 测试
 
-> **当前没有这些测试。** 以下为 Phase 0-1 必须补的契约；没有测试的承诺等于没有承诺。
+> V-1~V-14 已逐步落地；V-14 为 Phase 4 P4-6 write guard。没有测试的承诺等于没有承诺。
 
 | # | 断言 | 测试（待建） |
 |---|---|---|
@@ -159,9 +159,10 @@
 | V-11 | `project attach` 建 `PROJECT.md`/`index.yaml`/`state.yaml`；`code_root` 只指针、不复制；文档默认只读路径 | `tests/contract/test_project_attach.py` |
 | V-12 | `pack.yaml` schema/结构（Phase 0）+ 加载/requires/引用完整性（P2-6） | `tests/contract/test_pack_schema.py` / `test_pack_loader.py` |
 | V-13 | career 资产 schema（competency/learning/reflections） | `docs/schema/career.schema.yaml` + `tests/contract/test_career_schema.py`（Phase 2） |
+| V-14 | P4-6 write guard：子 agent 写公司根被硬拦；主 CC 放行；策略/安装/卸载可逆 | `tests/contract/test_hooks_write_guard.py`（34 条，2026-11-28） |
 
 **完成标准**：Phase 0 = V-1~V-4 + pack 结构最小校验；Phase 1 = V-6~V-8、V-11、V-12 完整能力；V-5 由 Phase -1 人工记录；V-9/V-13 后置。**V-1~V-4 不是 Phase 0-1 一起做，而是 Phase 0 先做。**
 
 ---
 
-_最后更新：2026-11-27｜v4.1 文档基线；v4 角色/剧本/vault 测试待建。_
+_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）已落地；测试基线见 `docs/STATUS.md` §3。_

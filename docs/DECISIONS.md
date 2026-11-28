@@ -364,4 +364,19 @@
 
 ---
 
-_最后更新：2026-11-27｜v4.2 活跃 ADR；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-070：P4-6 write guard 采用严格子 agent 模式
+
+- **背景**：P3-10 只有 `role guard` 与 hook 模板；CC 原生 `Write`/`Edit` 仍靠“子 agent 只读 + 事后 checksum”。旧模板会全局拦截任何绝对路径写入，既误伤 vault/data，也可被相对路径绕过，不能直接安装。
+- **证据（2026-11-28，CC 2.1.322）**：PreToolUse 输入对子 agent 提供 `agent_id` + `agent_type`，主 CC 不提供；`exit 2` 与 JSON `permissionDecision: deny` 都能阻断，被拒写未落盘。
+- **选择**：
+  1. **严格子 agent 模式**：主 CC 放行；子 agent 的写工具只允许 `allowed_roots`/`allowed_globs`（默认 `vault/`、`data/`、`/tmp/aiflow-*`），公司根/系统路径/其他项目拒绝。**只在已登记公司项目内生效**（cwd/目标路径/命令命中 `protected_roots`），其他项目 no-op，避免全局误伤。
+  2. Hook 脚本 stdlib-only、独立安装到 `~/.aiflow/hooks/`；策略由 `aiflow/core/write_policy.py` 从 vault/data 注册表生成。
+  3. `aiflow hooks install/status/uninstall/refresh-policy`；默认 dry-run，`--yes` 才写；合并 settings 前备份、原子写、只移除 aiflow 标记条目。
+  4. 子 agent `Bash` 按写命令模式 best-effort 拒绝；`Agent`/`Task` 默认拒绝嵌套；策略缺失时子 agent 写工具 fail-closed。
+- **否决**：安装旧模板（全局绝对路径拦截）；只靠 permission deny（无法区分主/子 agent）；把主 CC 也锁死（无法应用授权 patch）；宣称 Bash 已沙箱化。
+- **后果**：子 agent 原生写公司项目被硬拦；主 CC 仍可信；Bash 与主 CC 是两个明确残余风险；新 attach 项目需 `refresh-policy`；未登记项目不受影响。
+- **复评**：安装后真实项目使用 2-4 周，统计误拦/漏拦与日志；若 CC 提供官方沙箱，降级本 hook。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

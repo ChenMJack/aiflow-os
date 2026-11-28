@@ -1,6 +1,6 @@
-# Phase 4 backlog（按需，不启动实现）
+# Phase 4 backlog（按需）
 
-> 层级：L2 backlog｜状态：📝 待评估｜日期：2026-11-27
+> 层级：L2 backlog｜状态：P4-6 ✅ 已实现并安装；其余 📝 待评估｜日期：2026-11-28
 > 上位：`docs/BLUEPRINT.md` §6、`docs/STATUS.md` §7、`docs/PHASE3_REPORT.md`
 > 原则：Phase 4 是**按需**能力；没有触发条件不启动。每个条目必须先回答“服务哪个阶段/角色/剧本”。
 
@@ -63,11 +63,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-6 Hooks 硬化安装
 
-- 现状：role guard + hooks 模板（P3-10）；未安装。
-- 增量：opt-in 安装 PreToolUse hooks，硬拦子 agent 项目写入；可卸载。
+- 现状：**✅ 已实现并安装（2026-11-28）**；严格子 agent 模式（仅注册项目内生效）+ 策略/安装/卸载 + 34 条契约测试 + `/tmp` 端到端。
+- 增量：opt-in 安装 PreToolUse write guard，硬拦子 agent 写公司项目；可卸载。
 - 触发：真实公司项目需要硬零写入保证。
-- 风险：hooks 影响其他项目/工具；必须先 `/tmp` 验证。
-- 前置：用户批准；P3-10 模板。
+- 风险：Bash 仅 best-effort；主 CC 被信任；必须先 `/tmp` 验证。
+- 前置：用户批准安装；P3-10 模板已由 P4-6 取代。
+- 证据：`docs/PHASE4_REPORT.md`、`tests/contract/test_hooks_write_guard.py`。
 
 ### P4-7 记忆/决策检索增强
 
@@ -109,10 +110,10 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ## 3. 与 Phase 3 残余的关系
 
-- P3-10 hooks 未安装 → P4-6。
+- P3-10 hooks 模板 → P4-6 已取代并安装。
 - P3-11 独立评估 → 持续任务（非 Phase 4 功能）。
 - tester/manager 契约漂移 → 用契约测试/SKILL 固化（Phase 3 后续或 Phase 4 前置）。
 
 ---
 
-_最后更新：2026-11-27｜Phase 4 backlog 待评估；不启动实现。_
+_最后更新：2026-11-28｜P4-6 已实现/测试/lab 验收/安装；其余 Phase 4 条目仍按需。_

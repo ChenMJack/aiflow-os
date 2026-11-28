@@ -602,7 +602,35 @@ def _build_parser() -> argparse.ArgumentParser:
         "--force", action="store_true",
         help="replace/remove conflicting skills",
     )
-    
+
+    sp_hooks = sub.add_parser("hooks", help="opt-in Claude Code write guard (P4-6)")
+    hooks_sub = sp_hooks.add_subparsers(dest="hooks_cmd", metavar="<subcommand>", required=True)
+
+    def _add_hooks_targets(parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--home", default=None, help="home dir to install under (default: ~)")
+        parser.add_argument("--settings", default=None, help="settings.json path (default: <home>/.claude/settings.json)")
+        parser.add_argument("--vault-root", default=None, help="vault root used to derive protected company roots")
+        parser.add_argument("--data-root", default=None, help="data root used to derive protected company roots")
+        parser.add_argument("--allow-root", action="append", default=[], help="extra root a subagent may write (repeatable)")
+        parser.add_argument("--allow-glob", action="append", default=[], help="extra glob a subagent may write (repeatable)")
+
+    sp_h_install = hooks_sub.add_parser("install", help="install PreToolUse write guard (dry-run unless --yes)")
+    _add_hooks_targets(sp_h_install)
+    sp_h_install.add_argument("--yes", action="store_true", help="actually write; default is dry-run")
+
+    sp_h_status = hooks_sub.add_parser("status", help="show write guard install status")
+    sp_h_status.add_argument("--home", default=None)
+    sp_h_status.add_argument("--settings", default=None)
+
+    sp_h_uninstall = hooks_sub.add_parser("uninstall", help="remove the aiflow write guard (dry-run unless --yes)")
+    sp_h_uninstall.add_argument("--home", default=None)
+    sp_h_uninstall.add_argument("--settings", default=None)
+    sp_h_uninstall.add_argument("--yes", action="store_true", help="actually write; default is dry-run")
+
+    sp_h_refresh = hooks_sub.add_parser("refresh-policy", help="rebuild write-policy.json from registries (dry-run unless --yes)")
+    _add_hooks_targets(sp_h_refresh)
+    sp_h_refresh.add_argument("--yes", action="store_true", help="actually write; default is dry-run")
+
     sp_clean = sub.add_parser("clean", help="clean expired artifacts or purge all traces")
     sp_clean.add_argument("--db", default=None)
     sp_clean.add_argument("--artifacts-days", type=int, default=90)
@@ -1186,6 +1214,46 @@ def _cmd_setup(
         ok = ok and result.ok
 
     return 0 if ok else 1
+
+
+def _cmd_hooks(args) -> int:
+    """P4-6：安装/卸载/检查 Claude Code write guard（默认 dry-run）。"""
+    from aiflow.tools import hooks
+
+    cmd = args.hooks_cmd
+    if cmd == "install":
+        result = hooks.install(
+            home=args.home,
+            settings_path=args.settings,
+            dry_run=not args.yes,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+            extra_allowed=args.allow_root,
+            extra_globs=args.allow_glob,
+        )
+    elif cmd == "uninstall":
+        result = hooks.uninstall(
+            home=args.home,
+            settings_path=args.settings,
+            dry_run=not args.yes,
+        )
+    elif cmd == "refresh-policy":
+        result = hooks.refresh_policy(
+            home=args.home,
+            dry_run=not args.yes,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+            extra_allowed=args.allow_root,
+            extra_globs=args.allow_glob,
+        )
+    elif cmd == "status":
+        result = hooks.status(home=args.home, settings_path=args.settings)
+    else:
+        return 2
+
+    print(result.to_json())
+    return 0 if result.ok else 1
+
 
 def _cmd_rag_index(profile: str | None, force: bool) -> int:
     if not profile:
@@ -2152,6 +2220,8 @@ def main(argv: list[str] | None = None) -> int:
             args.install_cc_skills, args.uninstall_cc_skills,
             args.uninstall_mcp, args.dry_run, args.force,
         )
+    if args.cmd == "hooks":
+        return _cmd_hooks(args)
     if args.cmd == "clean":
         return _cmd_clean(args.db, args.artifacts_days, args.yes, getattr(args, 'purge', False), getattr(args, 'global_cache', False), proj_root=Path.cwd())
     if args.cmd == "daemon":

@@ -50,9 +50,10 @@
 - **Phase 0 已完成（2026-11-27）**：`vault/` + 4 roles + 5 paper playbooks + conductor skill + V-1~V-4 + pack schema/packs/linux 纸面。
 - **Phase 1 验收完成（2026-11-27）**：P1-1~P1-10 + `/tmp` lab 端到端（`docs/PHASE1_REPORT.md`）+ 真实项目授权副本（`docs/REAL_PROJECT_ACCEPTANCE.md`）；原公司目录未修改。
 - **Phase 2 已完成（2026-11-27）**：P2-1~P2-12 全部完成，见 `docs/PHASE2_REPORT.md`。
-- **Phase 3 完成（2026-11-27，含残余）**：P3-1~P3-12 完成；P3-10 hooks 未安装、P3-11 为基线；见 `docs/PHASE3_REPORT.md`。
+- **Phase 3 完成（2026-11-27，含残余）**：P3-1~P3-12 完成；P3-10 hooks 模板（后由 P4-6 取代）、P3-11 为基线；见 `docs/PHASE3_REPORT.md`。
 - **Phase 4 backlog 已写（2026-11-27）**：`docs/PHASE4_BACKLOG.md`（按需，不启动实现）。
-- **下一步：继续 Phase 0 纸面协议**，不是 Phase 1 实现。
+- **P4-6 write guard 已实现并安装（2026-11-28）**：严格子 agent 模式（仅注册项目内生效）+ 策略/安装/卸载 + 34 条契约测试 + `/tmp` 端到端；已安装到用户 `~/.claude/settings.json`（备份在 `~/.aiflow/backups/`）。见 `docs/PHASE4_REPORT.md`。
+- **下一步：新开 CC 会话复验 hook**；再按真实项目补 packs/角色评估。
 
 ---
 
@@ -83,7 +84,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1524 passed + 1 skipped**（2026-11-27；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1558 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：**1211 passed + 18 skipped**（2026-11-25 HEAD `7505ecd`；历史基线；本轮未复跑）。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -116,8 +117,9 @@
 17. `docs/PHASE3_PLAN.md`（Phase 3 执行计划）
 18. `docs/OFFLINE_AUDIT.md`（offline/air-gapped 审计）
 19. `docs/PHASE3_REPORT.md`（Phase 3 验收报告）
-20. `docs/PHASE4_BACKLOG.md`（Phase 4 按需 backlog）
-21. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+20. `docs/PHASE4_REPORT.md`（P4-6 write guard 实现 + lab 验收）
+21. `docs/PHASE4_BACKLOG.md`（Phase 4 按需 backlog）
+22. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -154,10 +156,10 @@
 | `aiflow export` / `scaffold` / `import` | ✅ export P2-8 / scaffold P3-5 / import P3-6 | export：vault+profile+脱敏；scaffold：新项目+rollback；import：版本/依赖校验、防穿越 |
 | 记忆迁移 `data/workspaces` → `vault/projects` | ✅ P1-5 已完成 | `aiflow project migrate/rollback`；知识/案例/引用 move，profile/db 留 data；MIGRATION.md + manifest |
 | vault clean/purge 语义 | ✅ P1-6 已完成 | `clean` 不删 vault（DATA_DIR 重叠拒绝）；`company purge --company` 清 data + 匹配 vault 项目 |
-| 角色层零写入强制 | Target | Phase -1 验证子 agent 只读+报告；hooks Phase 2 若需要 |
+| 角色层零写入强制 | ✅ P4-6 已实现并安装 | 子 agent 写 `vault/`/`data/`/`/tmp/aiflow-*` 之外被 PreToolUse 硬拦（仅注册项目内生效）；主 CC 放行；Bash best-effort |
 | 需求/PM/用户评审节点 | ✅ P2-11 可选已建 | product/user 角色 + `feature_development_reviewed` 剧本；默认关（ADR-063） |
 | 个人思维画像 | 🚧 P1-9 模板已建 | `vault/personal/thinking-profile.md`（待用户逐项确认/改写） |
-| v4 角色/剧本/vault 契约测试 | ✅ Phase 3 部分 | V-1~V-4/V-7~V-9/V-11~V-13 + V-10（role guard）已落地；V-6 硬零写入 hooks 模板已备、未安装；见 `../TESTING.md` §10 |
+| v4 角色/剧本/vault 契约测试 | ✅ Phase 3 部分 | V-1~V-4/V-7~V-9/V-11~V-13 + V-10（role guard）+ V-14（P4-6 write guard）已落地；V-14 代码/测试/安装完成；见 `../TESTING.md` §10 |
 | `packs/linux`（driver/BSP、kernel-debug、userspace/Qt） | ✅ P1-7 第一批知识已建 | `areas/*` checklist/glossary/build/debug；按真实项目继续补 |
 | Phase 1 端到端 | ✅ 已完成（lab + 真实副本） | `/tmp` lab + `docs/REAL_PROJECT_ACCEPTANCE.md`；原公司目录未修改 |
 | Phase 2 端到端 | ✅ P2-12 已完成 | architecture_review + reviewed flow；product/reviewer/user；role eval；dashboard；原目录未修改 |
@@ -175,7 +177,7 @@
 | Career 闭环 | ✅ P3-4 已完成 | `aiflow career status/reflect`；复盘+问题+review_at；默认 dry-run |
 | 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
 | offline / air-gapped | ✅ P3-8 审计 | core bundle 含 packs、不含 vault/data；core 无 requests/httpx；vault 单独 export |
-| 权限硬化 | 🚧 P3-10 部分 | `aiflow role guard`（forbidden/tools）+ hooks 模板；hooks 未安装（需批准） |
+| 权限硬化 | ✅ P3-10 + P4-6（已安装） | `aiflow role guard`（forbidden/tools）+ `aiflow hooks install/status/uninstall`；write guard 已测试/lab 验收/安装 |
 | 完整角色评估 | 🚧 P3-11 基线 | 12 角色 × 5 场景 = 60 条；total_avg 11.0；标注 baseline，独立评估待做 |
 | Phase 3 端到端（T-005） | ✅ P3-12 已完成 | tester 34/34 + git plan + manager plan；原目录未修改 |
 | 文档生成/补全 + lint | ✅ P2-5/P3-9 已完成 | 模板 + `aiflow docs new/lint`；不自动复制公司文档 |
@@ -200,9 +202,10 @@
 4. Phase 1 已完成（P1-1~P1-10 + lab + 真实项目授权副本，见 `docs/PHASE1_REPORT.md`、`docs/REAL_PROJECT_ACCEPTANCE.md`）。
 5. Phase 2 已完成（P2-1~P2-12，见 `docs/PHASE2_REPORT.md`）。
 6. Phase 3 已完成（P3-1~P3-12；P3-10 部分、P3-11 基线，见 `docs/PHASE3_REPORT.md`）。
-7. Phase 4 按需：见 `docs/PHASE4_BACKLOG.md`（hooks/看板/内嵌运行时/并行 agent 等）；没有触发条件不启动。
-8. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）在 hooks/契约测试中持续收敛；不先做 UI 编辑器/测试自动化/RAG 打包。
+7. P4-6 write guard 已实现并安装（2026-11-28）：严格子 agent 模式、策略/安装/卸载、34 条契约测试、`/tmp` 端到端。见 `docs/PHASE4_REPORT.md`。
+8. 新开 CC 会话后复验 hook；新 attach 项目后 `aiflow hooks refresh-policy --yes`；再做 P4-1/P4-4 等按需项。
+9. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；Bash 硬沙箱仍属 P4-3/P4-4，不宣称已解决。
 
 ---
 
-_最后更新：2026-11-27｜v4.2 文档地基（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；Phase -1 Go 8/8；Phase 0 完成；Phase 1/2 完成；Phase 3 完成（P3-10 部分、P3-11 基线）；Phase 4 backlog 待评估（按需）。_
+_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/测试/lab 验收/安装完成；测试基线 1558 passed + 1 skipped。_
