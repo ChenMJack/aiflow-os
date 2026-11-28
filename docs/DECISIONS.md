@@ -395,4 +395,19 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 本地只读看板）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-072：P4-8 多项目看板只读索引 + Career 计数
+
+- **背景**：P4-1 已有单项目本地只读看板；P4-8 需要多项目阶段/待办与 Career 概览，但公司路径和正文属于敏感信息。
+- **选择**：
+  1. `--serve` 不传 `--project` 进入多项目模式：`/` 项目索引、`/projects.json`、`/p/<name>`、`/p/<name>.json`；单项目模式保持原路由。
+  2. 项目列表读 `vault/projects/index.yaml`；缺失时扫描含 `state.yaml` 的项目目录。
+  3. 多项目输出**不包含** `code_root`/vault 文件路径；只给 name/company/phase/role/active_task/handoffs/updated。
+  4. Career 只给计数（competency/learning/reflections/questions/open/next_review），不返回问题/反思正文。
+  5. 仍只读、仅 loopback、固定路由、无写接口。
+- **否决**：在 HTML/JSON 暴露公司路径；读公司代码；远程绑定/认证；从看板写 state 或控制 CC。
+- **后果**：一眼看多项目阶段；但看不到代码路径/正文，Career 只有计数，不是完整能力地图。
+- **复评**：日常使用后看是否需要分组/过滤/能力地图覆盖；远程仍走 SSH 隧道。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 本地只读看板）、ADR-072（P4-8 多项目看板）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

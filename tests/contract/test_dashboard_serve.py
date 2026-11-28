@@ -112,7 +112,7 @@ def test_serve_healthz(live_server):
     port, _vault, _project_dir = live_server
     status, body, _headers = _get(port, "/healthz")
     assert status == 200
-    assert json.loads(body) == {"ok": True, "project": "proj"}
+    assert json.loads(body) == {"ok": True, "mode": "single", "project": "proj"}
 
 
 def test_serve_unknown_path_404_and_writes_405(live_server):

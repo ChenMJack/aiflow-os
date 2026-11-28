@@ -220,7 +220,164 @@ def dashboard(
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost"}
 
 
-def _handler_factory(project: str, vault_root, event_limit: int, refresh_seconds: int | None):
+def _project_index_entries(vault_root=None) -> list[dict]:
+    """读取 vault/projects/index.yaml；缺失时扫描含 state.yaml 的项目目录。"""
+    vault = _vault_root(vault_root)
+    index_path = vault / "projects" / "index.yaml"
+    entries: list[dict] = []
+    if index_path.is_file():
+        try:
+            data = yaml.safe_load(index_path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            data = {}
+        for entry in (data.get("projects") if isinstance(data, dict) else None) or []:
+            if isinstance(entry, dict) and str(entry.get("name") or "").strip():
+                entries.append(entry)
+    if not entries:
+        base = vault / "projects"
+        if base.is_dir():
+            for directory in sorted(p for p in base.iterdir() if p.is_dir()):
+                if (directory / "state.yaml").is_file():
+                    entries.append({"name": directory.name})
+
+    seen: set[str] = set()
+    result: list[dict] = []
+    for entry in entries:
+        name = str(entry.get("name"))
+        if not PROJECT_NAME_RE.fullmatch(name) or name in {".", ".."}:
+            continue
+        if name in seen:
+            continue
+        seen.add(name)
+        result.append(entry)
+    return result
+
+
+def list_projects(vault_root=None, *, event_limit: int = 1) -> list[dict]:
+    """多项目摘要；不暴露 code_root/文件路径，按 updated_at 倒序。"""
+    projects: list[dict] = []
+    for entry in _project_index_entries(vault_root):
+        name = str(entry["name"])
+        data, err = build_dashboard(name, vault_root=vault_root, event_limit=event_limit)
+        if err:
+            projects.append({
+                "name": name,
+                "company": entry.get("company"),
+                "error": err,
+            })
+            continue
+        events = data.get("events") or []
+        projects.append({
+            "name": name,
+            "company": entry.get("company"),
+            "phase": data.get("phase"),
+            "role": data.get("role"),
+            "mode": data.get("mode"),
+            "industry": data.get("industry"),
+            "playbook": data.get("playbook"),
+            "active_task": data.get("active_task"),
+            "updated_at": data.get("updated_at"),
+            "handoffs": len(data.get("handoffs") or []),
+            "last_event": events[-1].get("ts") if events else None,
+        })
+    projects.sort(
+        key=lambda p: (str(p.get("updated_at") or ""), str(p.get("name"))),
+        reverse=True,
+    )
+    return projects
+
+
+def career_summary(vault_root=None) -> dict | None:
+    """Career 最小计数；不返回问题正文/反思正文。没有 career.yaml 时返回 None。"""
+    career_file = _vault_root(vault_root) / "personal" / "career" / "career.yaml"
+    if not career_file.is_file():
+        return None
+    try:
+        from aiflow.tools.career import status as career_status
+        result = career_status(vault_root=vault_root)
+    except Exception:
+        return None
+    if not result.ok:
+        return None
+    data = result.data
+    return {
+        "target_role": data.get("target_role"),
+        "competency": data.get("competency", 0),
+        "learning": data.get("learning", 0),
+        "reflections": data.get("reflections", 0),
+        "questions": data.get("questions", 0),
+        "open_questions": len(data.get("open_questions") or []),
+        "next_review_at": data.get("next_review_at"),
+    }
+
+
+def projects_payload(vault_root=None, *, event_limit: int = 1) -> dict:
+    return {
+        "projects": list_projects(vault_root, event_limit=event_limit),
+        "career": career_summary(vault_root),
+    }
+
+
+def render_projects_html(payload: dict, *, refresh_seconds: int | None = None) -> str:
+    def esc(value) -> str:
+        return html.escape(str(value if value is not None else ""))
+
+    refresh = ""
+    if refresh_seconds is not None and refresh_seconds > 0:
+        refresh = f'<meta http-equiv="refresh" content="{int(refresh_seconds)}">'
+
+    rows = []
+    for project in payload.get("projects") or []:
+        name = esc(project.get("name"))
+        if project.get("error"):
+            rows.append(
+                f"<tr><td>{name}</td><td colspan='6'>{esc(project['error'])}</td></tr>"
+            )
+            continue
+        rows.append(
+            "<tr>"
+            f"<td><a href=\"/p/{name}\">{name}</a></td>"
+            f"<td>{esc(project.get('company'))}</td>"
+            f"<td>{esc(project.get('phase'))}</td>"
+            f"<td>{esc(project.get('role'))}</td>"
+            f"<td>{esc(project.get('active_task'))}</td>"
+            f"<td>{esc(project.get('handoffs'))}</td>"
+            f"<td>{esc(project.get('updated_at'))}</td>"
+            "</tr>"
+        )
+    rows_html = "\n".join(rows) or "<tr><td colspan='7'>(none)</td></tr>"
+
+    career = payload.get("career")
+    if career:
+        career_html = (
+            "<h2>Career</h2><p>"
+            f"Target role: <b>{esc(career.get('target_role'))}</b> | "
+            f"competency: {esc(career.get('competency'))} | "
+            f"learning: {esc(career.get('learning'))} | "
+            f"reflections: {esc(career.get('reflections'))} | "
+            f"open questions: {esc(career.get('open_questions'))} | "
+            f"next review: {esc(career.get('next_review_at'))}"
+            "</p>"
+        )
+    else:
+        career_html = "<h2>Career</h2><p>(no career.yaml)</p>"
+
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8">{refresh}<title>aiflow projects</title>
+<style>body{{font-family:sans-serif;margin:2em}}table{{border-collapse:collapse}}
+td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}</style></head>
+<body>
+<h1>aiflow projects</h1>
+<table><tr><th>Project</th><th>Company</th><th>Phase</th><th>Role</th>
+<th>Active task</th><th>Handoffs</th><th>Updated</th></tr>
+{rows_html}</table>
+{career_html}
+<p><small>Read-only dashboard. It does not control Claude Code.</small></p>
+</body></html>
+"""
+
+
+def _handler_factory(project: str | None, vault_root, event_limit: int, refresh_seconds: int | None):
     class Handler(BaseHTTPRequestHandler):
         server_version = "aiflow-dashboard/1.0"
         sys_version = ""
@@ -242,29 +399,79 @@ def _handler_factory(project: str, vault_root, event_limit: int, refresh_seconds
             self.end_headers()
             self.wfile.write(payload)
 
-        def do_GET(self):  # noqa: N802 - stdlib naming
-            path = urlsplit(self.path).path
-            if path == "/healthz":
+        def _project_page(self, name: str, *, as_json: bool) -> None:
+            data, err = build_dashboard(name, vault_root=vault_root, event_limit=event_limit)
+            if err:
+                self._send(404, "project not found or unreadable", "text/plain; charset=utf-8")
+                return
+            if as_json:
                 self._send(
                     200,
-                    json.dumps({"ok": True, "project": project}),
+                    json.dumps(data, ensure_ascii=False),
                     "application/json; charset=utf-8",
                 )
                 return
-            if path in ("/", "/index.html"):
-                data, err = build_dashboard(
-                    project, vault_root=vault_root, event_limit=event_limit
-                )
-                if err:
-                    self._send(500, f"dashboard error: {err}", "text/plain; charset=utf-8")
-                    return
+            self._send(
+                200,
+                render_html(data, refresh_seconds=refresh_seconds),
+                "text/html; charset=utf-8",
+            )
+
+        def do_GET(self):  # noqa: N802 - stdlib naming
+            path = urlsplit(self.path).path
+            if path == "/healthz":
+                body = {"ok": True, "mode": "single" if project else "multi"}
+                if project:
+                    body["project"] = project
+                else:
+                    body["projects"] = len(list_projects(vault_root))
                 self._send(
                     200,
-                    render_html(data, refresh_seconds=refresh_seconds),
-                    "text/html; charset=utf-8",
+                    json.dumps(body, ensure_ascii=False),
+                    "application/json; charset=utf-8",
                 )
                 return
-            if path == "/data.json":
+            if path == "/projects.json":
+                self._send(
+                    200,
+                    json.dumps(
+                        projects_payload(vault_root, event_limit=event_limit),
+                        ensure_ascii=False,
+                    ),
+                    "application/json; charset=utf-8",
+                )
+                return
+            if path.startswith("/p/"):
+                raw = path[len("/p/"):]
+                as_json = raw.endswith(".json")
+                name = raw[:-5] if as_json else raw
+                if not PROJECT_NAME_RE.fullmatch(name) or name in {".", ".."}:
+                    self._send(404, "not found", "text/plain; charset=utf-8")
+                    return
+                self._project_page(name, as_json=as_json)
+                return
+            if path in ("/", "/index.html"):
+                if project:
+                    data, err = build_dashboard(
+                        project, vault_root=vault_root, event_limit=event_limit
+                    )
+                    if err:
+                        self._send(500, f"dashboard error: {err}", "text/plain; charset=utf-8")
+                        return
+                    self._send(
+                        200,
+                        render_html(data, refresh_seconds=refresh_seconds),
+                        "text/html; charset=utf-8",
+                    )
+                else:
+                    payload = projects_payload(vault_root, event_limit=event_limit)
+                    self._send(
+                        200,
+                        render_projects_html(payload, refresh_seconds=refresh_seconds),
+                        "text/html; charset=utf-8",
+                    )
+                return
+            if path == "/data.json" and project:
                 data, err = build_dashboard(
                     project, vault_root=vault_root, event_limit=event_limit
                 )
@@ -291,7 +498,7 @@ def _handler_factory(project: str, vault_root, event_limit: int, refresh_seconds
 
 
 def create_dashboard_server(
-    project: str,
+    project: str | None = None,
     *,
     vault_root=None,
     event_limit: int = 20,
@@ -299,7 +506,7 @@ def create_dashboard_server(
     port: int = 8765,
     refresh_seconds: int = 10,
 ) -> tuple[ThreadingHTTPServer | None, str | None]:
-    """创建只读 HTTP server（不启动）；测试与 CLI 共用。"""
+    """创建只读 HTTP server（不启动）；project=None 为多项目模式。"""
     if host not in _LOOPBACK_HOSTS:
         return None, (
             f"refusing non-loopback host {host!r}; the dashboard is local-only "
@@ -314,9 +521,14 @@ def create_dashboard_server(
     if refresh_seconds < 0:
         return None, f"invalid refresh interval: {refresh_seconds}"
 
-    _data, err = build_dashboard(project, vault_root=vault_root, event_limit=event_limit)
-    if err:
-        return None, err
+    if project is not None:
+        _data, err = build_dashboard(project, vault_root=vault_root, event_limit=event_limit)
+        if err:
+            return None, err
+    else:
+        vault = _vault_root(vault_root)
+        if not vault.is_dir():
+            return None, f"vault not found: {vault}"
 
     handler = _handler_factory(project, vault_root, event_limit, refresh_seconds)
     try:
@@ -328,7 +540,7 @@ def create_dashboard_server(
 
 
 def serve_dashboard(
-    project: str,
+    project: str | None = None,
     *,
     vault_root=None,
     event_limit: int = 20,
@@ -336,7 +548,7 @@ def serve_dashboard(
     port: int = 8765,
     refresh_seconds: int = 10,
 ):
-    """阻塞运行本地只读看板；Ctrl-C 退出。"""
+    """阻塞运行本地只读看板；Ctrl-C 退出。project=None 为多项目模式。"""
     server, err = create_dashboard_server(
         project,
         vault_root=vault_root,
@@ -355,8 +567,9 @@ def serve_dashboard(
         )
     assert server is not None
     actual_host, actual_port = server.server_address[:2]
+    mode = f"project {project}" if project else "multi-project"
     print(
-        f"aiflow dashboard: http://{actual_host}:{actual_port}/ "
+        f"aiflow dashboard ({mode}): http://{actual_host}:{actual_port}/ "
         "(read-only; Ctrl-C to stop)",
         file=sys.stderr,
     )
@@ -370,7 +583,9 @@ def serve_dashboard(
         TOOL_NAME,
         data={
             "served": True,
+            "mode": "single" if project else "multi",
             "project": project,
+            "projects": len(list_projects(vault_root)) if project is None else None,
             "host": actual_host,
             "port": actual_port,
             "readonly": True,

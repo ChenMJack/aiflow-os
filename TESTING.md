@@ -170,7 +170,8 @@
 | # | 断言 | 测试 |
 |---|---|---|
 | P4-1 | `aiflow dashboard --serve` 只绑 loopback、固定只读路由、404/405、请求前后项目零写入 | `tests/contract/test_dashboard_serve.py`（10 条，2026-11-28） |
+| P4-8 | 多项目索引/`/p/<name>`/Career 计数；不暴露 code_root/路径/正文；只读 | `tests/contract/test_dashboard_multi.py`（9 条，2026-11-28） |
 
 ---
 
-_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）、P4-1（本地只读看板）已落地；测试基线见 `docs/STATUS.md` §3。_
+_最后更新：2026-11-28｜v4.2；V-14（P4-6 write guard）、P4-1（单项目看板）、P4-8（多项目看板）已落地；测试基线见 `docs/STATUS.md` §3。_

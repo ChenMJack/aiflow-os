@@ -420,7 +420,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_export.add_argument("--force", action="store_true")
 
     sp_dashboard = sub.add_parser("dashboard", help="read-only project dashboard")
-    sp_dashboard.add_argument("--project", required=True)
+    sp_dashboard.add_argument("--project", default=None, help="project name; omit with --serve for multi-project")
     sp_dashboard.add_argument("--vault-root", default=None)
     sp_dashboard.add_argument("--html", default=None, help="write a static HTML file")
     sp_dashboard.add_argument("--json", action="store_true")
@@ -1525,6 +1525,9 @@ def _cmd_dashboard(args) -> int:
         )
         print(r.to_json())
         return 0 if r.ok else 1
+    if not args.project:
+        print("error: --project is required unless --serve is used", file=sys.stderr)
+        return 2
     r = dashboard(
         args.project, vault_root=args.vault_root, html_out=args.html,
         as_json=args.json, event_limit=args.events,

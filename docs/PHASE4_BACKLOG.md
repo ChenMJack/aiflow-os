@@ -81,11 +81,12 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-8 多项目看板 / Career 指标
 
-- 现状：单项目 dashboard；Career 模板。
-- 增量：多项目阶段/待办；Career 复盘完成率/能力地图覆盖。
+- 现状：**✅ 已实现（2026-11-28）**；`aiflow dashboard --serve` 不带 `--project` → 多项目索引 + Career 计数；`/projects.json`、`/p/<name>`。
+- 增量：多项目阶段/待办；Career 复盘完成率/能力地图覆盖。**本版只做阶段/待办 + Career 计数**。
 - 触发：同时 2+ 项目。
-- 风险：隐私/公司数据混用；按项目隔离。
+- 风险：隐私/公司数据混用；按项目隔离。**已实现不暴露 code_root/路径、不返回 Career 正文**。
 - 前置：P4-1；Career 完整（P2-4）。
+- 证据：`docs/PHASE4_P4-8_REPORT.md`、`tests/contract/test_dashboard_multi.py`。
 
 ### P4-9 export/import 加密与审计
 
@@ -117,4 +118,4 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1 已实现（本地只读 serve）；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1 单项目、P4-8 多项目只读看板已实现；其余 Phase 4 条目仍按需。_
