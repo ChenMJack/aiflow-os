@@ -499,4 +499,18 @@
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-079：P3-11 评估用 label 隔离 baseline 与独立评估
+
+- **背景**：12 角色 ×5 场景的 60 条 baseline 是 conductor 校准，不是独立评估；直接把新分数追加到 `scores.jsonl` 会污染基线均值。
+- **选择**：
+  1. `aiflow role eval record --label <name>`：`baseline` 沿用旧路径；其他 label 写 `evals/<label>/scores.jsonl`，互不覆盖。
+  2. `aiflow role eval summary --label`；`aiflow role eval coverage --label` 审计 expected/scored/missing。
+  3. 独立评估必须有真实证据；无证据不伪造分数。
+  4. 本次试点用 T-005 真实产物评估 reviewer/tester/git/manager 20 条（lab 副本，不写个人 vault）；其余 8 角色待真实任务。
+- **否决**：混写 baseline；自动生成“独立”分数；把 desk evaluation 说成 live role run；未覆盖却宣称完成。
+- **后果**：评估可审计、可对比；独立评估仍是持续任务。
+- **复评**：每个真实任务结束后按 label 记录；8 角色覆盖后再汇总。
+
+---
+
+_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

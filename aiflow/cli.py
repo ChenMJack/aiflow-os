@@ -426,9 +426,15 @@ def _build_parser() -> argparse.ArgumentParser:
         sp_eval_record.add_argument(f"--{_dim}", type=int, required=True, dest=_dim.replace("-", "_"))
     sp_eval_record.add_argument("--notes", default="")
     sp_eval_record.add_argument("--vault-root", default=None)
+    sp_eval_record.add_argument("--label", default="baseline",
+                                help="baseline or an independent label (e.g. independent-2026-11-28)")
     sp_eval_summary = eval_sub.add_parser("summary", help="average scores per dimension")
     sp_eval_summary.add_argument("--role", required=True)
     sp_eval_summary.add_argument("--vault-root", default=None)
+    sp_eval_summary.add_argument("--label", default="baseline")
+    sp_eval_coverage = eval_sub.add_parser("coverage", help="check scenario/score coverage")
+    sp_eval_coverage.add_argument("--vault-root", default=None)
+    sp_eval_coverage.add_argument("--label", default="baseline")
 
     sp_playbook = sub.add_parser("playbook", help="vault playbooks (list/show/validate)")
     playbook_sub = sp_playbook.add_subparsers(dest="playbook_cmd", metavar="<subcommand>", required=True)
@@ -1757,7 +1763,7 @@ def _cmd_role(args) -> int:
             args.role, args.action, tool=args.tool, vault_root=args.vault_root,
         )
     elif args.role_cmd == "eval":
-        from aiflow.tools.role_eval import list_scenarios, record_score, summarize
+        from aiflow.tools.role_eval import coverage, list_scenarios, record_score, summarize
         if args.eval_cmd == "list":
             r = list_scenarios(args.role, vault_root=args.vault_root)
         elif args.eval_cmd == "record":
@@ -1771,12 +1777,14 @@ def _cmd_role(args) -> int:
             }
             r = record_score(
                 args.role, args.scenario, scores,
-                notes=args.notes, vault_root=args.vault_root,
+                notes=args.notes, vault_root=args.vault_root, label=args.label,
             )
         elif args.eval_cmd == "summary":
-            r = summarize(args.role, vault_root=args.vault_root)
+            r = summarize(args.role, vault_root=args.vault_root, label=args.label)
+        elif args.eval_cmd == "coverage":
+            r = coverage(vault_root=args.vault_root, label=args.label)
         else:
-            print("error: role eval <subcommand> required (list/record/summary)", file=sys.stderr)
+            print("error: role eval <subcommand> required (list/record/summary/coverage)", file=sys.stderr)
             return 2
     else:
         print("error: role <subcommand> required (list/show/validate)", file=sys.stderr)

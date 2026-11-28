@@ -171,6 +171,13 @@ eval:
 
 每次改角色跑一遍，记录版本/分数/原因。角色目录同时维护 `CHANGELOG.md`：版本、改了什么、为什么、评估分数、回滚条件；重大变更同步 `DECISIONS.md`。
 
+**Baseline vs 独立评估（P3-11）**：
+
+- `aiflow role eval record ... --label independent-<date>` 写入 `evals/<label>/`，不覆盖 baseline。
+- `aiflow role eval summary --label ...` / `coverage --label ...` 查看与审计覆盖率。
+- 独立评估必须有真实任务证据；无证据不补分；desk evaluation 要标明不是 live run。
+- 当前报告：`docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
+
 ---
 
 ## 10. 角色与工具示例

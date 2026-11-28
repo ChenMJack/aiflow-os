@@ -23,6 +23,7 @@ from aiflow.core.vault_schema import PROJECT_NAME_RE
 # role 名称允许下划线（tech_lead）
 _ROLE_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 _SCENARIO_RE = re.compile(r"^##\s+([A-Z]+\d+)\s*[—:\-]\s*(.+?)\s*$", re.MULTILINE)
+_LABEL_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 DIMENSIONS = {
     "reads_context": "先读 state/decisions/thinking-profile",
@@ -79,6 +80,17 @@ def list_scenarios(role: str, *, vault_root=None):
     })
 
 
+def _scores_paths(role_dir: Path, label: str) -> tuple[Path, Path, str | None]:
+    """baseline 沿用旧路径；其他 label 放 evals/<label>/，互不覆盖。"""
+    if not _LABEL_RE.fullmatch(label or ""):
+        return Path(), Path(), f"invalid label: {label!r} (use lowercase [a-z0-9._-])"
+    if label == "baseline":
+        evals = role_dir / "evals"
+        return evals / "scores.jsonl", evals / "scores.md", None
+    evals = role_dir / "evals" / label
+    return evals / "scores.jsonl", evals / "scores.md", None
+
+
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -100,11 +112,15 @@ def record_score(
     *,
     notes: str = "",
     vault_root=None,
+    label: str = "baseline",
 ):
     role_dir, err = _role_dir(role, vault_root)
     if err:
         return _failure(err)
     assert role_dir is not None
+    jsonl, md, label_err = _scores_paths(role_dir, label)
+    if label_err:
+        return _failure(label_err)
     scenarios, perr = parse_scenarios(role, vault_root=vault_root)
     if perr:
         return _failure(perr)
@@ -132,15 +148,13 @@ def record_score(
         "scores": scores,
         "total": total,
         "max": len(DIMENSIONS) * 2,
+        "label": label,
         "notes": notes,
     }
-    evals = role_dir / "evals"
-    evals.mkdir(parents=True, exist_ok=True)
-    jsonl = evals / "scores.jsonl"
+    jsonl.parent.mkdir(parents=True, exist_ok=True)
     with jsonl.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    md = evals / "scores.md"
     lines = [
         f"## {now.strftime('%Y-%m-%d %H:%M')} {scenario}",
         "",
@@ -157,12 +171,14 @@ def record_score(
     return make_success("role_eval", data=record)
 
 
-def summarize(role: str, *, vault_root=None):
+def summarize(role: str, *, vault_root=None, label: str = "baseline"):
     role_dir, err = _role_dir(role, vault_root)
     if err:
         return _failure(err)
     assert role_dir is not None
-    jsonl = role_dir / "evals" / "scores.jsonl"
+    jsonl, _md, label_err = _scores_paths(role_dir, label)
+    if label_err:
+        return _failure(label_err)
     records = []
     if jsonl.is_file():
         for line in jsonl.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -175,7 +191,7 @@ def summarize(role: str, *, vault_root=None):
                 continue
     if not records:
         return make_success("role_eval", data={
-            "role": role, "count": 0, "averages": {}, "total_avg": 0.0,
+            "role": role, "label": label, "count": 0, "averages": {}, "total_avg": 0.0,
         })
     averages = {}
     for key in DIMENSIONS:
@@ -183,7 +199,62 @@ def summarize(role: str, *, vault_root=None):
         averages[key] = round(sum(values) / len(values), 2)
     total_avg = round(sum(r.get("total", 0) for r in records) / len(records), 2)
     return make_success("role_eval", data={
-        "role": role, "count": len(records),
+        "role": role, "label": label, "count": len(records),
         "averages": averages, "total_avg": total_avg,
         "max": len(DIMENSIONS) * 2,
+    })
+
+
+def coverage(*, vault_root=None, label: str = "baseline"):
+    """检查每个角色 scenarios 与已评分场景的覆盖率（不写盘）。"""
+    roles_dir = _vault_root(vault_root) / "roles"
+    if not roles_dir.is_dir():
+        return _failure(f"vault roles directory not found: {roles_dir}")
+    roles: list[dict] = []
+    expected_total = 0
+    scored_total = 0
+    for role_dir in sorted(p for p in roles_dir.iterdir() if p.is_dir()):
+        role = role_dir.name
+        if not _ROLE_RE.fullmatch(role):
+            continue
+        scenarios, err = parse_scenarios(role, vault_root=vault_root)
+        if err:
+            return _failure(err)
+        expected = [s["id"] for s in (scenarios or [])]
+        jsonl, _md, label_err = _scores_paths(role_dir, label)
+        if label_err:
+            return _failure(label_err)
+        records: list[dict] = []
+        if jsonl.is_file():
+            for line in jsonl.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row, dict):
+                    records.append(row)
+        scored = {str(r.get("scenario")) for r in records if r.get("scenario")}
+        missing = sorted(set(expected) - scored)
+        extra = sorted(scored - set(expected))
+        expected_total += len(expected)
+        scored_total += len(set(expected) & scored)
+        roles.append({
+            "role": role,
+            "expected": len(expected),
+            "scored": len(set(expected) & scored),
+            "records": len(records),
+            "missing": missing,
+            "extra": extra,
+            "complete": bool(expected) and not missing and not extra,
+        })
+    return make_success("role_eval", data={
+        "label": label,
+        "roles": roles,
+        "totals": {
+            "roles": len(roles),
+            "expected": expected_total,
+            "scored": scored_total,
+            "missing": expected_total - scored_total,
+            "complete_roles": sum(1 for r in roles if r["complete"]),
+        },
     })
