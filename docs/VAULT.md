@@ -62,7 +62,7 @@ aiflow/                         # 仓库根
 - **文档读原路径或你放置的 `docs/`**：`references/index.json` 只登记路径；aiflow 不自动复制；`reference add --copy` 仅用于允许复制的资料。
 - `profile.yaml` 属于执行层，默认留在 `data/workspaces/`；`state.yaml` 只记录 `execution.profile` 路径，**不在 vault 复制第二份 profile**。
 - `clean --purge --global-cache` 只删 `data/`，**永不删 `vault/`**。
-- `company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；当前代码只清前者（Phase 1 补）。
+- `company purge` 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`（已实现）。
 
 ### 1.3 备份与换公司
 
@@ -347,10 +347,10 @@ review_at: 2027-02-26
 - 默认只存**派生规则 + 路径引用**，不复制公司原文。
 - 需要复制时显式 `--copy`。
 - 每条记忆带 `company` / `confidentiality`。
-- `aiflow company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；当前只清前者（Phase 1 补）。默认不云同步。
+- `aiflow company purge` 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`（已实现）。默认不云同步。
 - 导出按 `confidentiality` 脱敏。
 
-### 4.8 导出/导入（Target；`aiflow export` 尚未实现）
+### 4.8 导出/导入（已实现）
 
 - 按项目导出，不导出整个工具。
 - 导出内容：`vault/projects/<p>/`（含 `PROJECT.md`/`state.yaml`/记忆；`docs/` 只含你放置的文档）+ `execution.profile` 引用 + 角色/剧本版本；**不导出公司代码**；`references/` 默认只导出路径清单。
@@ -372,13 +372,13 @@ Phase 1 迁移：
 6. `rag_db` 保留在 `data/rag_db`（可外置）。
 7. 迁移生成 `vault/projects/<p>/MIGRATION.md`：来源路径、时间、文件数、未迁项、回滚方式。
 
-**原则**：vault 是资产；data 是执行配置/缓存。迁移只迁可复用记忆，不迁聊天/临时日志；迁移前先 `export`（Target）或手工备份。
+**原则**：vault 是资产；data 是执行配置/缓存。迁移只迁可复用记忆，不迁聊天/临时日志；迁移前先 `export` 或手工备份。
 
 ---
 
 ## 6. 备份与换公司
 
-- 离开公司：`aiflow export <project>`（Target，尚未实现）→ 脱敏；`aiflow company purge --company <X> --yes`（Target 同时清 data+vault）；检查项目 `git status`。
+- 离开公司：`aiflow export <project>`（已实现）→ 脱敏；`aiflow company purge --company <X> --yes`（同时清 data+vault）；检查项目 `git status`。
 - 新公司：复制 aiflow 本体 + `vault/`；`aiflow setup`；大包按需挂载。
 - `vault/` 单独私有仓库/U 盘备份；代码仓库保持干净。
 

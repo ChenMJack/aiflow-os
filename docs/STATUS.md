@@ -7,35 +7,35 @@
 
 ## 0. 当前态 vs 目标态（先读）
 
-> v4 文档里同时存在“已实现的执行层”和“尚未实现的角色/剧本/vault 层”。
-> **先看这张表，避免把 Target 当 Current。**
+> vault/角色/剧本/state/handoff 层已随 Phase 0-4 陆续落地；本表只保留**仍未实现**的残余项。
+> **先看这张表，避免把已实现项误当 Target，或把 Target 当 Current。**
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`） | 不变；补 `export`/`scaffold` CLI |
-| 记忆 | `data/workspaces/<p>/` 下的 profile/db/ledger/knowledge/cases/references | `vault/projects/<p>/` 存记忆 + `PROJECT.md`/`state.yaml`/`docs/`；`vault/projects/index.yaml` 做项目注册表；`data/workspaces` 只留执行配置/缓存 |
-| 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（Phase 3+） |
-| 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 角色包按阶段 |
-| 状态/交接 | SQLite 任务状态；无 `state.yaml`/`handoffs` | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl` |
-| 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+） |
-| 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（Phase 3） |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`） | Windows 实机验收、RAG 可选包（按需） |
+| 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线 | 长期使用后的索引/清理收敛（按需） |
+| 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
+| 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
+| 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI | 预算接线（Phase 3 目标，未做） |
+| 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+，未做） |
+| 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（未做） |
 | 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8）；`aiflow edit serve` 中文工作台（P4-2） | 看板/编辑增强按需 |
 
-**规则**：文档里凡出现 `vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export`、`aiflow scaffold`、conductor skill，默认都是 **Target**，直到本表把它们移到 Current。
+**规则**：本表是 Current/Target 的唯一判定处；出现在 Current 列即按已实现使用，只有仍在 Target 列且未标注“已实现”的才算未落地。`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export/scaffold/import`、conductor skill 均已在 Current 列。
 
 **单一事实源**：阶段、交付物、测试范围、FEASIBILITY 提交时机以本文 §2/§7 为准；其他文档只引用，不重复细节；发现冲突先改本文，再改引用。
 
-**v4.2 统一存储模型（Target）**：
+**v4.2 统一存储模型（已实现；按需收敛）**：
 
 - `vault/projects/<p>/`：`PROJECT.md`、`state.yaml`、`knowledge/`、`requirements/`、`standards/`、`handoffs/`、`cases/`、`references/`、`docs/`、`events.jsonl`。
 - `vault/projects/index.yaml`：项目注册表（代码路径 → 项目目录）。
 - `data/workspaces/<p>_<hash>/`：`profile.yaml`、`aiflow.db`、`ledger.jsonl`、`artifacts/`、`collect/`、`index/`、构建目录。
 - **代码永不复制**：`workspace.code_root` 指向 git 克隆处；VS Code + CC + aiflow 在原项目打开。
 - **文档读原路径或你放置的 `docs/`**：`references/index.json` 只登记路径；aiflow 不自动复制。
-- 第一次项目对话创建 `PROJECT.md` + `state.yaml` + `index.yaml`；`state.yaml` 记录 `mode/industry/role`；Target CLI `aiflow project attach`。
+- 第一次项目对话创建 `PROJECT.md` + `state.yaml` + `index.yaml`；`state.yaml` 记录 `mode/industry/role`；`aiflow project attach` 已实现。
 - `state.yaml` 只记录 `execution.profile` 路径，不在 vault 复制第二份 profile。
 - `data/` 是缓存/执行配置；`vault/` 是资产。`clean --purge --global-cache` 只删 `data/`，永不删 `vault/`。
-- `company purge` Target 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；`export` Target 导出 vault 项目 + profile 引用。
+- `company purge` 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`；`export` 导出 vault 项目 + profile 引用（均已实现）。
 
 ---
 

@@ -153,8 +153,8 @@ pytest -q                   # 基线见 docs/STATUS.md
 
 1. 停掉你启动的服务/进程。
 2. 公司仓库 `git status` 必须干净。
-3. 导出自己的记忆：`aiflow export <project> --out <usb/...>`（**Target，尚未实现**；脱敏）。
-4. 清公司数据：`aiflow company purge --company <X> --yes`（默认 dry-run；Target 同时清 data+vault）。
+3. 导出自己的记忆：`aiflow export <project> --out <usb/...>`（已实现；按 `confidentiality` 脱敏）。
+4. 清公司数据：`aiflow company purge --company <X> --yes`（默认 dry-run；同时清 data+vault）。
 5. 卸载注册/技能：`./scripts/uninstall.sh --yes`（可选 `--remove-tool-dir`）。
 6. 清工具侧缓存：`aiflow clean --purge --global-cache --yes`（**只删 `data/`，不删 `vault/`**；迁移完成前 data 含 knowledge/cases/references，先备份/迁移）。
 7. 只带走：aiflow 本体 + `vault/`（含你放置的文档，按公司合规决定）+ 脱敏导出；不带公司代码/日志/未授权原始资料。
@@ -181,7 +181,7 @@ pytest -q                   # 基线见 docs/STATUS.md
 - 第一个对话结束明确“重启后可用”。
 - 第二个对话能完成项目接管/侦察，随后直接提需求。
 - 公司项目 `git status` 全程干净（除授权 patch/scaffold）。
-- 记忆可导出/清理；换公司不带上家数据（**Target**：`export` + `company purge` 同时覆盖 vault；当前 `export` 未实现）。
+- 记忆可导出/清理；换公司不带上家数据（`export` 已实现，导出 vault 项目 + profile 引用；`company purge` 同时覆盖 data 与 vault）。
 - 离线包可在无网络机器安装（Linux/Windows 已验证；细节见 `PORTABLE_DISTRIBUTION.md`、`WINDOWS_ACCEPTANCE.md`）。
 
 ---

@@ -128,9 +128,9 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 执行类工具 `profile` 可省略：按 cwd 向上解析（嵌套取最深）；显式 profile 优先。
 
-## v4 角色/剧本（Target；Phase 1 后生效）
+## v4 角色/剧本（已实现；按需使用）
 
-> 当前**未实现**：`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 都不存在。见 `docs/STATUS.md` §0。
+> `vault/roles/`（12 角色）、`vault/playbooks/`（7 剧本）、`role.yaml`/`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 均已落地。Current/Target 以 `docs/STATUS.md` §0 为准。
 
 - 角色/剧本在 `vault/roles/`、`vault/playbooks/`；不在项目目录。
 - 主 CC 读 `state.yaml` + `playbook.yaml`，提路线，派角色子对话。

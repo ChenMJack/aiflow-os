@@ -32,9 +32,9 @@
 
 ---
 
-## 0.5 v4 角色/剧本扩展（Target，第一等扩展点）
+## 0.5 v4 角色/剧本扩展（第一等扩展点）
 
-> 当前未实现 `vault/`；Phase 0 先建目录。角色/剧本是知识，不是 Python 核心；新增不应改 `aiflow/`。
+> `vault/` 已建。角色/剧本是知识，不是 Python 核心；新增不应改 `aiflow/`。Current/Target 见 `docs/STATUS.md` §0。
 
 ### 0.5.1 加一个角色
 

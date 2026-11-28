@@ -147,14 +147,14 @@ eval:
 
 ---
 
-## 8. 工具权限（Target；当前只有 aiflow 工具硬边界）
+## 8. 工具权限（已实现：`aiflow role guard` + P4-6 write guard）
 
-- `tools`：允许的工具白名单（Target；Phase 1 加进 `role.yaml`）。
+- `tools`：允许的工具白名单（`role.yaml` 可选字段；缺省不限制，`reviewer` 已启用）。
 - `recommended_tools`：建议使用（advisory，不是权限）。
 - `forbidden_actions`：明确禁止（如 review 禁止写项目/部署）。
 - `read_only`：只读模式。
 - 副作用（patch/build/deploy/commit）由主 CC 执行；角色只建议。
-- **强制机制现状**：aiflow policy 只覆盖 aiflow 工具入口，**不拦 CC 原生 `Write`/`Edit`**。Phase -1 必须验证“子 agent 只读 + 报告返回”；若给写权限，仅限 `vault/`/`handoffs/`；公司项目写只能由主 CC 应用 patch。hooks/权限硬化 Phase 2。
+- **强制机制现状**：`aiflow role guard` 对显式调用它的入口（conductor/CLI）生效；CC 原生 `Write`/`Edit` 由 P4-6 PreToolUse write guard 硬拦（已安装，仅注册项目内生效；Bash 为 best-effort）。角色写权限仅限 `vault/`/`handoffs/`；公司项目写只能由主 CC 应用 patch。
 
 ---
 
