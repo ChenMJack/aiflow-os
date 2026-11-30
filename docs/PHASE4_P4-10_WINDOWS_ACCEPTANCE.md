@@ -1,9 +1,9 @@
 # Phase 4 P4-10 Windows RAG 绿色运行时验收记录
 
-> 层级：L2 记录｜状态：✅ **PASS**（2026-11-30；修复 F1/F2 后，文档路径与功能链路均通过）｜日期：2026-11-30
+> 层级：L2 记录｜状态：✅ **PASS**（2026-11-30；修复 F1/F2 后文档路径与功能链路通过；全量 1623 passed + 51 skipped, 0 failed）｜日期：2026-11-30
 > 上位：`docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_RAG_ADDON_PLAN.md` §5.3、`docs/STATUS.md` §3
 > 边界：未写公司项目；只写工具侧 runtime 目录、`E:\aiflow\p410-data`、`dist/`；未提交、未 push。
-> 结论：Windows 绿色 RAG 可用。首跑发现 2 个 Windows 缺陷（F1 绿色启动器安装文件锁、F2 addon 漏 marker 依赖），已在 HEAD `6007623` 之上修复并复验：文档原命令 `.\aiflow.cmd runtime add-rag ... --yes` 成功，`doctor` 为 OK，检索命中 p54/p53。剩余 F3 是主机满载导致的既有测试 120s 超时，非本功能回归。
+> 结论：Windows 绿色 RAG 可用。首跑发现 2 个 Windows 缺陷（F1 绿色启动器安装文件锁、F2 addon 漏 marker 依赖），已在 HEAD `6007623` 之上修复并复验：文档原命令 `.\aiflow.cmd runtime add-rag ... --yes` 成功，`doctor` 为 OK，检索命中 p54/p53。F3（主机满载导致的既有测试 120s 超时）已在空闲主机复跑消除：1623 passed + 51 skipped, 0 failed（235.77s）。
 
 ---
 
@@ -11,6 +11,7 @@
 
 - 基线 HEAD：`6007623c23a5518d9265fee8d34153f4342f3802`；修复为本轮工作树改动（见 §5）。
 - 全量测试（修复前，HEAD `6007623`）：**1618 passed + 51 skipped + 1 failed**（898.48s）；唯一失败为既有 `test_offline_assets` 的 120s 超时，根因是主机 CPU 100%（F3），不是代码回归。
+- 全量测试（修复后，空闲主机，`fix/p4-10-windows-rag` @ `978d104`）：**1623 passed + 51 skipped, 0 failed**（235.77s；墙钟 14:00:56–14:04:55）。F3 消除。
 - 修复后定向回归：**148 passed**（RAG addon / CLI / ping / project / memory / handoff / gate）。
 - Runtime：PASS。最终包 70,128,128 B；`--version`、`serve --check` 10 工具、`setup --dry-run` 指向 `...\runtime\aiflow.cmd`。
 - Addon：修复后默认构建自动得到 **73 wheels**（含 `overrides`）；无手工补包。
@@ -19,7 +20,7 @@
 - 索引/检索：ready / 2 文件 / 106 页 / 164 块 / dim 1024；6 条查询全部命中预期页。
 - 卸载：38,667 文件删除、pylib 63MB、模型保留、`doctor` 回 warn、`serve --check` 仍 10 工具。
 
-**判定**：Windows RAG **PASS**（功能 + 文档路径）。F3 需空闲主机复跑全量测试以获得 0 failed 的基线。
+**判定**：Windows RAG **PASS**（功能 + 文档路径 + 全量测试 0 failed）。
 
 ---
 
@@ -92,7 +93,8 @@ FAILED tests/contract/test_offline_assets.py::test_core_bundle_contains_packs_an
 - 手工直接运行同一脚本：`bash scripts/bundle_core.sh --out <tmp> --allow-dirty` **exit 0，9m10s**，产出 1,043,607 B core 包。
 - 根因是主机负载：`wmic cpu get loadpercentage` = **100**；20 次 `/usr/bin/true` 6.3s、20 次 `cmd /c exit` 7.5s。脚本按 483 个文件逐个 `mkdir`+`cp`，约 966 次进程创建，必然超过测试硬编码的 120s。
 - 计数：旧基线 1600 passed + 51 skipped @ `35e41de`；本次含新增测试为 1619 项，1618 passed + 1 failed 数量吻合。
-- 修复 F1/F2 新增 4 条契约测试；定向回归 **148 passed**。全量测试需在空闲主机复跑（F3）。
+- 修复 F1/F2 新增 4 条契约测试；定向回归 **148 passed**。
+- **修复后空闲主机全量复跑**（`date` 记录：14:00:56 开始，14:04:55 结束）：**1623 passed + 51 skipped, 0 failed**，pytest 计时 235.77s。F3 消失，`test_offline_assets` 通过。
 
 ### 4.2 重建 Windows runtime
 
@@ -240,7 +242,7 @@ $env:HF_HUB_OFFLINE="1"; $env:TRANSFORMERS_OFFLINE="1"
 |---|---|---|---|
 | F1 | 高 | Windows 上从绿色启动器执行 `runtime add-rag` 无法覆盖启动器已加载的 core `.pyd`（`yaml`） | ✅ 已修复：ping/project/memory/handoff_gate 的 yaml 改为惰性导入；新增 `test_cli_import_does_not_load_yaml`；文档原命令复验 PASS |
 | F2 | 高 | Windows 本机构建 addon 漏掉 marker 依赖（`overrides`），wheel 集不完整 | ✅ 已修复：构建器按目标 Python 环境做 marker 闭包补齐；默认构建复验 73 wheels；新增 3 条契约测试 |
-| F3 | 中（环境） | 既有测试 `test_offline_assets` 在 120s 内无法完成 | ⏳ 未改代码：主机满载（CPU 100%）；脚本直接运行 exit 0 但耗时 9m10s；需空闲主机复跑全量 |
+| F3 | 中（环境） | 既有测试 `test_offline_assets` 在 120s 内无法完成 | ✅ 已消除：空闲主机复跑 **1623 passed + 51 skipped, 0 failed**（235.77s）；未改代码 |
 
 修复涉及文件：
 
@@ -257,8 +259,8 @@ tests/contract/test_rag_addon.py
 
 ## 6. 建议的下一步
 
-1. 在**空闲主机**重跑 Windows 全量 `pytest -q`，确认 F3 消失、拿到 0 failed 基线（修复新增 4 条测试）。
-2. Linux 侧对上述 6 个文件跑全量回归（跨平台门）；确认后提交。
+1. ✅ **已完成**：空闲主机全量 `pytest -q` → **1623 passed + 51 skipped, 0 failed**（235.77s；14:00:56–14:04:55）。
+2. Linux 侧对上述 6 个文件跑全量回归（跨平台门）；确认后合并。
 3. Windows 用户按修复后的 runtime/addon 使用文档原命令即可；旧 runtime（无 F1 修复）或旧 addon（72 wheels）仍会复现 §4.5/§4.4 的错误。
 
 ---
@@ -283,4 +285,4 @@ E:\aiflow\p410-doctor3.log / p410-doctor4.log / p410-doctor-after-remove.log
 
 ---
 
-_最后更新：2026-11-30｜Windows RAG PASS：F1/F2 已修复并复验（文档原命令安装、doctor OK、检索 p54/p53）；F3 为主机满载导致的既有测试超时，待空闲主机复跑。_
+_最后更新：2026-11-30｜Windows RAG PASS：F1/F2 已修复并复验（文档原命令安装、doctor OK、检索 p54/p53）；空闲主机全量 1623 passed + 51 skipped, 0 failed（235.77s）。_
