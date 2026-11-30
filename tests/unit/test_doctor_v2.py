@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
+
 from aiflow.doctor.checks import run_doctor
 from aiflow.doctor.report import render
 
@@ -165,3 +167,21 @@ deploy: {{adapter: jlink, device: Cortex-M0}}
     )
     report = run_doctor(str(p))
     assert (report.ready or {}).get("missing") == [], report.ready
+
+
+def test_v2_ready_offers_host_and_target_build_and_filters_stale_unknown(tmp_path):
+    p = _mk_v2_project(tmp_path)
+    path = Path(p)
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["capabilities"]["unknown"].extend([
+        "build.target (no target kit / board)",
+        "deploy.host (board IP)",
+    ])
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    report = run_doctor(p)
+    ready = report.ready or {}
+    commands = [c["command"] for c in ready.get("can_run", []) if c["kind"] == "build"]
+    assert any("--host" in c for c in commands)
+    assert any("--target" in c for c in commands)
+    assert not any(str(u).startswith("build.target") for u in ready.get("unknown", []))

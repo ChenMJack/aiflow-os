@@ -460,11 +460,17 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
     # 能跑什么命令：只列缺项为 0 的 build/deploy，避免“Ready 可 deploy”自相矛盾。
     can_run: list[dict[str, str]] = []
     if prof.build.adapter and not any(m.startswith("build.") for m in missing):
-        can_run.append({
-            "command": f"aiflow build --profile {profile_path}",
-            "adapter": prof.build.adapter,
-            "kind": "build",
-        })
+        build_commands = []
+        if getattr(prof, "build_host", None) is not None:
+            build_commands.append(f"aiflow build --profile {profile_path} --host")
+        if getattr(prof, "build_target", None) is not None:
+            build_commands.append(f"aiflow build --profile {profile_path} --target")
+        for command in (build_commands or [f"aiflow build --profile {profile_path}"]):
+            can_run.append({
+                "command": command,
+                "adapter": prof.build.adapter,
+                "kind": "build",
+            })
     if prof.deploy.adapter and not any(m.startswith("deploy.") for m in missing):
         can_run.append({
             "command": f"aiflow deploy --profile {profile_path}",
@@ -478,10 +484,20 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
     })
 
     caps = raw.get("capabilities") or {}
+    unknowns = []
+    for item in (caps.get("unknown") or []):
+        text = str(item)
+        if text.startswith("build.target") and getattr(prof, "build_target", None) is not None:
+            continue
+        if text.startswith("deploy.host") and str(prof.deploy.host or "").strip():
+            continue
+        if text.startswith("deploy.target_dir") and str(prof.deploy.target_dir or "").strip():
+            continue
+        unknowns.append(item)
     report.ready = {
         "can_run": can_run,
         "missing": missing,
-        "unknown": list(caps.get("unknown") or []),
+        "unknown": unknowns,
         "fully_ready": len(missing) == 0,
     }
 

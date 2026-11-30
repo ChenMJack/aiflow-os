@@ -10,9 +10,9 @@
 ## 1. 测试分层
 
 - **日常快速**：`./scripts/test.sh fast`（Windows：`.\scripts\test.ps1 fast`；等价 `pytest -q -m "not slow"`）。
-  - 2026-11-30 Linux：**1508 passed + 169 deselected，约 19s**。
+  - 2026-11-30 Linux：**1509 passed + 169 deselected，约 19s**。
 - **全量**：`./scripts/test.sh full`（Windows：`.\scripts\test.ps1 full`；等价 `pytest -q`）；合并/发布前跑，基线见 `docs/STATUS.md`。
-  - 2026-11-30 Linux：**1676 passed + 1 skipped，约 31s**。
+  - 2026-11-30 Linux：**1677 passed + 1 skipped，约 31s**。
 - **契约**：`pytest -q tests/contract`。
 - **单元**：`pytest -q tests/unit`。
 - **aiflow 不调用任何 LLM/API**；测试中不创建真实 LLM 客户端。

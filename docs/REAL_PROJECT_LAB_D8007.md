@@ -32,6 +32,7 @@
 - `aiflow analyze`：1868 文件 / 9904 symbols；COMMON 7220 / FIRMWARE 2684。
 - `aiflow retrieve`：命中了 `winMain.c:3846` 等真实符号。
 - `aiflow build --host`：第一次因 `DEFINES` 失败；补 `X86` 后 **exit 0**，产物 `D8007.bin` 4.2MB，约 16.6s。
+- `aiflow build --target`（OLD_ARM / TQ3568 旧 gcc）：**exit 0**，产物 3.9MB，约 19.5s；`file`/`readelf` = **ELF 64-bit ARM aarch64**，GNU/Linux 4.19.0。
 - `aiflow project remember` + `recall`：记录并召回 “qmake requires X86 define”。
 
 主 CC 子对话（模拟用户首次接管）输出了 verified/inferred/unknown、剧本/角色路线和 5 个批量问题；以下是它暴露的真实缺口。
@@ -46,6 +47,7 @@
 | F2 | `retrieve` 中文/数字分词差：`布局` 直接无 token；`800x480` 丢 `800/480`；符号命中被 `E8000L` 这类数字名噪声占满 | 高 | ✅ 已修：中文整段+二元组、数字/`800x480` 拆分、符号匹配跳过纯数字、同一文件最多 2 条 line hit；新增测试 |
 | F3 | `brief` 不读 README/docs，`Read first: none`，明明有架构文档 | 高 | ✅ 已修：`project_docs` + 合并进 `read_first`；新增测试 |
 | F4 | `doctor` Ready 列 `aiflow deploy`，同一输出 Missing 又写 deploy.host/target_dir 未配 | 中 | ✅ 已修：缺项非 0 不再列入 can_run；新增测试 |
+| F9 | 配好 `build.target` 后，doctor 仍列 “Unknown: build.target”，且 can_run 只给泛化 build | 中 | ✅ 已修：过滤已满足的 capabilities.unknown；v2 分别给 `--host`/`--target`；新增测试 |
 | F5 | `qt-qmake` 分类对 `CONFIG -= qt` 的 C/SDL 项目误导；brief 推 `qt_debug_crash` | 中 | 🚧 待评估：是否增加 `c-qmake`/`sdL-qmake` 子类型或调整 workflow 选择 |
 | F6 | `existing_code_onboarding` 到 memory 结束，没有桥接到 requirement/architect/feature_development | 中 | 🚧 待评估：在 conductor/playbook 层加“接管后转改造”的路由建议 |
 | F7 | `retrieve` 仍是词法检索；中文问“布局”无法语义命中 `LCDConf.h`（文件里是英文 `LCD_SIZE` 注释） | 中 | 记录：先靠 `brief` docs + 定向读文件；RAG 可选，不默认 |
@@ -60,10 +62,10 @@
 | `aiflow/tools/init.py` | 唯一嵌套 `.pro` 自动识别；X86 host 分支预填 |
 | `aiflow/cognition/retrieve.py` | 中文/数字 token、`800x480` 拆分、符号去数字噪声、文件多样性 |
 | `aiflow/tools/brief.py` | README/docs → `project_docs` + `read_first` |
-| `aiflow/doctor/checks.py` | can_run build/deploy 只在缺项为 0 时列出 |
+| `aiflow/doctor/checks.py` | can_run build/deploy 只在缺项为 0 时列出；v2 host/target 分别给命令；过滤已满足的 unknown |
 | tests | `test_retrieve.py`、`test_brief_docs.py`、`test_init_qmake_v2.py`、`test_doctor_readiness.py` |
 
-当前 Linux：**1676 passed + 1 skipped**；fast **1508 passed / 169 deselected**。Windows 未复跑。
+当前 Linux：**1677 passed + 1 skipped**；fast **1509 passed / 169 deselected**。Windows 未复跑。
 
 ---
 
@@ -74,4 +76,4 @@
 3. 可选：在 lab 上跑一个最小 UI 适配任务（先只读分析，再 patch + host build + 截图证据）。
 4. 不提交 lab 源码/产物；不碰 `/opt/D8007`。
 
-_最后更新：2026-11-30｜第一轮真实项目接入 + 构建 + 4 个即时修复。_
+_最后更新：2026-11-30｜第一轮真实项目接入 + host/target 构建 + 4 个即时修复（含 doctor target）。_
