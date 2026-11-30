@@ -69,7 +69,8 @@
 - **绿色运行时自举文档已补（2026-11-30）**：`docs/BOOTSTRAP_GREEN.md`（普通 CC 提示词、解压/注册/RAG/排错）；`cc_skills/onboarding/SKILL.md` 改为绿色运行时/`.venv` 双路线。
 - **F5 已修：C/SDL qmake 类型细分（2026-11-30）**：`CONFIG -= qt` 的 qmake 项目识别为 `c-qmake`，路由 `c_qmake_debug_crash`（复用同一证据/摘要节点），不再误报 `qt_debug_crash`；init 仍生成 v2 `build.host`，doctor 按 host/target 侧检查，崩溃证据走 Linux core_dump 链。lab 只读验证 `brief` 输出 `c-qmake` + `c_qmake_debug_crash`；7 条新增测试。见 `docs/REAL_PROJECT_LAB_D8007.md` §3 F5、ADR-083。
 - **F6 已修：onboarding → 改造路由（2026-11-30）**：playbook schema 增加可选 `next`（default + routes），`existing_code_onboarding` 声明 `change→feature_development`、`architecture→architecture_review`、`bug→debug_crash`，默认留在 `code_init` 不编需求；`playbook validate` 校验目标剧本存在与 phase 合法；conductor skill 增加 1.1 节。12 条新增测试。并已在真实 lab 用 `architecture` 路由跑通架构评审（architect+reviewer，只读，产物在 lab vault），完成入口/触摸/Gutta/链接重复符号/PLC 并发 5 项本地查证（链接实验发现 `wifi.h` 142 处 ODR 冲突，风险升 high）；见 `docs/REAL_PROJECT_LAB_D8007.md` §6。ADR-084。
-- **下一步**：P4-10 已收口；F5/F6 已修（含 L1 文档同步）；转真实项目使用或其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **lab ODR 修复验证（2026-11-30）**：`Font.h` 82 个 `GUI_FONT` 改 `extern` + `InstallFont.c` 单定义；`wifi.h` 3 全局改 `extern` + `wifi.c` 单定义；去掉 `-Wl,--allow-multiple-definition` 后 host 4,371,176 B / target 4,053,064 B（ELF aarch64）均 rc=0。仅 lab；公司源码未改。见 `docs/REAL_PROJECT_LAB_D8007.md` §6。
+- **下一步**：P4-10 已收口；F5/F6 已修（含 L1 文档同步）；lab ODR 已修并验证；转真实项目使用或其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
