@@ -120,7 +120,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 当前真实残余（均按需，不默认启动）：
 
-1. P4-10 RAG 绿色运行时外挂包：Linux + Windows 均已验收 PASS（F1/F2 已修；定向回归 148 passed；全量待空闲主机复跑）。
+1. P4-10 RAG 绿色运行时外挂包：Linux + Windows 均已验收 PASS（F1/F2 已修；定向 148 passed；全量 1623 passed + 51 skipped, 0 failed，235.77s）。
 
 P4-4 Windows 已于 2026-11-28 PASS（HEAD `3f432f7`，11.3 #1~#7）；最终 HEAD `35e41de` 重建包快速验证 10 工具；Windows 全量 1600 passed + 51 skipped，基线见 `docs/STATUS.md` §3。
 

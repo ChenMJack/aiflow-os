@@ -1,6 +1,6 @@
 # Phase 4：RAG 绿色运行时外挂包（计划）
 
-> 层级：L2 计划｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS；✅ Windows 实机 PASS（F1/F2 修复后）｜最后更新：2026-11-30
+> 层级：L2 计划｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS；✅ Windows 实机 PASS（F1/F2/F3 已处理；全量 1623 passed + 51 skipped, 0 failed）｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-081、`docs/PHASE4_BACKLOG.md` §1、`docs/PORTABLE_DISTRIBUTION.md` §2B
 > 规则：先 ADR + 测试计划，再实现；真实构建/下载前需用户确认。
 
@@ -164,7 +164,7 @@ Windows（2026-11-30，基线 HEAD `6007623` + 修复）：首跑发现 F2（默
 3. **[完成]** `runtime add-rag` CLI + 安装/卸载/状态 + 契约测试。
 4. **[完成]** `bundle_rag_addon.sh` 构建脚本 + dry-run 测试。
 5. **[完成]** Linux 真实构建 + 验收（2026-11-30 PASS；见 `docs/PHASE4_P4-10_REPORT.md` §4）。
-6. **[完成]** Windows 真机验收 PASS（2026-11-30）：F1（惰性 yaml）与 F2（marker 闭包）已修复；文档原命令安装、doctor、检索均通过。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
+6. **[完成]** Windows 真机验收 PASS（2026-11-30）：F1（惰性 yaml）与 F2（marker 闭包）已修复；文档原命令安装、doctor、检索均通过；空闲主机全量 1623 passed + 51 skipped, 0 failed。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 
 证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（19 passed；另含 runtime setup/embedder/doctor 回归测试）。
 
@@ -185,4 +185,4 @@ Windows（2026-11-30，基线 HEAD `6007623` + 修复）：首跑发现 F2（默
 
 ---
 
-_最后更新：2026-11-30｜Linux PASS；Windows 实机 PASS（F1 惰性 yaml + F2 marker 闭包已修复并复验）。_
+_最后更新：2026-11-30｜Linux + Windows 实机 PASS；Windows 全量 1623 passed + 51 skipped, 0 failed（F3 已消除）。_

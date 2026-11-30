@@ -1,6 +1,6 @@
 # Phase 4 P4-10：RAG 绿色运行时外挂包（实现 + Linux 验收报告）
 
-> 层级：L2 报告｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS（2026-11-30）；✅ Windows 实机 PASS（2026-11-30，修复 F1/F2 后）｜最后更新：2026-11-30
+> 层级：L2 报告｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS（2026-11-30）；✅ Windows 实机 PASS（2026-11-30，F1/F2/F3 已处理）｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-081、`docs/PHASE4_RAG_ADDON_PLAN.md`
 > 边界：Linux 已用真实 cp311 runtime + 真实 PDF 验收；Windows 已实机（2026-11-30，见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`）；产物在 `dist/`（gitignored，不提交）。
 
@@ -118,7 +118,7 @@ pytest -q                                    → 1673 passed + 1 skipped
 ## 6. Windows 结果与剩余
 
 1. **Windows 实机验收 PASS（2026-11-30）**：首跑发现 **F1**（绿色启动器 `runtime add-rag` 无法覆盖已加载的 core `.pyd`）与 **F2**（Windows 本机构建 addon 漏 `overrides`）；已修复（惰性 yaml + 构建器 marker 闭包）并复验：文档原命令安装成功、`doctor` OK、检索 p54/p53。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
-2. **Windows 基线**：修复前 `pytest -q` → 1618 passed + 51 skipped + 1 failed（既有 `test_offline_assets` 120s 超时，主机 CPU 100%）；修复新增 4 条契约测试，定向回归 148 passed；需空闲主机复跑全量拿 0 failed。
+2. **Windows 基线**：修复后空闲主机 `pytest -q` → **1623 passed + 51 skipped, 0 failed**（235.77s）；修复前 1618 passed + 51 skipped + 1 failed（F3）已消除；修复新增 4 条契约测试，定向回归 148 passed。
 3. **真实项目长期使用**：RAG 体积/索引耗时/卸载后的 pylib 覆盖风险需在真实项目观察。
 
 ### 6.1 Windows 实机结果摘要（2026-11-30，基线 HEAD `6007623` + 本轮 F1/F2 修复）
@@ -134,8 +134,9 @@ pytest -q                                    → 1673 passed + 1 skipped
 | 检索 | 6/6 命中：p54/p53、p20/p18、p8、p21、p7、p48；修复后安装再抽查 p54/p53 |
 | 卸载 | 38,667 文件；pylib 63MB；模型保留；`doctor` 回 warn；10 工具 |
 | 定向测试 | 148 passed（含新增 4 条：marker 闭包 3 + CLI 不加载 yaml 1） |
+| 全量测试（空闲主机） | ✅ 1623 passed + 51 skipped, 0 failed（235.77s；14:00:56–14:04:55） |
 
-结论：**Windows RAG PASS**；F3（既有测试 120s 超时）需空闲主机复跑全量。
+结论：**Windows RAG PASS**；全量测试 0 failed，F3 已消除。
 
 ---
 
@@ -148,7 +149,7 @@ pytest -q                                    → 1673 passed + 1 skipped
 | runtime 打包漏模块 | ✅ 已修复嵌套 `rag/` 误排除并加测试 |
 | Windows 文件锁（F1） | ✅ ping/project/memory/handoff_gate 的 yaml 改为惰性导入；`import aiflow.cli` 不加载 yaml 有测试 |
 | 跨 Python marker 依赖（F2） | ✅ 构建器按目标 Python 环境补 marker 闭包；Windows 补上 `overrides`（72→73 wheels） |
-| Windows 全量测试超时（F3） | ⏳ 主机 CPU 100% 导致既有 120s 超时；空闲主机复跑后方可宣称 Windows 全绿 |
+| Windows 全量测试超时（F3） | ✅ 已消除：空闲主机 1623 passed + 51 skipped, 0 failed（235.77s） |
 | 模型路径不一致 | ✅ embedder 改用 `MODELS_DIR`，与 doctor/安装器一致 |
 | 2GB/2.2GB 体积 | 默认不产；模型单独；`--from-dir` 可复用 |
 | 卸载误删 | 只按 `RAG.json` 记录删除；本次 38,676 文件删除后 core 10 工具正常 |
@@ -157,4 +158,4 @@ pytest -q                                    → 1673 passed + 1 skipped
 
 ---
 
-_最后更新：2026-11-30｜P4-10 Linux + Windows 实机 PASS（F1/F2 已修）；Windows 全量测试待空闲主机复跑（F3）。_
+_最后更新：2026-11-30｜P4-10 Linux + Windows 实机 PASS（F1/F2 已修）；Windows 空闲主机全量 1623 passed + 51 skipped, 0 failed。_
