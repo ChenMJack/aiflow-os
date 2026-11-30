@@ -161,6 +161,19 @@ def _find_build_markers(
     return out
 
 
+def _find_nested_pro(root: Path, max_depth: int = 3) -> Path | None:
+    """根目录没有 .pro 时，找唯一嵌套 .pro（跳过 build/cache）；多个则不猜。"""
+    candidates: list[Path] = []
+    for pro in root.rglob("*.pro"):
+        rel = pro.relative_to(root)
+        if len(rel.parts) - 1 > max_depth:
+            continue
+        if any(part in _SKIP_DIRS or part.startswith("build") for part in rel.parts):
+            continue
+        candidates.append(rel)
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def _detect_project_type(root: Path) -> tuple[str, dict[str, str], list[str]]:
     """返回 (project_type, toolchain_hints, detected_files)。"""
     hints: dict[str, str] = {}
@@ -339,14 +352,20 @@ def _scan(
     # qt-qmake：host 骨架可自动填；pro_file/qmake 无法唯一确定时明确提示
     if r.project_type == "qt-qmake":
         pros = sorted(project_dir.glob("*.pro"))
-        if not pros:
+        nested = None if pros else _find_nested_pro(project_dir)
+        if not pros and nested is None:
             r.gaps.append(
-                "build.host.pro_file (no root .pro; set nested .pro path manually)"
+                "build.host.pro_file (no unique .pro; set nested .pro path manually)"
             )
         elif len(pros) > 1:
             names = ", ".join(p.name for p in pros)
             r.gaps.append(
                 f"build.host.pro_file (multiple .pro: {names}); choose one"
+            )
+        elif nested is not None:
+            r.build_system = "qmake"
+            r.gaps.append(
+                f"build.host.pro_file auto-detected: {nested.as_posix()} (verify)"
             )
         if not shutil.which("qmake"):
             r.gaps.append(
@@ -516,10 +535,19 @@ def _render_qmake_v2_yaml(
     root = Path(abs_root)
     pros = sorted(root.glob("*.pro"))
     pro_file = pros[0].name if len(pros) == 1 else ""
+    if not pro_file:
+        nested = _find_nested_pro(root)
+        pro_file = nested.as_posix() if nested is not None else ""
     qmake = shutil.which("qmake") or ""
     build_dir = str(Path(workspace_dir) / "build-host") if workspace_dir else ""
     wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
     ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
+    defines_line = ""
+    pro_path = root / pro_file if pro_file else None
+    if pro_path is not None and pro_path.is_file():
+        text = pro_path.read_text(encoding="utf-8", errors="replace")
+        if "contains(DEFINES, X86)" in text:
+            defines_line = '    defines: ["X86"]                    # host branch detected; verify\n'
 
     text = f"""version: 2
 
@@ -544,7 +572,7 @@ build:
     qmake: {_yaml_quote(qmake)}          # TODO: verify host qmake absolute path
     pro_file: {_yaml_quote(pro_file)}    # TODO: set when empty / multiple .pro
     spec: ""                             # empty = qmake default host spec
-    build_dir: {_yaml_quote(build_dir)}
+{defines_line}    build_dir: {_yaml_quote(build_dir)}
     target: ""                           # empty = derive from .pro TARGET
 
 deploy:

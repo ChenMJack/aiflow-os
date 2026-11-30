@@ -61,3 +61,28 @@ def test_qmake_init_profile_doctor_has_no_cross_toolchain_missing(tmp_path, monk
 
     assert not any("build.toolchain.path" in m for m in ready["missing"])
     assert any("deploy.host" in m for m in ready["missing"])
+
+def test_qmake_init_detects_nested_pro_and_x86_define(tmp_path, monkeypatch):
+    proj = tmp_path / "nested"
+    app = proj / "FIRMWARE" / "APP"
+    app.mkdir(parents=True)
+    (app / "APP.pro").write_text(
+        "TEMPLATE = app\n"
+        "TARGET = app\n"
+        "if(contains(DEFINES, X86)) {\n"
+        "  LIBS += -lSDL2\n"
+        "} else {\n"
+        "  error(\"No valid DEFINES set\")\n"
+        "}\n"
+    )
+    _fake_qmake_on_path(tmp_path, monkeypatch)
+    out = tmp_path / "ws"
+
+    r = init_project(str(proj), output_dir=str(out))
+
+    assert r.ok, r.to_dict()
+    data = yaml.safe_load(Path(r.data["profile_yaml"]).read_text())
+    host = data["build"]["host"]
+    assert host["pro_file"] == "FIRMWARE/APP/APP.pro"
+    assert host["defines"] == ["X86"]
+    assert data["build"]["host"]["adapter"] == "qmake"

@@ -20,8 +20,8 @@ TOOL_NAME = "retrieve_context"
 
 # 每个片段带多少行上下文（架构 §4.4：5 行 × top_k，token 可控）
 _CONTEXT_LINES = 5
-# query 拆词：字母数字下划线，长度 ≥2
-_TOKEN_RE = re.compile(r"[A-Za-z_]\w{1,}")
+# query 拆词：ASCII 标识符 / 连续数字 / 中文片段（≥2 字）；中文再拆二元组。
+_TOKEN_RE = re.compile(r"\d+x\d+|[A-Za-z_]\w{1,}|\d{2,}|[\u4e00-\u9fff]{2,}")
 
 # 常见关键字，作为 query token 无区分度（阶段 9 用停用词表替代 IDF）
 _STOPWORDS = {
@@ -34,13 +34,30 @@ _STOPWORDS = {
 
 
 def _tokenize(query: str) -> list[str]:
-    """把 query 拆成检索词，保序去重，去掉停用词。"""
+    """把 query 拆成检索词，保序去重，去掉停用词。
+
+    - ASCII 标识符：`winMain` / `x480`
+    - 连续数字：`800` / `480`
+    - 中文片段：整段 + 二元组（`主窗口` → `主窗口`/`主窗`/`窗口`）
+    """
     seen: list[str] = []
-    for t in _TOKEN_RE.findall(query):
-        if t.lower() in _STOPWORDS:
-            continue
-        if t not in seen:
-            seen.append(t)
+    seen_lower: set[str] = set()
+
+    def add(value: str) -> None:
+        key = value.lower()
+        if key in _STOPWORDS or key in seen_lower:
+            return
+        seen_lower.add(key)
+        seen.append(value)
+
+    for token in _TOKEN_RE.findall(query):
+        add(token)
+        if re.fullmatch(r"\d+x\d+", token, flags=re.IGNORECASE):
+            add(token.split("x", 1)[0])
+            add(token.split("x", 1)[1])
+        if re.fullmatch(r"[\u4e00-\u9fff]{2,}", token):
+            for index in range(len(token) - 1):
+                add(token[index:index + 2])
     return seen
 
 
@@ -79,10 +96,12 @@ def _load_symbols(index_file: Path) -> list[dict]:
 
 def _symbol_hits(root: Path, symbols: list[dict], tokens: list[str], top_k: int) -> list[dict]:
     """符号名命中：命中越多分越高（×10 权重），并补上下文 snippet。"""
+    # 纯数字/中文 token 不参与符号名匹配（800 不该命中 E8000L）。
+    symbol_tokens = [t for t in tokens if re.match(r"[A-Za-z_]", t)]
     hits: list[dict] = []
     for s in symbols:
         name = str(s.get("name", ""))
-        score = _score_text(name, tokens)
+        score = _score_text(name, symbol_tokens)
         if score == 0:
             continue
         rel = Path(str(s.get("file", ""))).as_posix()
@@ -124,7 +143,18 @@ def _line_hits(root: Path, tokens: list[str], top_k: int, taken: set[tuple[str, 
                 "snippet": _read_context(root, rel, lineno),
             })
     hits.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
-    return hits[:top_k]
+    # 文件多样性：同一文件最多 2 条，避免一个头文件占满 top_k。
+    per_file: dict[str, int] = {}
+    diverse: list[dict] = []
+    for hit in hits:
+        count = per_file.get(hit["file"], 0)
+        if count >= 2:
+            continue
+        per_file[hit["file"]] = count + 1
+        diverse.append(hit)
+        if len(diverse) >= top_k:
+            break
+    return diverse
 
 
 def retrieve_context(

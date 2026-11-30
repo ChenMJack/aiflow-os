@@ -187,3 +187,11 @@ def test_render_shows_missing_when_incomplete(tmp_path):
     text = render(r)
     assert "Missing:" in text
     assert "uv4_path" in text
+
+
+def test_ready_qt_qmake_missing_deploy_not_offered(tmp_path):
+    p = _mk_linux_arm_project(tmp_path, toolchain="", deploy_host="")
+    r = run_doctor(p)
+    kinds = [c["kind"] for c in r.ready["can_run"]]
+    assert "deploy" not in kinds
+    assert "build" not in kinds

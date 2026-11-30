@@ -1,0 +1,77 @@
+# 真实项目 lab 演练：RK3568 C/SDL/qmake（D8007）
+
+> 层级：L2 记录｜状态：✅ 已完成第一轮接入 + 构建；🚧 部分 findings 待评估｜最后更新：2026-11-30
+> 边界：src 在公司原目录只读；lab 副本在 `/home/embedsky/aiflow-lab/d8007`；不提交源码/产物。
+> 目的：用真实规模项目验证 aiflow 接入、角色/剧本、检索、构建证据链，并收集真实痛点。
+
+---
+
+## 1. Lab 设置
+
+| 项 | 值 |
+|---|---|
+| 来源 | `/opt/D8007/D8007/V023b`（只读） |
+| lab | `/home/embedsky/aiflow-lab/d8007` |
+| 源码 | 33MB；排除 `build-*`、`*.o`、`*.bin`、`*.d`、`.qmake.stash` |
+| git | lab 内初始化 `main`；1 个快照 commit |
+| 补充文档 | `README.md`、`docs/architecture.md`、`docs/CONTRIBUTING.md`、`docs/decisions/ADR-0001` |
+| aiflow data | `/home/embedsky/aiflow-lab/data` |
+| aiflow vault | `/home/embedsky/aiflow-lab/vault`（roles/playbooks 软链全局资产） |
+
+原公司目录未写；lab git 保持干净。
+
+---
+
+## 2. 接入结果
+
+- `aiflow init`：识别 `qt-qmake`、git、顶层 `COMMON/FIRMWARE/docs`；生成 profile 草稿。
+- 手动补 profile：`pro_file=FIRMWARE/D8007/D8007.pro`、`qmake=/opt/Qt5.14.2/...`、`defines=[X86]`、`write_paths=["."]`。
+- `aiflow project attach`：lab vault + data 隔离；`state.phase=code_init`。
+- `aiflow brief`：verified/inferred/unknown 正常；发现 README/docs。
+- `aiflow doctor`：build/adapters/交叉编译器候选正常；deploy 未配置。
+- `aiflow analyze`：1868 文件 / 9904 symbols；COMMON 7220 / FIRMWARE 2684。
+- `aiflow retrieve`：命中了 `winMain.c:3846` 等真实符号。
+- `aiflow build --host`：第一次因 `DEFINES` 失败；补 `X86` 后 **exit 0**，产物 `D8007.bin` 4.2MB，约 16.6s。
+- `aiflow project remember` + `recall`：记录并召回 “qmake requires X86 define”。
+
+主 CC 子对话（模拟用户首次接管）输出了 verified/inferred/unknown、剧本/角色路线和 5 个批量问题；以下是它暴露的真实缺口。
+
+---
+
+## 3. Findings 与处理
+
+| # | Finding | 严重度 | 处理 |
+|---|---|---|---|
+| F1 | `init` 对 nested `.pro` 只提示、不自动填；`DEFINES+=X86` 未识别，首次 build 失败 | 高 | ✅ 已修：自动找唯一嵌套 `.pro`；检测 `contains(DEFINES, X86)` 时预填 `defines: ["X86"]`；新增测试 |
+| F2 | `retrieve` 中文/数字分词差：`布局` 直接无 token；`800x480` 丢 `800/480`；符号命中被 `E8000L` 这类数字名噪声占满 | 高 | ✅ 已修：中文整段+二元组、数字/`800x480` 拆分、符号匹配跳过纯数字、同一文件最多 2 条 line hit；新增测试 |
+| F3 | `brief` 不读 README/docs，`Read first: none`，明明有架构文档 | 高 | ✅ 已修：`project_docs` + 合并进 `read_first`；新增测试 |
+| F4 | `doctor` Ready 列 `aiflow deploy`，同一输出 Missing 又写 deploy.host/target_dir 未配 | 中 | ✅ 已修：缺项非 0 不再列入 can_run；新增测试 |
+| F5 | `qt-qmake` 分类对 `CONFIG -= qt` 的 C/SDL 项目误导；brief 推 `qt_debug_crash` | 中 | 🚧 待评估：是否增加 `c-qmake`/`sdL-qmake` 子类型或调整 workflow 选择 |
+| F6 | `existing_code_onboarding` 到 memory 结束，没有桥接到 requirement/architect/feature_development | 中 | 🚧 待评估：在 conductor/playbook 层加“接管后转改造”的路由建议 |
+| F7 | `retrieve` 仍是词法检索；中文问“布局”无法语义命中 `LCDConf.h`（文件里是英文 `LCD_SIZE` 注释） | 中 | 记录：先靠 `brief` docs + 定向读文件；RAG 可选，不默认 |
+| F8 | 项目默认已是 800×480（`_D8015_` 未定义）；737 只有注释，无源码 | 信息 | 项目事实：适配是逐窗坐标/控件，不是分辨率；737 来源需用户提供 |
+
+---
+
+## 4. 本轮修复的代码/测试
+
+| 文件 | 变更 |
+|---|---|
+| `aiflow/tools/init.py` | 唯一嵌套 `.pro` 自动识别；X86 host 分支预填 |
+| `aiflow/cognition/retrieve.py` | 中文/数字 token、`800x480` 拆分、符号去数字噪声、文件多样性 |
+| `aiflow/tools/brief.py` | README/docs → `project_docs` + `read_first` |
+| `aiflow/doctor/checks.py` | can_run build/deploy 只在缺项为 0 时列出 |
+| tests | `test_retrieve.py`、`test_brief_docs.py`、`test_init_qmake_v2.py`、`test_doctor_readiness.py` |
+
+当前 Linux：**1676 passed + 1 skipped**；fast **1508 passed / 169 deselected**。Windows 未复跑。
+
+---
+
+## 5. 下一步
+
+1. 用户回答主 CC 的 5 个问题（737 来源、目标宏分支、验收标准、部署/串口、改造边界）。
+2. 评估 F5/F6：项目类型细分 / onboarding 转改造的 conductor 路由。
+3. 可选：在 lab 上跑一个最小 UI 适配任务（先只读分析，再 patch + host build + 截图证据）。
+4. 不提交 lab 源码/产物；不碰 `/opt/D8007`。
+
+_最后更新：2026-11-30｜第一轮真实项目接入 + 构建 + 4 个即时修复。_

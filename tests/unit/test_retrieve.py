@@ -43,8 +43,16 @@ def test_tokenize_dedupes_preserving_order():
 
 
 def test_tokenize_short_tokens_excluded():
-    # 单字母 a、数字开头 123 都不匹配 [A-Za-z_]\w{1,}
-    assert _tokenize("a 123 _x Foo") == ["_x", "Foo"]
+    # 单字母 a 仍排除；连续数字保留（800/480 等嵌入式标识有用）
+    assert _tokenize("a 123 _x Foo") == ["123", "_x", "Foo"]
+
+
+def test_tokenize_numeric_and_chinese():
+    tokens = _tokenize("winMain 800x480 布局")
+    assert tokens[0] == "winMain"
+    assert {"800", "480"} <= set(tokens)
+    assert "布局" in tokens
+    assert "主窗" in _tokenize("主窗口") and "窗口" in _tokenize("主窗口")
 
 
 # ---------- 符号命中 ----------
@@ -152,3 +160,23 @@ def test_retrieve_missing_profile_fails(tmp_path):
     r = retrieve_context(str(tmp_path / "nope" / "profile.yaml"), "x")
     assert not r.ok
     assert r.to_dict()["errors"][0]["type"] == "env"
+
+
+def test_retrieve_chinese_and_numeric_line_hit(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/ui.c": "// 布局 800x480 的窗口初始化\nvoid init(void) {}\n",
+    })
+    r = retrieve_context(str(pp), "布局 800x480")
+    assert r.ok, r.to_dict()
+    assert r.data["count"] >= 1
+    assert any("800x480" in (h.get("snippet") or "") for h in r.data["results"])
+
+
+def test_retrieve_800x480_finds_dimension_defines(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/lcd.h": "#define LCD_XSIZE (800)\n#define LCD_YSIZE (480)\n",
+        "app/noise.c": "int E8000L_UnitSelect(void) { return 0; }\n",
+    })
+    r = retrieve_context(str(pp), "800x480")
+    assert r.ok, r.to_dict()
+    assert any("LCD_XSIZE" in (h.get("snippet") or "") for h in r.data["results"])

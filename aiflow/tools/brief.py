@@ -88,6 +88,23 @@ def _find_entries(root: Path, max_depth: int = 3) -> list[str]:
     return sorted(hits)
 
 
+def _project_docs(root: Path, limit: int = 20) -> list[str]:
+    """README/docs 是 onboarding 的第一手材料；brief 只登记路径，不读正文。"""
+    docs: list[str] = []
+    for name in ("README.md", "README", "README.txt"):
+        if (root / name).is_file():
+            docs.append(name)
+    docs_dir = root / "docs"
+    if docs_dir.is_dir():
+        for path in sorted(docs_dir.rglob("*.md")):
+            rel = path.relative_to(root).as_posix()
+            if len(rel.split("/")) <= 3:
+                docs.append(rel)
+            if len(docs) >= limit:
+                break
+    return docs[:limit]
+
+
 def _profile_has_build(prof: Any) -> bool:
     raw = getattr(prof, "raw", {}) or {}
     raw_build = raw.get("build") or {}
@@ -200,6 +217,10 @@ def render_brief(data: dict[str, Any]) -> str:
     lines.extend(["", "## Commands"])
     for name, cmd in (data.get("commands") or {}).items():
         lines.append(f"- {name}: {cmd}")
+    project_docs = data.get("project_docs") or []
+    if project_docs:
+        lines.extend(["", "## Project docs"])
+        lines.extend([f"- {p}" for p in project_docs])
     knowledge = data.get("knowledge")
     if knowledge:
         lines.extend(["", "## Read first"])
@@ -327,6 +348,7 @@ def brief(
         "fallback": fallback,
         "validation": validation.to_dict() if validation is not None else None,
         "gaps": list(scan.gaps),
+        "project_docs": _project_docs(root),
     }
 
     if prof is not None:
@@ -335,5 +357,10 @@ def brief(
             data["knowledge"] = summarize_workspace(prof.workspace_dir)
         except Exception as e:  # 知识摘要失败不能拖垮 brief；保留错误供 CC 判断
             data["knowledge"] = {"error": str(e), "read_first": []}
+        read_first = list(data["knowledge"].get("read_first") or [])
+        for doc in data["project_docs"]:
+            if doc not in read_first:
+                read_first.append(doc)
+        data["knowledge"]["read_first"] = read_first
 
     return make_success("brief", data=data, raw_tail=render_brief(data))

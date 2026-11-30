@@ -368,26 +368,6 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
     raw = getattr(prof, "raw", {}) or {}
     project_type = ((raw.get("project") or {}).get("type") or "").strip() or "unknown"
 
-    # 能跑什么命令
-    can_run: list[dict[str, str]] = []
-    if prof.build.adapter:
-        can_run.append({
-            "command": f"aiflow build --profile {profile_path}",
-            "adapter": prof.build.adapter,
-            "kind": "build",
-        })
-    if prof.deploy.adapter:
-        can_run.append({
-            "command": f"aiflow deploy --profile {profile_path}",
-            "adapter": prof.deploy.adapter,
-            "kind": "deploy",
-        })
-    can_run.append({
-        "command": "aiflow measurement --instrument <name> --target <x> [--task-id <id> --db <path>]",
-        "adapter": "n/a",
-        "kind": "measurement",
-    })
-
     # 缺什么（按 project_type 定制）
     missing: list[str] = []
     raw_build = raw.get("build") or {}
@@ -476,6 +456,26 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         # python / node / rust / unknown / generic-make：不强制
         if not prof.deploy.host:
             missing.append("deploy.host (board IP, if remote deploy needed)")
+
+    # 能跑什么命令：只列缺项为 0 的 build/deploy，避免“Ready 可 deploy”自相矛盾。
+    can_run: list[dict[str, str]] = []
+    if prof.build.adapter and not any(m.startswith("build.") for m in missing):
+        can_run.append({
+            "command": f"aiflow build --profile {profile_path}",
+            "adapter": prof.build.adapter,
+            "kind": "build",
+        })
+    if prof.deploy.adapter and not any(m.startswith("deploy.") for m in missing):
+        can_run.append({
+            "command": f"aiflow deploy --profile {profile_path}",
+            "adapter": prof.deploy.adapter,
+            "kind": "deploy",
+        })
+    can_run.append({
+        "command": "aiflow measurement --instrument <name> --target <x> [--task-id <id> --db <path>]",
+        "adapter": "n/a",
+        "kind": "measurement",
+    })
 
     caps = raw.get("capabilities") or {}
     report.ready = {
