@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测）｜最后更新：2026-11-27
+> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂离线安装已实现，真实构建待做）｜最后更新：2026-11-30
 > **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
 > 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
@@ -37,7 +37,9 @@
 - 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB，解压 154MB）+ `.sha256`。
 - 使用：解压后 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
 - 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
-- 证据：`docs/PHASE4_P4-4_REPORT.md`、ADR-076。
+- **P4-10 RAG 外挂包（离线安装已实现，真实构建/验收待做）**：`aiflow runtime add-rag --from <addon> [--model-from <models>] --yes`；构建 `scripts/bundle_rag_addon.sh`（默认不产、CPU-only、约 2GB + 2.2GB 模型单独包）。见 `docs/PHASE4_P4-10_REPORT.md`、ADR-081。
+- **普通 CC 自举/绿色完整流程**：`docs/BOOTSTRAP_GREEN.md`（解压 → 打开 runtime 根目录 → 复制提示词 → 重启）。
+- 证据：`docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-10_REPORT.md`、ADR-076。
 
 ---
 

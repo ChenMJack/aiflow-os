@@ -228,6 +228,25 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_recall.add_argument("--vault-root", default=None)
     sp_recall.add_argument("--data-root", default=None)
 
+    sp_runtime = sub.add_parser("runtime", help="manage portable runtime add-ons (RAG)")
+    runtime_sub = sp_runtime.add_subparsers(dest="runtime_cmd", metavar="<subcommand>", required=True)
+    sp_rag_addon = runtime_sub.add_parser(
+        "add-rag", help="install/remove/status the optional RAG add-on for a runtime"
+    )
+    sp_rag_addon.add_argument("--runtime", default=None, help="runtime dir (default: auto-detect)")
+    mode = sp_rag_addon.add_mutually_exclusive_group()
+    mode.add_argument("--status", action="store_true", help="show whether the add-on is installed")
+    mode.add_argument("--remove", action="store_true", help="remove the add-on")
+    sp_rag_addon.add_argument("--from", dest="addon", default=None, help="RAG add-on archive")
+    sp_rag_addon.add_argument("--model-from", dest="model_from", default=None,
+                              help="optional bge-m3 model archive")
+    sp_rag_addon.add_argument("--remove-model", action="store_true",
+                              help="with --remove: also delete the model installed by the add-on")
+    sp_rag_addon.add_argument("--dry-run", action="store_true")
+    sp_rag_addon.add_argument("--yes", action="store_true", help="required to modify the runtime")
+    sp_rag_addon.add_argument("--force", action="store_true", help="replace an existing model")
+    sp_rag_addon.add_argument("--timeout", type=int, default=1800)
+
     sp_knowledge = sub.add_parser("knowledge", help="project knowledge (tool-side)")
     knowledge_sub = sp_knowledge.add_subparsers(dest="knowledge_cmd", metavar="<subcommand>")
     sp_knowledge_add = knowledge_sub.add_parser("add", help="add architecture/decision/glossary/session")
@@ -1034,6 +1053,37 @@ def _cmd_recall(args) -> int:
         data_root=args.data_root,
         limit=args.limit,
     )
+    print(result.to_json())
+    return 0 if result.ok else 1
+
+
+def _cmd_runtime(args) -> int:
+    from aiflow.tools.rag_addon import addon_status, install_addon, remove_addon
+
+    if args.runtime_cmd != "add-rag":
+        return 2
+    if args.status:
+        result = addon_status(runtime_dir=args.runtime)
+    elif args.remove:
+        result = remove_addon(
+            runtime_dir=args.runtime,
+            dry_run=args.dry_run,
+            yes=args.yes,
+            remove_model=args.remove_model,
+        )
+    elif not args.addon:
+        print("aiflow runtime add-rag: --from is required unless --status/--remove", file=sys.stderr)
+        return 2
+    else:
+        result = install_addon(
+            args.addon,
+            runtime_dir=args.runtime,
+            model_archive=args.model_from,
+            dry_run=args.dry_run,
+            yes=args.yes,
+            force=args.force,
+            timeout=args.timeout,
+        )
     print(result.to_json())
     return 0 if result.ok else 1
 
@@ -2327,6 +2377,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_test(args)
     if args.cmd == "fanout":
         return _cmd_fanout(args)
+    if args.cmd == "runtime":
+        return _cmd_runtime(args)
     if args.cmd == "run":
         return _cmd_run(
             args.profile, args.side, args.timeout, args.background, args.lines,

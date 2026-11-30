@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import sys
 import stat
 from pathlib import Path
 
@@ -177,6 +178,23 @@ def test_register_mcp_preserves_other_config(cc, tmp_path):
     assert data["foo"] == 1
     assert data["mcpServers"]["other"] == {"command": "x"}
     assert data["mcpServers"]["aiflow"]["args"] == ["serve"]
+
+
+def test_register_mcp_uses_runtime_launcher(cc, tmp_path, monkeypatch):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    (runtime / "RUNTIME.json").write_text("{}", encoding="utf-8")
+    launcher = runtime / ("aiflow.cmd" if sys.platform == "win32" else "aiflow")
+    launcher.write_text("", encoding="utf-8")
+    monkeypatch.setenv("AIFLOW_RUNTIME_ROOT", str(runtime))
+    home = tmp_path / "home"
+    home.mkdir()
+
+    r = cc.register_mcp(home=home)
+
+    assert r.ok, r.to_dict()
+    data = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+    assert data["mcpServers"]["aiflow"]["command"] == str(launcher)
 
 
 def test_register_mcp_dry_run_writes_nothing(cc, tmp_path):

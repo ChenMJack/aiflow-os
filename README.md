@@ -39,6 +39,8 @@ cd aiflow
 
 aiflow **不调用任何 LLM/API**；不需要 API key。RAG 可选，不默认装。
 
+> 绿色运行时（无系统 Python）与“普通 CC 自举”流程：`docs/BOOTSTRAP_GREEN.md`。
+
 ### 2.2 注册到 CC
 
 ```bash
@@ -195,4 +197,4 @@ aiflow clean --purge --global-cache --yes
 
 ---
 
-_最后更新：2026-11-27｜v4.2；嵌入式范围 + Linux 优先 + Career 层；Current/Target 见 `docs/STATUS.md` §0。_
+_最后更新：2026-11-30｜v4.2；嵌入式范围 + Linux 优先 + Career 层；Current/Target 见 `docs/STATUS.md` §0。_

@@ -52,8 +52,9 @@
 
 ### 1.2 安装（CC 问，用户选）
 
+- 路线：**绿色运行时**（推荐；无 Python/禁 venv）或 `.venv`（需 Python ≥3.10）。绿色完整自举见 `docs/BOOTSTRAP_GREEN.md`。
 - 本体：core / core+dev。
-- RAG：要 / 不要（默认不要）。
+- RAG：要 / 不要（默认不要）。绿色运行时用 P4-10 外挂包（真实构建待做）；`.venv` 用已验证的 1.8GB RAG 包。
 - 网络：在线 / 离线。
   - 在线：`./install.sh` / `.\install.ps1`；RAG 加 `--with-rag` / `-WithRag`。
   - 离线：`./install.sh --offline` / `.\install.ps1 -Offline`；配件包解压到 `wheels/`。
@@ -186,4 +187,4 @@ pytest -q                   # 基线见 docs/STATUS.md
 
 ---
 
-_最后更新：2026-11-27｜v4.2：嵌入式范围、模式/行业包/角色包选择、Linux 优先、Current/Target。_
+_最后更新：2026-11-30｜v4.2：嵌入式范围、模式/行业包/角色包选择、Linux 优先、Current/Target。_

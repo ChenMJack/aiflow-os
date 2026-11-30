@@ -12,7 +12,7 @@
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色运行时已 PASS（2026-11-28） | RAG 可选包（按需）；Windows 其它实机场景（按需） |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色运行时已 PASS（2026-11-28）；P4-10 RAG 运行时外挂包离线安装/构建器已实现（真实构建待做） | RAG 外挂包实机验收（按需）；Windows 其它实机场景（按需） |
 | 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线 | 长期使用后的索引/清理收敛（按需） |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
@@ -62,7 +62,9 @@
 - **P4-9 加密/审计已实现（2026-11-28）**：`export --encrypt` / `import --decrypt`（AES-GCM）+ `audit` JSONL + `company purge --confirm`；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 - **P4-5 只读 fan-out 规划器已实现（2026-11-28）**：`aiflow fanout plan` 有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
 - **P3-11 独立评估完成（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；10 角色 desk 50 条均分 11.48 + tech_lead/mentor live 补评各 11.8；label 覆盖 60/60，全 label 均分 11.53。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5。
-- **下一步：转 RAG 可选包或其它按需能力**；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **P4-10 RAG 运行时外挂包离线部分已实现（2026-11-28，含 runtime setup 注册修复）**：ADR-081 + `aiflow runtime add-rag`（安装/卸载/状态）+ `scripts/bundle_rag_addon.sh` + 14 条契约测试；默认关闭、CPU-only、不联网安装；真实 cp311 构建与 Linux/Windows 实机验收待做。见 `docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_RAG_ADDON_PLAN.md`。
+- **绿色运行时自举文档已补（2026-11-30）**：`docs/BOOTSTRAP_GREEN.md`（普通 CC 提示词、解压/注册/RAG/排错）；`cc_skills/onboarding/SKILL.md` 改为绿色运行时/`.venv` 双路线。
+- **下一步**：P4-10 真实构建/实机验收（需确认联网与约 2GB 下载），或其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -93,8 +95,8 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1650 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 个契约测试；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1600 passed + 51 skipped**（2026-11-28 HEAD `35e41de`；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning；旧基线 1211 passed + 18 skipped @ `7505ecd`）。
+- **测试基线（Linux）**：`pytest -q` → **1665 passed + 1 skipped**（2026-11-28；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 14 个契约测试 + runtime setup 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：`pytest -q` → **1600 passed + 51 skipped**（2026-11-28 HEAD `35e41de`；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning；旧基线 1211 passed + 18 skipped @ `7505ecd`）。**P4-10/runtime setup 新增 15 条尚未在 Windows 重跑**；Windows 验收时更新此基线。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -138,7 +140,9 @@
 28. `docs/PHASE4_P4-5_REPORT.md`（P4-5 只读 fan-out 规划器）
 29. `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`（P3-11 独立评估试点）
 30. `docs/PHASE4_BACKLOG.md`（Phase 4 按需 backlog）
-31. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+31. `docs/PHASE4_P4-10_REPORT.md`（P4-10 RAG 外挂包离线实现；计划见 `docs/PHASE4_RAG_ADDON_PLAN.md`）
+32. `docs/BOOTSTRAP_GREEN.md`（普通 CC 自举绿色运行时：解压/提示词/注册/RAG/排错）
+33. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -166,7 +170,7 @@
 | `gate.create_gate/submit_gate` 存根 | 死代码 | Phase 1 清理 |
 | `core/skill.py` prompt 加载器 | 死代码 | Phase 1 清理 |
 | 旧 autonomous 节点（build_x86/build_cross/deploy/review_diff/verify） | 不在新主路径 | 归档；底层 build/deploy 保留 |
-| RAG 1.8G 默认包 | 过重 | 改为可选独立包 |
+| RAG 1.8G 默认包 | ✅ 已拆为可选 | core 不含 RAG；venv 用 `install.sh --with-rag`；绿色运行时用 P4-10 外挂包（离线安装/构建器已实现，真实构建/验收待做） |
 | 文档重复状态 | 已收敛到本文 | 其他文档引用本文 |
 | `vault/` 目录与 `.gitignore` | ✅ Phase 0 已建 | `vault/` 已建并加入本仓库 `.gitignore`；vault 是个人资产，需单独备份 |
 | `state`/`handoff`/`role`/`playbook` CLI | ✅ P1-2~P1-4 已完成 | 四个 CLI 均可用；V-3/V-4/V-1/V-2 扩展测试 |
@@ -237,9 +241,10 @@
 14. P4-9 加密/审计已实现（2026-11-28）：AES-GCM 导出/导入、audit JSONL、purge 二次确认；6 条契约测试。见 `docs/PHASE4_P4-9_REPORT.md`。
 15. P4-5 只读 fan-out 规划器已实现（2026-11-28）：有界分组 + 预算 + conductor 协议；8 条契约测试；不自动起 agent。见 `docs/PHASE4_P4-5_REPORT.md`。
 16. P3-11 独立评估完成（2026-11-28）：10 角色 desk + tech_lead/mentor live 补评各 11.8；label 覆盖 60/60，均分 11.53。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5。
-17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；P4-4 Linux/Windows 均已 PASS，下一步转 RAG 可选包或其它按需能力。
-18. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
+17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；P4-4 Linux/Windows 均已 PASS。
+18. P4-10 RAG 运行时外挂包离线部分已实现（2026-11-28，含 runtime setup 注册修复）：`runtime add-rag`、`bundle_rag_addon.sh`、14 条契约测试；下一步真实构建/实机验收（需确认联网与约 2GB 下载）。见 `docs/PHASE4_P4-10_REPORT.md`。
+19. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 
 ---
 
-_最后更新：2026-11-28｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI（角色/剧本流程/项目 state/项目总览/使用指南）、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P3-11 12/12 角色评估（label 均分 11.53）；测试基线 Linux 1650 passed + 1 skipped、Windows 1600 passed + 51 skipped。_
+_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包离线部分、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1665 passed + 1 skipped、Windows 1600 passed + 51 skipped（P4-10 未重跑）。_

@@ -421,6 +421,26 @@ def uninstall_cc_skills(
     )
 
 
+def _runtime_launcher() -> Path | None:
+    """绿色运行时：启动器在 runtime 根，不在 python/bin。"""
+    here = Path(__file__).resolve()
+    candidates: list[Path] = []
+    env = os.environ.get("AIFLOW_RUNTIME_ROOT")
+    if env:
+        candidates.append(Path(env).expanduser())
+    if len(here.parents) > 3:
+        candidates.append(here.parents[3])
+    candidates.append(here.parents[2])
+    name = "aiflow.cmd" if sys.platform == "win32" else "aiflow"
+    for root in candidates:
+        if not (root / "RUNTIME.json").is_file():
+            continue
+        launcher = root / name
+        if launcher.is_file():
+            return launcher
+    return None
+
+
 def register_mcp(
     *,
     home: str | Path | None = None,
@@ -429,8 +449,11 @@ def register_mcp(
     """把 aiflow MCP 条目写入 ~/.claude.json；保留其他配置，坏 JSON 不覆盖。"""
     home_path = Path(home) if home else Path.home()
     config_path = home_path / ".claude.json"
+    runtime = _runtime_launcher()
     command = str(
-        Path(sys.executable).parent
+        runtime
+        if runtime is not None
+        else Path(sys.executable).parent
         / ("aiflow.exe" if sys.platform == "win32" else "aiflow")
     )
     entry = {"command": command, "args": ["serve"]}
