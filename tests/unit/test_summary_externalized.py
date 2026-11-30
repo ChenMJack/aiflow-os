@@ -22,6 +22,7 @@ def test_workflows_declare_summary_renderer():
     expected = {
         "mcu_debug_crash": "debug_crash",
         "qt_debug_crash": "qt_debug_crash",
+        "c_qmake_debug_crash": "qt_debug_crash",  # 复用同一渲染器
         "git_merge": "git_merge",
     }
     for name, key in expected.items():

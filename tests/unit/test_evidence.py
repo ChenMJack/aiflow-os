@@ -29,6 +29,12 @@ def test_linux_crash_triggers_core_dump_and_journalctl():
     assert r[0].source == "core_dump"
 
 
+def test_c_qmake_crash_uses_linux_evidence_path():
+    """c-qmake 是 Linux 进程，崩溃时应走 core_dump 证据链。"""
+    r = select_evidence("c-qmake", "服务闪退 段错误", "", {})
+    assert r and r[0].source == "core_dump"
+
+
 def test_linux_hang_triggers_gdb_first():
     r = select_evidence("qt-cmake", "界面卡死无响应", "log", {})
     assert r and r[0].source == "gdb"

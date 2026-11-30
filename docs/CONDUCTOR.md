@@ -105,7 +105,7 @@ done/maintenance → requirement（新需求/回归）
 | `done` | 全部通过 | git（主 CC 帽子） | 记忆归档 |
 | `blocked` | 缺信息/权限/硬件 | — | 用户补齐 |
 
-阶段显式；`brief` 只给建议，不自动切换。
+阶段显式；`brief` 只给建议，不自动切换。接管剧本（`existing_code_onboarding`）在 `memory` 后读取 playbook 的 `next` 提路由建议（ADR-084）；仍需用户确认后才 `aiflow state set`。
 
 ---
 
@@ -140,6 +140,12 @@ done/maintenance → requirement（新需求/回归）
 - 确认后写 `state.playbook` + `state.route_overrides`；
 - 变更写 `knowledge/decisions.md`；
 - 不隐式改路线。
+
+### 6.4 接管完成后的路由
+
+- 读 `existing_code_onboarding.next` 的 `routes` / `default`，按用户真实意图提 route；
+- 没有具体需求按 `default` 留在 `code_init`，不为了流程编需求；
+- 用户确认后才 `aiflow state set --phase requirement --playbook <name>`，并追加 `events.jsonl` 的 route 事件。
 
 ---
 

@@ -24,6 +24,20 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 3. 提 1-2 条路线（阶段、角色、产物、预计成本、需确认点），等用户确认；用户可改阶段/角色/跳过/换路线。
 4. 确认后写 `state.playbook` / `state.route_overrides`；追加 `events.jsonl` 的 `start`。
 
+## 1.1 接管完成后转改造（playbook `next` 路由，ADR-084）
+
+1. `existing_code_onboarding` 的 `memory` stage 完成后，读该 playbook 的 `next`。
+2. 按用户**真实意图**匹配 route：
+   - `change` → `feature_development`
+   - `architecture` → `architecture_review`
+   - `bug` → `debug_crash`
+3. **没有具体需求就按 `next.default` 留在 `code_init`**；不要为了走流程编需求，也不要改 UI/代码。
+4. 路由只是建议：先向用户确认 playbook + phase + 首个产物，再执行
+   `aiflow state set --project <p> --phase requirement --playbook <name>`。
+5. `code_init → requirement` 是状态机唯一前进方向；`architecture_review`/`debug_crash`
+   也先落在 `requirement`，再按各自剧本推进。
+6. 追加 `events.jsonl`（`stage=route`、`event=start`），记录选中的 route 与理由。
+
 ## 2. 每个 stage
 
 1. 读 `vault/roles/<role>/role.yaml`。

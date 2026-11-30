@@ -377,7 +377,7 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         if isinstance(raw_build.get(side), dict)
     }
 
-    if project_type in ("qt-qmake", "linux-qmake") and v2_sides:
+    if project_type in ("qt-qmake", "c-qmake", "linux-qmake") and v2_sides:
         # Profile v2：逐侧检查显式字段，不猜、不要求 v1 的 toolchain.path
         for side in ("host", "target"):
             cfg = getattr(prof, f"build_{side}", None)
@@ -444,7 +444,7 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
             missing.append("deploy.adapter (jlink / openocd / stlink)")
     elif project_type in (
         "linux-arm", "linux-generic-cmake", "linux-arm-make",
-        "qt-cmake", "qt-qmake",
+        "qt-cmake", "qt-qmake", "c-qmake",
     ):
         if not prof.build.toolchain.path:
             missing.append("build.toolchain.path (cross compiler bin dir)")

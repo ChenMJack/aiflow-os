@@ -111,6 +111,7 @@ def test_get_workflow_resolves_in_order(tmp_path):
 @pytest.mark.parametrize("ptype,intent,expected", [
     ("linux-arm", "debug_crash", "qt_debug_crash"),
     ("qt-cmake", "debug_crash", "qt_debug_crash"),
+    ("c-qmake", "debug_crash", "c_qmake_debug_crash"),
     ("mcu-keil", "debug_crash", "mcu_debug_crash"),
     ("mcu-gcc", "debug_crash", "mcu_debug_crash"),
     ("anything", "git_merge", "git_merge"),

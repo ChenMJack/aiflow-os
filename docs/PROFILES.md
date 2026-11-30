@@ -33,7 +33,7 @@ version: 2
 
 project:
   name: <str>            # 项目名
-  type: <str>            # qt-qmake（现有 init/doctor 识别；linux-qmake 别名 W4 再做）/ linux-cmake / linux-make / mcu-iar / mcu-keil / mcu-gcc / mcu-platformio
+  type: <str>            # qt-qmake / c-qmake（CONFIG -= qt 的 C/SDL）/ linux-cmake / linux-make / mcu-iar / mcu-keil / mcu-gcc / mcu-platformio
   root: <path>           # 项目根（绝对路径或相对 profile 的路径）
   board: <str>           # 板子/产品名
   chip: <str>            # 芯片型号
@@ -167,7 +167,7 @@ scan_hints:              # 可选：覆盖 init/brief 的默认扫描启发式�
 - `unknown`/`missing` 由 `brief`/`doctor` 生成；人工可覆盖。
 - **禁止**在 profile 里写密码/API key；用环境变量/SSH key。
 - `scan_hints` 只覆盖“扫描建议”，不改 adapter 行为；`init --force` 会复用已有 profile 的 `scan_hints` 并写回新 profile。
-- **qt-qmake 的 `init` 直接生成 v2 `build.host` 骨架**（`qmake`/`pro_file`/工具侧 `build_dir`），host 可直接 `build --host`；`target`/`deploy`/`serial` 仍留空，由 doctor/用户补。其它项目类型仍生成 v1。
+- **qmake（`qt-qmake` / `c-qmake`）的 `init` 直接生成 v2 `build.host` 骨架**（`qmake`/`pro_file`/工具侧 `build_dir`），host 可直接 `build --host`；`target`/`deploy`/`serial` 仍留空，由 doctor/用户补。`.pro` 显式 `CONFIG -= qt` 时类型为 `c-qmake`，崩溃排错走 `c_qmake_debug_crash`。其它项目类型仍生成 v1。
 
 ---
 
@@ -179,7 +179,7 @@ scan_hints:              # 可选：覆盖 init/brief 的默认扫描启发式�
 version: 2
 project:
   name: D8013
-  type: qt-qmake          # 现有 init/doctor 识别；linux-qmake 别名 W4 再做
+  type: qt-qmake          # init/doctor 识别；C/SDL 项目会是 c-qmake
   root: /opt/App/Temp/V025/FIRMWARE/D8013
   board: TQ3568
   chip: RK3568

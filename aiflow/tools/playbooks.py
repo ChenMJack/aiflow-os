@@ -14,6 +14,7 @@ import yaml
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.schema_lite import validate
+from aiflow.core.state_machine import PHASES
 
 TOOL_NAME = "playbook"
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -75,6 +76,21 @@ def _ref_errors(pb: dict, path: Path, roles_dir: Path) -> list[str]:
             errors.append(f"stage {stage.get('id')!r}: role {role!r} not found in vault/roles")
     if pb.get("name") != path.stem:
         errors.append(f"name {pb.get('name')!r} != file stem {path.stem!r}")
+
+    # next.routes：引用的 playbook 必须存在，phase 必须是已知状态。
+    next_cfg = pb.get("next")
+    if isinstance(next_cfg, dict):
+        for i, route in enumerate(next_cfg.get("routes") or []):
+            if not isinstance(route, dict):
+                continue
+            target = str(route.get("playbook") or "")
+            if not (path.parent / f"{target}.yaml").is_file():
+                errors.append(
+                    f"next.routes[{i}]: playbook {target!r} not found in {path.parent}"
+                )
+            phase = str(route.get("phase") or "")
+            if phase not in PHASES:
+                errors.append(f"next.routes[{i}]: unknown phase {phase!r}")
     return errors
 
 

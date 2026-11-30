@@ -176,6 +176,46 @@ def test_budgets_are_bounded():
     assert _check(pb) != []
 
 
+def _playbook_with_next() -> dict:
+    pb = _valid_playbook()
+    pb["next"] = {
+        "default": "stay in code_init; do not invent requirements",
+        "routes": [
+            {
+                "intent": "change",
+                "playbook": "feature_development",
+                "phase": "requirement",
+                "note": "write requirement.md first",
+            }
+        ],
+    }
+    return pb
+
+
+def test_next_routes_accepted():
+    assert _check(_playbook_with_next()) == []
+
+
+@pytest.mark.parametrize("field", ["default", "routes"])
+def test_next_missing_field_rejected(field):
+    pb = _playbook_with_next()
+    del pb["next"][field]
+    assert _check(pb) != []
+
+
+@pytest.mark.parametrize("field", ["intent", "playbook", "phase", "note"])
+def test_next_route_missing_field_rejected(field):
+    pb = _playbook_with_next()
+    del pb["next"]["routes"][0][field]
+    assert _check(pb) != []
+
+
+def test_next_route_unknown_field_rejected():
+    pb = _playbook_with_next()
+    pb["next"]["routes"][0]["auto_run"] = True
+    assert _check(pb) != []
+
+
 def test_unknown_top_level_field_rejected():
     pb = _valid_playbook()
     pb["executor"] = "python"

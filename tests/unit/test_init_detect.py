@@ -87,6 +87,35 @@ def test_detect_qmake(tmp_path):
     assert "app.pro" in det
 
 
+def test_detect_c_qmake_when_config_disables_qt(tmp_path):
+    """CONFIG -= qt 的 C/SDL 项目不应被当成 Qt。"""
+    root = _p(tmp_path)
+    (root / "app.pro").write_text(
+        "TEMPLATE = app\n"
+        "CONFIG += console\n"
+        "CONFIG -= app_bundle\n"
+        "CONFIG -= qt   # no Qt at all\n"
+    )
+    t, _, det = _detect_project_type(root)
+    assert t == "c-qmake"
+    assert "app.pro" in det
+
+
+def test_detect_c_qmake_tolerates_spacing_and_case(tmp_path):
+    root = _p(tmp_path)
+    (root / "app.pro").write_text("TEMPLATE = app\nCONFIG-=QT\n")
+    t, _, _ = _detect_project_type(root)
+    assert t == "c-qmake"
+
+
+def test_detect_qmake_qt_minus_gui_still_qt(tmp_path):
+    """QT -= gui 仍链接 QtCore，不能判成 c-qmake。"""
+    root = _p(tmp_path)
+    (root / "app.pro").write_text("TEMPLATE = app\nQT -= gui\n")
+    t, _, _ = _detect_project_type(root)
+    assert t == "qt-qmake"
+
+
 def test_detect_make_aarch64(tmp_path):
     root = _p(tmp_path)
     (root / "Makefile").write_text("CROSS_COMPILE = aarch64-linux-gnu-\n")

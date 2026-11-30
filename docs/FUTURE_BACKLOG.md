@@ -45,8 +45,8 @@
 | **公司 Git 模板库** | 先单模板 | 遇到 2+ 公司流程 |
 | **跨项目 personal 知识自动提升** | 默认手动 | 有稳定提升规则 |
 | **RAG 默认包含** | 本体包要小 | 真实项目频繁用 RAG |
-| **qmake `CONFIG -= qt` 类型/工作流细分** | qt-qmake 会推 qt_debug_crash；C/SDL 项目不适用 | 真实项目（D8007）反复出现 |
-| **onboarding → requirement/architect 路由桥接** | 现有 playbook 到 memory 结束；接管后如何转改造未固化 | 2+ 真实接管任务 |
+| ~~**qmake `CONFIG -= qt` 类型/工作流细分**~~ | ✅ 已做（2026-11-30，ADR-083）：`c-qmake` + `c_qmake_debug_crash` | — |
+| ~~**onboarding → requirement/architect 路由桥接**~~ | ✅ 已做（2026-11-30，ADR-084）：playbook `next` 路由 + conductor 1.1 | — |
 | **中文语义检索/RAG 代码索引** | retrieve 是词法；中文问法难命中英文注释 | 真实项目频繁中文查询且查不到 |
 | **完全不 pip/零安装** | 离线 wheels 够用 | 公司策略禁止 venv |
 | **Python 3.14 tarfile.extract filter** | 仅 7 条 DeprecationWarning，不影响验收；显式 `filter=` 需 3.12+ | 构建/测试机升 3.14+ 或 warning 变 error |

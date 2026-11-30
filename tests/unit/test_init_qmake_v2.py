@@ -62,6 +62,47 @@ def test_qmake_init_profile_doctor_has_no_cross_toolchain_missing(tmp_path, monk
     assert not any("build.toolchain.path" in m for m in ready["missing"])
     assert any("deploy.host" in m for m in ready["missing"])
 
+def test_c_qmake_init_uses_c_type_and_v2_host(tmp_path, monkeypatch):
+    """CONFIG -= qt 的 qmake 项目：type=c-qmake，仍生成 v2 host 骨架。"""
+    proj = tmp_path / "cproj"
+    proj.mkdir()
+    (proj / "app.pro").write_text(
+        "TEMPLATE = app\n"
+        "CONFIG += console\n"
+        "CONFIG -= qt\n"
+        "if(contains(DEFINES, X86)) { LIBS += -lSDL2 }\n"
+    )
+    _fake_qmake_on_path(tmp_path, monkeypatch)
+    out = tmp_path / "ws"
+
+    r = init_project(str(proj), output_dir=str(out))
+
+    assert r.ok, r.to_dict()
+    data = yaml.safe_load(Path(r.data["profile_yaml"]).read_text())
+    assert data["version"] == 2
+    assert data["project"]["type"] == "c-qmake"
+    host = data["build"]["host"]
+    assert host["adapter"] == "qmake"
+    assert host["pro_file"] == "app.pro"
+    assert host["defines"] == ["X86"]
+
+
+def test_c_qmake_doctor_uses_v2_side_checks(tmp_path, monkeypatch):
+    """c-qmake 应与 qt-qmake 一样按 build.host 逐字段检查，而非要求交叉工具链目录。"""
+    proj = tmp_path / "cproj2"
+    proj.mkdir()
+    (proj / "app.pro").write_text("TEMPLATE = app\nCONFIG -= qt\n")
+    _fake_qmake_on_path(tmp_path, monkeypatch)
+    out = tmp_path / "ws2"
+
+    r = init_project(str(proj), output_dir=str(out))
+    report = run_doctor(r.data["profile_yaml"])
+    missing = report.to_dict()["ready"]["missing"]
+
+    assert not any("build.toolchain.path" in m for m in missing)
+    assert any("deploy.host" in m for m in missing)
+
+
 def test_qmake_init_detects_nested_pro_and_x86_define(tmp_path, monkeypatch):
     proj = tmp_path / "nested"
     app = proj / "FIRMWARE" / "APP"

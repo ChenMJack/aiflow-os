@@ -1,0 +1,19 @@
+version: 1
+name: c_qmake_debug_crash
+display_name: "C/Linux qmake 证据闭环（CC 负责分析/修复）"
+# 与 qt_debug_crash 共用同一套证据/检索/分析节点与摘要渲染器；
+# 单独成链是为了让 brief/start_workflow 不再把 CONFIG -= qt 的 C/SDL 项目
+# 报成 "qt_debug_crash"。
+summary: qt_debug_crash
+selection:
+  intents: [debug_crash]
+  project_types: [c-qmake]
+requires:
+  project_type: [c-qmake]
+  profile_fields: [deploy.host, telemetry]
+nodes:
+  - collect_evidence
+  - retrieve_context
+  - analyze_crash
+  - locate
+  - summarize

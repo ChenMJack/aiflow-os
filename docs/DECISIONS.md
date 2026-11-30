@@ -588,6 +588,39 @@
 - **实施记录（2026-11-30）**：`career due/mentor open|close/review/question/learning` 已实现；schema 增加可选 `reviews`/`mentor_sessions`；10 条契约测试；Linux full 1670 passed + 1 skipped、fast 1502/169 deselected；含 Markdown import。
 - **复评**：真实使用 2-3 个季度后，如果 due/close 仍靠手动忽略，再考虑提醒/看板增强；不提前做调度器。
 
+## ADR-083：C/SDL qmake 项目类型细分（c-qmake）
+
+- **背景**：`init`/`brief` 把带 `.pro` 的项目一律判为 `qt-qmake`。真实 D8007 是 `CONFIG -= qt` 的 C/SDL 程序，`brief` 却推荐 `qt_debug_crash`，证据链方向与项目实际（纯 C、无 Qt）不符。
+- **选择**：
+  1. 新增项目类型 `c-qmake`：`.pro` 显式 `CONFIG -= qt`（容忍空白/大小写/分号/行尾注释）即判定；`QT -= gui` 不算。
+  2. 新增 `c_qmake_debug_crash` 工作流：与 `qt_debug_crash` 共用同一套节点与摘要渲染器，仅 `selection/requires.project_types` 为 `c-qmake`，让 brief/start_workflow 不再报 qt。
+  3. init 的 qmake v2 骨架按实际类型渲染；`c-qmake` 复用 nested `.pro`/X86 预填；doctor 按 v2 host/target 侧检查；`select_evidence` 把 `c-qmake` 纳入 Linux 崩溃证据链。
+- **否决**：
+  - 继续用 `qt-qmake` + 仅改 brief 文案（下游项目类型仍错，doctor/evidence 仍按 qt 前缀）；
+  - 把 `c-qmake` 塞进 `qt_debug_crash.selection`（工作流名与显示名仍误导）；
+  - 重命名/删除现有 `qt_debug_crash`（破坏既有任务与测试）。
+- **后果**：
+  - 新增 1 个项目类型、1 个工作流 YAML；契约测试自动校验类型↔adapter/workflow 闭环。
+  - Windows 基线需下次复跑（预计 1634 passed + 51 skipped）；本轮按用户要求未跑 Windows。
+- **复评**：若出现 C++/SDL 或 `CONFIG += qt` 的中间态项目，再考虑是否合并回 qt-qmake 或增加 `cpp-qmake`。
+
+## ADR-084：onboarding 完成后用 playbook `next` 做路由建议
+
+- **背景**：`existing_code_onboarding` 到 `memory` 就结束；主 CC 知道项目长什么样，但没有声明式入口告诉它“用户接下来要改造/评审/排错时走哪条剧本”，容易停在接管态或凭感觉跳阶段。
+- **选择**：
+  1. playbook schema 增加可选 `next`：`default`（无匹配时的建议）+ `routes[]`（`intent/playbook/phase/note`）。
+  2. `existing_code_onboarding` 声明 `change→feature_development`、`architecture→architecture_review`、`bug→debug_crash`；默认“留在 code_init，没有具体需求不编需求”。
+  3. `aiflow playbook validate` 校验 route 目标剧本存在、phase 属于 `state_machine.PHASES`；`show` 原样返回 `next`。
+  4. conductor skill 1.1 节：接管完成后按用户真实意图提 route，确认后再 `aiflow state set --phase requirement --playbook <name>`。
+- **否决**：
+  - 自动切阶段/自动起剧本（违反“阶段显式、用户确认”）；
+  - 在 Python 里写死 onboarding 下一步映射（知识必须外置到 playbook）；
+  - 无需求时强行进入 requirement（会诱发编需求/改 UI）。
+- **后果**：
+  - `next` 只是建议，不执行；状态机 `code_init → requirement` 仍是唯一前进方向。
+  - L1 文档 `docs/PLAYBOOKS.md` §3/§9 与 `docs/CONDUCTOR.md` §5/§6.4 已同步 `next` 路由。
+- **复评**：真实接管 2+ 项目后，看 route 是否够用；不够再把 `intent` 枚举扩展为数据驱动词表。
+
 ---
 
-_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

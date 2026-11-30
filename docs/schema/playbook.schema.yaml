@@ -62,3 +62,37 @@ properties:
         type: integer
         minimum: 1
         maximum: 3
+  next:
+    type: object
+    additionalProperties: false
+    description: >
+      Optional routing advice after the playbook's last stage. Advice for the
+      conductor, not an executor (ADR-052/ADR-084). Referenced playbooks and
+      phases are checked by `aiflow playbook validate`.
+    required: [default, routes]
+    properties:
+      default:
+        type: string
+        minLength: 1
+        description: What to do when no route matches (e.g. stay put; do not invent requirements).
+      routes:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [intent, playbook, phase, note]
+          properties:
+            intent:
+              type: string
+              pattern: "^[a-z][a-z0-9_]*$"
+            playbook:
+              type: string
+              pattern: "^[a-z][a-z0-9_]*$"
+            phase:
+              type: string
+              minLength: 1
+              description: Target state phase; checked against state_machine.PHASES.
+            note:
+              type: string
+              minLength: 1

@@ -48,8 +48,8 @@
 | F3 | `brief` 不读 README/docs，`Read first: none`，明明有架构文档 | 高 | ✅ 已修：`project_docs` + 合并进 `read_first`；新增测试 |
 | F4 | `doctor` Ready 列 `aiflow deploy`，同一输出 Missing 又写 deploy.host/target_dir 未配 | 中 | ✅ 已修：缺项非 0 不再列入 can_run；新增测试 |
 | F9 | 配好 `build.target` 后，doctor 仍列 “Unknown: build.target”，且 can_run 只给泛化 build | 中 | ✅ 已修：过滤已满足的 capabilities.unknown；v2 分别给 `--host`/`--target`；新增测试 |
-| F5 | `qt-qmake` 分类对 `CONFIG -= qt` 的 C/SDL 项目误导；brief 推 `qt_debug_crash` | 中 | 🚧 待评估：是否增加 `c-qmake`/`sdL-qmake` 子类型或调整 workflow 选择 |
-| F6 | `existing_code_onboarding` 到 memory 结束，没有桥接到 requirement/architect/feature_development | 中 | 🚧 待评估：在 conductor/playbook 层加“接管后转改造”的路由建议 |
+| F5 | `qt-qmake` 分类对 `CONFIG -= qt` 的 C/SDL 项目误导；brief 推 `qt_debug_crash` | 中 | ✅ 已修：新增 `c-qmake` 类型 + `c_qmake_debug_crash` 工作流；brief 不再误报 qt；新增 7 条测试 |
+| F6 | `existing_code_onboarding` 到 memory 结束，没有桥接到 requirement/architect/feature_development | 中 | ✅ 已修：playbook `next` 路由（change/architecture/bug）+ 默认留在 code_init；conductor skill 1.1；新增 12 条测试 |
 | F7 | `retrieve` 仍是词法检索；中文问“布局”无法语义命中 `LCDConf.h`（文件里是英文 `LCD_SIZE` 注释） | 中 | 记录：先靠 `brief` docs + 定向读文件；RAG 可选，不默认 |
 | F8 | 项目默认已是 800×480（`_D8015_` 未定义）；737 只有注释，无源码 | 信息 | 项目事实：适配是逐窗坐标/控件，不是分辨率；737 来源需用户提供 |
 
@@ -62,18 +62,24 @@
 | `aiflow/tools/init.py` | 唯一嵌套 `.pro` 自动识别；X86 host 分支预填 |
 | `aiflow/cognition/retrieve.py` | 中文/数字 token、`800x480` 拆分、符号去数字噪声、文件多样性 |
 | `aiflow/tools/brief.py` | README/docs → `project_docs` + `read_first` |
-| `aiflow/doctor/checks.py` | can_run build/deploy 只在缺项为 0 时列出；v2 host/target 分别给命令；过滤已满足的 unknown |
+| `aiflow/doctor/checks.py` | can_run build/deploy 只在缺项为 0 时列出；v2 host/target 分别给命令；过滤已满足的 unknown；`c-qmake` 按 v2 host/target 侧检查 |
+| `aiflow/tools/init.py` | `CONFIG -= qt` → `c-qmake`；qmake v2 骨架按实际类型渲染；c-qmake 走同一套 nested `.pro`/X86 预填 |
+| `aiflow/workflows/c_qmake_debug_crash.yaml` | C/SDL qmake 证据链（复用 qt 节点与摘要渲染器，不再误报 qt） |
+| `aiflow/core/evidence.py` | `c-qmake` 崩溃走 Linux core_dump/journalctl/gdb 证据链 |
+| `vault/playbooks/existing_code_onboarding.yaml` + `docs/schema/playbook.schema.yaml` | 新增可选 `next` 路由：change/architecture/bug → 对应剧本；默认留在 code_init |
+| `aiflow/tools/playbooks.py` | `playbook validate` 校验 next 目标剧本存在、phase 属于状态机 |
+| `cc_skills/conductor/SKILL.md` | 1.1 节：接管完成后按用户意图提 next 路由，确认后再 `state set` |
 | tests | `test_retrieve.py`、`test_brief_docs.py`、`test_init_qmake_v2.py`、`test_doctor_readiness.py` |
 
-当前 Linux：**1677 passed + 1 skipped**；fast **1509 passed / 169 deselected**。Windows 未复跑。
+当前 Linux：**1696 passed + 1 skipped**；fast **1528 passed / 169 deselected**。Windows 未复跑。
 
 ---
 
 ## 5. 下一步
 
 1. 用户回答主 CC 的 5 个问题（737 来源、目标宏分支、验收标准、部署/串口、改造边界）。
-2. 评估 F5/F6：项目类型细分 / onboarding 转改造的 conductor 路由。
+2. F5/F6 已修；下一步按用户真实需求选择：架构评审 / 具体改造 / 排错，或先停在 code_init。
 3. 可选：在 lab 上跑一个最小 UI 适配任务（先只读分析，再 patch + host build + 截图证据）。
 4. 不提交 lab 源码/产物；不碰 `/opt/D8007`。
 
-_最后更新：2026-11-30｜第一轮真实项目接入 + host/target 构建 + 4 个即时修复（含 doctor target）。_
+_最后更新：2026-11-30｜第一轮真实项目接入 + host/target 构建 + 即时修复；F5（c-qmake）与 F6（onboarding next 路由）已修。_

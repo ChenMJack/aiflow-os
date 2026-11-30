@@ -84,9 +84,16 @@ stages:
 budgets:
   max_review_loops: 3
   max_questions_per_role: 8
+# 可选：剧本结束后的路由建议（ADR-084）。只是建议，不自动执行。
+next:
+  default: "没有具体需求就留在 code_init，不编需求"
+  routes:
+    - {intent: change, playbook: feature_development, phase: requirement, note: "先写 requirement.md"}
 ```
 
 **注意**：`role: conductor` 表示主 CC 执行副作用（patch/build/run），不是子 agent。
+
+`next` 的 `playbook` 必须指向同目录已存在剧本，`phase` 必须是状态机合法阶段；`aiflow playbook validate` 会检查。主 CC 仍需向用户确认后才 `aiflow state set`。
 
 ---
 
@@ -234,6 +241,7 @@ budgets:
 5. **文档**：默认读原路径（`references/index.json`）；你也可以放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
 6. teach-back；写 `my-understanding.md`。
 7. 记忆归档；项目目录零写入。
+8. **接管后路由（ADR-084）**：memory 完成后读本剧本 `next`，按用户真实意图提 `change→feature_development` / `architecture→architecture_review` / `bug→debug_crash`；没有具体需求按 `default` 留在 `code_init`。路由只是建议，确认后才 `state set --phase requirement`。
 
 ---
 

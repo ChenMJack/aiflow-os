@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 from aiflow.tools.playbooks import (
-    list_playbooks, show_playbook, validate_playbooks,
+    _ref_errors, list_playbooks, show_playbook, validate_playbooks,
 )
 from aiflow.tools.roles import list_roles, show_role, validate_roles
 
@@ -223,6 +223,62 @@ def test_architecture_review_uses_architect_if_vault():
     pb = yaml.safe_load(path.read_text(encoding="utf-8"))
     roles = {stage["role"] for stage in pb["stages"]}
     assert "architect" in roles
+
+
+def _pb_with_next(target: str, phase: str = "requirement") -> dict:
+    return {
+        "name": "demo_pb",
+        "version": 1,
+        "description": "demo",
+        "stages": [
+            {"id": "s1", "role": "conductor", "entry": "true", "outputs": ["x.md"]}
+        ],
+        "budgets": {"max_review_loops": 3, "max_questions_per_role": 8},
+        "next": {
+            "default": "stay",
+            "routes": [
+                {"intent": "change", "playbook": target, "phase": phase, "note": "n"}
+            ],
+        },
+    }
+
+
+def test_next_route_references_are_checked(tmp_path):
+    pb = _pb_with_next("target_pb")
+    path = tmp_path / "demo_pb.yaml"
+    path.write_text(yaml.safe_dump(pb, sort_keys=False), encoding="utf-8")
+    (tmp_path / "target_pb.yaml").write_text(
+        yaml.safe_dump(_pb_with_next("target_pb"), sort_keys=False), encoding="utf-8"
+    )
+    assert _ref_errors(pb, path, tmp_path / "roles") == []
+
+
+def test_next_route_unknown_playbook_rejected(tmp_path):
+    pb = _pb_with_next("ghost_pb")
+    path = tmp_path / "demo_pb.yaml"
+    path.write_text(yaml.safe_dump(pb, sort_keys=False), encoding="utf-8")
+    errors = _ref_errors(pb, path, tmp_path / "roles")
+    assert any("ghost_pb" in e and "not found" in e for e in errors)
+
+
+def test_next_route_unknown_phase_rejected(tmp_path):
+    pb = _pb_with_next("demo_pb", phase="shipping")
+    path = tmp_path / "demo_pb.yaml"
+    path.write_text(yaml.safe_dump(pb, sort_keys=False), encoding="utf-8")
+    errors = _ref_errors(pb, path, tmp_path / "roles")
+    assert any("unknown phase" in e and "shipping" in e for e in errors)
+
+
+def test_onboarding_playbook_declares_next_routes_if_vault():
+    path = REAL_VAULT / "playbooks" / "existing_code_onboarding.yaml"
+    if not path.is_file():
+        import pytest
+        pytest.skip("existing_code_onboarding 尚未创建")
+    pb = yaml.safe_load(path.read_text(encoding="utf-8"))
+    next_cfg = pb.get("next") or {}
+    intents = {r.get("intent") for r in next_cfg.get("routes") or []}
+    assert {"change", "architecture", "bug"} <= intents
+    assert "code_init" in str(next_cfg.get("default") or "")
 
 
 def test_real_vault_validates_if_present():

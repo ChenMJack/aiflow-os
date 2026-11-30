@@ -105,7 +105,7 @@ def select_evidence(
                 optional=True,
             ))
 
-    elif ptype.startswith(("linux-", "qt-")):
+    elif ptype.startswith(("linux-", "qt-")) or ptype == "c-qmake":
         if check("linux_crash", "linux_crash"):
             out.append(EvidenceRequest(
                 source="core_dump",

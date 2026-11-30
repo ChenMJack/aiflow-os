@@ -65,8 +65,8 @@
 _最后更新：2026-11-27｜v4；旧 IDEAS #1-#4 已处理/归档。_
 ### 9. 真实项目 lab 发现（D8007，2026-11-30）
 
-- **qmake `CONFIG -= qt` 的类型/工作流**：当前 `qt-qmake` 会推 `qt_debug_crash`；C/SDL 项目可能应走通用 qmake/gdb 路由。待评估子类型或 brief 提示。
-- **onboarding → 改造路由**：`existing_code_onboarding` 到 memory 结束，缺少“接管后转 requirement/architect/feature_development”的明确桥接；由 conductor 决定。
+- **qmake `CONFIG -= qt` 的类型/工作流**：✅ 已做（2026-11-30，ADR-083）：识别为 `c-qmake`，路由 `c_qmake_debug_crash`。
+- **onboarding → 改造路由**：✅ 已做（2026-11-30，ADR-084）：playbook `next` 路由 + conductor skill 1.1；默认留在 code_init，不编需求。
 - **中文语义检索**：retrieve 已支持中文/数字 token，但仍是词法；中文“布局”无法命中英文注释的 `LCD_SIZE`。先靠 brief docs + 定向读；RAG 可选，不默认。
 - **项目事实**：默认 800×480（`_D8015_` 未定义）；737 只有注释，需用户提供源码/截图；适配主要是逐窗坐标/控件，不是分辨率。
 

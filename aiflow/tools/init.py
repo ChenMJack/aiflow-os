@@ -7,7 +7,7 @@
 阶段 8 变更：
   - 新增项目类型识别 `_detect_project_type`：不只是"构建系统"，而是
     mcu-keil / mcu-iar / mcu-platformio / mcu-gcc / linux-arm /
-    qt-cmake / qt-qmake / linux-generic-cmake / linux-arm-make /
+    qt-cmake / qt-qmake / c-qmake / linux-generic-cmake / linux-arm-make /
     generic-make / python / node / rust / unknown
   - `ScanResult.build_system` 字段保留（向后兼容，现有测试依赖）
   - 新增 `ScanResult.project_type` / `toolchain_hints` / `detected_files`
@@ -52,7 +52,7 @@ _BUILD_MARKERS = (
 KNOWN_PROJECT_TYPES: tuple[str, ...] = (
     "mcu-keil", "mcu-iar", "mcu-platformio", "mcu-gcc",
     "linux-arm", "linux-generic-cmake", "linux-arm-make",
-    "qt-cmake", "qt-qmake", "generic-make",
+    "qt-cmake", "qt-qmake", "c-qmake", "generic-make",
     "python", "node", "rust", "unknown",
 )
 
@@ -67,6 +67,7 @@ _BUILD_ADAPTER_BY_TYPE: dict[str, str] = {
     "linux-arm-make": "",
     "qt-cmake": "cmake",
     "qt-qmake": "qmake",
+    "c-qmake": "qmake",
     "generic-make": "",
     "python": "",
     "node": "",
@@ -109,6 +110,21 @@ def _read_text_quiet(p: Path, limit: int = 20000) -> str:
         return p.read_text(encoding="utf-8", errors="replace")[:limit].lower()
     except Exception:
         return ""
+
+
+def _qmake_config_disables_qt(pro_text: str) -> bool:
+    """`.pro` 显式 `CONFIG -= qt` 时判为非 Qt 的 C/SDL qmake 项目。
+
+    只认 qmake 的显式减法；`QT -= gui`（去掉 GUI 仍链 QtCore）不算。
+    分号/空白/大小写/行尾注释都容忍。
+    """
+    for raw in (pro_text or "").splitlines():
+        line = raw.split("#", 1)[0]
+        for stmt in line.split(";"):
+            compact = "".join(stmt.split()).lower()
+            if compact == "config-=qt":
+                return True
+    return False
 
 
 def _find_toolchain_cmake(root: Path) -> list[Path]:
@@ -228,6 +244,8 @@ def _detect_project_type(root: Path) -> tuple[str, dict[str, str], list[str]]:
     pro = sorted(root.glob("*.pro"))
     if pro:
         detected.append(pro[0].name)
+        if _qmake_config_disables_qt(_read_text_quiet(pro[0])):
+            return "c-qmake", hints, detected
         return "qt-qmake", hints, detected
 
     # 6. Make
@@ -349,8 +367,8 @@ def _scan(
     if not r.write_paths:
         r.gaps.append("could not infer any write_paths (add them manually)")
 
-    # qt-qmake：host 骨架可自动填；pro_file/qmake 无法唯一确定时明确提示
-    if r.project_type == "qt-qmake":
+    # qmake（Qt / C）：host 骨架可自动填；pro_file/qmake 无法唯一确定时明确提示
+    if r.project_type in ("qt-qmake", "c-qmake"):
         pros = sorted(project_dir.glob("*.pro"))
         nested = None if pros else _find_nested_pro(project_dir)
         if not pros and nested is None:
@@ -380,7 +398,7 @@ def _scan(
         r.gaps.append("build.toolchain.path (cross compiler bin dir) must be filled in manually")
         r.gaps.append("deploy.host (board IP) must be filled in manually")
         r.gaps.append("deploy.target_dir (path on board) must be filled in manually")
-    elif r.project_type in ("qt-cmake", "qt-qmake"):
+    elif r.project_type in ("qt-cmake", "qt-qmake", "c-qmake"):
         r.gaps.append("deploy.host (board IP) must be filled in manually")
         r.gaps.append("deploy.target_dir (path on board) must be filled in manually")
         if r.project_type == "qt-cmake":
@@ -531,7 +549,8 @@ def _render_qmake_v2_yaml(
     workspace_dir: str | None,
     scan_hints: dict[str, Any] | None = None,
 ) -> str:
-    """qt-qmake 生成 v2 build.host 骨架：host 可直接 build，target/deploy 留 unknown。"""
+    """qmake（qt-qmake / c-qmake）生成 v2 build.host 骨架：host 可直接 build，
+    target/deploy 留 unknown。"""
     root = Path(abs_root)
     pros = sorted(root.glob("*.pro"))
     pro_file = pros[0].name if len(pros) == 1 else ""
@@ -553,7 +572,7 @@ def _render_qmake_v2_yaml(
 
 project:
   name: {project_name}
-  type: qt-qmake
+  type: {scan.project_type}
   root: {abs_root}
   board: ""
   chip: ""
@@ -613,7 +632,7 @@ def _render_yaml(
     scan_hints: dict[str, Any] | None = None,
     workspace_dir: str | None = None,
 ) -> str:
-    if scan.project_type == "qt-qmake":
+    if scan.project_type in ("qt-qmake", "c-qmake"):
         return _render_qmake_v2_yaml(
             project_name, scan, abs_root, workspace_dir, scan_hints
         )
