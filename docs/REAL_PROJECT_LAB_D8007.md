@@ -89,11 +89,12 @@
 - **路由**：`existing_code_onboarding` → `architecture` → `architecture_review`；`state.phase=requirement`、`active_task=T-ARCH-D8007-01`。
 - **执行**：主 CC conductor + architect（只读子 agent）+ reviewer（只读子 agent）；复审闭环 1 轮（changes_requested → approved）。
 - **产物**（lab vault，不在公司目录）：`architecture-scope.md`、`architecture.md`、`interfaces.md`、`risks.md`、`adr.md`、`summary.md`。
-- **关键结论**：单进程/单二进制；COMMON↔app 至少两个反向依赖环；PLC 扫描跑在 GUI 线程 idle 分支；`Param`/`Gutta` 是二进制 ABI；构建/仓库存在死代码与近似副本漂移。
-- **复审修正**：Gutta 活实现归属 `SRC/COMMON/Gutta.c`（`pro:980`）、`GUI_X.c` 行号、`VAR_RANGE` 计数口径、线程点 16 处/13 文件。
-- **证据**：7/7 handoff frontmatter 通过 `handoff.schema.yaml`；lab 源码 `git status --porcelain` 为空；`/opt/D8007` 无 16:00 后写入；**未上板运行**。
+- **关键结论**：单进程/单二进制；COMMON↔app 至少两个反向依赖环；PLC 扫描跑在 GUI 线程 idle 分支；`Param`/`Gutta` 是二进制 ABI；构建/仓库存在死代码、近似副本与 **ODR 违规**。
+- **复审修正**：Gutta 活实现归属 `SRC/COMMON/Gutta.c`（`pro:980`）、`GUI_X.c` 行号、`VAR_RANGE` 计数口径、线程点 16 处/13 文件；reviewer 复核 ODR 风险升 **high**。
+- **本地查证（2026-11-30）**：入口 `main.c:224`；触摸在 lab 走 SDL 鼠标（`GUI_TOUCH_X_MeasureX/Y` 返回 0）；Gutta 三副本，活实现 `SRC/COMMON/Gutta.c`；去掉 `--allow-multiple-definition` 链接 rc=2，`g_wifi_*` 各 142 处重复（根因 `wifi.h:11-13`）；PLC 三上下文 `InPlcTask`/`AppTaskExPlc`/`PrgProcess`。
+- **证据**：7/7 handoff frontmatter 通过 `handoff.schema.yaml`；lab 源码 `git status --porcelain` 为空；`/opt/D8007` 无 16:00 后写入；链接实验后已恢复原二进制（4,371,176 B）；**未上板运行**。
 - **预算**：architect 32/25 次工具调用（超角色预算，harness 未强制中断）；reviewer 14+1+1/15。
-- **待确认**：13 个问题（权威入口、SDL 后端、触摸路径、Gutta 副本、`--allow-multiple-definition`、字体路径、PLC 并发、root 权限、死代码、HMEM typedef、ARM sqlite 头、jansson 绝对路径、UI 线程设计约束）。
+- **待确认**：11 个（SDL 后端、公司触摸构建、Gutta 副本策略、UI 线程设计意图、root 权限、字体路径、公司构建一致性、HMEM typedef、ARM sqlite、jansson 绝对路径、死代码保留策略）。
 - **lab profile 同步**：`type: qt-qmake → c-qmake`；`brief` = `c-qmake` + `c_qmake_debug_crash`；doctor host/target ready。
 
 _最后更新：2026-11-30｜第一轮真实项目接入 + host/target 构建 + 即时修复；F5（c-qmake）与 F6（onboarding next 路由）已修；F6 路由已用 lab 架构评审实跑验证。_
