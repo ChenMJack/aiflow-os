@@ -17,6 +17,8 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.slow
 import yaml
 
 from aiflow.tools.dashboard import (
@@ -115,7 +117,7 @@ def multi_server(tmp_path):
     vault, code_a, code_b = _setup_two(tmp_path)
     server, err = create_dashboard_server(None, vault_root=vault, port=0)
     assert err is None and server is not None
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
     thread.start()
     try:
         yield server.server_address[1], vault, code_a, code_b

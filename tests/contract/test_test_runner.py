@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 from aiflow.tools.test_runner import _command_for, normalize_test_run, run_test_script
 
 TASK = "T-20261128-201"

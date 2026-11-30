@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.slow
 import yaml
 
 from aiflow.core.write_policy import (

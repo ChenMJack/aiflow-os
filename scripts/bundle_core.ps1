@@ -56,7 +56,7 @@ try {
     $copied = 0
     foreach ($relRaw in $files) {
         $rel = ($relRaw -replace '\\', '/') -replace '^\./', ''
-        if ($rel -match '^(data|dist|rag|\.git|\.venv|\.pytest_cache|\.claude)/') { continue }
+        if ($rel -match '^(data|dist|rag|vault|\.git|\.venv|\.pytest_cache|\.claude)/') { continue }
         if ($rel -match '(^|/)__pycache__/') { continue }
         if ($rel -match '(^|/)[^/]+\.egg-info/') { continue }
         if ($rel -match '^wheels/' -and $rel -ne 'wheels/.gitkeep') { continue }

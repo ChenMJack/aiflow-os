@@ -17,6 +17,8 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.slow
 import yaml
 
 from aiflow.tools.edit_server import create_edit_server
@@ -69,7 +71,7 @@ def live_server(tmp_path):
     vault = _setup(tmp_path)
     server, token, err = create_edit_server(vault_root=vault, port=0, token=TOKEN)
     assert err is None and server is not None
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
     thread.start()
     try:
         yield server.server_address[1], vault

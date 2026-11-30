@@ -1,6 +1,6 @@
 # 测试与验收（v4）
 
-> 层级：L2 质量｜状态：✅ 当前有效｜最后更新：2026-11-27
+> 层级：L2 质量｜状态：✅ 当前有效｜最后更新：2026-11-30
 > 上位：`docs/WHAT_IT_IS.md`、`ARCHITECTURE.md`、`docs/BLUEPRINT.md`
 > 原则：**没有测试的承诺等于没有承诺。** 每条断言必须能“违约时失败”。
 > 测试数/平台状态只写 `docs/STATUS.md`，本文不重复。
@@ -9,11 +9,30 @@
 
 ## 1. 测试分层
 
-- **全量**：`pytest -q`（含 slow）；基线见 `docs/STATUS.md`。
-- **快速**：`pytest -q -m "not slow"`。
+- **日常快速**：`./scripts/test.sh fast`（Windows：`.\scripts\test.ps1 fast`；等价 `pytest -q -m "not slow"`）。
+  - 2026-11-30 Linux：**1492 passed + 169 deselected，约 17s**。
+- **全量**：`./scripts/test.sh full`（Windows：`.\scripts\test.ps1 full`；等价 `pytest -q`）；合并/发布前跑，基线见 `docs/STATUS.md`。
+  - 2026-11-30 Linux：**1660 passed + 1 skipped，约 29s**。
 - **契约**：`pytest -q tests/contract`。
 - **单元**：`pytest -q tests/unit`。
 - **aiflow 不调用任何 LLM/API**；测试中不创建真实 LLM 客户端。
+
+### 1.1 测试规模与性能纪律（2026-11-30 复盘）
+
+- **慢测试来源不是“测试数多”本身**，而是 I/O/进程：
+  shell/bundle/install、HTTP server、hooks、hooks 安装、RAG 真实索引、全仓打包。
+  这些统一标 `slow`；日常不跑，合并前跑全量。
+- **Windows 慢的原因**：进程创建（CreateProcess）、Git Bash、Defender/NTFS 文件扫描，
+  不是 CPU 算力。主机满载时 `test_offline_assets` 的 120s 超时是环境红灯，不是代码回归。
+- **已做的优化**：
+  - HTTP server 测试 `serve_forever(poll_interval=0.05)`，消除每个 server 测试约 0.5s teardown；
+  - `test_offline_assets` 改为最小 fixture 仓，不再对完整仓库跑 `bundle_core.sh`；
+  - doctor 用 `find_spec` 探测 RAG 依赖，不再 import torch；交叉工具链扫描加进程内缓存；
+  - 清理死代码测试：`core/skill.py`（11 条）与 gate 存根（2 条）。
+- **Windows 全量必须空闲主机**：先 `pytest -q --durations=50` 拿 top 慢项，再决定优化；
+  主机 CPU 100% 时不要用 120s 超时判定回归。
+- **新增测试纪律**：只为真实契约/真实 bug 加测试；优先扩展现有 contract；
+  subprocess/HTTP/全仓打包/大文件测试必须 `@pytest.mark.slow`；不为死代码保留测试。
 
 ---
 

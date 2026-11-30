@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 from aiflow.tools.portable_runtime import (
     build,
     copy_app,

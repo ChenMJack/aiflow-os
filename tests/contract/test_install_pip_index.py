@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "install.sh"
 DEFAULT_MIRROR = "https://repo.huaweicloud.com/repository/pypi/simple"
 
-pytestmark = pytest.mark.skipif(
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(
     shutil.which("bash") is None, reason="bash not available"
-)
+)]
 
 
 def _write_exec(path: Path, text: str) -> None:

@@ -26,9 +26,9 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "bundle_core.sh"
 
-pytestmark = pytest.mark.skipif(
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(
     shutil.which("bash") is None, reason="bundle_core.sh requires bash"
-)
+)]
 
 
 def _sha256(path: Path) -> str:

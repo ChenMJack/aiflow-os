@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 REPO = Path(__file__).resolve().parents[2]
 SH = REPO / "scripts" / "make_bundle.sh"
 PS1 = REPO / "scripts" / "make_bundle.ps1"

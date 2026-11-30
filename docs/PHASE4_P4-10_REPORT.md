@@ -108,7 +108,7 @@ AIFLOW_DATA_DIR=<data> ./aiflow runtime add-rag \
 
 ```text
 pytest -q tests/contract/test_rag_addon.py   → 19 passed
-pytest -q                                    → 1673 passed + 1 skipped
+pytest -q                                    → 1660 passed + 1 skipped（清理死测试后）
 ```
 
 覆盖：清单/平台/版本匹配、归档穿越、wheel SHA256、dry-run 与 `--yes`、fake wheel + 模型安装、幂等、`--force`、pip 失败回退、卸载保留 core、模型显式删除、status/CLI、import 不加载 RAG、构建 dry-run/from-dir/模型单独打包、cp311 目标参数、Windows marker 闭包、CLI 启动不加载 yaml。
@@ -118,7 +118,7 @@ pytest -q                                    → 1673 passed + 1 skipped
 ## 6. Windows 结果与剩余
 
 1. **Windows 实机验收 PASS（2026-11-30）**：首跑发现 **F1**（绿色启动器 `runtime add-rag` 无法覆盖已加载的 core `.pyd`）与 **F2**（Windows 本机构建 addon 漏 `overrides`）；已修复（惰性 yaml + 构建器 marker 闭包）并复验：文档原命令安装成功、`doctor` OK、检索 p54/p53。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
-2. **Windows 基线**：修复后空闲主机 `pytest -q` → **1623 passed + 51 skipped, 0 failed**（235.77s）；修复前 1618 passed + 51 skipped + 1 failed（F3）已消除；修复新增 4 条契约测试，定向回归 148 passed。
+2. **Windows 基线**：修复后空闲主机 `pytest -q` → **1623 passed + 51 skipped, 0 failed**（235.77s；测试清理前基线）；修复前 1618 passed + 51 skipped + 1 failed（F3）已消除；修复新增 4 条契约测试，定向回归 148 passed。
 3. **真实项目长期使用**：RAG 体积/索引耗时/卸载后的 pylib 覆盖风险需在真实项目观察。
 
 ### 6.1 Windows 实机结果摘要（2026-11-30，基线 HEAD `6007623` + 本轮 F1/F2 修复）

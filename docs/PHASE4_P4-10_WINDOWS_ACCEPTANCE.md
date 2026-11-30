@@ -11,7 +11,7 @@
 
 - 基线 HEAD：`6007623c23a5518d9265fee8d34153f4342f3802`；修复为本轮工作树改动（见 §5）。
 - 全量测试（修复前，HEAD `6007623`）：**1618 passed + 51 skipped + 1 failed**（898.48s）；唯一失败为既有 `test_offline_assets` 的 120s 超时，根因是主机 CPU 100%（F3），不是代码回归。
-- 全量测试（修复后，空闲主机，`fix/p4-10-windows-rag` @ `978d104`）：**1623 passed + 51 skipped, 0 failed**（235.77s；墙钟 14:00:56–14:04:55）。F3 消除。
+- 全量测试（修复后，空闲主机，`fix/p4-10-windows-rag` @ `978d104`）：**1623 passed + 51 skipped, 0 failed**（235.77s；墙钟 14:00:56–14:04:55）。F3 消除。**该基线为 2026-11-30 测试清理/提速前；清理后需复跑（预计 1610 + 51）。**
 - 修复后定向回归：**148 passed**（RAG addon / CLI / ping / project / memory / handoff / gate）。
 - Runtime：PASS。最终包 70,128,128 B；`--version`、`serve --check` 10 工具、`setup --dry-run` 指向 `...\runtime\aiflow.cmd`。
 - Addon：修复后默认构建自动得到 **73 wheels**（含 `overrides`）；无手工补包。

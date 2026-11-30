@@ -87,7 +87,7 @@ COPIED=0
 while IFS= read -r -d '' rel; do
   rel="${rel#./}"
   case "$rel" in
-    data/*|dist/*|rag/*|.git/*|.venv/*|.venv*/|.pytest_cache/*) continue ;;
+    data/*|dist/*|rag/*|vault/*|.git/*|.venv/*|.venv*/|.pytest_cache/*) continue ;;
     __pycache__/*|*/__pycache__/*) continue ;;
     *.egg-info/*|*/*.egg-info/*) continue ;;
     .claude/*) continue ;;

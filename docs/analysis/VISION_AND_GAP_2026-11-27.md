@@ -254,7 +254,7 @@
 | `clean --purge --global-cache` | 清缓存/无痕卸载 | 实现存在；会删工具根 `data/`；help 说 `~/.aiflow` | 语义需澄清 |
 | MCP 10 工具 | 10 个 | **实测 10 个** | 一致 |
 | `pytest` 基线 | 1232 + 1 skip | **实测 1232 + 1 skip** | 一致 |
-| 旧 workflow/gate/skill loader | 保留为证据链/Phase 1 清理 | 代码仍在；`gate.create_gate/submit_gate`、`core/skill.py` 无生产调用 | 与 STATUS 一致（待清理） |
+| 旧 workflow/gate/skill loader | 保留为证据链/Phase 1 清理 | `gate.create_gate/submit_gate` 存根与 `core/skill.py` 已于 2026-11-30 清理；workflow engine 仍被 runner 使用 | 与 STATUS 一致 |
 | `data/workspaces` | `STATUS` 说“后续迁 vault/projects” | 实际已有 profile/knowledge/cases/references/ledger | 当前态；迁移未做 |
 
 **关键判断**：`STATUS` 是唯一诚实地写了“代码未改、Phase -1 待启动”的文档；`README`、`PLAYBOOK_NEW_COMPANY`、`VAULT`、`CONDUCTOR` 在若干处把 v4 目标写成了“现在就能用”。这不是小事：下一个 AI 很可能会去执行 `aiflow export`/`state`/`vault` 命令，然后发现不存在。

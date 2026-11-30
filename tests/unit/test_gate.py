@@ -6,8 +6,6 @@ from aiflow.core.gate import (
     Gate,
     GateOption,
     GateQuestion,
-    create_gate,
-    submit_gate,
     validate_answer,
 )
 
@@ -69,16 +67,3 @@ def test_validate_answer_not_dict():
     ok, errs = validate_answer("review_diff", "not a dict")  # type: ignore[arg-type]
     assert ok is False
     assert "dict" in errs[0]
-
-
-def test_create_gate_not_implemented():
-    q = GateQuestion(text="ok?")
-    r = create_gate("review_diff", q, task_id="T1")
-    assert r.status.value == "not_implemented"
-    assert r.task_id == "T1"
-
-
-def test_submit_gate_not_implemented():
-    r = submit_gate("T1", "g1", {"value": "accept"})
-    assert r.status.value == "not_implemented"
-    assert r.task_id == "T1"

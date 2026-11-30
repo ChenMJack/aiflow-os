@@ -1,13 +1,11 @@
 """Human Gate 协议（契约 §5.4）。
 
 位置：aiflow/core/gate.py —— 人工卡点的数据结构与答案校验。
-依赖：aiflow.core.result（make_not_implemented）。
-被依赖：阶段 3 图节点、mcp_server.submit_gate。
+被依赖：runner.submit_gate 的 answer 校验（validate_answer）。
 
 阶段 0 范围：
   - Gate / GateQuestion / GateOption dataclass 完整定义
   - 6 种 gate_type 的 answer schema 校验（validate_answer）
-  - 创建/提交 gate 的行为函数返回 not_implemented，行为阶段 3 补
 
 6 种 gate_type：
   review_diff / conflict_strategy / push_approval
@@ -18,7 +16,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from aiflow.core.result import ToolResult, make_not_implemented
 
 GATE_TYPES = frozenset({
     "review_diff",
@@ -111,30 +108,3 @@ def validate_answer(gate_type: str, answer: dict[str, Any]) -> tuple[bool, list[
             errors.append(f"missing required key: {k}")
 
     return (len(errors) == 0), errors
-
-
-# ---------------------------------------------------------------------------
-# 行为占位（阶段 3 补）
-# ---------------------------------------------------------------------------
-
-def create_gate(
-    gate_type: str,
-    question: GateQuestion,
-    options: list[GateOption] | None = None,
-    task_id: str | None = None,
-) -> ToolResult:
-    return make_not_implemented(
-        "create_gate",
-        message=f"create_gate({gate_type}) — stage 3",
-        task_id=task_id,
-    )
-
-
-def submit_gate(
-    task_id: str, gate_id: str, answer: dict[str, Any], scope: str = "once"
-) -> ToolResult:
-    return make_not_implemented(
-        "submit_gate",
-        message=f"submit_gate({gate_id}, scope={scope}) — stage 3",
-        task_id=task_id,
-    )

@@ -15,11 +15,13 @@
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import platform
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +89,36 @@ def _find_rag_model() -> Path | None:
     return None
 
 
+def _module_available(name: str) -> bool:
+    """模块是否可导入；优先 sys.modules（测试会注入 fake），否则 find_spec。"""
+    if name in sys.modules:
+        return sys.modules[name] is not None
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+_WIN_GIT_SSH_CACHE: dict[str, tuple[bool, str]] = {}
+
+
+def _win_git_ssh_status(git_path: str) -> tuple[bool, str]:
+    """Windows git core.sshCommand 检查；进程内缓存，避免每个 doctor 测试起子进程。"""
+    if git_path in _WIN_GIT_SSH_CACHE:
+        return _WIN_GIT_SSH_CACHE[git_path]
+    try:
+        r = run_capture(["git", "config", "--global", "core.sshCommand"], capture_output=True, timeout=3)
+        ssh_cmd = r.stdout.strip()
+        if "ssh.exe" not in ssh_cmd.lower():
+            result = (False, '未配置 core.sshCommand，Git 内置 ssh 可能无法正确处理 HOME 路径。建议：`git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"`')
+        else:
+            result = (True, f"SSH 路径已配置: {ssh_cmd}")
+    except Exception as e:
+        result = (False, f"无法读取 Git SSH 配置: {e}")
+    _WIN_GIT_SSH_CACHE[git_path] = result
+    return result
+
+
 def check_local(report: DoctorReport) -> None:
     py_ver = platform.python_version()
     if sys.version_info >= (3, 10):
@@ -100,17 +132,16 @@ def check_local(report: DoctorReport) -> None:
         report.add("git", "warn", "git not found (workspace.vcs needs it)")
 
     # ==== RAG 环境自检与一键安装（阶段 13）====
-    try:
-        import lancedb
-        import sentence_transformers
+    # 只做可用性探测，不 import lancedb/sentence-transformers；后者会连带
+    # 加载 torch（数秒），doctor 无权为“检查”付这个成本。
+    if _module_available("lancedb") and _module_available("sentence_transformers"):
         report.add("rag_deps", "ok", "RAG 依赖已安装")
-        
         model_path = _find_rag_model()
         if model_path is not None:
             report.add("rag_model", "ok", f"RAG 模型已就位: {model_path}")
         else:
-            report.add("rag_model", "warn", "缺少 bge-m3 模型，将在首次检索时自动下载。建议设置 HF_ENDPOINT=https://hf-mirror.com")
-    except ImportError:
+            report.add("rag_model", "warn", "缺少 bge-m3 模型；请用 runtime add-rag 或放入 data/models/bge-m3")
+    else:
         try:
             from aiflow.tools.rag_addon import detect_runtime_root
 
@@ -144,16 +175,10 @@ def check_local(report: DoctorReport) -> None:
             report.add("win_encoding", "warn", f"当前终端编码为 {encoding}，建议执行 `chcp 65001` 并设置 $PROFILE 强制 UTF-8，否则中文会乱码")
 
         # 3. 检查 Git SSH 配置 (避免 HOME 路径解析错误)
-        if shutil.which("git"):
-            try:
-                r = run_capture(["git", "config", "--global", "core.sshCommand"], capture_output=True, timeout=3)
-                ssh_cmd = r.stdout.strip()
-                if "ssh.exe" not in ssh_cmd.lower():
-                    report.add("win_git_ssh", "warn", '未配置 core.sshCommand，Git 内置 ssh 可能无法正确处理 HOME 路径。建议：`git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"`')
-                else:
-                    report.add("win_git_ssh", "ok", f"SSH 路径已配置: {ssh_cmd}")
-            except Exception as e:
-                report.add("win_git_ssh", "warn", f"无法读取 Git SSH 配置: {e}")
+        git_bin = shutil.which("git")
+        if git_bin:
+            ok, message = _win_git_ssh_status(git_bin)
+            report.add("win_git_ssh", "ok" if ok else "warn", message)
 
     if shutil.which("ssh"):
         report.add("ssh", "ok", "ssh client found")
@@ -212,6 +237,7 @@ def _is_plain_gcc(fname: str) -> bool:
     return "-" in fname[:-3]
 
 
+@lru_cache(maxsize=8)
 def _detect_cross_toolchains(
     max_depth: int = 6,
     roots: tuple[Path, ...] | None = None,

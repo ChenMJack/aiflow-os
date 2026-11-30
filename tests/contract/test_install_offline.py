@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 REPO = Path(__file__).resolve().parents[2]
 INSTALL = REPO / "install.sh"
 PS1 = REPO / "install.ps1"
