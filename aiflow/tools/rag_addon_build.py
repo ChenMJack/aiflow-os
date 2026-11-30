@@ -11,15 +11,18 @@
 from __future__ import annotations
 
 import argparse
+import email.parser
 import hashlib
 import json
 import os
 import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +99,143 @@ def _cross_args(
     return args
 
 
+# ---------------------------------------------------------------------------
+# target marker closure
+# ---------------------------------------------------------------------------
+#
+# pip 的 `--python-version/--abi/--platform` 只影响 wheel 标签与 Requires-Python，
+# 环境 marker（如 `python_full_version < '3.12'`）仍按**构建机解释器**求值。
+# Windows 本机构建机常见 3.12、目标 3.11，会漏掉 `overrides` 这类 marker 依赖。
+# 这里用目标环境重新解析已下载 wheel 的 METADATA，补齐依赖闭包。
+
+_MARKER_OS = {
+    "windows": ("nt", "Windows", "win32"),
+    "linux": ("posix", "Linux", "linux"),
+    "macos": ("posix", "Darwin", "darwin"),
+}
+
+
+def _target_marker_environment(
+    os_name: str, python_version: str, arch: str
+) -> dict[str, str]:
+    """构造 packaging.markers 使用的目标环境（不依赖当前解释器）。"""
+    parts = str(python_version or "3.11").split(".")
+    if len(parts) == 2:
+        parts.append("0")
+    full_version = ".".join(parts)
+    major_minor = ".".join(parts[:2])
+    os_name_, platform_system, sys_platform = _MARKER_OS.get(os_name, _MARKER_OS["linux"])
+    machine = _normalize_arch(arch)
+    if os_name == "windows":
+        machine = "ARM64" if machine == "aarch64" else "AMD64"
+    return {
+        "implementation_name": "cpython",
+        "implementation_version": full_version,
+        "os_name": os_name_,
+        "platform_machine": machine,
+        "platform_release": "1",
+        "platform_system": platform_system,
+        "platform_version": "1",
+        "python_full_version": full_version,
+        "platform_python_implementation": "CPython",
+        "python_version": major_minor,
+        "sys_platform": sys_platform,
+        "extra": "",
+    }
+
+
+def _packaging_requirement():
+    """Requirement/canonicalize_name；优先 packaging，回退 pip 内置副本。"""
+    try:
+        from packaging.requirements import Requirement
+        from packaging.utils import canonicalize_name
+    except Exception:  # pragma: no cover - 仅在极简构建环境触发
+        from pip._vendor.packaging.requirements import Requirement
+        from pip._vendor.packaging.utils import canonicalize_name
+    return Requirement, canonicalize_name
+
+
+def _wheel_metadata_text(wheel: Path) -> str | None:
+    with zipfile.ZipFile(wheel) as archive:
+        for name in archive.namelist():
+            if name.endswith(".dist-info/METADATA"):
+                return archive.read(name).decode("utf-8", "replace")
+    return None
+
+
+def _missing_marker_requirements(
+    wheels: list[Path], environment: dict[str, str]
+) -> list[str]:
+    """返回目标环境下需要但 wheel 集里没有的依赖（含版本约束）。"""
+    Requirement, canonicalize_name = _packaging_requirement()
+    present: set[str] = set()
+    required: dict[str, set[str]] = {}
+    for wheel in wheels:
+        text = _wheel_metadata_text(wheel)
+        if not text:
+            continue
+        message = email.parser.Parser().parsestr(text)
+        name = message.get("Name")
+        if name:
+            present.add(canonicalize_name(name))
+        for line in message.get_all("Requires-Dist") or []:
+            try:
+                requirement = Requirement(line)
+            except Exception:
+                continue
+            if requirement.marker is not None and not requirement.marker.evaluate(environment):
+                continue
+            key = canonicalize_name(requirement.name)
+            spec = requirement.name
+            if requirement.extras:
+                spec += "[" + ",".join(sorted(requirement.extras)) + "]"
+            spec += str(requirement.specifier)
+            required.setdefault(key, set()).add(spec)
+    missing: list[str] = []
+    for key in sorted(required):
+        if key not in present:
+            missing.extend(sorted(required[key]))
+    return missing
+
+
+def _complete_marker_wheels(
+    wheels_dir: Path,
+    *,
+    python: str,
+    python_version: str,
+    os_name: str,
+    arch: str,
+    timeout: int,
+) -> list[Path]:
+    """对目标 Python 补齐 marker 条件依赖；离线 `--from-dir` 不走这里。"""
+    environment = _target_marker_environment(os_name, python_version, arch)
+    for _ in range(8):
+        wheels = sorted(wheels_dir.glob("*.whl"))
+        missing = _missing_marker_requirements(wheels, environment)
+        if not missing:
+            return wheels
+        before = {path.name for path in wheels}
+        command = [
+            python, "-m", "pip", "download",
+            "--dest", str(wheels_dir), "--no-deps", "--only-binary=:all:",
+            *_cross_args(os_name, python_version, arch),
+            "--extra-index-url", TORCH_CPU_INDEX,
+            *missing,
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"pip download of marker deps failed ({', '.join(missing)}): "
+                f"{(result.stderr or result.stdout)[-2000:]}"
+            )
+        after = {path.name for path in wheels_dir.glob("*.whl")}
+        if after == before:
+            raise RuntimeError(
+                "pip download did not add wheels for marker deps: " + ", ".join(missing)
+            )
+    raise RuntimeError("marker dependency closure did not converge after 8 rounds")
+
+
 def _addon_name(version: str, os_name: str, arch: str, python_version: str) -> str:
     return f"aiflow-{version}-rag-addon-{os_name}-{arch}-cp{python_version.replace('.', '')}-cpu.tar.gz"
 
@@ -157,6 +297,7 @@ def _collect_wheels(
     timeout: int,
 ) -> list[Path]:
     wheels_dir.mkdir(parents=True, exist_ok=True)
+    python = os.environ.get("AIFLOW_PYTHON", "python3")
     if from_dir is not None:
         source = Path(from_dir).expanduser().resolve()
         if not source.is_dir():
@@ -166,13 +307,22 @@ def _collect_wheels(
             raise ValueError(f"no *.whl found in {source}")
         for wheel in wheels:
             shutil.copy2(wheel, wheels_dir / wheel.name)
+        missing = _missing_marker_requirements(
+            wheels, _target_marker_environment(os_name, python_version, arch)
+        )
+        if missing:
+            print(
+                "warning: --from-dir wheel set may be missing marker deps for "
+                f"target python {python_version}: {', '.join(missing)}",
+                file=sys.stderr,
+            )
     else:
         if not torch_version:
             raise ValueError("--torch-version is required when downloading (CPU torch)")
         constraint = wheels_dir.parent / "torch-cpu-constraints.txt"
         constraint.write_text(f"torch=={torch_version}+cpu\n", encoding="utf-8")
         command = [
-            os.environ.get("AIFLOW_PYTHON", "python3"), "-m", "pip", "download",
+            python, "-m", "pip", "download",
             "--dest", str(wheels_dir), "--only-binary=:all:",
             *_cross_args(os_name, python_version, arch),
             "--extra-index-url", TORCH_CPU_INDEX,
@@ -182,6 +332,14 @@ def _collect_wheels(
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
         if result.returncode != 0:
             raise RuntimeError(f"pip download failed: {(result.stderr or result.stdout)[-2000:]}")
+        _complete_marker_wheels(
+            wheels_dir,
+            python=python,
+            python_version=python_version,
+            os_name=os_name,
+            arch=arch,
+            timeout=timeout,
+        )
 
     wheels = sorted(wheels_dir.glob("*.whl"))
     if not wheels:

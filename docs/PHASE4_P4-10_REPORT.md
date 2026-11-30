@@ -1,8 +1,8 @@
 # Phase 4 P4-10：RAG 绿色运行时外挂包（实现 + Linux 验收报告）
 
-> 层级：L2 报告｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS（2026-11-30）；🚧 Windows 实机待做｜最后更新：2026-11-30
+> 层级：L2 报告｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS（2026-11-30）；✅ Windows 实机 PASS（2026-11-30，修复 F1/F2 后）｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-081、`docs/PHASE4_RAG_ADDON_PLAN.md`
-> 边界：Linux 已用真实 cp311 runtime + 真实 PDF 验收；Windows 未实机；产物在 `dist/`（gitignored，不提交）。
+> 边界：Linux 已用真实 cp311 runtime + 真实 PDF 验收；Windows 已实机（2026-11-30，见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`）；产物在 `dist/`（gitignored，不提交）。
 
 ---
 
@@ -117,9 +117,25 @@ pytest -q                                    → 1669 passed + 1 skipped
 
 ## 6. 未完成
 
-1. **Windows 实机验收**：`.ps1` 构建/安装脚本按需补；Windows runtime 已 PASS（P4-4），RAG 外挂未验。
-2. **Windows 基线**：P4-10/runtime setup 新增测试尚未在 Windows 重跑。
+1. **Windows 实机验收 PASS（2026-11-30）**：首跑发现 **F1**（绿色启动器 `runtime add-rag` 无法覆盖已加载的 core `.pyd`）与 **F2**（Windows 本机构建 addon 漏 `overrides`）；已修复（惰性 yaml + 构建器 marker 闭包）并复验：文档原命令安装成功、`doctor` OK、检索 p54/p53。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
+2. **Windows 基线**：修复前 `pytest -q` → 1618 passed + 51 skipped + 1 failed（既有 `test_offline_assets` 120s 超时，主机 CPU 100%）；修复新增 4 条契约测试，定向回归 148 passed；需空闲主机复跑全量拿 0 failed。
 3. **真实项目长期使用**：RAG 体积/索引耗时/卸载后的 pylib 覆盖风险需在真实项目观察。
+
+### 6.1 Windows 实机结果摘要（2026-11-30，基线 HEAD `6007623` + 本轮 F1/F2 修复）
+
+| 项 | 结果 |
+|---|---|
+| runtime（最终） | 70,128,128 B，sha256 `5a874463…`；`--version`、10 工具、`setup --dry-run` 均 PASS |
+| addon（最终默认构建） | 436,460,278 B / 73 wheels / `81109382…`；含 `overrides`（F2 已修） |
+| 首跑缺陷 | 默认 72 wheels 缺 `overrides`（F2）；文档路径 `PermissionError: ...pylib\yaml\_yaml.cp311-win_amd64.pyd`（F1）——均已修复 |
+| 模型包 | 1,322,155,745 B，sha256 `ff711e1e…` |
+| 安装（文档原命令） | **PASS**：38,667 文件；无 PermissionError；`doctor` → `rag_deps=ok`、`rag_model=ok` |
+| 索引 | ready / 2 文件 / 106 页 / 164 块 / dim 1024 / ocr=false（约 9 分钟） |
+| 检索 | 6/6 命中：p54/p53、p20/p18、p8、p21、p7、p48；修复后安装再抽查 p54/p53 |
+| 卸载 | 38,667 文件；pylib 63MB；模型保留；`doctor` 回 warn；10 工具 |
+| 定向测试 | 148 passed（含新增 4 条：marker 闭包 3 + CLI 不加载 yaml 1） |
+
+结论：**Windows RAG PASS**；F3（既有测试 120s 超时）需空闲主机复跑全量。
 
 ---
 
@@ -138,4 +154,4 @@ pytest -q                                    → 1669 passed + 1 skipped
 
 ---
 
-_最后更新：2026-11-30｜P4-10 离线实现 + Linux 真实构建/验收 PASS；Windows 待做。_
+_最后更新：2026-11-30｜P4-10 离线实现 + Linux PASS；Windows 实机 PASS（F1 惰性 yaml + F2 marker 闭包已修复并复验，文档原命令安装成功）。_

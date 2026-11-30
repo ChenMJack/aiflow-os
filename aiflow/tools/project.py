@@ -17,8 +17,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE
@@ -60,6 +58,8 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 def _load_index(index_path: Path) -> tuple[dict[str, Any] | None, str | None]:
+    import yaml
+
     if not index_path.exists():
         return {"version": 1, "projects": []}, None
     try:
@@ -163,6 +163,8 @@ def attach_project(
 
     只写 vault/ 与 data/；code_root 只读。
     """
+    import yaml
+
     root = Path(code_root).expanduser()
     if not root.is_absolute():
         root = (Path.cwd() / root)

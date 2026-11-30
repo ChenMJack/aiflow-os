@@ -1,6 +1,6 @@
 # Phase 4：RAG 绿色运行时外挂包（计划）
 
-> 层级：L2 计划｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS；🚧 Windows 待做｜最后更新：2026-11-30
+> 层级：L2 计划｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS；✅ Windows 实机 PASS（F1/F2 修复后）｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-081、`docs/PHASE4_BACKLOG.md` §1、`docs/PORTABLE_DISTRIBUTION.md` §2B
 > 规则：先 ADR + 测试计划，再实现；真实构建/下载前需用户确认。
 
@@ -153,7 +153,7 @@ Linux：
 
 证据：`docs/PHASE4_P4-10_REPORT.md` §4。
 
-Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段；不在本轮 Linux 单元内声称通过。
+Windows（2026-11-30，基线 HEAD `6007623` + 修复）：首跑发现 F2（默认 addon 72 wheels 缺 `overrides`，marker `python_full_version < '3.12'` 未按目标 3.11 解析）与 F1（文档路径无法覆盖启动器已加载的 `pylib\yaml\_yaml.cp311-win_amd64.pyd`）。已修复并复验：F1 将 ping/project/memory/handoff_gate 的 yaml 改为惰性导入；F2 构建器按目标 Python 环境做 marker 闭包补齐。最终 runtime 70,128,128 B / addon 73 wheels；文档原命令 `.\aiflow.cmd runtime add-rag` 安装 PASS、`doctor` OK；索引 2 文件/106 页/164 块/1024 维，6/6 检索命中；卸载后 10 工具。证据：`docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 
 ---
 
@@ -164,7 +164,7 @@ Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段�
 3. **[完成]** `runtime add-rag` CLI + 安装/卸载/状态 + 契约测试。
 4. **[完成]** `bundle_rag_addon.sh` 构建脚本 + dry-run 测试。
 5. **[完成]** Linux 真实构建 + 验收（2026-11-30 PASS；见 `docs/PHASE4_P4-10_REPORT.md` §4）。
-6. **待做** Windows 真机验收。
+6. **[完成]** Windows 真机验收 PASS（2026-11-30）：F1（惰性 yaml）与 F2（marker 闭包）已修复；文档原命令安装、doctor、检索均通过。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 
 证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（15 passed；另含 runtime setup/embedder/doctor 回归测试）。
 
@@ -185,4 +185,4 @@ Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段�
 
 ---
 
-_最后更新：2026-11-30｜Linux 真实构建/验收 PASS；Windows 待做。_
+_最后更新：2026-11-30｜Linux PASS；Windows 实机 PASS（F1 惰性 yaml + F2 marker 闭包已修复并复验）。_

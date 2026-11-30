@@ -1,6 +1,6 @@
 # 绿色运行时自举：让普通 CC 帮你装 aiflow
 
-> 层级：L2 操作｜状态：✅ 绿色 core 可用；✅ 绿色 RAG 外挂 Linux 真实验收 PASS；🚧 Windows 待做｜最后更新：2026-11-30
+> 层级：L2 操作｜状态：✅ 绿色 core 可用（Linux/Windows）；✅ 绿色 RAG 外挂 Linux PASS；✅ Windows PASS（F1/F2 已修复并复验）｜最后更新：2026-11-30
 > 适用：新电脑只有普通 Claude Code，没有 aiflow；优先用**绿色运行时**（自带 Python，不碰系统）。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §2B、`docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-10_REPORT.md`
 > 安全：只写工具目录 + `~/.claude.json`（opt-in MCP）；不写公司项目、不改系统 pip。
@@ -18,7 +18,7 @@
 
 **当前重要限制**：
 - 现有 `dist/` 里的 runtime 包是**旧代码**（P4-10 之前构建）。要用 `runtime add-rag`，或要让 `setup` 正确注册 MCP，必须用当前 HEAD **重建 runtime**。
-- 绿色 RAG 外挂包 **Linux 已真实构建/验收 PASS（2026-11-30）**：addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维。**Windows 尚未实机验收**；Windows 急着用 RAG 时先走 `.venv` 的已验证包。
+- 绿色 RAG 外挂包 **Linux 已真实构建/验收 PASS（2026-11-30）**：addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维。**Windows 也已实机 PASS（2026-11-30）**：修复 F1（惰性 yaml，避免锁住 `pylib\yaml\*.pyd`）与 F2（addon 自动补齐 marker 依赖 `overrides`）后，文档原命令 `.\aiflow.cmd runtime add-rag` 安装成功。**必须使用含 F1/F2 修复的 runtime/addon**；旧包仍会复现文件锁或 `No module named 'overrides'`。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 
 ---
 
@@ -171,6 +171,17 @@ cd ~/aiflow-green/runtime
 ./aiflow runtime add-rag --remove --yes --remove-model
 ```
 
+**Windows（2026-11-30 PASS）**：使用含 F1/F2 修复的 runtime/addon 后，直接按上面的 `.\aiflow.cmd runtime add-rag` 执行即可（已验证 `doctor` OK、检索命中）。若使用旧包，可能看到 `Permission denied ... _yaml.cp311-win_amd64.pyd`（F1）或 `No module named 'overrides'`（F2）；临时兜底是用外部 `.venv` Python 指向该 runtime 执行同一安装器：
+
+```powershell
+$env:AIFLOW_DATA_DIR="<绝对路径>\aiflow-data"
+.venv\Scripts\python.exe -m aiflow.cli runtime add-rag `
+  --runtime <解压后的 runtime 目录> `
+  --from <addon.tar.gz> --model-from <models.tar.gz> --yes
+```
+
+并确认 addon 的 `rag/wheels/` 含 `overrides-*.whl`。卸载同样可用外部 Python `--remove --yes`。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.4/§4.5/§5。
+
 注意：
 - RAG 不在 10 个 MCP 工具里，是 **CLI-only**；CC 需要通过终端代跑，或你手动跑。
 - datasheet RAG **不会自动查询**；每次需要显式 `search-datasheet`。
@@ -213,6 +224,8 @@ cd ~/aiflow-green/runtime
 | 公司电脑禁止运行未知二进制 | 先和 IT 确认；绿色运行时是自带 Python 的独立目录，不装系统服务 |
 | RAG `rag_deps` 缺失 | 还没装外挂包；`runtime add-rag --status` 看状态 |
 | RAG `rag_model` 缺失 | 装模型包，或设置 `AIFLOW_DATA_DIR` 指向已有 `models/bge-m3` |
+| Windows `Permission denied ... _yaml.cp311-win_amd64.pyd` | 使用了无 F1 修复的旧 runtime；换新 runtime，或临时用外部 Python + `--runtime` 安装（见 §6 Windows 注意） |
+| Windows `No module named 'overrides'` / `rag_deps` 缺 | 使用了无 F2 修复的旧 addon（72 wheels）；用修复后的构建器重建（应得 73 wheels），或临时补 `overrides` |
 | Windows 乱码 | `chcp 65001`，`PYTHONIOENCODING=utf-8` |
 
 ---
@@ -227,7 +240,7 @@ cd ~/aiflow-green/runtime
 | 公司项目目录 | 零写入 | 零写入 |
 | 全局写入 | `~/.claude.json`（setup）；可选 skills/policy | 同样 |
 | 移动/拷贝 | 整个 runtime 目录拷走 | venv 有绝对路径，跨机器重装 |
-| RAG 现状 | Linux 真实验收 PASS；Windows 待做 | 1.8GB 包已验证 |
+| RAG 现状 | Linux + Windows PASS（F1/F2 已修） | 1.8GB 包已验证 |
 | 卸载 | 删目录 + `setup --uninstall-mcp` | 删 `.venv`/工具目录 + 同样 |
 
 **结论**：两者都不影响原系统；绿色更彻底、更适合无 Python/禁 venv 的公司机器。若现在就必须用 RAG，`.venv` 路线更成熟。
@@ -239,9 +252,10 @@ cd ~/aiflow-green/runtime
 - `docs/PORTABLE_DISTRIBUTION.md` §2B（绿色运行时）
 - `docs/PHASE4_P4-4_REPORT.md` / `docs/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`
 - `docs/PHASE4_P4-10_REPORT.md`（RAG 外挂包）
+- `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`（Windows 实测：F1/F2 与修正步骤）
 - `docs/PLAYBOOK_NEW_COMPANY.md` §1/§4
 - `cc_skills/onboarding/SKILL.md`（CC 可直接读的安装检查表）
 
 ---
 
-_最后更新：2026-11-30｜绿色自举；RAG 外挂 Linux 验收 PASS，Windows 待做。_
+_最后更新：2026-11-30｜绿色自举；RAG 外挂 Linux + Windows PASS（F1/F2 已修复并复验）。_

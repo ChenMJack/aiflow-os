@@ -16,8 +16,6 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-import yaml
-
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -93,6 +91,8 @@ def _section(entry: dict, details: str) -> str:
 
 
 def _frontmatter_entry(entry: dict, details: str) -> str:
+    import yaml
+
     fm = {
         "id": entry["id"],
         "type": entry["type"],

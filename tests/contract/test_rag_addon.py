@@ -31,7 +31,13 @@ from aiflow.tools.rag_addon import (
     remove_addon,
     validate_addon_manifest,
 )
-from aiflow.tools.rag_addon_build import _cross_args, build, plan_build
+from aiflow.tools.rag_addon_build import (
+    _cross_args,
+    _missing_marker_requirements,
+    _target_marker_environment,
+    build,
+    plan_build,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -59,12 +65,15 @@ def _runtime(base: Path, *, py: str = "3.11", os_name: str = "linux", arch: str 
     return root
 
 
-def _wheel(dest: Path, pkg: str = "fakepkg") -> Path:
+def _wheel(dest: Path, pkg: str = "fakepkg", requires: list[str] | None = None) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    metadata = f"Metadata-Version: 2.1\nName: {pkg}\nVersion: 1.0\n"
+    for line in requires or []:
+        metadata += f"Requires-Dist: {line}\n"
     with zipfile.ZipFile(dest, "w") as archive:
         archive.writestr(f"{pkg}/__init__.py", f"VALUE = {pkg!r}\n")
         dist = f"{pkg}-1.0.dist-info"
-        archive.writestr(f"{dist}/METADATA", f"Metadata-Version: 2.1\nName: {pkg}\nVersion: 1.0\n")
+        archive.writestr(f"{dist}/METADATA", metadata)
         archive.writestr(f"{dist}/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
         archive.writestr(f"{dist}/RECORD", "")
     return dest
@@ -344,6 +353,19 @@ def test_import_does_not_load_rag_dependencies():
     assert result.stdout.strip() == "False"
 
 
+def test_cli_import_does_not_load_yaml():
+    """Windows 绿色启动器：add-rag 前不能锁住 pylib/yaml 的 .pyd。"""
+    code = (
+        "import sys; "
+        f"sys.path.insert(0, {str(REPO_ROOT)!r}); "
+        "import aiflow.cli; "
+        "print('yaml' in sys.modules)"
+    )
+    result = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "False"
+
+
 # ---------------------------------------------------------------------------
 # 8) builder (offline)
 # ---------------------------------------------------------------------------
@@ -361,6 +383,55 @@ def test_cross_args_target_cp311_on_linux_and_windows():
     windows_native = _cross_args("windows", "3.11", "AMD64", current_os="windows")
     assert "--platform" not in windows_native
     assert "--abi" in windows_native and "cp311" in windows_native
+
+
+def test_target_marker_environment_uses_target_python_and_platform():
+    linux311 = _target_marker_environment("linux", "3.11", "x86_64")
+    assert linux311["python_version"] == "3.11"
+    assert linux311["python_full_version"] == "3.11.0"
+    assert linux311["sys_platform"] == "linux"
+
+    windows311 = _target_marker_environment("windows", "3.11", "AMD64")
+    assert windows311["sys_platform"] == "win32"
+    assert windows311["platform_system"] == "Windows"
+    assert windows311["platform_machine"] == "AMD64"
+
+
+def test_missing_marker_requirements_are_completed_for_target_python(tmp_path: Path):
+    wheel = _wheel(
+        tmp_path / "lancedb-0.41.0-py3-none-any.whl",
+        pkg="lancedb",
+        requires=[
+            "overrides>=0.7 ; python_full_version < '3.12'",
+            "pywin32 ; sys_platform == 'win32'",
+            "devtool ; extra == 'dev'",
+        ],
+    )
+    linux311 = _target_marker_environment("linux", "3.11", "x86_64")
+    missing = _missing_marker_requirements([wheel], linux311)
+    assert "overrides>=0.7" in missing
+    assert not any(item.startswith("pywin32") for item in missing)
+    assert not any(item.startswith("devtool") for item in missing)
+
+    windows311 = _target_marker_environment("windows", "3.11", "x86_64")
+    assert any(
+        item.startswith("pywin32")
+        for item in _missing_marker_requirements([wheel], windows311)
+    )
+
+    linux312 = _target_marker_environment("linux", "3.12", "x86_64")
+    assert _missing_marker_requirements([wheel], linux312) == []
+
+
+def test_missing_marker_requirements_respects_present_wheels(tmp_path: Path):
+    wheel = _wheel(
+        tmp_path / "lancedb-0.41.0-py3-none-any.whl",
+        pkg="lancedb",
+        requires=["overrides>=0.7 ; python_full_version < '3.12'"],
+    )
+    present = _wheel(tmp_path / "overrides-7.7.0-py3-none-any.whl", pkg="overrides")
+    environment = _target_marker_environment("linux", "3.11", "x86_64")
+    assert _missing_marker_requirements([wheel, present], environment) == []
 
 
 def test_build_dry_run_and_from_dir(tmp_path: Path):

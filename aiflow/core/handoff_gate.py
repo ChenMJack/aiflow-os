@@ -11,8 +11,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.schema_lite import validate
 from aiflow.core.vault_schema import ROLES
@@ -36,6 +34,8 @@ _AUTHORS = set(ROLES) | {"conductor"}
 
 
 def read_frontmatter(path: Path) -> dict[str, Any] | None:
+    import yaml
+
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -95,6 +95,8 @@ def validate_frontmatter(fm: dict[str, Any]) -> list[str]:
 
 def validate_test_run(path: Path) -> list[str]:
     """校验 test-run.json（schema + failed==0）。"""
+    import yaml
+
     if not path.is_file():
         return [f"missing {path.name}"]
     schema_path = TOOL_ROOT / "docs" / "schema" / "test-run.schema.yaml"
