@@ -1,4 +1,4 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-27
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-30
 > **用途**：多系统、多项目的使用场景参考 + 跨平台开发与测试避坑指南。合并自原 `multi-system.md` 和 `env-and-testing.md`。
 > **说明**：本文是**参考记录**，不是契约。**§0-§4 的 data/workspaces 布局是 Current；v4 Target 见 `docs/STATUS.md` §0**。产品见 `docs/BLUEPRINT.md`，架构约束见 `ARCHITECTURE.md` §3。
 
@@ -165,6 +165,12 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
    - 其它平台差异：不要硬编码 POSIX 分隔符；不要 `monkeypatch.setattr(os, "name", "posix")` 模拟平台（`pathlib.Path` 仍按真实平台选 `WindowsPath`，Windows 也没有 `os.getpgid/killpg`）；成功路径可在两平台跑，但平台相关断言要分支（如 `start_new_session` 仅 POSIX）。
    - `subprocess.run(..., text=True)` 必须显式 `encoding="utf-8"`（可加 `errors="replace"`）：Windows 默认用 GBK 解码，脚本输出的 UTF-8 中文会让 reader 线程抛 `UnicodeDecodeError`，`stdout` 变成 `None`。
    - 验收口径：Windows `pytest -q` 应与 Linux 同等通过（平台相关 skip 除外）；不能出现“Linux 全绿、Windows 红”。
+   - **P4-10 复盘（2026-11-30）——跨平台防复发**：
+     - **单平台全绿不等于完成**：Linux 验收 PASS 后，Windows 实机仍发现 F1（文件锁）和 F2（marker 依赖）；每个目标平台都要真实构建 + 安装 + 索引/检索。
+     - **绿色 runtime 启动路径不要模块级 import yaml/pyd 依赖**：`runtime add-rag` 安装前若已加载 `pylib\yaml\_yaml.*.pyd`，Windows 无法覆盖。守卫：`import aiflow.cli` 后 `'yaml' in sys.modules` 必须为 False（`test_cli_import_does_not_load_yaml`）。
+     - **runtime 打包排除只对顶层目录生效**：不能按任意路径段排除 `rag`；嵌套 `aiflow/cognition/rag` 必须保留（`test_copy_app_excludes_runtime_noise`）。
+     - **跨 Python 构建 wheel 时，pip 的 `--python-version/--abi` 不改变环境 marker**：必须按目标 Python 补 marker 闭包（`test_missing_marker_requirements_*`）；`--from-dir` 离线路径只能告警。
+     - **全量测试失败先排查主机负载**：CPU 100% 会让进程创建型测试（如 `bundle_core.sh` 120s 超时）误红；空闲主机复跑后再判定代码回归。
 6. **生产代码子进程输出解码（G6）**：
    - 禁止新代码写 `subprocess.run(..., text=True)`：解码会跟随平台默认编码（Windows GBK），Git Bash / Linux 工具的 UTF-8 输出会抛 `UnicodeDecodeError`。
    - 统一用 `aiflow.core.proc.run_capture`（bytes 捕获 + `decode_output` 按 UTF-8 → GBK → Latin-1 严格回退）；超时分支的输出用 `decode_output(e.stdout/e.stderr)`。
@@ -196,4 +202,4 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 
 ---
 
-_最后更新：2026-11-27｜标注 data/workspaces 为 Current、vault/projects 为 Target；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
+_最后更新：2026-11-30｜P4-10 跨平台防复发清单；标注 data/workspaces 为 Current、vault/projects 为 Target；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_

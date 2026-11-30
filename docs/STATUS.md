@@ -65,7 +65,7 @@
 - **P4-10 RAG 运行时外挂包 Linux 真实验收 PASS（2026-11-30）**：runtime 48MB；addon 524MB/74 wheels；模型包 1.3GB（解压 2.2GB）；`doctor` ok；HC32/SI24R1 索引 106 页/164 块/1024 维，检索命中 C6 基线；`--remove` 后 pylib 2.0GB→49MB、10 工具正常。期间修复：runtime 嵌套 `rag/` 误排除、embedder 模型路径、doctor 提示、cp311 下载参数。见 `docs/PHASE4_P4-10_REPORT.md`。
 - **P4-10 Windows 实机验收 PASS（2026-11-30）**：runtime 70MB PASS（`--version`、10 工具、`setup --dry-run`）；RAG 功能链路（文档原命令安装→索引→检索→卸载）PASS（106 页/164 块/1024 维，6/6 检索命中）。首跑发现并修复 2 个 Windows 缺陷：**F1** 绿色启动器 `runtime add-rag` 因 `_build_parser()` 模块级 yaml 导入锁住 `pylib\yaml\_yaml.cp311-win_amd64.pyd`（PermissionError）→ ping/project/memory/handoff_gate 改惰性 yaml；**F2** Windows 本机构建 addon 漏 marker 依赖 `overrides`（72 wheels）→ 构建器按目标 Python 3.11 做 marker 闭包补齐，最终 73 wheels。复验：文档原命令安装成功、`doctor` OK、检索 p54/p53。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 - **绿色运行时自举文档已补（2026-11-30）**：`docs/BOOTSTRAP_GREEN.md`（普通 CC 提示词、解压/注册/RAG/排错）；`cc_skills/onboarding/SKILL.md` 改为绿色运行时/`.venv` 双路线。
-- **下一步**：修复 P4-10 Windows F1/F2 后在空闲主机复验（功能链路已 PASS，文档路径不可用）；或真实项目使用/其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **下一步**：Windows 空闲主机复跑全量测试拿 0 failed 基线（F3；功能链路已 PASS）；或真实项目使用/其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
@@ -96,7 +96,7 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1669 passed + 1 skipped**（2026-11-30；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 15 个契约测试 + runtime setup 1 + embedder 2 + doctor 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1673 passed + 1 skipped**（2026-11-30；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：`pytest -q` → **1618 passed + 51 skipped + 1 failed**（2026-11-30 HEAD `6007623`，修复前；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning；旧基线 1600 passed + 51 skipped @ `35e41de`）。唯一失败为既有 `test_offline_assets.py::test_core_bundle_contains_packs_and_excludes_personal` 的 120s 超时：主机 CPU 100%，同一脚本手工运行 exit 0 但耗时 9m10s；非 P4-10 回归。P4-10 F1/F2 修复新增 4 条契约测试，定向回归 **148 passed**；全量需空闲主机复跑（预计 1622 passed + 51 skipped，F3 消除）。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
@@ -249,4 +249,4 @@
 
 ---
 
-_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2 已修）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1669 passed + 1 skipped、Windows 1618 passed + 51 skipped + 1 failed（超时，主机满载；修复后定向 148 passed，全量待空闲复跑）。_
+_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2 已修）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1673 passed + 1 skipped、Windows 1618 passed + 51 skipped + 1 failed（超时，主机满载；修复后定向 148 passed，全量待空闲复跑）。_

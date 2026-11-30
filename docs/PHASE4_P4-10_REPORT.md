@@ -17,7 +17,7 @@
 | `aiflow/tools/portable_runtime.py` | 修复嵌套 `aiflow/cognition/rag` 被误排除的打包 bug |
 | `aiflow/cognition/rag/embedder.py` | 模型路径改用 `core.paths.MODELS_DIR`（尊重 `AIFLOW_DATA_DIR`） |
 | `aiflow/doctor/checks.py` | 绿色运行时缺 RAG 时提示 `runtime add-rag`，不再提示 `pip -e` |
-| `tests/contract/test_rag_addon.py` | 15 条离线契约测试 |
+| `tests/contract/test_rag_addon.py` | 19 条离线契约测试（含 Windows marker/惰性 yaml 回归） |
 
 ---
 
@@ -107,15 +107,15 @@ AIFLOW_DATA_DIR=<data> ./aiflow runtime add-rag \
 ## 5. 测试
 
 ```text
-pytest -q tests/contract/test_rag_addon.py   → 15 passed
-pytest -q                                    → 1669 passed + 1 skipped
+pytest -q tests/contract/test_rag_addon.py   → 19 passed
+pytest -q                                    → 1673 passed + 1 skipped
 ```
 
-覆盖：清单/平台/版本匹配、归档穿越、wheel SHA256、dry-run 与 `--yes`、fake wheel + 模型安装、幂等、`--force`、pip 失败回退、卸载保留 core、模型显式删除、status/CLI、import 不加载 RAG、构建 dry-run/from-dir/模型单独打包、cp311 目标参数。
+覆盖：清单/平台/版本匹配、归档穿越、wheel SHA256、dry-run 与 `--yes`、fake wheel + 模型安装、幂等、`--force`、pip 失败回退、卸载保留 core、模型显式删除、status/CLI、import 不加载 RAG、构建 dry-run/from-dir/模型单独打包、cp311 目标参数、Windows marker 闭包、CLI 启动不加载 yaml。
 
 ---
 
-## 6. 未完成
+## 6. Windows 结果与剩余
 
 1. **Windows 实机验收 PASS（2026-11-30）**：首跑发现 **F1**（绿色启动器 `runtime add-rag` 无法覆盖已加载的 core `.pyd`）与 **F2**（Windows 本机构建 addon 漏 `overrides`）；已修复（惰性 yaml + 构建器 marker 闭包）并复验：文档原命令安装成功、`doctor` OK、检索 p54/p53。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 2. **Windows 基线**：修复前 `pytest -q` → 1618 passed + 51 skipped + 1 failed（既有 `test_offline_assets` 120s 超时，主机 CPU 100%）；修复新增 4 条契约测试，定向回归 148 passed；需空闲主机复跑全量拿 0 failed。
@@ -143,9 +143,12 @@ pytest -q                                    → 1669 passed + 1 skipped
 
 | 风险 | 现状 |
 |---|---|
-| cp311 缺 wheel | ✅ 本次 74 wheels 全部下载成功；torch cp311 CPU 可用 |
+| cp311 缺 wheel | ✅ Linux 74 wheels / Windows 73 wheels；torch cp311 CPU 可用 |
 | pip 在 standalone Python 不可用 | ✅ runtime pip 26.3 可用；仍有 unpack 回退 |
 | runtime 打包漏模块 | ✅ 已修复嵌套 `rag/` 误排除并加测试 |
+| Windows 文件锁（F1） | ✅ ping/project/memory/handoff_gate 的 yaml 改为惰性导入；`import aiflow.cli` 不加载 yaml 有测试 |
+| 跨 Python marker 依赖（F2） | ✅ 构建器按目标 Python 环境补 marker 闭包；Windows 补上 `overrides`（72→73 wheels） |
+| Windows 全量测试超时（F3） | ⏳ 主机 CPU 100% 导致既有 120s 超时；空闲主机复跑后方可宣称 Windows 全绿 |
 | 模型路径不一致 | ✅ embedder 改用 `MODELS_DIR`，与 doctor/安装器一致 |
 | 2GB/2.2GB 体积 | 默认不产；模型单独；`--from-dir` 可复用 |
 | 卸载误删 | 只按 `RAG.json` 记录删除；本次 38,676 文件删除后 core 10 工具正常 |
@@ -154,4 +157,4 @@ pytest -q                                    → 1669 passed + 1 skipped
 
 ---
 
-_最后更新：2026-11-30｜P4-10 离线实现 + Linux PASS；Windows 实机 PASS（F1 惰性 yaml + F2 marker 闭包已修复并复验，文档原命令安装成功）。_
+_最后更新：2026-11-30｜P4-10 Linux + Windows 实机 PASS（F1/F2 已修）；Windows 全量测试待空闲主机复跑（F3）。_

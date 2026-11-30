@@ -2,7 +2,7 @@
 
 > 层级：L2 记录｜状态：✅ **PASS**（2026-11-30；修复 F1/F2 后，文档路径与功能链路均通过）｜日期：2026-11-30
 > 上位：`docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_RAG_ADDON_PLAN.md` §5.3、`docs/STATUS.md` §3
-> 边界：未写公司项目；只写工具侧 runtime 目录、`E:\aiflow\p410-data`、`dist/`；未提交、未 push。
+> 边界：未写公司项目；只写工具侧 runtime 目录、`E:\aiflow\p410-data`、`dist/`；Windows 工作树改动已提交为 `978d104`。
 > 结论：Windows 绿色 RAG 可用。首跑发现 2 个 Windows 缺陷（F1 绿色启动器安装文件锁、F2 addon 漏 marker 依赖），已在 HEAD `6007623` 之上修复并复验：文档原命令 `.\aiflow.cmd runtime add-rag ... --yes` 成功，`doctor` 为 OK，检索命中 p54/p53。剩余 F3 是主机满载导致的既有测试 120s 超时，非本功能回归。
 
 ---
@@ -258,7 +258,7 @@ tests/contract/test_rag_addon.py
 ## 6. 建议的下一步
 
 1. 在**空闲主机**重跑 Windows 全量 `pytest -q`，确认 F3 消失、拿到 0 failed 基线（修复新增 4 条测试）。
-2. Linux 侧对上述 6 个文件跑全量回归（跨平台门）；确认后提交。
+2. ✅ Linux 侧全量回归 **1673 passed + 1 skipped**；`978d104` 已 fast-forward 合入 master。
 3. Windows 用户按修复后的 runtime/addon 使用文档原命令即可；旧 runtime（无 F1 修复）或旧 addon（72 wheels）仍会复现 §4.5/§4.4 的错误。
 
 ---

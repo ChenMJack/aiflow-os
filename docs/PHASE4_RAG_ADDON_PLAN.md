@@ -166,7 +166,7 @@ Windows（2026-11-30，基线 HEAD `6007623` + 修复）：首跑发现 F2（默
 5. **[完成]** Linux 真实构建 + 验收（2026-11-30 PASS；见 `docs/PHASE4_P4-10_REPORT.md` §4）。
 6. **[完成]** Windows 真机验收 PASS（2026-11-30）：F1（惰性 yaml）与 F2（marker 闭包）已修复；文档原命令安装、doctor、检索均通过。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 
-证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（15 passed；另含 runtime setup/embedder/doctor 回归测试）。
+证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（19 passed；另含 runtime setup/embedder/doctor 回归测试）。
 
 ---
 
