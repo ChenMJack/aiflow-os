@@ -224,3 +224,93 @@ def test_cli_routes_career_due_and_mentor(tmp_path, capsys):
     ])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["written"] is True
+
+def _write_md(vault: Path, competency_level: str = "1", learning_status: str = "in_progress") -> None:
+    career = _career(vault)
+    (career / "competency-map.md").write_text(
+        f"""# Competency map
+
+| 领域 | 当前 | 目标 | 证据 | 缺口 |
+|---|---|---|---|---|
+| Linux 驱动/BSP | {competency_level} | 3 | pack 知识；项目经验 | probe |
+| Kernel debug | 2 | 3 | 语法/工具链 | 真实案例 |
+| 坏行 | x | 3 | — | — |
+""",
+        encoding="utf-8",
+    )
+    (career / "learning-plan.md").write_text(
+        f"""# Learning plan
+
+| 项 | 目标 | 验证 | 状态 |
+|---|---|---|---|
+| Linux 驱动/BSP | 分析 probe | 复盘 | todo |
+| Kernel debug | 读 oops | 案例 | {learning_status} |
+| 坏状态 | x | y | almost |
+""",
+        encoding="utf-8",
+    )
+
+
+def test_career_import_dry_run_and_write(tmp_path):
+    from aiflow.tools.career import import_markdown
+    vault = _vault(tmp_path)
+    _write_md(vault)
+    before = (_career(vault) / "career.yaml").read_text(encoding="utf-8")
+
+    dry = import_markdown(vault_root=vault)
+    assert dry.ok, dry.to_dict()
+    assert dry.data["dry_run"] is True
+    assert dry.data["added"] == 3
+    assert dry.data["updated"] == 1  # existing L1 "kernel debug" matches Markdown "Kernel debug"
+    assert dry.data["skipped"] == 2
+    assert any("invalid level" in w for w in dry.warnings)
+    assert any("invalid status" in w for w in dry.warnings)
+    assert (_career(vault) / "career.yaml").read_text(encoding="utf-8") == before
+
+    written = import_markdown(vault_root=vault, yes=True)
+    assert written.ok, written.to_dict()
+    manifest = _load(vault)
+    assert validate(manifest, SCHEMA) == []
+    assert len(manifest["competency"]) == 3  # existing C1 + 2 imported
+    assert len(manifest["learning"]) == 4  # existing L1/L2/L3 + Linux BSP
+    linux = next(c for c in manifest["competency"] if c["area"] == "Linux 驱动/BSP")
+    assert linux["level"] == 1
+    assert "pack 知识" in linux["evidence"]
+    kern = next(x for x in manifest["learning"] if x["topic"].casefold() == "kernel debug")
+    assert kern["status"] == "in_progress"
+    assert kern["review_at"]
+
+
+def test_career_import_updates_without_deleting_existing(tmp_path):
+    from aiflow.tools.career import import_markdown
+    vault = _vault(tmp_path)
+    _write_md(vault)
+    assert import_markdown(vault_root=vault, yes=True).ok
+    # 已有但 Markdown 没有的条目应保留
+    manifest = _load(vault)
+    manifest["learning"].append({
+        "id": "L-keep", "topic": "keep me", "status": "todo", "review_at": "2026-12-31",
+    })
+    (_career(vault) / "career.yaml").write_text(
+        yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False), encoding="utf-8",
+    )
+
+    _write_md(vault, competency_level="3", learning_status="done")
+    r = import_markdown(vault_root=vault, yes=True)
+    assert r.ok, r.to_dict()
+    assert r.data["updated"] >= 2
+    manifest = _load(vault)
+    assert any(x["id"] == "L-keep" for x in manifest["learning"])
+    assert next(c for c in manifest["competency"] if c["area"] == "Linux 驱动/BSP")["level"] == 3
+    assert next(x for x in manifest["learning"] if x["topic"].casefold() == "kernel debug")["status"] == "done"
+
+
+def test_cli_career_import(tmp_path, capsys):
+    from aiflow.cli import main
+    vault = _vault(tmp_path)
+    _write_md(vault)
+    rc = main(["career", "import", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0
+    assert payload["data"]["added"] == 3
+    assert payload["data"]["updated"] == 1

@@ -643,6 +643,219 @@ def question_update(
     return make_success(TOOL_NAME, data={**data, "written": True})
 
 
+def _parse_markdown_table(path: Path) -> list[dict[str, str]]:
+    """解析 Markdown 第一张表；只支持本仓库已知的简单表格格式。"""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header: list[str] | None = None
+    rows: list[dict[str, str]] = []
+    for raw in lines:
+        line = raw.strip()
+        if not line.startswith("|"):
+            if rows:
+                break
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-{2,}:?", cell or "-") for cell in cells):
+            continue
+        if header is None:
+            header = cells
+            continue
+        if len(cells) != len(header):
+            continue
+        rows.append({key: value for key, value in zip(header, cells)})
+    return rows
+
+
+def _clean_cell(value: str) -> str:
+    text = str(value or "").strip().replace("**", "")
+    if text in {"", "-", "—", "–", "N/A", "n/a", "（待补）", "(待补)"}:
+        return ""
+    return text
+
+
+def _status_from_text(value: str) -> str | None:
+    text = _clean_cell(value).lower().replace(" ", "_")
+    mapping = {
+        "todo": "todo", "待办": "todo", "未开始": "todo",
+        "in_progress": "in_progress", "进行中": "in_progress", "在做": "in_progress",
+        "done": "done", "完成": "done", "已完成": "done",
+        "deferred": "deferred", "暂缓": "deferred", "延后": "deferred",
+    }
+    return mapping.get(text)
+
+
+def _evidence_list(value: str) -> list[str]:
+    text = _clean_cell(value)
+    if not text:
+        return []
+    return [part.strip() for part in re.split(r"[；;、\n]", text) if part.strip()]
+
+
+def _unique_id(prefix: str, text: str, used: set[str]) -> str:
+    base = f"{prefix}-{_slug(text)}"
+    candidate = base
+    index = 2
+    while candidate in used:
+        candidate = f"{base}-{index}"
+        index += 1
+    return candidate
+
+
+def import_markdown(
+    *,
+    competency_path: str | None = None,
+    learning_path: str | None = None,
+    review_at: str | None = None,
+    vault_root=None,
+    yes: bool = False,
+):
+    """把 competency-map.md / learning-plan.md 的表格同步到 manifest。
+
+    只做确定性解析；不覆盖 Markdown；默认 dry-run；不删除 manifest 中已有项。
+    """
+    career_dir = _career_dir(vault_root)
+    manifest, err = _load_manifest(career_dir)
+    if err:
+        return make_failure(TOOL_NAME, errors=[{"type": "env", "message": err}])
+
+    comp_path = (
+        Path(competency_path).expanduser()
+        if competency_path
+        else career_dir / "competency-map.md"
+    )
+    learn_path = (
+        Path(learning_path).expanduser()
+        if learning_path
+        else career_dir / "learning-plan.md"
+    )
+    if not comp_path.is_file() and not learn_path.is_file():
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "env", "message": "no competency-map.md or learning-plan.md found"}],
+            next_actions=["pass --competency/--learning, or create the Markdown files first"],
+        )
+    try:
+        default_review = _parse_date(review_at, "review_at") if review_at else date.today() + timedelta(days=30)
+    except ValueError as e:
+        return make_failure(TOOL_NAME, errors=[{"type": "env", "message": str(e)}])
+
+    warnings: list[str] = []
+    added = updated = unchanged = skipped = 0
+
+    # competency
+    existing_by_area = {
+        str(item.get("area", "")).strip().casefold(): item
+        for item in manifest["competency"] if isinstance(item, dict)
+    }
+    if comp_path.is_file():
+        for row in _parse_markdown_table(comp_path):
+            area = _clean_cell(row.get("领域") or row.get("area") or row.get("Area") or "")
+            level_text = _clean_cell(row.get("当前") or row.get("level") or "")
+            if not area:
+                warnings.append("competency row skipped: missing area")
+                skipped += 1
+                continue
+            try:
+                level = int(level_text)
+                if not 0 <= level <= 4:
+                    raise ValueError
+            except ValueError:
+                warnings.append(f"competency row skipped: invalid level {level_text!r} ({area})")
+                skipped += 1
+                continue
+            evidence = _evidence_list(row.get("证据") or row.get("evidence") or "")
+            item = existing_by_area.get(area.casefold())
+            if item is None:
+                used = {str(x.get("id")) for x in manifest["competency"] if isinstance(x, dict)}
+                item = {
+                    "id": _unique_id("C", area, used),
+                    "area": area,
+                    "level": level,
+                    "evidence": evidence,
+                }
+                manifest["competency"].append(item)
+                existing_by_area[area.casefold()] = item
+                added += 1
+            else:
+                changed = item.get("level") != level
+                item["level"] = level
+                if evidence:
+                    changed = changed or item.get("evidence") != evidence
+                    item["evidence"] = evidence
+                if changed:
+                    updated += 1
+                else:
+                    unchanged += 1
+    else:
+        warnings.append(f"competency file not found: {comp_path}")
+
+    # learning
+    existing_by_topic = {
+        str(item.get("topic", "")).strip().casefold(): item
+        for item in manifest["learning"] if isinstance(item, dict)
+    }
+    if learn_path.is_file():
+        for row in _parse_markdown_table(learn_path):
+            topic = _clean_cell(row.get("项") or row.get("topic") or row.get("Topic") or "")
+            status_text = row.get("状态") or row.get("status") or ""
+            if not topic:
+                warnings.append("learning row skipped: missing topic")
+                skipped += 1
+                continue
+            status = _status_from_text(status_text)
+            if status is None:
+                warnings.append(f"learning row skipped: invalid status {status_text!r} ({topic})")
+                skipped += 1
+                continue
+            item = existing_by_topic.get(topic.casefold())
+            if item is None:
+                used = {str(x.get("id")) for x in manifest["learning"] if isinstance(x, dict)}
+                item = {
+                    "id": _unique_id("L", topic, used),
+                    "topic": topic,
+                    "status": status,
+                    "review_at": default_review.isoformat(),
+                }
+                manifest["learning"].append(item)
+                existing_by_topic[topic.casefold()] = item
+                added += 1
+            else:
+                changed = item.get("status") != status
+                item["status"] = status
+                if not item.get("review_at"):
+                    item["review_at"] = default_review.isoformat()
+                    changed = True
+                if changed:
+                    updated += 1
+                else:
+                    unchanged += 1
+    else:
+        warnings.append(f"learning file not found: {learn_path}")
+
+    errors = _validate_manifest(manifest)
+    if errors:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "contract", "message": e} for e in errors],
+            warnings=warnings,
+        )
+    data = {
+        "competency": str(comp_path),
+        "learning": str(learn_path),
+        "added": added,
+        "updated": updated,
+        "unchanged": unchanged,
+        "skipped": skipped,
+        "dry_run": not yes,
+    }
+    if not yes:
+        return make_success(TOOL_NAME, data=data, warnings=warnings)
+    failure = _save_manifest(manifest, career_dir)
+    if failure is not None:
+        return failure
+    return make_success(TOOL_NAME, data={**data, "written": True}, warnings=warnings)
+
+
 def learning_update(
     learning_id: str,
     status: str,

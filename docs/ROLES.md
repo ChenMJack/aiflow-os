@@ -244,7 +244,7 @@ vault/personal/career/
 
 - `architect` / `tech_lead` / `mentor` 角色优先读 `competency-map.md` + `learning-plan.md`。
 - 每次任务复盘写 `reflections/`；未解问题写 `questions/`；季度更新地图/计划。
-- CLI：`career due`（队列）、`career mentor open|close`（会话闭环）、`career review`（季度复评）、`career question/learning`（更新项）。
+- CLI：`career due`（队列）、`career mentor open|close`（会话闭环）、`career review`（季度复评）、`career question/learning/import`（更新项/从 Markdown 同步）。
 - 公司机密不进 career；只放派生经验/模式/脱敏案例。
 
 ---

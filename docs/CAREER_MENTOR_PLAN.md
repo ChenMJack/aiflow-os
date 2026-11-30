@@ -1,6 +1,6 @@
 # Career mentor 闭环与季度复评（计划）
 
-> 层级：L2 计划｜状态：✅ 已实现（7 条契约测试，2026-11-30）｜最后更新：2026-11-30
+> 层级：L2 计划｜状态：✅ 已实现（10 条契约测试，2026-11-30）｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-082、`docs/ROLES.md` §5/§12、`docs/PLAYBOOKS.md` §11.6
 > 边界：确定性 CLI；不调用 LLM；默认 dry-run；只写 `vault/personal/career/`。
 
@@ -33,6 +33,8 @@ Career 已有：`career.yaml` + schema、competency-map、learning-plan、`caree
    - 关闭问题；写 `questions/<id>.md`。
 6. `aiflow career learning --id ... --status ... [--topic ...] [--review-at ...] [--yes]`
    - 增/改学习项；写 manifest。
+7. `aiflow career import [--competency PATH] [--learning PATH] [--review-at ...] [--yes]`
+   - 从 `competency-map.md` / `learning-plan.md` 的 Markdown 表格确定性同步；只增/改，不删除；默认 dry-run。
 
 ### 不做
 
@@ -107,7 +109,7 @@ vault/personal/career/
 5. `question`：answered/dropped；写 `questions/<id>.md`；未知 id/非法 status 拒绝。
 6. `learning`：新增/更新；非法 status/日期拒绝；schema 通过。
 7. `status`：包含 due 计数、最近 review/mentor。
-8. CLI 路由：`career due` / `mentor open|close` / `review` / `question` / `learning`。
+8. CLI 路由：`career due` / `mentor open|close` / `review` / `question` / `learning` / `import`。
 9. 无痕：只写 vault，不写项目/CWD。
 10. schema：旧 manifest 无新字段仍通过；新字段校验。
 
@@ -122,10 +124,10 @@ vault/personal/career/
 3. **[完成]** `mentor open|close` + tests。
 4. **[完成]** `review` + tests。
 5. **[完成]** `question` / `learning` + tests。
-6. **[完成]** CLI 路由 + 文档/STATUS 回写；全量 **1667 passed + 1 skipped**、fast **1499 passed / 169 deselected**。
+6. **[完成]** CLI 路由 + `import` + 文档/STATUS 回写；全量 **1670 passed + 1 skipped**、fast **1502 passed / 169 deselected**。
 
 证据：`tests/contract/test_career_mentor.py`、`aiflow/tools/career.py`、`aiflow/cli.py`。
 
 ---
 
-_最后更新：2026-11-30｜P5-1 已实现；7 条契约测试。_
+_最后更新：2026-11-30｜P5-1 已实现；10 条契约测试。_

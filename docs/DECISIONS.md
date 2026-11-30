@@ -585,7 +585,7 @@
   - 季度复评有记录、有 stale 检查，但不替代人的判断。
   - 新增命令与 schema 字段需要契约测试；旧 career.yaml 不需要迁移。
 - **测试计划**：见 `docs/CAREER_MENTOR_PLAN.md` §5；不联网、不调用 LLM、Windows/Linux 双平台。
-- **实施记录（2026-11-30）**：`career due/mentor open|close/review/question/learning` 已实现；schema 增加可选 `reviews`/`mentor_sessions`；7 条契约测试；Linux full 1667 passed + 1 skipped、fast 1499/169 deselected。
+- **实施记录（2026-11-30）**：`career due/mentor open|close/review/question/learning` 已实现；schema 增加可选 `reviews`/`mentor_sessions`；10 条契约测试；Linux full 1670 passed + 1 skipped、fast 1502/169 deselected；含 Markdown import。
 - **复评**：真实使用 2-3 个季度后，如果 due/close 仍靠手动忽略，再考虑提醒/看板增强；不提前做调度器。
 
 ---

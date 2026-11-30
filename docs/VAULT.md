@@ -338,7 +338,7 @@ review_at: 2027-02-26
 
 - `vault/personal/` 存可复用经验（调试套路、架构模式、工具坑、角色心得）。
 - `vault/personal/thinking-profile.md` 是一等资产：记录你的分析顺序、输出结构、提问偏好、证据标准、讨厌的 AI 行为；角色 `read_first` 必读；teach-back 差异经你确认后回写。
-- `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/` / `mentor/<date>/` / `reviews/<quarter>.md`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。Schema：`docs/schema/career.schema.yaml`；CLI：`aiflow career due/mentor/review/question/learning`。
+- `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/` / `mentor/<date>/` / `reviews/<quarter>.md`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。Schema：`docs/schema/career.schema.yaml`；CLI：`aiflow career due/mentor/review/question/learning/import`。
 - 只有你显式“提升”才写入；默认不自动跨项目复制。
 - 不含公司机密；导出时脱敏。
 

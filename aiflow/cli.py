@@ -585,6 +585,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_career_learning.add_argument("--vault-root", default=None)
     sp_career_learning.add_argument("--yes", action="store_true")
 
+    sp_career_import = career_sub.add_parser(
+        "import", help="sync competency-map.md / learning-plan.md tables into career.yaml (dry-run)"
+    )
+    sp_career_import.add_argument("--competency", default=None)
+    sp_career_import.add_argument("--learning", default=None)
+    sp_career_import.add_argument("--review-at", default=None, help="default review_at for new learning items")
+    sp_career_import.add_argument("--vault-root", default=None)
+    sp_career_import.add_argument("--yes", action="store_true")
+
     from aiflow.tools.scaffold import TEMPLATES as _SCAFFOLD_TEMPLATES
     sp_scaffold = sub.add_parser("scaffold", help="new-project scaffold (dry-run by default)")
     scaffold_sub = sp_scaffold.add_subparsers(dest="scaffold_cmd", metavar="<subcommand>", required=True)
@@ -1726,8 +1735,8 @@ def _cmd_scaffold(args) -> int:
 
 def _cmd_career(args) -> int:
     from aiflow.tools.career import (
-        due, learning_update, mentor_close, mentor_open, question_update, reflect,
-        review, status,
+        due, import_markdown, learning_update, mentor_close, mentor_open,
+        question_update, reflect, review, status,
     )
     if args.career_cmd == "status":
         r = status(vault_root=args.vault_root)
@@ -1764,6 +1773,11 @@ def _cmd_career(args) -> int:
     elif args.career_cmd == "learning":
         r = learning_update(
             args.learning_id, args.status, topic=args.topic,
+            review_at=args.review_at, vault_root=args.vault_root, yes=args.yes,
+        )
+    elif args.career_cmd == "import":
+        r = import_markdown(
+            competency_path=args.competency, learning_path=args.learning,
             review_at=args.review_at, vault_root=args.vault_root, yes=args.yes,
         )
     else:
