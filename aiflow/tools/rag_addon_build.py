@@ -62,10 +62,26 @@ def _git_commit(repo_root: Path) -> str:
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
-def _cross_args(os_name: str, python_version: str, arch: str) -> list[str]:
+_ARCH_ALIASES = {"amd64": "x86_64", "x64": "x86_64", "arm64": "aarch64"}
+
+
+def _normalize_arch(value: str) -> str:
+    text = str(value or "").strip().lower()
+    return _ARCH_ALIASES.get(text, text)
+
+
+def _current_os_name() -> str:
+    system = platform.system().lower()
+    return {"darwin": "macos", "windows": "windows"}.get(system, "linux")
+
+
+def _cross_args(
+    os_name: str, python_version: str, arch: str, *, current_os: str | None = None
+) -> list[str]:
     """把 pip download 约束到目标 Python（Linux 也要，避免用构建机的 3.10）。
 
-    Windows 目标额外指定 platform；Linux/macOS 用当前平台标签 + 目标 cp abi。
+    Windows 目标只在**跨平台构建**时加 `--platform`；在 Windows 本机构建时
+    只约束 python/abi，避免 pip 把本机平台误当交叉目标。
     """
     ver = python_version.replace(".", "")
     args = [
@@ -73,8 +89,9 @@ def _cross_args(os_name: str, python_version: str, arch: str) -> list[str]:
         "--implementation", "cp",
         "--abi", f"cp{ver}",
     ]
-    if os_name == "windows":
-        platform = "win_arm64" if arch == "aarch64" else "win_amd64"
+    current = current_os or _current_os_name()
+    if os_name == "windows" and current != "windows":
+        platform = "win_arm64" if _normalize_arch(arch) == "aarch64" else "win_amd64"
         args = ["--platform", platform, *args]
     return args
 
@@ -102,6 +119,7 @@ def plan_build(
     root = Path(repo_root).expanduser().resolve()
     out = Path(out_dir).expanduser().resolve()
     version = _version(root)
+    arch = _normalize_arch(arch)
     include_model = bool(include_model and model_from)
     return {
         "dry_run": True,
@@ -262,6 +280,7 @@ def build(
     out = Path(out_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     version = plan["aiflow_version"]
+    arch = plan["arch"]
     addon_archive = Path(plan["addon_archive"])
     model_archive = Path(plan["model_archive"]) if plan["model_archive"] else None
     if model_archive is not None and not Path(model_from).expanduser().is_dir():  # type: ignore[arg-type]

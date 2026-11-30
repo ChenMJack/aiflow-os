@@ -354,9 +354,13 @@ def test_cross_args_target_cp311_on_linux_and_windows():
     assert "--abi" in linux and linux[linux.index("--abi") + 1] == "cp311"
     assert "--platform" not in linux
 
-    windows = _cross_args("windows", "3.11", "x86_64")
-    assert windows[:2] == ["--platform", "win_amd64"]
-    assert "--abi" in windows and "cp311" in windows
+    windows_cross = _cross_args("windows", "3.11", "x86_64", current_os="linux")
+    assert windows_cross[:2] == ["--platform", "win_amd64"]
+    assert "--abi" in windows_cross and "cp311" in windows_cross
+
+    windows_native = _cross_args("windows", "3.11", "AMD64", current_os="windows")
+    assert "--platform" not in windows_native
+    assert "--abi" in windows_native and "cp311" in windows_native
 
 
 def test_build_dry_run_and_from_dir(tmp_path: Path):
