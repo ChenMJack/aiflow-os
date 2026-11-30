@@ -71,7 +71,7 @@
 ```bash
 aiflow --version
 aiflow serve --check        # 10 tools + stale
-pytest -q                   # 基线见 docs/STATUS.md
+./scripts/test.sh full      # 全量；日常 ./scripts/test.sh fast；Windows 用 .\scripts\test.ps1（基线见 docs/STATUS.md）
 ```
 
 结束语：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
@@ -146,7 +146,7 @@ pytest -q                   # 基线见 docs/STATUS.md
   - 新角色/剧本 → `vault/roles`/`vault/playbooks`；
   - 加载/调度/执行核心 bug → 核心代码 + 测试 + ADR。
 - 红 → 绿 → 文档 → push。
-- 公司机器 `git pull` → 重启 CC（stale 检测）→ `pytest -q`。
+- 公司机器 `git pull` → 重启 CC（stale 检测）→ `./scripts/test.sh fast`（Windows `.\.scripts\test.ps1 fast`）；合并前 `full`。
 
 ---
 
