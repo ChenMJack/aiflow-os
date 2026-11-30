@@ -97,7 +97,7 @@
 ## 3. 当前代码/测试基线
 
 - **测试基线（Linux）**：`pytest -q` → **1660 passed + 1 skipped**（2026-11-30；快速套件 **1492 passed + 169 deselected，约 17s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1623 passed + 51 skipped, 0 failed**（2026-11-30，`fix/p4-10-windows-rag` @ `978d104`，空闲主机；235.77s；**测试清理前基线，清理后待复跑（预计 1610 + 51）**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。修复前基线 1618 passed + 51 skipped + 1 failed @ `6007623`（既有 `test_offline_assets` 120s 超时，主机 CPU 100%；同一脚本手工运行 exit 0 但耗时 9m10s）；F3 已在空闲主机复跑消除。定向回归 148 passed。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。
+- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -249,4 +249,4 @@
 
 ---
 
-_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1660 passed + 1 skipped（fast 1492/169 deselected）、Windows 1623 passed + 51 skipped（清理前，待复跑）。_
+_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1660 passed + 1 skipped（fast 1492/169 deselected）、Windows 1610 passed + 51 skipped, 0 failed（fast 1458+34/169 deselected；98.12s/60.44s）。_
