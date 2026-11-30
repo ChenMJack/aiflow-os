@@ -253,8 +253,8 @@
 18. P4-10 RAG 运行时外挂包 Linux 真实验收 PASS（2026-11-30）：runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维；卸载后 10 工具正常。Windows 实机验收 **PASS**（2026-11-30）：首跑发现 F1（绿色启动器 yaml 文件锁）与 F2（addon 漏 `overrides`），已修复——惰性 yaml（ping/project/memory/handoff_gate）+ 构建器目标 marker 闭包；最终 runtime 70,128,128 B sha `5a874463…`、addon 436,460,278 B/73 wheels sha `81109382…`；文档原命令安装成功、`doctor` OK、索引 106 页/164 块/1024 维、6 条检索命中；卸载后 10 工具。F3（既有测试 120s 超时）已在空闲主机复跑消除：**1623 passed + 51 skipped, 0 failed**（235.77s）。见 `docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 19. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
 20. P5-1 Career mentor/季度复评/import 已实现（2026-11-30）：`career due/mentor/review/question/learning/import` + schema；下一步在真实季度节奏中使用并观察是否需提醒/看板。
-21. 真实项目 lab 第一轮完成（2026-11-30）：接入 + build + 4 项修复；待评估 F5 项目类型细分、F6 onboarding 转改造路由；需用户回答 737 来源/目标宏/验收/部署问题。见 `docs/REAL_PROJECT_LAB_D8007.md`。
+21. 真实项目 lab 第一轮完成（2026-11-30）：接入 + build + 4 项修复；F5（c-qmake 细分）与 F6（onboarding next 路由）已修；737 目标宏/验收/部署问题仍需用户提供。见 `docs/REAL_PROJECT_LAB_D8007.md`。
 
 ---
 
-_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1677 passed + 1 skipped（fast 1509/169 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab 后待复跑，预计 1627+51）。_
+_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；测试基线 Linux 1696 passed + 1 skipped（fast 1528/169 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6 后待复跑，预计 1646+51）。_
