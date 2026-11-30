@@ -562,4 +562,32 @@
 
 ---
 
-_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-082：Career mentor 闭环与季度复评用确定性 CLI
+
+- **背景**：
+  1. Career 已有 `career.yaml` + schema、能力地图/学习计划、`career reflect` 复盘与 open questions；mentor 角色仍是纸面契约。
+  2. 缺少“什么时候该复习/该找 mentor/该做季度复评”的确定性入口，导致复盘写了但问题不关闭、计划不更新。
+  3. aiflow 不调用 LLM；mentor 的提问/反馈由主 CC 以 mentor 角色完成，工具只负责队列、会话包、关闭记录与审计。
+- **选择**：
+  1. 新增 `aiflow career due`：只读队列（到期问题/学习项、最近复盘、季度复评是否到期、地图/计划是否陈旧）。
+  2. 新增 `career mentor open|close`：open 生成 `vault/personal/career/mentor/<date>/packet.md` 并登记 open session；close 校验 `feedback.md` 存在、记录 closed_at/summary，并警告学习计划未更新。
+  3. 新增 `career review`：按季度生成 `reviews/<YYYY-Qn>.md`，写入 manifest 的 `reviews`；不自动改能力等级。
+  4. 新增 `career question`：回答/放弃 open question，写 `questions/<id>.md`；`career learning`：增改学习项状态/复评日期。
+  5. schema 增加可选 `reviews` / `mentor_sessions`；不改变 `version: 1` 的既有必填字段。
+- **否决**：
+  - 用 LLM 自动打分/自动写反馈；
+  - 自动修改 competency level / 自动删除问题；
+  - 把 Career 变成 workflow engine 或数据库；
+  - 在公司项目目录写任何东西；
+  - 默认写盘（全部 dry-run，`--yes` 才落盘）。
+- **后果**：
+  - mentor 仍是 CC 角色；工具提供可审计的会话包、反馈文件路径与关闭状态。
+  - 季度复评有记录、有 stale 检查，但不替代人的判断。
+  - 新增命令与 schema 字段需要契约测试；旧 career.yaml 不需要迁移。
+- **测试计划**：见 `docs/CAREER_MENTOR_PLAN.md` §5；不联网、不调用 LLM、Windows/Linux 双平台。
+- **实施记录（2026-11-30）**：`career due/mentor open|close/review/question/learning` 已实现；schema 增加可选 `reviews`/`mentor_sessions`；7 条契约测试；Linux full 1667 passed + 1 skipped、fast 1499/169 deselected。
+- **复评**：真实使用 2-3 个季度后，如果 due/close 仍靠手动忽略，再考虑提醒/看板增强；不提前做调度器。
+
+---
+
+_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

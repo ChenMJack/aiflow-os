@@ -530,7 +530,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_dashboard.add_argument("--port", type=int, default=8765)
     sp_dashboard.add_argument("--refresh", type=int, default=10, help="auto-refresh seconds; 0 disables")
 
-    sp_career = sub.add_parser("career", help="career loop (status/reflect)")
+    sp_career = sub.add_parser("career", help="career loop (status/reflect/due/mentor/review)")
     career_sub = sp_career.add_subparsers(dest="career_cmd", metavar="<subcommand>", required=True)
     sp_career_status = career_sub.add_parser("status", help="show career manifest summary")
     sp_career_status.add_argument("--vault-root", default=None)
@@ -544,6 +544,46 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_career_reflect.add_argument("--question", action="append", default=[])
     sp_career_reflect.add_argument("--vault-root", default=None)
     sp_career_reflect.add_argument("--yes", action="store_true")
+
+    sp_career_due = career_sub.add_parser("due", help="read-only review queue (questions/learning/quarter)")
+    sp_career_due.add_argument("--as-of", default=None, help="YYYY-MM-DD (default: today)")
+    sp_career_due.add_argument("--vault-root", default=None)
+
+    sp_career_mentor = career_sub.add_parser("mentor", help="mentor session packet/close")
+    mentor_sub = sp_career_mentor.add_subparsers(dest="mentor_cmd", metavar="<subcommand>", required=True)
+    sp_mentor_open = mentor_sub.add_parser("open", help="create a mentor packet (default dry-run)")
+    sp_mentor_open.add_argument("--date", dest="date_str", default=None)
+    sp_mentor_open.add_argument("--force", action="store_true")
+    sp_mentor_open.add_argument("--vault-root", default=None)
+    sp_mentor_open.add_argument("--yes", action="store_true")
+    sp_mentor_close = mentor_sub.add_parser("close", help="close a mentor session with feedback")
+    sp_mentor_close.add_argument("--date", dest="date_str", required=True)
+    sp_mentor_close.add_argument("--feedback", required=True, help="path under mentor/<date>/")
+    sp_mentor_close.add_argument("--summary", default="")
+    sp_mentor_close.add_argument("--vault-root", default=None)
+    sp_mentor_close.add_argument("--yes", action="store_true")
+
+    sp_career_review = career_sub.add_parser("review", help="write a quarterly career review (default dry-run)")
+    sp_career_review.add_argument("--quarter", default=None, help="YYYY-Qn (default: current)")
+    sp_career_review.add_argument("--summary", default="")
+    sp_career_review.add_argument("--force", action="store_true")
+    sp_career_review.add_argument("--vault-root", default=None)
+    sp_career_review.add_argument("--yes", action="store_true")
+
+    sp_career_question = career_sub.add_parser("question", help="answer/drop a career question")
+    sp_career_question.add_argument("--id", dest="question_id", required=True)
+    sp_career_question.add_argument("--status", required=True, choices=["answered", "dropped", "open"])
+    sp_career_question.add_argument("--note", default="")
+    sp_career_question.add_argument("--vault-root", default=None)
+    sp_career_question.add_argument("--yes", action="store_true")
+
+    sp_career_learning = career_sub.add_parser("learning", help="add/update a learning item")
+    sp_career_learning.add_argument("--id", dest="learning_id", required=True)
+    sp_career_learning.add_argument("--topic", default="")
+    sp_career_learning.add_argument("--status", required=True, choices=["todo", "in_progress", "done", "deferred"])
+    sp_career_learning.add_argument("--review-at", default=None, help="YYYY-MM-DD (default: +30d)")
+    sp_career_learning.add_argument("--vault-root", default=None)
+    sp_career_learning.add_argument("--yes", action="store_true")
 
     from aiflow.tools.scaffold import TEMPLATES as _SCAFFOLD_TEMPLATES
     sp_scaffold = sub.add_parser("scaffold", help="new-project scaffold (dry-run by default)")
@@ -1685,7 +1725,10 @@ def _cmd_scaffold(args) -> int:
 
 
 def _cmd_career(args) -> int:
-    from aiflow.tools.career import reflect, status
+    from aiflow.tools.career import (
+        due, learning_update, mentor_close, mentor_open, question_update, reflect,
+        review, status,
+    )
     if args.career_cmd == "status":
         r = status(vault_root=args.vault_root)
     elif args.career_cmd == "reflect":
@@ -1695,8 +1738,36 @@ def _cmd_career(args) -> int:
             cross_industry=args.cross_industry, questions=args.question,
             vault_root=args.vault_root, yes=args.yes,
         )
+    elif args.career_cmd == "due":
+        r = due(as_of=args.as_of, vault_root=args.vault_root)
+    elif args.career_cmd == "mentor":
+        if args.mentor_cmd == "open":
+            r = mentor_open(
+                date_str=args.date_str, force=args.force,
+                vault_root=args.vault_root, yes=args.yes,
+            )
+        else:
+            r = mentor_close(
+                date_str=args.date_str, feedback=args.feedback,
+                summary=args.summary, vault_root=args.vault_root, yes=args.yes,
+            )
+    elif args.career_cmd == "review":
+        r = review(
+            quarter=args.quarter, summary=args.summary, force=args.force,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+    elif args.career_cmd == "question":
+        r = question_update(
+            args.question_id, args.status, note=args.note,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+    elif args.career_cmd == "learning":
+        r = learning_update(
+            args.learning_id, args.status, topic=args.topic,
+            review_at=args.review_at, vault_root=args.vault_root, yes=args.yes,
+        )
     else:
-        print("error: career <subcommand> required (status/reflect)", file=sys.stderr)
+        print("error: career <subcommand> required", file=sys.stderr)
         return 2
     print(r.to_json())
     return 0 if r.ok else 1

@@ -318,6 +318,7 @@ budgets:
 - **每次任务**：1-3 个 teach-back + 1 个架构视角 + 1 个跨行业对比；写 `reflections/`。
 - **每周**：一次架构/管理小训练（设计评审、故障复盘、需求拆解、风险清单）。
 - **每季度**：更新能力地图/学习计划；对比目标岗位要求。
+- **CLI**：`career due` 看队列；`career mentor open` 生成 packet，mentor 写 `feedback.md` 后 `career mentor close`；`career review` 写季度复评。
 - **边界**：可选；Lite/紧急任务可跳过；公司机密不入 career。
 
 ---

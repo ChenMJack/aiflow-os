@@ -17,7 +17,7 @@
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 纸面；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
 | 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI | 预算接线（Phase 3 目标，未做） |
-| 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4） | mentor 闭环与季度复评（P2+，未做） |
+| 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4）+ P5-1 due/mentor 会话/季度复评（2026-11-30） | 长期季度使用后的提醒/看板（按需） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/预算接线（未做） |
 | 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8）；`aiflow edit serve` 中文工作台（P4-2） | 看板/编辑增强按需 |
 
@@ -64,6 +64,7 @@
 - **P3-11 独立评估完成（2026-11-28）**：`--label` 隔离 + `coverage` 审计；baseline 60/60；10 角色 desk 50 条均分 11.48 + tech_lead/mentor live 补评各 11.8；label 覆盖 60/60，全 label 均分 11.53。见 `docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md` §4.5。
 - **P4-10 RAG 运行时外挂包 Linux 真实验收 PASS（2026-11-30）**：runtime 48MB；addon 524MB/74 wheels；模型包 1.3GB（解压 2.2GB）；`doctor` ok；HC32/SI24R1 索引 106 页/164 块/1024 维，检索命中 C6 基线；`--remove` 后 pylib 2.0GB→49MB、10 工具正常。期间修复：runtime 嵌套 `rag/` 误排除、embedder 模型路径、doctor 提示、cp311 下载参数。见 `docs/PHASE4_P4-10_REPORT.md`。
 - **P4-10 Windows 实机验收 PASS（2026-11-30）**：runtime 70MB PASS（`--version`、10 工具、`setup --dry-run`）；RAG 功能链路（文档原命令安装→索引→检索→卸载）PASS（106 页/164 块/1024 维，6/6 检索命中）。首跑发现并修复 2 个 Windows 缺陷：**F1** 绿色启动器 `runtime add-rag` 因 `_build_parser()` 模块级 yaml 导入锁住 `pylib\yaml\_yaml.cp311-win_amd64.pyd`（PermissionError）→ ping/project/memory/handoff_gate 改惰性 yaml；**F2** Windows 本机构建 addon 漏 marker 依赖 `overrides`（72 wheels）→ 构建器按目标 Python 3.11 做 marker 闭包补齐，最终 73 wheels。复验：文档原命令安装成功、`doctor` OK、检索 p54/p53；全量测试在空闲主机 **1623 passed + 51 skipped, 0 failed**（235.77s；测试清理前基线）。见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
+- **P5-1 Career mentor 闭环与季度复评已实现（2026-11-30）**：`aiflow career due` 只读队列；`mentor open|close` 会话包/反馈关闭；`review` 季度复评；`question`/`learning` 更新；schema 增加可选 `reviews`/`mentor_sessions`；7 条契约测试；默认 dry-run、不调用 LLM。见 `docs/CAREER_MENTOR_PLAN.md`、ADR-082。
 - **绿色运行时自举文档已补（2026-11-30）**：`docs/BOOTSTRAP_GREEN.md`（普通 CC 提示词、解压/注册/RAG/排错）；`cc_skills/onboarding/SKILL.md` 改为绿色运行时/`.venv` 双路线。
 - **下一步**：P4-10 已收口；转真实项目使用或其它按需能力；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
@@ -96,8 +97,8 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1660 passed + 1 skipped**（2026-11-30；快速套件 **1492 passed + 169 deselected，约 17s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。
+- **测试基线（Linux）**：`pytest -q` → **1667 passed + 1 skipped**（2026-11-30；快速套件 **1499 passed + 169 deselected，约 18s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 7；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 新增 7 条后未在 Windows 复跑（预计 1617 passed + 51 skipped）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -144,7 +145,8 @@
 31. `docs/PHASE4_P4-10_REPORT.md`（P4-10 RAG 外挂包实现 + Linux 验收；计划见 `docs/PHASE4_RAG_ADDON_PLAN.md`）
 32. `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`（P4-10 Windows 实机记录：F1/F2、修正步骤、索引/检索证据）
 33. `docs/BOOTSTRAP_GREEN.md`（普通 CC 自举绿色运行时：解压/提示词/注册/RAG/排错）
-34. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+34. `docs/CAREER_MENTOR_PLAN.md`（P5-1 Career mentor/季度复评计划与测试）
+35. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -204,7 +206,7 @@
 | tester 角色 + test 门 | ✅ P3-1 已完成 | test-plan/test-run schema；git 门要求 test-run `failed==0` |
 | git 角色 + 模板 | ✅ P3-2 已完成 | commit/branch/conflict 模板；不自动 commit/push |
 | manager（轻量） | ✅ P3-3 已完成 | plan/risk/stakeholder/decision；不做绩效/人事 |
-| Career 闭环 | ✅ P3-4 已完成 | `aiflow career status/reflect`；复盘+问题+review_at；默认 dry-run |
+| Career 闭环 | ✅ P3-4 + P5-1 | `career status/reflect/due`、`mentor open/close`、`review`、`question`、`learning`；默认 dry-run |
 | 行业包 automotive/manufacturing/consumer | ✅ P3-7 已完成 | 通用 CAN/诊断/安全、PLC/工业网/HMI、BLE/电源/传感器 |
 | offline / air-gapped | ✅ P3-8 审计 | core bundle 含 packs、不含 vault/data；core 无 requests/httpx；vault 单独 export |
 | 权限硬化 | ✅ P3-10 + P4-6（已安装） | `aiflow role guard`（forbidden/tools）+ `aiflow hooks install/status/uninstall`；write guard 已测试/lab 验收/安装 |
@@ -246,7 +248,8 @@
 17. 新 attach 项目后 `aiflow hooks refresh-policy --yes`；P4-4 Linux/Windows 均已 PASS。
 18. P4-10 RAG 运行时外挂包 Linux 真实验收 PASS（2026-11-30）：runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维；卸载后 10 工具正常。Windows 实机验收 **PASS**（2026-11-30）：首跑发现 F1（绿色启动器 yaml 文件锁）与 F2（addon 漏 `overrides`），已修复——惰性 yaml（ping/project/memory/handoff_gate）+ 构建器目标 marker 闭包；最终 runtime 70,128,128 B sha `5a874463…`、addon 436,460,278 B/73 wheels sha `81109382…`；文档原命令安装成功、`doctor` OK、索引 106 页/164 块/1024 维、6 条检索命中；卸载后 10 工具。F3（既有测试 120s 超时）已在空闲主机复跑消除：**1623 passed + 51 skipped, 0 failed**（235.77s）。见 `docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`。
 19. Phase -1 残余风险（FEASIBILITY §4 第 1/2/4 项）继续收敛；P4-3 是 best-effort，硬沙箱仍属容器/后续，不宣称已解决。
+20. P5-1 Career mentor/季度复评已实现（2026-11-30）：`career due/mentor/review/question/learning` + schema；下一步在真实季度节奏中使用并观察是否需提醒/看板。
 
 ---
 
-_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1660 passed + 1 skipped（fast 1492/169 deselected）、Windows 1610 passed + 51 skipped, 0 failed（fast 1458+34/169 deselected；98.12s/60.44s）。_
+_最后更新：2026-11-30｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；测试基线 Linux 1667 passed + 1 skipped（fast 1499/169 deselected）、Windows 1610 passed + 51 skipped（P5-1 后待复跑，预计 1617+51）。_

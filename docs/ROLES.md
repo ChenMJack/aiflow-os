@@ -237,11 +237,14 @@ vault/personal/career/
 ├── architecture/         # 设计案例、模式、ADRs、权衡
 ├── management/           # 需求/计划/风险/干系人（Phase 2-3）
 ├── reflections/          # 任务复盘、teach-back、错误库
-└── questions/            # 未解决问题、间隔复习
+├── questions/            # 未解决问题、间隔复习
+├── mentor/<date>/        # mentor 会话包 packet.md + feedback.md
+└── reviews/<YYYY-Qn>.md  # 季度复评记录
 ```
 
 - `architect` / `tech_lead` / `mentor` 角色优先读 `competency-map.md` + `learning-plan.md`。
 - 每次任务复盘写 `reflections/`；未解问题写 `questions/`；季度更新地图/计划。
+- CLI：`career due`（队列）、`career mentor open|close`（会话闭环）、`career review`（季度复评）、`career question/learning`（更新项）。
 - 公司机密不进 career；只放派生经验/模式/脱敏案例。
 
 ---
