@@ -37,7 +37,10 @@ APP_EXCLUDES = (
     "data/", "dist/", "rag/", ".venv/", "wheels/", ".git/", "vault/",
     "__pycache__/", ".pytest_cache/", ".claude/",
 )
-APP_EXCLUDE_PARTS = ("__pycache__", ".pytest_cache", ".git", ".venv", "data", "dist", "wheels", "rag", "vault", ".claude")
+# 只在顶层排除 data/dist/rag/wheels/vault；嵌套的 aiflow/cognition/rag 必须保留。
+APP_EXCLUDE_TOP_DIRS = {"data", "dist", "rag", "wheels", "vault"}
+# 这些缓存/环境目录在任何层级都排除。
+APP_EXCLUDE_PARTS = ("__pycache__", ".pytest_cache", ".git", ".venv", ".claude")
 
 
 def _now() -> str:
@@ -161,7 +164,11 @@ def _walk_files(repo_root: Path) -> list[str]:
     files: list[str] = []
     for root, dirs, names in os.walk(repo_root):
         rel_root = Path(root).relative_to(repo_root)
-        dirs[:] = [d for d in dirs if d not in APP_EXCLUDE_PARTS and d != ".git"]
+        is_top = not rel_root.parts
+        dirs[:] = [
+            d for d in dirs
+            if d not in APP_EXCLUDE_PARTS and not (is_top and d in APP_EXCLUDE_TOP_DIRS)
+        ]
         for name in names:
             rel = (rel_root / name).as_posix()
             if rel.startswith("./"):

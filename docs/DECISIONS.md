@@ -543,7 +543,7 @@
 - **选择**：
   1. 新增**独立外挂包**，不把 RAG 并入 core runtime：`aiflow-<ver>-rag-addon-<os>-<arch>-cp311-cpu.tar.gz`（wheels + `rag/ADDON.json`）与可选的 `aiflow-<ver>-models-bge-m3.tar.gz`（模型单独，约 2.2G）。
   2. 安装入口 `aiflow runtime add-rag --from <addon> [--model-from <models>] [--runtime DIR] [--dry-run] [--remove]`：用运行时自带 Python + `pip --no-index --find-links` 装进 `runtime/pylib/`，模型放 `runtime/app/data/models/bge-m3`（或 `AIFLOW_DATA_DIR/models/bge-m3`）；写 `RAG.json` 清单，可重复执行/卸载。
-  3. 构建入口 `scripts/bundle_rag_addon.sh`，显式传 `--with-rag` 语义参数才产包；`bundle_runtime`/`make_bundle` 默认行为不变，不默认产 1.8G。
+  3. 构建入口 `scripts/bundle_rag_addon.sh`，显式运行才产包；`bundle_runtime`/`make_bundle` 默认行为不变，不默认产 1.8G。
   4. 首版 **CPU-only**（与 embedder 固定 `device="cpu"` 一致），不做 CUDA；模型默认不自动下载（离线友好），缺失时 doctor/CLI 给出明确 `next_actions`。
   5. 校验：ADDON.json 的 schema/python 版本/平台/架构必须与目标运行时匹配，不匹配拒绝安装；归档解压拒绝 `../`、绝对路径与越界链接。
 - **否决**：
@@ -556,9 +556,10 @@
   - 绿色运行时保持小且默认无 RAG；需要时用户显式安装外挂包，卸载后回到 core 行为。
   - 构建/验收需联网下载 cp311 wheels；网络与约 2GB 体积需用户确认。
   - 现有 venv RAG 路径（`install.sh --with-rag`）保持不变，两条路径并存。
+  - **实施记录（2026-11-30，Linux）**：runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；安装 38,676 文件；HC32/SI24R1 106 页/164 块/1024 维，检索命中 C6 基线；卸载后 pylib 2.0GB→49MB、10 工具正常。期间修复 runtime 嵌套 `rag/` 误排除、embedder 模型路径、doctor 提示、cp311 下载参数。Windows 待做。
 - **测试计划**：见 `docs/PHASE4_RAG_ADDON_PLAN.md` §5；契约测试不联网，真实构建/索引为人工验收。
 - **复评**：真实项目若长期无系统 Python 且频繁用 RAG，再评估默认随包；若 cp311 缺失关键 wheel，改为 pin 兼容版本或升级运行时 Python。
 
 ---
 
-_最后更新：2026-11-28｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

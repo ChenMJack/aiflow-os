@@ -63,15 +63,20 @@ def _git_commit(repo_root: Path) -> str:
 
 
 def _cross_args(os_name: str, python_version: str, arch: str) -> list[str]:
-    """只有 Windows 目标需要从 Linux 交叉下载；与 bundle_wheels 保持一致。"""
-    if os_name != "windows":
-        return []
-    platform = "win_arm64" if arch == "aarch64" else "win_amd64"
-    return [
-        "--platform", platform,
-        "--python-version", python_version.replace(".", ""),
+    """把 pip download 约束到目标 Python（Linux 也要，避免用构建机的 3.10）。
+
+    Windows 目标额外指定 platform；Linux/macOS 用当前平台标签 + 目标 cp abi。
+    """
+    ver = python_version.replace(".", "")
+    args = [
+        "--python-version", ver,
         "--implementation", "cp",
+        "--abi", f"cp{ver}",
     ]
+    if os_name == "windows":
+        platform = "win_arm64" if arch == "aarch64" else "win_amd64"
+        args = ["--platform", platform, *args]
+    return args
 
 
 def _addon_name(version: str, os_name: str, arch: str, python_version: str) -> str:

@@ -1,6 +1,6 @@
 # Phase 4 backlog（按需）
 
-> 层级：L2 backlog｜状态：P4-1~P4-9 已实现；P4-4 Linux/Windows 验收 PASS；P4-10 RAG 外挂包离线部分已实现、实机验收待做｜日期：2026-11-28
+> 层级：L2 backlog｜状态：P4-1~P4-9 已实现；P4-4 Linux/Windows 验收 PASS；P4-10 RAG 外挂包离线实现 + Linux 真实验收 PASS；Windows 待做｜日期：2026-11-30
 > 上位：`docs/BLUEPRINT.md` §6、`docs/STATUS.md` §7、`docs/PHASE3_REPORT.md`
 > 原则：Phase 4 是**按需**能力；没有触发条件不启动。每个条目必须先回答“服务哪个阶段/角色/剧本”。
 
@@ -104,7 +104,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 ### P4-10 RAG 绿色运行时外挂包
 
-- 现状：**✅ 离线安装/构建器已实现（2026-11-28）**；`rag_addon.py` + `runtime add-rag` + `bundle_rag_addon.sh` + 14 条契约测试；🚧 真实构建/实机验收待做。见 `docs/PHASE4_P4-10_REPORT.md`。
+- 现状：**✅ 离线实现 + Linux 真实构建/验收 PASS（2026-11-30）**；`rag_addon.py` + `runtime add-rag` + `bundle_rag_addon.sh` + 15 条契约测试；runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维，检索命中 C6 基线。🚧 Windows 实机待做。见 `docs/PHASE4_P4-10_REPORT.md`。
 - 增量：`aiflow runtime add-rag` 安装/卸载/状态 + `scripts/bundle_rag_addon.sh`；独立 `-rag-addon-*-cp311-cpu` 包 + 单独 bge-m3 模型包；核心 runtime 不变。
 - 缺口：现有 1.8G RAG 包是 cp310/`.venv` 路径；P4-4 cp311 绿色运行时无 RAG。
 - 触发：公司电脑无 Python/禁 venv，且真实项目需要 datasheet RAG。
@@ -120,7 +120,7 @@ Phase 4 任一条目启动前，至少满足一项：
 
 当前真实残余（均按需，不默认启动）：
 
-1. P4-10 RAG 绿色运行时外挂包：离线安装/构建器已实现（14 测试）；真实构建与 Linux/Windows 实机验收待做（默认关闭、CPU-only、需用户确认联网构建）。
+1. P4-10 RAG 绿色运行时外挂包：Linux 已实现并验收 PASS（15 测试）；Windows 实机验收待做。
 
 P4-4 Windows 已于 2026-11-28 PASS（HEAD `3f432f7`，11.3 #1~#7）；最终 HEAD `35e41de` 重建包快速验证 10 工具；Windows 全量 1600 passed + 51 skipped，基线见 `docs/STATUS.md` §3。
 
@@ -138,4 +138,4 @@ P4-4 Windows 已于 2026-11-28 PASS（HEAD `3f432f7`，11.3 #1~#7）；最终 HE
 
 ---
 
-_最后更新：2026-11-28｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端+UI、P4-4 Linux+Windows runtime、P4-9 加密/审计、P4-5 fan-out 规划器已实现；P4-10 RAG 外挂包离线安装/构建器已实现（14 测试），真实构建/实机验收待做；其余 Phase 4 条目仍按需。_
+_最后更新：2026-11-30｜P4-6 已实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 编辑后端+UI、P4-4 Linux+Windows runtime、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux 真实验收 PASS）已实现；Windows RAG 实机待做；其余 Phase 4 条目仍按需。_

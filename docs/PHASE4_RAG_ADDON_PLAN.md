@@ -1,6 +1,6 @@
 # Phase 4：RAG 绿色运行时外挂包（计划）
 
-> 层级：L2 计划｜状态：✅ 离线安装/构建器已实现（14 测试）；🚧 真实构建/验收待做｜最后更新：2026-11-28
+> 层级：L2 计划｜状态：✅ 离线实现；✅ Linux 真实构建/验收 PASS；🚧 Windows 待做｜最后更新：2026-11-30
 > 上位：`docs/DECISIONS.md` ADR-081、`docs/PHASE4_BACKLOG.md` §1、`docs/PORTABLE_DISTRIBUTION.md` §2B
 > 规则：先 ADR + 测试计划，再实现；真实构建/下载前需用户确认。
 
@@ -140,16 +140,18 @@ aiflow runtime add-rag --remove --yes
 
 `tests/unit/test_rag_addon_manifest.py`：清单生成/校验、sha256 汇总、路径归一化。
 
-### 5.3 真实验收（人工，需用户确认）
+### 5.3 真实验收（2026-11-30：Linux PASS）
 
 Linux：
 
-0. 用当前 HEAD 先跑 `scripts/bundle_runtime.sh --out dist` 重建 runtime（旧 48MB 包不含 P4-10 CLI）。
-1. `scripts/bundle_rag_addon.sh --os linux --arch x86_64 --python-version 3.11 --model-from data/models/bge-m3 --out dist`（联网，约 2GB；脚本固定 CPU-only）。
-2. 解压重建后的 runtime → `aiflow serve --check`（10 工具，无 RAG）。
-3. `aiflow runtime add-rag --from ... --model-from ... --yes` → `aiflow doctor` 显示 `rag_deps=ok`、`rag_model=ok`。
-4. `aiflow rag index-datasheet <profile> --path <2 PDFs>` → `ready`、dim 1024；`search-datasheet` 命中与 C6 基线一致（HC32/SI24R1）。
-5. `--remove` → doctor 回到 warn，`serve --check` 仍 10 工具。
+0. ✅ 用当前 HEAD 重建 runtime（含 P4-10 CLI、setup 修复、嵌套 rag 修复）。
+1. ✅ `bundle_rag_addon.sh --torch-version 2.14.1 --out dist`：524MB / 74 wheels；模型包 1.3GB（解压 2.2GB）。
+2. ✅ 解压 runtime → `serve --check`（10 工具，无 RAG）；`setup --dry-run` 指向 `runtime/aiflow`。
+3. ✅ `runtime add-rag`：38,676 文件；`doctor` → `rag_deps=ok`、`rag_model=ok`。
+4. ✅ `rag index-datasheet`：2 文件 / 106 页 / 164 块 / ready / dim 1024 / 约 200s；检索命中与 C6 基线一致（SPI p54/p53、引脚 p20/p18、NVIC p8、RF_CH p21、CE/CSN p7、ADC p48）。
+5. ✅ `--remove`：pylib 2.0GB → 49MB；模型保留；doctor 回到 warn；`serve --check` 仍 10 工具。
+
+证据：`docs/PHASE4_P4-10_REPORT.md` §4。
 
 Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段；不在本轮 Linux 单元内声称通过。
 
@@ -161,10 +163,10 @@ Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段�
 2. **[完成]** `rag_addon.py` 清单/校验/安全解压 + 契约测试（不联网）。
 3. **[完成]** `runtime add-rag` CLI + 安装/卸载/状态 + 契约测试。
 4. **[完成]** `bundle_rag_addon.sh` 构建脚本 + dry-run 测试。
-5. **待做** Linux 真实构建 + 验收（需确认网络与约 2GB 下载）。
-6. **待做** Windows 真机验收 + 文档/STATUS 回写。
+5. **[完成]** Linux 真实构建 + 验收（2026-11-30 PASS；见 `docs/PHASE4_P4-10_REPORT.md` §4）。
+6. **待做** Windows 真机验收。
 
-离线实现证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（14 passed；另含 runtime setup 修复 1 条）。
+证据：`docs/PHASE4_P4-10_REPORT.md`、`tests/contract/test_rag_addon.py`（15 passed；另含 runtime setup/embedder/doctor 回归测试）。
 
 ---
 
@@ -183,4 +185,4 @@ Windows：真机另开，复用 `accept_windows.ps1` 或在其中加 add-on 段�
 
 ---
 
-_最后更新：2026-11-28｜ADR-081 配套计划；实现前需用户确认联网构建。_
+_最后更新：2026-11-30｜Linux 真实构建/验收 PASS；Windows 待做。_

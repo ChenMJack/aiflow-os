@@ -23,8 +23,10 @@ def model_signature() -> dict[str, Any]:
     `data/models/bge-m3/config.json` 的 hidden_size；缺失时回退 bge-m3 已知维度。
     """
     dim = _FALLBACK_DIM
-    root = Path(__file__).resolve().parent.parent.parent.parent
-    cfg_path = root / "data" / "models" / _MODEL_NAME / "config.json"
+    # 与 doctor / P4-10 安装器同一来源：尊重 AIFLOW_DATA_DIR，而不是写死 app/data。
+    from aiflow.core.paths import MODELS_DIR
+
+    cfg_path = MODELS_DIR / _MODEL_NAME / "config.json"
     try:
         with open(cfg_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
@@ -47,9 +49,10 @@ def _load_model() -> Any:
             "【无网环境】请使用辅助离线包安装。"
         ) from None
 
-    # 优先检查离线模型目录
-    root = Path(__file__).resolve().parent.parent.parent.parent
-    local_model = root / "data" / "models" / "bge-m3"
+    # 优先检查离线模型目录（与 doctor 的 MODELS_DIR 同源）
+    from aiflow.core.paths import MODELS_DIR
+
+    local_model = MODELS_DIR / "bge-m3"
     
     # 如果本地没有，使用阿里云 ModelScope (魔搭) 高速下载
     if not local_model.exists():

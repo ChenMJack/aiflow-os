@@ -31,7 +31,7 @@ from aiflow.tools.rag_addon import (
     remove_addon,
     validate_addon_manifest,
 )
-from aiflow.tools.rag_addon_build import build, plan_build
+from aiflow.tools.rag_addon_build import _cross_args, build, plan_build
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -347,6 +347,17 @@ def test_import_does_not_load_rag_dependencies():
 # ---------------------------------------------------------------------------
 # 8) builder (offline)
 # ---------------------------------------------------------------------------
+
+def test_cross_args_target_cp311_on_linux_and_windows():
+    linux = _cross_args("linux", "3.11", "x86_64")
+    assert "--python-version" in linux and linux[linux.index("--python-version") + 1] == "311"
+    assert "--abi" in linux and linux[linux.index("--abi") + 1] == "cp311"
+    assert "--platform" not in linux
+
+    windows = _cross_args("windows", "3.11", "x86_64")
+    assert windows[:2] == ["--platform", "win_amd64"]
+    assert "--abi" in windows and "cp311" in windows
+
 
 def test_build_dry_run_and_from_dir(tmp_path: Path):
     wheels_dir = tmp_path / "wheels-src"

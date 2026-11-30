@@ -147,3 +147,40 @@ def test_concurrent_get_model_loads_once(monkeypatch):
     assert len(loads) == 1
     assert all(r is fake for r in results)
     assert len(results) == 5
+
+def test_model_signature_uses_models_dir(tmp_path, monkeypatch):
+    """P4-10：模型签名必须读 AIFLOW_DATA_DIR/doctor 同一个 MODELS_DIR。"""
+    embedder = _mod()
+    models = tmp_path / "models"
+    (models / "bge-m3").mkdir(parents=True)
+    (models / "bge-m3" / "config.json").write_text('{"hidden_size": 768}', encoding="utf-8")
+    monkeypatch.setattr("aiflow.core.paths.MODELS_DIR", models)
+
+    assert embedder.model_signature() == {"name": "bge-m3", "dim": 768}
+
+
+def test_load_model_prefers_models_dir(tmp_path, monkeypatch):
+    """P4-10：本地模型应优先从 MODELS_DIR 加载，不触发下载。"""
+    import sys
+    import types
+
+    embedder = _mod()
+    models = tmp_path / "models"
+    local = models / "bge-m3"
+    local.mkdir(parents=True)
+    monkeypatch.setattr("aiflow.core.paths.MODELS_DIR", models)
+
+    calls: list[tuple[str, str]] = []
+
+    class FakeST:
+        def __init__(self, path, device="cpu"):
+            calls.append((path, device))
+
+    fake = types.ModuleType("sentence_transformers")
+    fake.SentenceTransformer = FakeST
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+    monkeypatch.setattr(embedder, "_MODEL_CACHE", {})
+
+    embedder._load_model()
+
+    assert calls == [(str(local), "cpu")]

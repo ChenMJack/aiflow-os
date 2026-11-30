@@ -111,11 +111,22 @@ def check_local(report: DoctorReport) -> None:
         else:
             report.add("rag_model", "warn", "缺少 bge-m3 模型，将在首次检索时自动下载。建议设置 HF_ENDPOINT=https://hf-mirror.com")
     except ImportError:
+        try:
+            from aiflow.tools.rag_addon import detect_runtime_root
+
+            in_runtime = detect_runtime_root() is not None
+        except Exception:
+            in_runtime = False
+        hint = (
+            "如需启用，请运行: aiflow runtime add-rag --from <addon.tar.gz> "
+            "[--model-from <models.tar.gz>] --yes"
+            if in_runtime
+            else "如需启用，请手动执行: pip install -e \".[rag]\""
+        )
         report.add(
             "rag_deps",
             "warn",
-            "未安装 RAG 依赖 (lancedb, sentence-transformers)。"
-            "如需启用，请手动执行: pip install -e \".[rag]\"",
+            f"未安装 RAG 依赖 (lancedb, sentence-transformers)。{hint}",
         )
 
     # ==== Windows 专项检查（阶段 11.5）====

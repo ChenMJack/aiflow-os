@@ -1,6 +1,6 @@
 # 绿色运行时自举：让普通 CC 帮你装 aiflow
 
-> 层级：L2 操作｜状态：✅ 绿色 core 可用；🚧 绿色 RAG 外挂真实构建/验收待做｜最后更新：2026-11-30
+> 层级：L2 操作｜状态：✅ 绿色 core 可用；✅ 绿色 RAG 外挂 Linux 真实验收 PASS；🚧 Windows 待做｜最后更新：2026-11-30
 > 适用：新电脑只有普通 Claude Code，没有 aiflow；优先用**绿色运行时**（自带 Python，不碰系统）。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md` §2B、`docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-10_REPORT.md`
 > 安全：只写工具目录 + `~/.claude.json`（opt-in MCP）；不写公司项目、不改系统 pip。
@@ -12,13 +12,13 @@
 | 包 | 必需 | 说明 |
 |---|---|---|
 | 绿色 runtime | ✅ | `aiflow-<ver>-runtime-<os>-<arch>-cp311.tar.gz`（Linux 约 48MB / Windows 约 67MB） |
-| RAG 外挂包 | 可选 | `aiflow-<ver>-rag-addon-<os>-<arch>-cp311-cpu.tar.gz`（约 2GB） |
-| bge-m3 模型包 | 可选 | `aiflow-<ver>-models-bge-m3.tar.gz`（约 2.2GB，MIT） |
+| RAG 外挂包 | 可选 | `aiflow-<ver>-rag-addon-<os>-<arch>-cp311-cpu.tar.gz`（Linux 实测 524MB / 74 wheels） |
+| bge-m3 模型包 | 可选 | `aiflow-<ver>-models-bge-m3.tar.gz`（Linux 实测 1.3GB，解压 2.2GB，MIT） |
 | `vault/` 资产 | 可选 | 角色/剧本/项目记忆；单独携带，不放进公司代码仓库 |
 
 **当前重要限制**：
 - 现有 `dist/` 里的 runtime 包是**旧代码**（P4-10 之前构建）。要用 `runtime add-rag`，或要让 `setup` 正确注册 MCP，必须用当前 HEAD **重建 runtime**。
-- 绿色 RAG 外挂包**还没有真实构建/实机验收**；`.venv` 路线的 1.8GB RAG 包已验证。急着用 RAG 时先走 `.venv`。
+- 绿色 RAG 外挂包 **Linux 已真实构建/验收 PASS（2026-11-30）**：addon 524MB/74 wheels、模型 1.3GB；106 页/164 块/1024 维。**Windows 尚未实机验收**；Windows 急着用 RAG 时先走 `.venv` 的已验证包。
 
 ---
 
@@ -31,7 +31,7 @@ source .venv/bin/activate
 # 1) 当前 HEAD 重建 runtime（必须；旧包不含 P4-10 CLI / setup 修复）
 ./scripts/bundle_runtime.sh --out dist
 
-# 2) 可选：构建绿色 RAG 外挂包 + 模型包（约 2GB + 2.2GB）
+# 2) 可选：构建绿色 RAG 外挂包 + 模型包（实测约 524MB + 1.3GB）
 ./scripts/bundle_rag_addon.sh --torch-version <X.Y.Z> --out dist
 
 # 输出示例
@@ -227,7 +227,7 @@ cd ~/aiflow-green/runtime
 | 公司项目目录 | 零写入 | 零写入 |
 | 全局写入 | `~/.claude.json`（setup）；可选 skills/policy | 同样 |
 | 移动/拷贝 | 整个 runtime 目录拷走 | venv 有绝对路径，跨机器重装 |
-| RAG 现状 | 安装器已实现，真实包/验收待做 | 1.8GB 包已验证 |
+| RAG 现状 | Linux 真实验收 PASS；Windows 待做 | 1.8GB 包已验证 |
 | 卸载 | 删目录 + `setup --uninstall-mcp` | 删 `.venv`/工具目录 + 同样 |
 
 **结论**：两者都不影响原系统；绿色更彻底、更适合无 Python/禁 venv 的公司机器。若现在就必须用 RAG，`.venv` 路线更成熟。
@@ -244,4 +244,4 @@ cd ~/aiflow-green/runtime
 
 ---
 
-_最后更新：2026-11-30｜绿色自举；RAG 外挂真实构建/验收待做。_
+_最后更新：2026-11-30｜绿色自举；RAG 外挂 Linux 验收 PASS，Windows 待做。_

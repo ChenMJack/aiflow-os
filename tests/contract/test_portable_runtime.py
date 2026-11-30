@@ -107,6 +107,7 @@ def test_copy_app_excludes_runtime_noise(tmp_path):
     repo = tmp_path / "repo"
     for rel in (
         "aiflow/__init__.py",
+        "aiflow/cognition/rag/embedder.py",
         "docs/schema/role.schema.yaml",
         "README.md",
         "data/secret.txt",
@@ -122,8 +123,9 @@ def test_copy_app_excludes_runtime_noise(tmp_path):
     app = tmp_path / "runtime" / "app"
     copied = copy_app(repo, app, version="0.1.0")
 
-    assert copied == 3
+    assert copied == 4
     assert (app / "aiflow" / "__init__.py").is_file()
+    assert (app / "aiflow" / "cognition" / "rag" / "embedder.py").is_file()
     assert (app / "docs" / "schema" / "role.schema.yaml").is_file()
     assert (app / "README.md").is_file()
     assert not (app / "data").exists()

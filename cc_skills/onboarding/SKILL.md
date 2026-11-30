@@ -29,7 +29,7 @@ description: 第一次在新电脑/新公司使用 aiflow：选择绿色运行�
 | 有 Python 3.10+，且现在就要用已验证的 RAG | `.venv` 路线 |
 | 只要 core、不急着 RAG | 绿色运行时 |
 
-绿色运行时 RAG 外挂的真实包/验收尚未完成；如果用户明确现在要 RAG，优先 `.venv` 的 1.8GB 已验证包。
+绿色运行时 RAG 外挂 Linux 已真实验收 PASS；Windows 尚未验收。Windows 或急着用 RAG 时优先 `.venv` 的 1.8GB 已验证包。
 
 ## 2. 检查（只读）
 
