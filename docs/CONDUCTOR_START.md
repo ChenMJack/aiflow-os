@@ -1,6 +1,6 @@
 # `aiflow conductor start`：一键进入结构化流程
 
-> 层级：L2 操作｜状态：✅ 已实现（11 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 层级：L2 操作｜状态：✅ 已实现（12 条契约测试，2026-12-01）｜最后更新：2026-12-01
 > 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
 
 ---
@@ -82,6 +82,6 @@ aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（11 条：start 8 + context 3）。
+- 契约测试：`tests/contract/test_conductor_start.py`（12 条：start 9 + context 3）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。

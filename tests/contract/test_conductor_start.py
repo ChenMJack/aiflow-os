@@ -172,6 +172,18 @@ def test_context_empty_query_is_rejected(tmp_path):
     assert not r.ok
 
 
+def test_reuses_attached_project_name(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    first = _start(profile, data, vault, project="custom-name", intent="onboard")
+    assert first.ok, first.to_dict()
+    assert first.data["project"] == "custom-name"
+
+    second = _start(profile, data, vault, intent="onboard")
+    assert second.ok, second.to_dict()
+    assert second.data["project"] == "custom-name"
+    assert second.data["task"] == first.data["task"]
+
+
 def test_unknown_playbook_is_rejected(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, playbook="no_such_playbook")

@@ -67,6 +67,33 @@ def _vault_root(vault_root: str | Path | None) -> Path:
     return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
 
 
+def _project_for_root(vault: Path, root: str | Path) -> str | None:
+    """按 code_root 在 vault/projects/index.yaml 中找已 attach 的项目名。"""
+    index_path = vault / "projects" / "index.yaml"
+    if not index_path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(index_path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    try:
+        target = Path(root).expanduser().resolve()
+    except (OSError, ValueError):
+        return None
+    for item in data.get("projects") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            code_root = Path(str(item.get("code_root"))).expanduser().resolve()
+        except (OSError, ValueError):
+            continue
+        if code_root == target:
+            name = str(item.get("name") or "").strip()
+            if name:
+                return name
+    return None
+
+
 def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -387,7 +414,8 @@ def conductor_start(
 
     # 3) project / vault
     vault = _vault_root(vault_root)
-    project_name = (project or prof.name or Path(prof.root).name or "").strip()
+    attached = _project_for_root(vault, prof.root)
+    project_name = (project or attached or prof.name or Path(prof.root).name or "").strip()
     if not project_name or not PROJECT_NAME_RE.fullmatch(project_name):
         return _failure(
             f"invalid project name: {project_name!r}",
