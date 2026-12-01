@@ -18,7 +18,7 @@ import yaml
 
 from aiflow.cognition.analyze import analyze_project
 from aiflow.cognition.retrieve import retrieve_context
-from aiflow.core.paths import TOOL_ROOT, workspace_dir_for, default_vault_root
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
@@ -60,7 +60,31 @@ _CONFIDENCE_ALIASES = {
     "high": "inferred",
     "medium": "inferred",
     "low": "unknown",
+    "mixed": "inferred",
 }
+
+# stage start 写入的占位正文；未替换就 finish 说明产物还是模板。
+_PLACEHOLDER_MARKERS = (
+    "created by `aiflow conductor stage start`",
+    "created by aiflow conductor stage start",
+)
+_REVIEW_STATUSES = {"ready_for_review", "verified", "approved", "done"}
+
+
+def _normalize_confidence(raw: object) -> str | None:
+    """把 high/medium/low/mixed 以及 'mixed (verified/inferred)' 归一到 schema 值。"""
+    text = re.sub(r"[（(][^)）]*[)）]", "", str(raw or "")).strip().lower()
+    if text in _CONFIDENCE_ALIASES:
+        return _CONFIDENCE_ALIASES[text]
+    for part in re.split(r"[^a-z]+", text):
+        if part in _CONFIDENCE_ALIASES:
+            return _CONFIDENCE_ALIASES[part]
+    return None
+
+
+def _is_placeholder(body: str) -> bool:
+    low = body.lower()
+    return any(marker in low for marker in _PLACEHOLDER_MARKERS)
 
 
 def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
@@ -103,6 +127,32 @@ def _project_for_root(vault: Path, root: str | Path) -> str | None:
     return None
 
 
+def _profile_in_data_root(data_root: str | Path | None, cwd: Path) -> Path | None:
+    """在显式 --data-root 的 workspaces/ 中按 cwd 找最深匹配的 profile。
+
+    `resolve_profile_path` 只看全局 WORKSPACES_DIR（AIFLOW_DATA_DIR），
+    显式 --data-root 的隔离环境会找不到；这里补上。
+    """
+    if not data_root:
+        return None
+    base = Path(data_root).expanduser().resolve() / "workspaces"
+    if not base.is_dir():
+        return None
+    cwd_path = Path(cwd).resolve()
+    best: tuple[int, Path] | None = None
+    for candidate in sorted(base.glob("*/profile.yaml")):
+        try:
+            prof = load_profile(candidate)
+            root = Path(prof.root).resolve()
+        except Exception:  # noqa: BLE001 - 坏 profile 跳过
+            continue
+        if cwd_path == root or root in cwd_path.parents:
+            depth = len(root.parts)
+            if best is None or depth > best[0]:
+                best = (depth, candidate)
+    return best[1] if best else None
+
+
 def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -118,7 +168,10 @@ def _load_playbook(name: str, vault: Path) -> tuple[dict | None, str | None]:
         return None, f"invalid playbook name: {name!r}"
     path = vault / "playbooks" / f"{name}.yaml"
     if not path.is_file():
-        return None, f"playbook not found: {path}"
+        return None, (
+            f"playbook not found: {path} (vault root: {vault}; "
+            "set AIFLOW_VAULT_ROOT or pass --vault-root)"
+        )
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
@@ -225,17 +278,18 @@ def _render_packet(
     )
     lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
     lines.append(
-        f"- 开始 stage：`aiflow conductor stage start --project {project_name} --stage {first.get('id')}`"
+        f"- 开始 stage：`aiflow conductor stage start --project {project_name} "
+        f"--stage {first.get('id')} --vault-root \"{vault}\"`"
     )
     lines.append(
         f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
-        f"--stage {first.get('id')} --status ready_for_review`"
+        f"--stage {first.get('id')} --status ready_for_review --vault-root \"{vault}\"`"
     )
     lines.append(
         f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
     )
     lines.append(
-        f"- 需要更多上下文：`aiflow retrieve --profile {profile_path} \"<query>\"`"
+        f"- 需要更多上下文：`aiflow retrieve \"{profile_path}\" \"<query>\" --top-k 10`"
     )
     lines += [
         "",
@@ -424,9 +478,10 @@ def conductor_stage_start(
         "",
         "## 下一步",
         "",
-        f"- 角色契约：`aiflow role show {role} --vault-root {vault}`",
+        f"- 角色契约：`aiflow role show {role} --vault-root \"{vault}\"`",
         f"- 定向定位：`aiflow conductor context \"<query>\" --profile <profile>`",
-        f"- 完成后：`aiflow conductor stage finish --project {project} --stage {stage_id} --status ready_for_review`",
+        f"- 完成后：`aiflow conductor stage finish --project {project} --stage {stage_id} "
+        f"--status ready_for_review --vault-root \"{vault}\"`",
     ]
     text = "\n".join(lines) + "\n"
     return make_success(
@@ -464,6 +519,7 @@ def conductor_stage_finish(
     tool_calls: int | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
+    allow_placeholder: bool = False,
 ):
     """校验 stage 产物 frontmatter，更新状态，追加 stage_end。"""
     allowed = {"draft", "needs_user_answers", "ready_for_review", "verified", "approved",
@@ -513,6 +569,16 @@ def conductor_stage_finish(
             if not isinstance(data, dict):
                 errors.append(f"{path}: JSON root must be an object")
                 continue
+            if (
+                status in _REVIEW_STATUSES
+                and not allow_placeholder
+                and _is_placeholder(str(data.get("note") or ""))
+            ):
+                errors.append(
+                    f"{path}: still placeholder content from stage start; "
+                    "write real content or pass --allow-placeholder"
+                )
+                continue
             data["status"] = status
             existing = data.get("evidence_refs") or []
             if evidence:
@@ -525,12 +591,22 @@ def conductor_stage_finish(
         if not fm:
             errors.append(f"{path}: missing frontmatter")
             continue
+        if (
+            status in _REVIEW_STATUSES
+            and not allow_placeholder
+            and _is_placeholder(body)
+        ):
+            errors.append(
+                f"{path}: still placeholder content from stage start; "
+                "write real content or pass --allow-placeholder"
+            )
+            continue
         fm["status"] = status
         existing = fm.get("evidence_refs") or []
         if evidence:
             fm["evidence_refs"] = list(dict.fromkeys([*existing, *evidence]))
-        raw_conf = str(fm.get("confidence") or "").lower()
-        mapped = _CONFIDENCE_ALIASES.get(raw_conf)
+        raw_conf = str(fm.get("confidence") or "").strip().lower()
+        mapped = _normalize_confidence(raw_conf)
         if mapped and mapped != raw_conf:
             fm["confidence"] = mapped
             notes.append(f"{path.name}: confidence {raw_conf} -> {mapped}")
@@ -738,14 +814,19 @@ def conductor_start(
     playbook: str | None = None,
     vault_root: str | Path | None = None,
     data_root: str | Path | None = None,
-    company: str = "personal",
-    industry: str = "linux",
-    mode: str = "standard",
+    company: str | None = None,
+    industry: str | None = None,
+    mode: str | None = None,
     analyze: bool = True,
     attach: bool = True,
     dry_run: bool = False,
 ):
     """一键进入 conductor 流程；返回 packet 与初始化结果。"""
+    # 只有显式传参才覆盖已 attach 项目的 state；省略时保留原值。
+    explicit_company, explicit_industry, explicit_mode = company, industry, mode
+    company = company or "personal"
+    industry = industry or "linux"
+    mode = mode or "standard"
     if intent not in INTENTS:
         return _failure(f"unknown intent: {intent!r}", actions=[f"choose from {INTENTS}"])
     if industry not in INDUSTRIES:
@@ -761,10 +842,15 @@ def conductor_start(
     else:
         found = resolve_profile_path(Path.cwd())
         pp = Path(found) if found else None
+        if pp is None:
+            pp = _profile_in_data_root(data_root, Path.cwd())
     if pp is None or not pp.is_file():
         return _failure(
             f"profile not found: {pp or '(cwd has no profile)'}",
-            actions=["run `aiflow init <project_dir>` first, or pass --profile"],
+            actions=[
+                "run `aiflow init <project_dir>` first, or pass --profile",
+                "if using an isolated --data-root, pass --profile explicitly",
+            ],
         )
     try:
         prof = load_profile(pp)
@@ -810,16 +896,6 @@ def conductor_start(
                 f"vault project not found: {project_dir}",
                 actions=["remove --no-attach or run `aiflow project attach` first"],
             )
-        expected = workspace_dir_for(prof.root, data_root=data_root) / "profile.yaml"
-        if expected.resolve() != pp.resolve():
-            return _failure(
-                "profile is not in the workspace that project attach will use",
-                actions=[
-                    f"expected: {expected}",
-                    f"actual:   {pp}",
-                    "run `aiflow init` under the same --data-root, or pass --data-root explicitly",
-                ],
-            )
         ar = attach_project(
             prof.root,
             name=project_name,
@@ -828,6 +904,7 @@ def conductor_start(
             mode=mode,
             vault_root=vault,
             data_root=data_root,
+            profile_path=pp,
             dry_run=dry_run,
         )
         if not ar.ok:
@@ -914,6 +991,9 @@ def conductor_start(
             project_name,
             phase=phase_arg,
             role=first_role,
+            mode=explicit_mode,
+            company=explicit_company,
+            industry=explicit_industry,
             playbook=playbook_name,
             active_task=task_id,
             roles_used=roles_used,

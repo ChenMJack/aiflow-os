@@ -56,6 +56,12 @@ def test_token_matches_identifier_boundaries():
     assert not _token_matches("remain", "main")
 
 
+def test_lowercase_token_does_not_match_uppercase_acronym():
+    assert not _token_matches("PROGBAR", "pro")
+    assert _token_matches("SERIAL_PORT", "serial")
+    assert _token_matches("Pro", "pro")
+
+
 def test_tokenize_numeric_and_chinese():
     tokens = _tokenize("winMain 800x480 布局")
     assert tokens[0] == "winMain"
@@ -215,6 +221,26 @@ def test_result_file_diversity(tmp_path):
     for h in r.data["results"]:
         counts[h["file"]] = counts.get(h["file"], 0) + 1
     assert max(counts.values()) <= 2
+
+
+def test_symbol_snippet_reads_function_body(tmp_path):
+    filler = "\n".join(f"    pad{i} = {i}" for i in range(8))
+    src = (
+        "def outer():\n"
+        "    pass\n"
+        "\n\n"
+        "def target_fn():\n"
+        f"{filler}\n"
+        "    BODY_MARKER = 1\n"
+    )
+    pp = _mk_indexed_project(tmp_path, {"app/a.py": src})
+    r = retrieve_context(str(pp), "target_fn")
+    assert r.ok, r.to_dict()
+    symbol_hits = [h for h in r.data["results"] if h.get("symbol") == "target_fn"]
+    assert symbol_hits, "target_fn should be a symbol hit"
+    assert "BODY_MARKER" in symbol_hits[0]["snippet"], (
+        "symbol snippet should include the function body, not just preceding lines"
+    )
 
 
 def test_retrieve_800x480_finds_dimension_defines(tmp_path):

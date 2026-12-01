@@ -83,12 +83,18 @@ aiflow conductor stage finish --project <p> --stage scope \
 
 - 产物路径来自 playbook 的 `outputs`，自动替换 `<task>`。
 - `.json` 产物写成合法 JSON（不是 Markdown frontmatter）；`finish` 只校验 JSON 可解析。
-- `.md` 产物用 handoff frontmatter；`confidence: high/medium/low` 会归一为 `inferred/unknown` 并 warning。
+- `.md` 产物用 handoff frontmatter；`confidence: high/medium/low/mixed` 会归一为
+  `inferred/unknown` 并 warning；`mixed (verified/inferred)` 这类带括号写法也能识别。
 - `finish --evidence` 会**合并**已有 `evidence_refs`，不会覆盖。
 - 缺产物/ frontmatter 非法时 `finish` 拒绝；`--tool-calls` 超角色预算会 warning。
+- **占位内容门禁**：stage start 写入的模板正文（`Created by aiflow conductor stage start` /
+  JSON `note`）未被替换时，`finish` 到 `ready_for_review|verified|approved|done` 会被拒绝；
+  确实要保留模板时加 `--allow-placeholder`。
 - 输出下一步 stage 名称，便于主 CC 继续。
 - **注意**：顶层 `aiflow stage advance` 是旧 workflow 的门禁命令；playbook 阶段请用
-  `aiflow conductor stage start|finish`（conductor packet 会直接给出这两条命令）。
+  `aiflow conductor stage start|finish`（conductor packet 会直接给出这两条命令，并带上
+  `--vault-root`，新会话不必再靠环境变量）。
+- task id 必须是 `T-<字母数字/连字符>`，例如 `T-takeover-recon`；错误信息会给出示例。
 
 ## 4. 意图 → 状态
 
@@ -110,7 +116,11 @@ aiflow conductor stage finish --project <p> --stage scope \
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（19 条：start 9 + context 3 + stage 7）。
+- 契约测试：`tests/contract/test_conductor_start.py`（23 条：start 12 + context 3 + stage 8）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - **2026-12-01 全新目录验收**：`init`（c-qmake）→ 在项目 cwd 直接 `conductor start --intent architecture`（不传 `--profile`）→ `stage start scope` → `stage finish scope --status ready_for_review`；packet/state/handoff frontmatter/events/next stage/`conductor context` 全部通过，源码零写入。
+- **2026-12-01 第六轮新 CC 自主测试**（13 次 Bash，首次无阻断）：接管全链路通过；仅剩 `doctor --profile <目录>` 报错不友好、子目录 `.pro` 不参与 analyze 指纹（已修）。
+- **2026-12-01 第五轮新 CC 自主测试**（25 calls）：核心接管链路稳定；暴露并已修复 `init --json` 缺失、`--project` 未说明是项目名、`init --output` 自定义目录被 conductor 误拒、packet 的 `retrieve` 命令签名错误、`doctor` 无 profile 不按 cwd 自动解析、小写 `pro` 命中 `PROGBAR`。
+- **2026-12-01 第四轮新 CC 自主测试**（24 calls）：同一流程在带模板门禁的新 runtime 上通过；暴露并已修复 `--industry/--mode` 不覆盖已 attach 项目、`--data-root` 隔离环境找不到 profile、符号 snippet 只显示前一段闭合括号。
+- **2026-12-01 第三轮新 CC 自主测试**（25 calls 内）：真实 d8007 副本上跑通 `init → conductor start → brief_doctor → code_structure` 两阶段，源码零修改；暴露并已修复 5 个卡点：`doctor --json` 与其他命令信封不一致、task id 错误缺示例、`confidence: mixed (...)` 被拒、stage start 模板可被直接 finish、packet 命令缺 `--vault-root`。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。

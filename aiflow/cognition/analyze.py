@@ -155,6 +155,9 @@ def _fingerprint(root: Path) -> str:
     files += sorted(root.glob("*.uvprojx"))
     files += sorted(root.glob("*.pro"))
     files += sorted(root.glob("toolchain*.cmake"))
+    # qmake/Keil 工程常在子目录（如 FIRMWARE/D8007/D8007.pro）；有界深度覆盖。
+    for pattern in ("*/*.pro", "*/*/*.pro", "*/*.uvprojx", "*/*/*.uvprojx"):
+        files += sorted(root.glob(pattern))
     for f in files:
         h.update(f.name.encode("utf-8"))
         try:

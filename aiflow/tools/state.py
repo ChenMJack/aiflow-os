@@ -21,7 +21,7 @@ import yaml
 from aiflow.core import state_machine
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
-from aiflow.core.vault_schema import MODES, PROJECT_NAME_RE, ROLES
+from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
 
 TOOL_NAME = "state"
 
@@ -89,6 +89,8 @@ def set_state(
     phase: str | None = None,
     role: str | None = None,
     mode: str | None = None,
+    company: str | None = None,
+    industry: str | None = None,
     playbook: str | None = None,
     active_task: str | None = None,
     roles_used: list[str] | None = None,
@@ -103,6 +105,9 @@ def set_state(
         return _failure(f"unknown role: {role!r}", actions=[f"choose from {ROLES}"])
     if mode is not None and mode not in MODES:
         return _failure(f"unknown mode: {mode!r}", actions=[f"choose from {MODES}"])
+    if industry is not None and industry not in INDUSTRIES:
+        return _failure(f"unknown industry: {industry!r}",
+                        actions=[f"choose from {INDUSTRIES}"])
     if active_task is not None and not str(active_task).strip():
         return _failure("active_task must be non-empty")
     if roles_used is not None:
@@ -150,6 +155,14 @@ def set_state(
     if mode is not None and data.get("mode") != mode:
         changed["mode"] = {"from": data.get("mode"), "to": mode}
         data["mode"] = mode
+    if company is not None and data["project"].get("company") != company:
+        changed["company"] = {
+            "from": data["project"].get("company"), "to": company,
+        }
+        data["project"]["company"] = company
+    if industry is not None and data.get("industry") != industry:
+        changed["industry"] = {"from": data.get("industry"), "to": industry}
+        data["industry"] = industry
     if playbook is not None and data["project"].get("playbook") != playbook:
         changed["playbook"] = {"from": data["project"].get("playbook"), "to": playbook}
         data["project"]["playbook"] = playbook

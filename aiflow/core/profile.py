@@ -479,6 +479,11 @@ def load_profile(path: str | Path) -> Profile:
     p = Path(_expand(str(path))).resolve()
     if not p.exists():
         raise ValueError(f"profile not found: {p}")
+    if p.is_dir():
+        raise ValueError(
+            f"profile path is a directory: {p}; pass the profile.yaml file "
+            f"(run `aiflow init {p}` and use the printed profile_yaml)"
+        )
 
     with open(p, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}

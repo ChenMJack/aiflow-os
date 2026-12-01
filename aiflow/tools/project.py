@@ -157,6 +157,7 @@ def attach_project(
     docs_paths: list[str] | None = None,
     vault_root: str | Path | None = None,
     data_root: str | Path | None = None,
+    profile_path: str | Path | None = None,
     dry_run: bool = False,
 ):
     """建立/更新 vault 项目指示；返回 ToolResult。
@@ -193,7 +194,11 @@ def attach_project(
     project_md_path = project_dir / "PROJECT.md"
 
     ws_dir = workspace_dir_for(root, data_root=data_root)
-    profile_path = ws_dir / "profile.yaml"
+    # 显式 profile 覆盖默认哈希工作区（用户可能在别处 init --output）。
+    profile_path = (
+        Path(profile_path).expanduser().resolve()
+        if profile_path is not None else ws_dir / "profile.yaml"
+    )
     profile_display = _display_path(profile_path)
     project_dir_display = _display_path(project_dir)
 

@@ -33,6 +33,20 @@ def _mk_project(tmp_path, files: dict[str, str], ptype: str = "linux-arm") -> Pa
     return pp
 
 
+# ---------- 指纹 ----------
+
+def test_fingerprint_includes_nested_qmake_project(tmp_path):
+    pro = tmp_path / "FIRMWARE" / "D8007" / "D8007.pro"
+    pro.parent.mkdir(parents=True)
+    pro.write_text("TEMPLATE = app\nCONFIG -= qt\n", encoding="utf-8")
+
+    fp1 = _fingerprint(tmp_path)
+    assert fp1 != "e3b0c44298fc1c14", "nested .pro must contribute to fingerprint"
+
+    pro.write_text("TEMPLATE = app\nCONFIG += console\n", encoding="utf-8")
+    assert _fingerprint(tmp_path) != fp1
+
+
 # ---------- 符号提取 ----------
 
 def test_extract_python_functions_and_class():

@@ -321,9 +321,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_init.add_argument("project_dir")
     sp_init.add_argument(
         "--output", default=None,
-        help="output directory (default: data/workspaces/<name>_<hash>); not a .yaml file",
+        help="output directory (default: <AIFLOW_DATA_DIR or tool data>/workspaces/<name>_<hash>); "
+             "not a .yaml file",
     )
     sp_init.add_argument("--force", action="store_true")
+    sp_init.add_argument(
+        "--json", action="store_true",
+        help="accepted for consistency (output is JSON by default)",
+    )
 
     from aiflow.tools.project import INDUSTRIES as _INDUSTRIES, MODES as _MODES
     sp_project = sub.add_parser(
@@ -487,15 +492,28 @@ def _build_parser() -> argparse.ArgumentParser:
         help="one command: profile -> brief/doctor/analyze -> playbook/task/state -> packet",
     )
     sp_c_start.add_argument("--profile", default=None)
-    sp_c_start.add_argument("--project", default=None)
+    sp_c_start.add_argument(
+        "--project", default=None,
+        help="vault project name (letters/digits/._-, not a path); "
+             "omit to reuse the attached project or profile.name",
+    )
     sp_c_start.add_argument("--intent", choices=list(_INTENTS), default="onboard")
     sp_c_start.add_argument("--task", default=None)
     sp_c_start.add_argument("--playbook", default=None)
     sp_c_start.add_argument("--vault-root", default=None)
     sp_c_start.add_argument("--data-root", default=None)
-    sp_c_start.add_argument("--company", default="personal")
-    sp_c_start.add_argument("--industry", default="linux", choices=list(_INDUSTRIES))
-    sp_c_start.add_argument("--mode", default="standard", choices=list(_MODES))
+    sp_c_start.add_argument(
+        "--company", default=None,
+        help="company name; omitted keeps existing state (default personal on first attach)",
+    )
+    sp_c_start.add_argument(
+        "--industry", default=None, choices=list(_INDUSTRIES),
+        help="industry; omitted keeps existing state (default linux on first attach)",
+    )
+    sp_c_start.add_argument(
+        "--mode", default=None, choices=list(_MODES),
+        help="mode; omitted keeps existing state (default standard on first attach)",
+    )
     sp_c_start.add_argument("--no-analyze", action="store_true")
     sp_c_start.add_argument("--no-attach", action="store_true")
     sp_c_start.add_argument("--dry-run", action="store_true")
@@ -530,6 +548,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_s_finish.add_argument("--evidence", action="append", default=[])
     sp_s_finish.add_argument("--tool-calls", type=int, default=None)
     sp_s_finish.add_argument("--vault-root", default=None)
+    sp_s_finish.add_argument(
+        "--allow-placeholder", action="store_true",
+        help="allow finishing a stage whose output is still the stage-start template",
+    )
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
 
@@ -1463,6 +1485,11 @@ def _cmd_brief(
 def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
     from aiflow.doctor.checks import run_doctor
     from aiflow.doctor.report import render
+    if not profile:
+        # 与 MCP doctor 一致：cwd 能解析到 profile 时自动使用。
+        from aiflow.core.profile import resolve_profile_path
+        found = resolve_profile_path(Path.cwd())
+        profile = str(found) if found else None
     if target and not profile:
         print("error: --target requires --profile", file=sys.stderr)
         return 2
@@ -1470,7 +1497,19 @@ def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
     report = run_doctor(profile, check_target_host=target)
     _record_cli("doctor", report, t0, profile=profile)
     if as_json:
-        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        # 与其他 CLI 命令一致：ok/tool_name/data/errors 信封；
+        # 具体检查项在 data 下（此前是顶层，脚本按统一信封解析会失败）。
+        from aiflow.core.result import make_failure, make_success
+        payload = report.to_dict()
+        if report.ok:
+            result = make_success("doctor", data=payload)
+        else:
+            errors = [
+                {"type": "env", "message": f"{i.name}: {i.message}"}
+                for i in report.items if i.status == "fail"
+            ] or [{"type": "env", "message": "doctor: NEEDS ATTENTION"}]
+            result = make_failure("doctor", data=payload, errors=errors)
+        print(result.to_json())
     else:
         print(render(report))
     return 0 if report.ok else 1
@@ -2140,6 +2179,7 @@ def _cmd_conductor(args) -> int:
                 tool_calls=args.tool_calls,
                 vault_root=args.vault_root,
                 dry_run=args.dry_run,
+                allow_placeholder=getattr(args, "allow_placeholder", False),
             )
         if args.json:
             print(r.to_json())

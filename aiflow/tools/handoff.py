@@ -59,7 +59,9 @@ def _handoffs_dir(project: str, vault_root: str | Path | None) -> tuple[Path | N
 
 def _task_dir(project: str, task: str, vault_root) -> tuple[Path | None, str | None]:
     if not _TASK_RE.fullmatch(task or ""):
-        return None, f"invalid task id: {task!r} (expected T-<alnum/->)"
+        return None, (
+            f"invalid task id: {task!r}; expected T-<alnum/->, e.g. T-takeover-recon"
+        )
     base, err = _handoffs_dir(project, vault_root)
     if err:
         return None, err

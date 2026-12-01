@@ -66,6 +66,22 @@ _TOKEN_PATTERN_CACHE: dict[str, re.Pattern[str]] = {}
 _CAMEL_PATTERN_CACHE: dict[str, re.Pattern[str] | None] = {}
 
 
+def _caps_match_allowed(text: str, match: re.Match[str], token: str) -> bool:
+    """拒绝小写 token 命中大写缩写的内部（pro 不应命中 PROGBAR）。
+
+    `serialPort` 里的 `serial` 仍命中（匹配到的小写，后接大写 P）；
+    `SERIAL_PORT` 允许；`PROGBAR` 中的 `PRO` 前后都是大写，拒绝。
+    """
+    if token.isupper():
+        return True
+    matched = match.group(0)
+    if not matched.isupper():
+        return True
+    before = text[match.start() - 1] if match.start() > 0 else ""
+    after = text[match.end()] if match.end() < len(text) else ""
+    return not (before.isupper() or after.isupper())
+
+
 def _token_matches(text: str, token: str) -> bool:
     """ASCII token 用标识符/camelCase 边界匹配；中文/数字用子串。"""
     if not re.match(r"[A-Za-z_]", token):
@@ -77,8 +93,9 @@ def _token_matches(text: str, token: str) -> bool:
             r"(?<![A-Za-z0-9])(?i:" + re.escape(token) + r")(?![a-z0-9])"
         )
         _TOKEN_PATTERN_CACHE[token] = pat
-    if pat.search(text) is not None:
-        return True
+    for match in pat.finditer(text):
+        if _caps_match_allowed(text, match, token):
+            return True
 
     # camelCase 后缀：winMain 的 Main 应命中 main，但 remain 不应命中。
     if len(token) < 2 or not token[0].isalpha():
@@ -126,14 +143,25 @@ def _skip_vendor(rel: str, tokens: list[str]) -> bool:
     return not any(t.lower() in rel.lower() for t in tokens)
 
 
-def _read_context(root: Path, rel: str, lineno: int) -> str:
-    """读 rel 文件 lineno 附近 ±_CONTEXT_LINES 行，带 '# rel:lineno' 头。"""
+def _read_context(
+    root: Path,
+    rel: str,
+    lineno: int,
+    *,
+    before: int = _CONTEXT_LINES,
+    after: int = _CONTEXT_LINES,
+) -> str:
+    """读 rel 文件 lineno 附近行，带 '# rel:lineno' 头。
+
+    符号命中用 before=1/after=12：从签名往后读函数体，避免只看到
+    上一段代码的闭合大括号。
+    """
     try:
         lines = read_text_fallback(root / rel).splitlines()
     except OSError:
         return ""
-    lo = max(0, lineno - 1 - _CONTEXT_LINES)
-    hi = min(len(lines), lineno + _CONTEXT_LINES)
+    lo = max(0, lineno - 1 - before)
+    hi = min(len(lines), lineno + after)
     body = "\n".join(lines[lo:hi])
     return f"# {rel}:{lineno}\n{body}"
 
@@ -184,7 +212,10 @@ def _symbol_hits(
             "kind": s.get("kind", ""),
             "symbol": name,
             "score": score,
-            "snippet": _read_context(root, rel, lineno) if rel and lineno else "",
+            "snippet": (
+                _read_context(root, rel, lineno, before=1, after=12)
+                if rel and lineno else ""
+            ),
         })
     hits.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
     return hits[:top_k]

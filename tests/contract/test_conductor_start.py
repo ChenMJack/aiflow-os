@@ -74,6 +74,21 @@ def _state(vault: Path, project: str = "demo") -> dict:
     )
 
 
+def _fill_template(path: Path) -> None:
+    """把 stage start 生成的占位正文替换成真实内容。"""
+    if path.suffix == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["note"] = "verified findings"
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return
+    text = path.read_text(encoding="utf-8")
+    text = text.replace(
+        "Created by `aiflow conductor stage start`.",
+        "## Findings\n\n- verified: real content",
+    )
+    path.write_text(text, encoding="utf-8")
+
+
 def test_onboard_creates_task_state_packet_and_events(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="onboard")
@@ -95,6 +110,11 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "不要再手工跑 brief/doctor/analyze" in packet
     assert "conductor stage start" in packet
     assert "conductor stage finish" in packet
+    # packet 里的命令要自带 vault-root，避免新会话漏掉环境变量时找不到 state
+    assert f'--vault-root "{vault}"' in packet
+    # retrieve 是位置参数（profile query），不是 --profile
+    assert 'aiflow retrieve "' in packet
+    assert "aiflow retrieve --profile" not in packet
 
     lines = (vault / "projects" / "demo" / "events.jsonl").read_text(encoding="utf-8").splitlines()
     events = [json.loads(x) for x in lines]
@@ -180,14 +200,15 @@ def test_stage_finish_updates_status_and_next_stage(tmp_path):
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(path)
     f = conductor_stage_finish(
         project="demo", stage_id="scope", status="ready_for_review",
         evidence=["docs/architecture.md:1-10"], tool_calls=5, vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
     assert f.data["next_stage"] == "architecture"
-    task = r.data["task"]
-    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
     assert fm["status"] == "ready_for_review"
     assert fm["evidence_refs"] == ["stage-start", "docs/architecture.md:1-10"]
@@ -210,6 +231,8 @@ def test_stage_start_json_output_is_valid_json(tmp_path):
     assert doctor["status"] == "draft"
     assert (task_dir / "brief.md").read_text(encoding="utf-8").startswith("---\n")
 
+    _fill_template(task_dir / "doctor.json")
+    _fill_template(task_dir / "brief.md")
     f = conductor_stage_finish(
         project="demo", stage_id="brief_doctor",
         evidence=["doctor.json"], tool_calls=3, vault_root=str(vault),
@@ -228,14 +251,36 @@ def test_stage_finish_normalizes_confidence(tmp_path):
     task = r.data["task"]
     path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     text = path.read_text(encoding="utf-8")
-    text = text.replace("confidence: unknown", "confidence: high", 1)
+    text = text.replace(
+        "confidence: unknown", "confidence: mixed (verified/inferred)", 1
+    )
+    text = text.replace(
+        "Created by `aiflow conductor stage start`.",
+        "## Findings\n\n- verified + inferred",
+    )
     path.write_text(text, encoding="utf-8")
 
     f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
     assert f.ok, f.to_dict()
-    assert any("confidence high -> inferred" in w for w in f.data["warnings"])
+    assert any("confidence mixed (verified/inferred) -> inferred" in w for w in f.data["warnings"])
     fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
     assert fm["confidence"] == "inferred"
+
+
+def test_stage_finish_rejects_placeholder_output(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+
+    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    assert not f.ok
+    assert any("placeholder" in e.message for e in f.errors)
+
+    ok = conductor_stage_finish(
+        project="demo", stage_id="scope", vault_root=str(vault), allow_placeholder=True,
+    )
+    assert ok.ok, ok.to_dict()
 
 
 def test_stage_finish_missing_output_fails(tmp_path):
@@ -251,6 +296,10 @@ def test_stage_budget_warning(tmp_path):
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    _fill_template(
+        vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    )
     f = conductor_stage_finish(
         project="demo", stage_id="scope", tool_calls=999, vault_root=str(vault),
     )
@@ -305,6 +354,48 @@ def test_reuses_attached_project_name(tmp_path):
     assert second.ok, second.to_dict()
     assert second.data["project"] == "custom-name"
     assert second.data["task"] == first.data["task"]
+
+
+def test_explicit_industry_and_mode_override_existing_state(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    first = _start(profile, data, vault, intent="onboard")
+    assert first.ok, first.to_dict()
+    assert _state(vault)["industry"] == "linux"
+
+    second = _start(profile, data, vault, intent="onboard", industry="industrial", mode="field")
+    assert second.ok, second.to_dict()
+    st = _state(vault)
+    assert st["industry"] == "industrial"
+    assert st["mode"] == "field"
+
+    # 省略参数时保留原值，不被默认值覆盖
+    third = _start(profile, data, vault, intent="onboard")
+    assert third.ok, third.to_dict()
+    assert _state(vault)["industry"] == "industrial"
+
+
+def test_profile_outside_default_workspace_is_accepted(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    custom = tmp_path / "custom" / "profile.yaml"
+    custom.parent.mkdir(parents=True)
+    custom.write_text(profile.read_text(encoding="utf-8"), encoding="utf-8")
+
+    r = conductor_start(
+        profile=str(custom), data_root=str(data), vault_root=str(vault), analyze=False,
+    )
+    assert r.ok, r.to_dict()
+    st = _state(vault)
+    assert st["project"]["execution"]["profile"] == str(custom.resolve())
+
+
+def test_autoresolves_profile_from_explicit_data_root(tmp_path, monkeypatch):
+    root, data, profile, vault = _setup(tmp_path)
+    monkeypatch.chdir(root)
+    r = conductor_start(
+        profile=None, data_root=str(data), vault_root=str(vault), analyze=False,
+    )
+    assert r.ok, r.to_dict()
+    assert r.data["profile"] == str(profile.resolve())
 
 
 def test_unknown_playbook_is_rejected(tmp_path):

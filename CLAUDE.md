@@ -143,7 +143,7 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 
 - **“帮我修 bug / 排错”**：传用户原话，不提炼关键词；优先 `collect/serial/debug/logs`；需要证据链可走 `workflow(action="start", mode="autonomous", intent="debug_crash", params={"symptom": "<原话>", "profile": "<路径>"})`。这里的 `autonomous` 是**旧确定性工作流模式**，不是多 Agent 自治；v4 角色编排不走它。
 - **“编译/烧写”**：`build`/`deploy`；不可逆动作先确认。
-- **“查手册/代码”**：`aiflow rag search-datasheet "<原话>"`；`aiflow retrieve --profile <p> "<描述>"`。
+- **“查手册/代码”**：`aiflow rag search-datasheet "<原话>"`；`aiflow retrieve <profile.yaml> "<描述>" --top-k 10`。
 - **“项目分析/接管”**：`brief` → `doctor` → `init`/profile → 记忆 → teach-back。
 
 ## 无痕（硬约束）
