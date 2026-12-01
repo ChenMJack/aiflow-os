@@ -62,6 +62,13 @@ aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
 
 用途：替代“先想用 analyze 还是 retrieve”的决策；agent 一次调用就能拿到定向上下文。索引缺失时会自动跑一次 `analyze`。
 
+召回规则（2026-12-01 改进）：
+
+- 按符号频率做 IDF 近似，`main`/`window` 等泛词降权；
+- 文件路径命中加分（如 `InPlcComm.c` 的 `plc`）；
+- 过滤第三方目录（JPEG/FreeType/libpng/minizip 等）噪声，除非 query 明确命中路径；
+- 最终结果每文件最多 2 条，避免一个窗口文件占满。
+
 ## 3.2 stage 自动化
 
 ```bash

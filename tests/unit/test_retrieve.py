@@ -172,6 +172,30 @@ def test_retrieve_chinese_and_numeric_line_hit(tmp_path):
     assert any("800x480" in (h.get("snippet") or "") for h in r.data["results"])
 
 
+def test_vendor_noise_filtered(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/real.c": "// main window PLC\nvoid real(void) {}\n",
+        "third_party/jpeg/jmemmgr.c": "// main window PLC\nvoid j(void) {}\n",
+    })
+    r = retrieve_context(str(pp), "main window PLC")
+    assert r.ok, r.to_dict()
+    assert not any(
+        "third_party" in h["file"] or "jpeg" in h["file"]
+        for h in r.data["results"]
+    )
+
+
+def test_result_file_diversity(tmp_path):
+    body = "\n".join(f"void fn{i}(void) {{ /* alpha */ }}" for i in range(8))
+    pp = _mk_indexed_project(tmp_path, {"app/a.c": body + "\n"})
+    r = retrieve_context(str(pp), "alpha")
+    assert r.ok
+    counts: dict[str, int] = {}
+    for h in r.data["results"]:
+        counts[h["file"]] = counts.get(h["file"], 0) + 1
+    assert max(counts.values()) <= 2
+
+
 def test_retrieve_800x480_finds_dimension_defines(tmp_path):
     pp = _mk_indexed_project(tmp_path, {
         "app/lcd.h": "#define LCD_XSIZE (800)\n#define LCD_YSIZE (480)\n",

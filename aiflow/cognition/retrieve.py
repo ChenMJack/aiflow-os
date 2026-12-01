@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from pathlib import Path
@@ -61,10 +62,38 @@ def _tokenize(query: str) -> list[str]:
     return seen
 
 
-def _score_text(text: str, tokens: list[str]) -> int:
-    """按命中 token 数打分（大小写不敏感）。"""
+def _score_text(text: str, tokens: list[str], weights: dict[str, float] | None = None) -> float:
+    """按命中 token 加权打分（大小写不敏感）；默认权重 1。"""
     low = text.lower()
-    return sum(1 for t in tokens if t.lower() in low)
+    w = weights or {}
+    return sum(w.get(t, 1.0) for t in tokens if t.lower() in low)
+
+
+def _token_weights(symbols: list[dict], tokens: list[str]) -> dict[str, float]:
+    """IDF 近似：符号名中出现越多的 token 权重越低（main/if 等泛词降权）。"""
+    if not tokens:
+        return {}
+    df = {t: 0 for t in tokens}
+    for s in symbols:
+        name = str(s.get("name", "")).lower()
+        for t in tokens:
+            if t.lower() in name:
+                df[t] += 1
+    return {t: 1.0 / math.log(2 + df[t]) for t in tokens}
+
+
+# 第三方/生成代码目录：除非 query 明确命中路径，否则不参与召回，避免 JPEG/字体头噪声。
+_VENDOR_MARKERS = (
+    "/jpeg/", "/freetype/", "/libpng/", "/libz/", "/minizip/",
+    "/third_party/", "/vendor/", "/external/", "/libraries/",
+)
+
+
+def _skip_vendor(rel: str, tokens: list[str]) -> bool:
+    low = "/" + rel.lower()
+    if not any(m in low for m in _VENDOR_MARKERS):
+        return False
+    return not any(t.lower() in rel.lower() for t in tokens)
 
 
 def _read_context(root: Path, rel: str, lineno: int) -> str:
@@ -94,43 +123,66 @@ def _load_symbols(index_file: Path) -> list[dict]:
     return out
 
 
-def _symbol_hits(root: Path, symbols: list[dict], tokens: list[str], top_k: int) -> list[dict]:
-    """符号名命中：命中越多分越高（×10 权重），并补上下文 snippet。"""
+def _symbol_hits(
+    root: Path,
+    symbols: list[dict],
+    tokens: list[str],
+    top_k: int,
+    weights: dict[str, float] | None = None,
+) -> list[dict]:
+    """符号名命中：按 token 权重（×10）+ 文件路径命中加分，并补上下文 snippet。"""
     # 纯数字/中文 token 不参与符号名匹配（800 不该命中 E8000L）。
     symbol_tokens = [t for t in tokens if re.match(r"[A-Za-z_]", t)]
     hits: list[dict] = []
     for s in symbols:
         name = str(s.get("name", ""))
-        score = _score_text(name, symbol_tokens)
+        rel = Path(str(s.get("file", ""))).as_posix()
+        if _skip_vendor(rel, tokens):
+            continue
+        score = _score_text(name, symbol_tokens, weights)
         if score == 0:
             continue
-        rel = Path(str(s.get("file", ""))).as_posix()
+        # 路径命中：文件名/目录名比正文行更能说明归属（如 InPlcComm.c 的 plc）。
+        path_score = sum(
+            weights.get(t, 1.0) for t in symbol_tokens if t.lower() in rel.lower()
+        )
+        score = round(score * 10 + path_score * 4, 3)
         lineno = int(s.get("line", 0))
         hits.append({
             "file": rel,
             "line": lineno,
             "kind": s.get("kind", ""),
             "symbol": name,
-            "score": score * 10,
+            "score": score,
             "snippet": _read_context(root, rel, lineno) if rel and lineno else "",
         })
     hits.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
     return hits[:top_k]
 
 
-def _line_hits(root: Path, tokens: list[str], top_k: int, taken: set[tuple[str, int]]) -> list[dict]:
-    """源码行兜底：逐行匹配，带上下文；已作为符号命中的位置跳过。"""
+def _line_hits(
+    root: Path,
+    tokens: list[str],
+    top_k: int,
+    taken: set[tuple[str, int]],
+    weights: dict[str, float] | None = None,
+) -> list[dict]:
+    """源码行兜底：逐行加权匹配 + 路径加分；已作为符号命中的位置跳过。"""
     hits: list[dict] = []
     for p in _iter_source_files(root):
+        rel = p.relative_to(root).as_posix()
+        if _skip_vendor(rel, tokens):
+            continue
         try:
             lines = read_text_fallback(p).splitlines()
         except OSError:
             continue
-        rel = p.relative_to(root).as_posix()
+        path_score = sum(w for t, w in (weights or {}).items() if t.lower() in rel.lower())
         for i, line in enumerate(lines):
-            score = _score_text(line, tokens)
-            if score == 0:
+            text_score = _score_text(line, tokens, weights)
+            if text_score == 0:
                 continue
+            score = round(text_score + path_score * 2, 3)
             lineno = i + 1
             if (rel, lineno) in taken:
                 continue
@@ -186,14 +238,25 @@ def retrieve_context(
             index_file = out_dir / knowledge.index_path if knowledge.index_path else None
             if index_file and index_file.exists():
                 symbols = _load_symbols(index_file)
-                sym_hits = _symbol_hits(profile.root, symbols, tokens, top_k)
-                
+                weights = _token_weights(symbols, tokens)
+                sym_hits = _symbol_hits(profile.root, symbols, tokens, top_k, weights)
+
                 taken = {(h["file"], h["line"]) for h in sym_hits}
-                line_hits = _line_hits(profile.root, tokens, top_k, taken)
+                line_hits = _line_hits(profile.root, tokens, top_k, taken, weights)
                 
                 combined = sym_hits + line_hits
                 combined.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
-                result = combined[:top_k]
+                # 最终结果也做文件多样性：同一文件最多 2 条，避免一个窗口文件占满。
+                diverse: list[dict] = []
+                per_file: dict[str, int] = {}
+                for hit in combined:
+                    if per_file.get(hit["file"], 0) >= 2:
+                        continue
+                    per_file[hit["file"]] = per_file.get(hit["file"], 0) + 1
+                    diverse.append(hit)
+                    if len(diverse) >= top_k:
+                        break
+                result = diverse
         except Exception:
             pass
 
