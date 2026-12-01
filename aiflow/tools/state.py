@@ -90,6 +90,8 @@ def set_state(
     role: str | None = None,
     mode: str | None = None,
     playbook: str | None = None,
+    active_task: str | None = None,
+    roles_used: list[str] | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
@@ -101,6 +103,15 @@ def set_state(
         return _failure(f"unknown role: {role!r}", actions=[f"choose from {ROLES}"])
     if mode is not None and mode not in MODES:
         return _failure(f"unknown mode: {mode!r}", actions=[f"choose from {MODES}"])
+    if active_task is not None and not str(active_task).strip():
+        return _failure("active_task must be non-empty")
+    if roles_used is not None:
+        bad = [r for r in roles_used if r not in ROLES]
+        if bad:
+            return _failure(
+                f"unknown role(s) in roles_used: {bad}",
+                actions=[f"choose from {ROLES}"],
+            )
 
     path, err = _state_path(project, vault_root)
     if err:
@@ -142,6 +153,18 @@ def set_state(
     if playbook is not None and data["project"].get("playbook") != playbook:
         changed["playbook"] = {"from": data["project"].get("playbook"), "to": playbook}
         data["project"]["playbook"] = playbook
+    if active_task is not None and data["project"].get("active_task") != active_task:
+        changed["active_task"] = {
+            "from": data["project"].get("active_task"),
+            "to": active_task,
+        }
+        data["project"]["active_task"] = active_task
+    if roles_used is not None and data["project"].get("roles_used") != list(roles_used):
+        changed["roles_used"] = {
+            "from": data["project"].get("roles_used"),
+            "to": list(roles_used),
+        }
+        data["project"]["roles_used"] = list(roles_used)
 
     if not changed:
         return make_success(

@@ -132,6 +132,16 @@ aiflow project attach . --name <项目名> --company <公司名> \
 aiflow hooks refresh-policy --yes
 ```
 
+**默认入口（P0）**：首次接入后直接跑
+
+```bash
+aiflow conductor start --intent onboard
+```
+
+它会一次完成 profile → brief/doctor/analyze → playbook → task/handoff/state/events，并输出
+`vault/projects/<p>/handoffs/<task>/packet.md`。后续按 packet 走，不需要手工重复 brief/doctor/analyze。
+其它意图：`--intent architecture|change|bug`；先看计划用 `--dry-run`。
+
 - 绿色运行时下，如果 `aiflow` 不在 PATH，用绝对路径 `~/aiflow-green/runtime/aiflow`，或让 CC 用该路径。
 - 项目目录保持 `git status` 干净；profile/记忆在工具侧。
 - 新 attach 项目后建议重跑 `hooks refresh-policy --yes`。

@@ -1,0 +1,72 @@
+# `aiflow conductor start`：一键进入结构化流程
+
+> 层级：L2 操作｜状态：✅ 已实现（8 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
+
+---
+
+## 1. 为什么
+
+A/B 第一轮发现：agent 在 25 次预算下会跳过 `analyze/retrieve/playbook/roles/handoff`，直接读代码。  
+`conductor start` 把这些动作合并成**一次调用**，并产出可直接执行的 packet。
+
+## 2. 用法
+
+```bash
+# 绿色运行时
+~/aiflow-green/runtime/aiflow conductor start --intent onboard
+
+# 开发/venv
+aiflow conductor start --intent architecture
+aiflow conductor start --intent change --task T-CHANGE-20261201
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--profile` | 省略时按 cwd 向上解析 |
+| `--project` | vault 项目名；省略用 profile.name |
+| `--intent` | `onboard`（默认）/ `architecture` / `change` / `bug` |
+| `--task` | 指定 task；省略时同 playbook 复用 `active_task`，切换 playbook 自动新建 |
+| `--playbook` | 显式指定，覆盖 intent 映射 |
+| `--vault-root` / `--data-root` | 隔离环境 |
+| `--no-analyze` | 跳过 analyze（大项目/离线） |
+| `--no-attach` | 项目未 attach 时直接失败，不自动创建 |
+| `--dry-run` | 只输出 packet，不建 task/state/events |
+| `--json` | 机器可读输出 |
+
+## 3. 它做什么
+
+1. 解析 profile（`--profile` 或 cwd 向上）。
+2. 跑 `brief` + `doctor`（+ 默认 `analyze`）。
+3. 选择 playbook：`onboard→existing_code_onboarding`、`architecture→architecture_review`、`change→feature_development`、`bug→debug_crash`。
+4. 自动 `project attach`（若 vault 项目不存在）、创建 `handoffs/<task>/task.md`。
+5. 更新 `state.yaml`（phase/role/playbook/active_task/roles_used），追加 `events.jsonl`。
+6. 写 `handoffs/<task>/packet.md`，内容：
+   - 项目快照（type/root/brief/doctor/analyze）；
+   - 剧本阶段（role/entry/outputs）；
+   - 第一个动作 + 精确命令（`role show`/`playbook show`/`retrieve`）；
+   - 约束（不重复跑工具、不编需求、批量提问、每 stage 更新 handoff/state/events）。
+
+## 4. 意图 → 状态
+
+| intent | playbook | phase | 首角色 |
+|---|---|---|---|
+| onboard | existing_code_onboarding | 保持 `code_init` | project-analyst |
+| architecture | architecture_review | `code_init → requirement` | architect |
+| change | feature_development | `code_init → requirement` | requirement |
+| bug | debug_crash | `code_init → requirement` | debugger |
+
+非法阶段转移不会强改，会在 `warnings` 里提示，由用户显式 `aiflow state set`。
+
+## 5. 安全与边界
+
+- 只写工具侧 `data/` 与 `vault/`；不写项目源码。
+- `--dry-run` 零写入；`--no-attach` 禁止自动建项目。
+- 不替代主 CC 的路线确认：packet 是建议 + 初始化，阶段推进仍需用户确认。
+- 不自动起子 agent；角色派发仍由主 CC 执行。
+
+## 6. 验证
+
+- 契约测试：`tests/contract/test_conductor_start.py`（8 条）。
+- 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
+- 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。

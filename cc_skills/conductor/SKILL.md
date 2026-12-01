@@ -19,10 +19,16 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 1. 启动 / 恢复
 
-1. 读 `vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
+0. **默认入口**：先跑
+   `aiflow conductor start --intent onboard|architecture|change|bug`
+   （绿色运行时用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。
+   它已完成 profile → brief/doctor/analyze → playbook 选择 → task/handoff/state/events 初始化，并输出 `handoff/<task>/packet.md`。
+   **不要再手工重复 brief/doctor/analyze，也不要手工拼 state。**
+1. 读 `packet.md`、`vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
 2. 一行说明：任务 / 当前 stage / 已完成 / 待办。
 3. 提 1-2 条路线（阶段、角色、产物、预计成本、需确认点），等用户确认；用户可改阶段/角色/跳过/换路线。
 4. 确认后写 `state.playbook` / `state.route_overrides`；追加 `events.jsonl` 的 `start`。
+   同一 playbook 再次 start 会复用 `active_task`；切换 playbook 会自动建新 task。
 
 ## 1.1 接管完成后转改造（playbook `next` 路由，ADR-084）
 

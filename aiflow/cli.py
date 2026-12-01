@@ -465,6 +465,31 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_pb_validate = playbook_sub.add_parser("validate", help="validate all playbooks + role refs")
     sp_pb_validate.add_argument("--vault-root", default=None)
 
+    from aiflow.tools.conductor import INTENTS as _INTENTS
+    sp_cond = sub.add_parser(
+        "conductor",
+        help="start/resume conductor flow (brief/doctor/analyze + playbook + task/state)",
+    )
+    cond_sub = sp_cond.add_subparsers(dest="conductor_cmd", metavar="<subcommand>", required=True)
+    sp_c_start = cond_sub.add_parser(
+        "start",
+        help="one command: profile -> brief/doctor/analyze -> playbook/task/state -> packet",
+    )
+    sp_c_start.add_argument("--profile", default=None)
+    sp_c_start.add_argument("--project", default=None)
+    sp_c_start.add_argument("--intent", choices=list(_INTENTS), default="onboard")
+    sp_c_start.add_argument("--task", default=None)
+    sp_c_start.add_argument("--playbook", default=None)
+    sp_c_start.add_argument("--vault-root", default=None)
+    sp_c_start.add_argument("--data-root", default=None)
+    sp_c_start.add_argument("--company", default="personal")
+    sp_c_start.add_argument("--industry", default="linux", choices=list(_INDUSTRIES))
+    sp_c_start.add_argument("--mode", default="standard", choices=list(_MODES))
+    sp_c_start.add_argument("--no-analyze", action="store_true")
+    sp_c_start.add_argument("--no-attach", action="store_true")
+    sp_c_start.add_argument("--dry-run", action="store_true")
+    sp_c_start.add_argument("--json", action="store_true")
+
     sp_edit = sub.add_parser("edit", help="safe YAML asset edit (dry-run/version/rollback)")
     edit_sub = sp_edit.add_subparsers(dest="edit_cmd", metavar="<subcommand>", required=True)
     for _kind in ("role", "playbook", "state"):
@@ -1986,6 +2011,34 @@ def _cmd_playbook(args) -> int:
     return 0 if r.ok else 1
 
 
+def _cmd_conductor(args) -> int:
+    from aiflow.tools.conductor import conductor_start
+    r = conductor_start(
+        profile=args.profile,
+        project=args.project,
+        intent=args.intent,
+        task=args.task,
+        playbook=args.playbook,
+        vault_root=args.vault_root,
+        data_root=args.data_root,
+        company=args.company,
+        industry=args.industry,
+        mode=args.mode,
+        analyze=not args.no_analyze,
+        attach=not args.no_attach,
+        dry_run=args.dry_run,
+    )
+    if args.json:
+        print(r.to_json())
+    elif r.ok:
+        print(r.data.get("packet") or r.to_json())
+        for warning in r.data.get("warnings") or []:
+            print(f"WARNING: {warning}", file=sys.stderr)
+    else:
+        print(r.to_json(), file=sys.stderr)
+    return 0 if r.ok else 1
+
+
 def _cmd_start(workflow_name: str, project: str, db: str, profile: str | None, log_file: str | None, symptom: str, service: str = "", intent: str = "debug_crash") -> int:
     from aiflow.core import runner, state
     _ensure_db(db)
@@ -2523,6 +2576,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_role(args)
     if args.cmd == "playbook":
         return _cmd_playbook(args)
+    if args.cmd == "conductor":
+        return _cmd_conductor(args)
     if args.cmd == "edit":
         return _cmd_edit(args)
     if args.cmd == "pack":

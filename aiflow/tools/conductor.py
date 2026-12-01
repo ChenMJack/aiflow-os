@@ -1,0 +1,474 @@
+"""Conductor start（P0）：把结构化流程变成默认路径。
+
+一次调用完成：
+  profile 解析 → brief / doctor / analyze → 选择 playbook →
+  创建 task/handoff → 初始化 state/events → 输出 conductor packet。
+
+设计原则：知识外置（playbook/role 来自 vault），本模块只做加载/调度/记录。
+只写工具侧 vault/data；不写项目源码。
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+from aiflow.cognition.analyze import analyze_project
+from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
+from aiflow.core.profile import load_profile, resolve_profile_path
+from aiflow.core.result import make_failure, make_success
+from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
+from aiflow.doctor.checks import run_doctor
+from aiflow.tools.brief import brief
+from aiflow.tools.handoff import init_handoff
+from aiflow.tools.project import attach_project
+from aiflow.tools.state import load_state, set_state
+
+TOOL_NAME = "conductor"
+
+INTENTS: tuple[str, ...] = ("onboard", "architecture", "change", "bug")
+
+_PLAYBOOK_BY_INTENT = {
+    "onboard": "existing_code_onboarding",
+    "architecture": "architecture_review",
+    "change": "feature_development",
+    "bug": "debug_crash",
+}
+_PHASE_BY_INTENT = {
+    "onboard": None,
+    "architecture": "requirement",
+    "change": "requirement",
+    "bug": "requirement",
+}
+_ROLE_BY_INTENT = {
+    "onboard": "project-analyst",
+    "architecture": "architect",
+    "change": "requirement",
+    "bug": "debugger",
+}
+_PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
+    return make_failure(
+        TOOL_NAME,
+        errors=[{"type": "env", "message": message}],
+        next_actions=actions or [],
+        data=data or {},
+    )
+
+
+def _vault_root(vault_root: str | Path | None) -> Path:
+    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _append_event(project_dir: Path, row: dict) -> None:
+    project_dir.mkdir(parents=True, exist_ok=True)
+    with (project_dir / "events.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _load_playbook(name: str, vault: Path) -> tuple[dict | None, str | None]:
+    if not _PLAYBOOK_RE.fullmatch(name or ""):
+        return None, f"invalid playbook name: {name!r}"
+    path = vault / "playbooks" / f"{name}.yaml"
+    if not path.is_file():
+        return None, f"playbook not found: {path}"
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as e:
+        return None, f"cannot read {path}: {e}"
+    if not isinstance(data, dict) or not isinstance(data.get("stages"), list):
+        return None, f"invalid playbook: {path}"
+    return data, None
+
+
+def _roles_from_playbook(pb: dict) -> tuple[str, list[str]]:
+    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+    first = str(stages[0].get("role") or "") if stages else ""
+    if first == "conductor" or first not in ROLES:
+        first = "project-analyst"
+    used: list[str] = []
+    for s in stages:
+        role = str(s.get("role") or "")
+        if role in ROLES and role not in used:
+            used.append(role)
+    return first, used
+
+
+def _task_id(intent: str) -> str:
+    return f"T-{intent.upper()}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+
+
+def _render_packet(
+    *,
+    prof: object,
+    profile_path: Path,
+    project_name: str,
+    task: str,
+    playbook_name: str,
+    playbook: dict,
+    state: dict | None,
+    intent: str,
+    brief_data: dict | None,
+    doctor_data: dict | None,
+    analyze_data: dict | None,
+    vault: Path,
+) -> str:
+    lines: list[str] = [
+        "# Conductor packet",
+        "",
+        f"- project: `{project_name}`",
+        f"- task: `{task}`",
+        f"- intent: `{intent}`",
+        f"- playbook: `{playbook_name}`",
+        f"- profile: `{profile_path}`",
+        f"- vault: `{vault}`",
+    ]
+    if state:
+        p = state.get("project") or {}
+        lines.append(
+            f"- state: phase=`{p.get('phase')}` role=`{state.get('role')}` "
+            f"active_task=`{p.get('active_task')}`"
+        )
+    lines += ["", "## 项目快照（已由 brief/doctor/analyze 生成，不要重复跑）", ""]
+    if brief_data:
+        proj = brief_data.get("project") or {}
+        lines.append(
+            f"- type=`{proj.get('type')}` root=`{proj.get('root')}`"
+        )
+        for item in (brief_data.get("inferred") or [])[:6]:
+            lines.append(f"- inferred {item.get('item')}: {item.get('value')}")
+        for item in (brief_data.get("unknown") or [])[:6]:
+            lines.append(f"- unknown: {item}")
+    if doctor_data:
+        ready = doctor_data.get("ready") or {}
+        for cmd in (ready.get("can_run") or [])[:5]:
+            lines.append(f"- can run: `{cmd.get('command')}`")
+        for miss in (ready.get("missing") or [])[:8]:
+            lines.append(f"- missing: {miss}")
+    if analyze_data:
+        if analyze_data.get("skipped"):
+            lines.append(
+                f"- analyze: cached ({analyze_data.get('symbols_count')} symbols)"
+            )
+        else:
+            lines.append(
+                f"- analyze: {analyze_data.get('files_scanned')} files / "
+                f"{analyze_data.get('symbols_count')} symbols"
+            )
+
+    lines += ["", "## 剧本阶段", ""]
+    for stage in playbook.get("stages") or []:
+        if not isinstance(stage, dict):
+            continue
+        outs = ", ".join(str(x) for x in (stage.get("outputs") or []))
+        lines.append(
+            f"- `{stage.get('id')}` role=`{stage.get('role')}` "
+            f"entry={stage.get('entry')} → {outs}"
+        )
+
+    stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
+    first = stages[0] if stages else {}
+    lines += ["", "## 第一个动作（主 CC 直接执行）", ""]
+    lines.append(f"- stage: `{first.get('id')}`")
+    lines.append(f"- role: `{first.get('role')}`")
+    lines.append(f"- entry: {first.get('entry')}")
+    lines.append(f"- outputs: {', '.join(str(x) for x in (first.get('outputs') or []))}")
+    lines.append(
+        f"- 角色契约：`aiflow role show {first.get('role')} --vault-root {vault}`"
+    )
+    lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
+    lines.append(
+        f"- 定向检索：`aiflow retrieve --profile {profile_path} \"<query>\"`"
+    )
+    lines += [
+        "",
+        "## 约束",
+        "",
+        "- 不要再手工跑 brief/doctor/analyze；本 packet 已包含。",
+        "- 没有具体需求就留在当前 phase，不编需求、不改 UI。",
+        "- 子 agent 只给只读权限；主 CC 负责写 handoff/state/events。",
+        "- 提问批量中转：≤8/轮、≤3 轮；能查工具的不问用户。",
+        "- 每完成一个 stage：写 handoff 输出 → 更新 state → 追加 events。",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def conductor_start(
+    *,
+    profile: str | None = None,
+    project: str | None = None,
+    intent: str = "onboard",
+    task: str | None = None,
+    playbook: str | None = None,
+    vault_root: str | Path | None = None,
+    data_root: str | Path | None = None,
+    company: str = "personal",
+    industry: str = "linux",
+    mode: str = "standard",
+    analyze: bool = True,
+    attach: bool = True,
+    dry_run: bool = False,
+):
+    """一键进入 conductor 流程；返回 packet 与初始化结果。"""
+    if intent not in INTENTS:
+        return _failure(f"unknown intent: {intent!r}", actions=[f"choose from {INTENTS}"])
+    if industry not in INDUSTRIES:
+        return _failure(f"unknown industry: {industry!r}", actions=[f"choose from {INDUSTRIES}"])
+    if mode not in MODES:
+        return _failure(f"unknown mode: {mode!r}", actions=[f"choose from {MODES}"])
+
+    # 1) profile
+    if profile:
+        pp = Path(profile).expanduser()
+        if not pp.is_absolute():
+            pp = (Path.cwd() / pp).resolve()
+    else:
+        found = resolve_profile_path(Path.cwd())
+        pp = Path(found) if found else None
+    if pp is None or not pp.is_file():
+        return _failure(
+            f"profile not found: {pp or '(cwd has no profile)'}",
+            actions=["run `aiflow init <project_dir>` first, or pass --profile"],
+        )
+    try:
+        prof = load_profile(pp)
+    except Exception as e:  # noqa: BLE001 - load_profile raises ValueError
+        return _failure(f"cannot load profile {pp}: {e}")
+
+    # 2) brief / doctor / analyze
+    brief_r = brief(profile_path=str(pp))
+    brief_data = brief_r.data if brief_r.ok else None
+    doctor_r = run_doctor(str(pp))
+    doctor_data = doctor_r.to_dict()
+    analyze_data = None
+    if analyze and not dry_run:
+        an_r = analyze_project(str(pp), force=False)
+        if an_r.ok:
+            analyze_data = an_r.data
+
+    # 3) project / vault
+    vault = _vault_root(vault_root)
+    project_name = (project or prof.name or Path(prof.root).name or "").strip()
+    if not project_name or not PROJECT_NAME_RE.fullmatch(project_name):
+        return _failure(
+            f"invalid project name: {project_name!r}",
+            actions=["pass --project with letters/digits/._-"],
+        )
+    project_dir = vault / "projects" / project_name
+    state_path = project_dir / "state.yaml"
+
+    state: dict | None = None
+    if state_path.is_file():
+        st = load_state(project_name, vault_root=vault)
+        if not st.ok:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "env", "message": st.errors[0].message if st.errors else "state load failed"}],
+                next_actions=st.next_actions,
+            )
+        state = st.data["state"]
+    else:
+        if not attach:
+            return _failure(
+                f"vault project not found: {project_dir}",
+                actions=["remove --no-attach or run `aiflow project attach` first"],
+            )
+        expected = workspace_dir_for(prof.root, data_root=data_root) / "profile.yaml"
+        if expected.resolve() != pp.resolve():
+            return _failure(
+                "profile is not in the workspace that project attach will use",
+                actions=[
+                    f"expected: {expected}",
+                    f"actual:   {pp}",
+                    "run `aiflow init` under the same --data-root, or pass --data-root explicitly",
+                ],
+            )
+        ar = attach_project(
+            prof.root,
+            name=project_name,
+            company=company,
+            industry=industry,
+            mode=mode,
+            vault_root=vault,
+            data_root=data_root,
+            dry_run=dry_run,
+        )
+        if not ar.ok:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "env", "message": ar.errors[0].message if ar.errors else "attach failed"}],
+                next_actions=ar.next_actions,
+            )
+        if dry_run:
+            state = {
+                "version": 1,
+                "project": {
+                    "name": project_name,
+                    "phase": "code_init",
+                    "playbook": "",
+                    "active_task": "",
+                    "roles_used": [],
+                },
+                "role": "project-analyst",
+            }
+        else:
+            st = load_state(project_name, vault_root=vault)
+            if not st.ok:
+                return _failure(f"state not created for {project_name}")
+            state = st.data["state"]
+
+    project_state = (state or {}).get("project") or {}
+    old_phase = str(project_state.get("phase") or "")
+
+    # 4) playbook：显式 > 显式 intent 映射 > 已有 playbook（仅默认 onboard 时续跑）
+    if playbook:
+        playbook_name = playbook
+    elif intent != "onboard":
+        playbook_name = _PLAYBOOK_BY_INTENT[intent]
+    elif str(project_state.get("playbook") or "").strip():
+        playbook_name = str(project_state["playbook"]).strip()
+    else:
+        playbook_name = _PLAYBOOK_BY_INTENT[intent]
+    pb, err = _load_playbook(playbook_name, vault)
+    if err:
+        return _failure(err, actions=["run `aiflow playbook list --vault-root <vault>`"])
+    assert pb is not None
+    first_role, roles_used = _roles_from_playbook(pb)
+
+    # 5) task / handoff
+    task_id = (task or "").strip()
+    if not task_id:
+        active = str(project_state.get("active_task") or "").strip()
+        same_playbook = str(project_state.get("playbook") or "").strip() == playbook_name
+        task_id = active if (active and same_playbook) else _task_id(intent)
+    if not dry_run:
+        hr = init_handoff(project_name, task_id, vault_root=vault)
+        if not hr.ok:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "env", "message": hr.errors[0].message if hr.errors else "handoff init failed"}],
+                next_actions=hr.next_actions,
+            )
+
+    # 6) state
+    target_phase = _PHASE_BY_INTENT[intent]
+    phase_arg: str | None = None
+    warnings: list[str] = []
+    if target_phase and old_phase != target_phase:
+        if old_phase == "code_init" and target_phase == "requirement":
+            phase_arg = target_phase
+        elif old_phase == target_phase:
+            pass
+        else:
+            warnings.append(
+                f"phase {old_phase!r} not auto-changed to {target_phase!r}; use `aiflow state set` explicitly"
+            )
+    if dry_run and not state_path.is_file():
+        # 新项目的 dry-run：没有 state.yaml 可更新，只回显计划。
+        changed = {
+            "phase": {"from": old_phase, "to": phase_arg or old_phase},
+            "role": {"from": None, "to": first_role},
+            "playbook": {"from": None, "to": playbook_name},
+            "active_task": {"from": None, "to": task_id},
+            "roles_used": {"from": [], "to": roles_used},
+        }
+    else:
+        sr = set_state(
+            project_name,
+            phase=phase_arg,
+            role=first_role,
+            playbook=playbook_name,
+            active_task=task_id,
+            roles_used=roles_used,
+            vault_root=vault,
+            dry_run=dry_run,
+        )
+        if not sr.ok:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "env", "message": sr.errors[0].message if sr.errors else "state update failed"}],
+                next_actions=sr.next_actions,
+            )
+        changed = (sr.data or {}).get("changed", {})
+
+    # 7) events
+    if not dry_run:
+        effective_phase = phase_arg or old_phase
+        _append_event(project_dir, {
+            "ts": _now(),
+            "task_id": task_id,
+            "stage": effective_phase,
+            "role": first_role,
+            "event": "conductor_start",
+            "intent": intent,
+            "playbook": playbook_name,
+        })
+        _append_event(project_dir, {
+            "ts": _now(),
+            "task_id": task_id,
+            "stage": effective_phase,
+            "role": first_role,
+            "event": "route",
+            "from": old_phase,
+            "to": effective_phase,
+            "playbook": playbook_name,
+        })
+
+    # 8) packet（先用更新后的 state 视图，避免显示旧 phase/active_task）
+    if state is not None:
+        p = state.setdefault("project", {})
+        if phase_arg:
+            p["phase"] = phase_arg
+        p["playbook"] = playbook_name
+        p["active_task"] = task_id
+        p["roles_used"] = roles_used
+        state["role"] = first_role
+
+    packet = _render_packet(
+        prof=prof,
+        profile_path=pp,
+        project_name=project_name,
+        task=task_id,
+        playbook_name=playbook_name,
+        playbook=pb,
+        state=state,
+        intent=intent,
+        brief_data=brief_data,
+        doctor_data=doctor_data,
+        analyze_data=analyze_data,
+        vault=vault,
+    )
+    packet_path = project_dir / "handoffs" / task_id / "packet.md"
+    if not dry_run:
+        packet_path.parent.mkdir(parents=True, exist_ok=True)
+        packet_path.write_text(packet, encoding="utf-8")
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "profile": str(pp),
+            "project": project_name,
+            "task": task_id,
+            "playbook": playbook_name,
+            "phase": phase_arg or old_phase,
+            "role": first_role,
+            "roles_used": roles_used,
+            "packet_path": str(packet_path),
+            "packet": packet,
+            "brief": brief_data or {},
+            "doctor": doctor_data,
+            "analyze": analyze_data or {},
+            "changed": changed,
+            "warnings": warnings,
+            "dry_run": dry_run,
+        },
+    )
