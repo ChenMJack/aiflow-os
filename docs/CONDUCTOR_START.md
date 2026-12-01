@@ -1,6 +1,6 @@
 # `aiflow conductor start`：一键进入结构化流程
 
-> 层级：L2 操作｜状态：✅ 已实现（8 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 层级：L2 操作｜状态：✅ 已实现（11 条契约测试，2026-12-01）｜最后更新：2026-12-01
 > 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
 
 ---
@@ -47,6 +47,21 @@ aiflow conductor start --intent change --task T-CHANGE-20261201
    - 第一个动作 + 精确命令（`role show`/`playbook show`/`retrieve`）；
    - 约束（不重复跑工具、不编需求、批量提问、每 stage 更新 handoff/state/events）。
 
+## 3.1 一次定位：`conductor context`
+
+```bash
+aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
+```
+
+一次返回：
+
+- 模块表（files/symbols）；
+- 命中符号/文件行的 `file:line` 与 snippet；
+- warnings；
+- 下一步建议。
+
+用途：替代“先想用 analyze 还是 retrieve”的决策；agent 一次调用就能拿到定向上下文。索引缺失时会自动跑一次 `analyze`。
+
 ## 4. 意图 → 状态
 
 | intent | playbook | phase | 首角色 |
@@ -67,6 +82,6 @@ aiflow conductor start --intent change --task T-CHANGE-20261201
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（8 条）。
+- 契约测试：`tests/contract/test_conductor_start.py`（11 条：start 8 + context 3）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。

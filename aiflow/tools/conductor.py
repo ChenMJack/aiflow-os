@@ -17,8 +17,10 @@ from pathlib import Path
 import yaml
 
 from aiflow.cognition.analyze import analyze_project
+from aiflow.cognition.retrieve import retrieve_context
 from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
 from aiflow.core.profile import load_profile, resolve_profile_path
+from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
 from aiflow.doctor.checks import run_doctor
@@ -187,7 +189,10 @@ def _render_packet(
     )
     lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
     lines.append(
-        f"- 定向检索：`aiflow retrieve --profile {profile_path} \"<query>\"`"
+        f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
+    )
+    lines.append(
+        f"- 需要更多上下文：`aiflow retrieve --profile {profile_path} \"<query>\"`"
     )
     lines += [
         "",
@@ -200,6 +205,131 @@ def _render_packet(
         "- 每完成一个 stage：写 handoff 输出 → 更新 state → 追加 events。",
     ]
     return "\n".join(lines) + "\n"
+
+
+def conductor_context(
+    *,
+    profile: str | None = None,
+    query: str = "",
+    top_k: int = 10,
+    ensure_index: bool = True,
+):
+    """一次调用返回“模块 + 命中符号/文件行”的上下文摘要（只读/自动补索引）。"""
+    query = (query or "").strip()
+    if not query:
+        return _failure("query is empty", actions=['pass a symbol/word, e.g. `aiflow conductor context "lcd_update"`'])
+    if top_k < 1 or top_k > 50:
+        return _failure("top_k must be 1..50")
+
+    if profile:
+        pp = Path(profile).expanduser()
+        if not pp.is_absolute():
+            pp = (Path.cwd() / pp).resolve()
+    else:
+        found = resolve_profile_path(Path.cwd())
+        pp = Path(found) if found else None
+    if pp is None or not pp.is_file():
+        return _failure(
+            f"profile not found: {pp or '(cwd has no profile)'}",
+            actions=["run `aiflow init <project_dir>` first, or pass --profile"],
+        )
+    try:
+        prof = load_profile(pp)
+    except Exception as e:  # noqa: BLE001
+        return _failure(f"cannot load profile {pp}: {e}")
+
+    project_yaml = pp.parent / "project.yaml"
+    if ensure_index and not project_yaml.exists():
+        ar = analyze_project(str(pp), force=False)
+        if not ar.ok:
+            return _failure(
+                "analyze failed; cannot build context",
+                actions=["run `aiflow analyze <profile>` and retry"],
+            )
+
+    rr = retrieve_context(str(pp), query, top_k=top_k)
+    if not rr.ok:
+        msg = rr.errors[0].message if rr.errors else "retrieve failed"
+        return _failure(
+            msg,
+            actions=[f"run `aiflow analyze {pp}` if the index is missing, or use a broader query"],
+        )
+
+    results = rr.data.get("results") or []
+    knowledge = None
+    if project_yaml.exists():
+        try:
+            knowledge = load_project(project_yaml)
+        except Exception:
+            knowledge = None
+
+    modules = []
+    if knowledge is not None:
+        modules = [
+            {
+                "path": m.path,
+                "files": m.files,
+                "symbols": m.symbols_count,
+            }
+            for m in knowledge.modules
+        ]
+
+    lines: list[str] = [
+        f"# Conductor context: `{query}`",
+        "",
+        f"- project: `{prof.name}` type=`{prof.type}`",
+        f"- root: `{prof.root}`",
+        f"- profile: `{pp}`",
+        f"- hits: {len(results)} (top_k={top_k})",
+        "",
+        "## 模块",
+        "",
+    ]
+    if modules:
+        for m in modules:
+            lines.append(f"- `{m['path']}` files={m['files']} symbols={m['symbols']}")
+    else:
+        lines.append("- (no project.yaml modules; run `aiflow analyze`)")
+    lines += ["", "## 命中", ""]
+    if results:
+        for h in results:
+            lines.append(
+                f"- `{h.get('file')}:{h.get('line')}` "
+                f"kind=`{h.get('kind')}` symbol=`{h.get('symbol')}` score={h.get('score')}"
+            )
+            snippet = str(h.get("snippet") or "").strip()
+            if snippet:
+                lines.append("  ```")
+                for s in snippet.splitlines()[:6]:
+                    lines.append(f"  {s}")
+                lines.append("  ```")
+    else:
+        lines.append("- 无命中；换更宽的关键词，或先 `aiflow analyze <profile>`。")
+    warnings = rr.data.get("warnings") or []
+    if warnings:
+        lines += ["", "## warnings", ""] + [f"- {w}" for w in warnings]
+    lines += [
+        "",
+        "## 下一步",
+        "",
+        "- 直接读上面的 `file:line`；需要更多上下文再对单文件检索。",
+        "- 角色/剧本仍按 conductor packet；不要重复跑 analyze/brief/doctor。",
+    ]
+    markdown = "\n".join(lines) + "\n"
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "profile": str(pp),
+            "query": query,
+            "top_k": top_k,
+            "count": len(results),
+            "results": results,
+            "modules": modules,
+            "warnings": warnings,
+            "markdown": markdown,
+        },
+    )
 
 
 def conductor_start(

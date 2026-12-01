@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 from aiflow.core.paths import workspace_dir_for
-from aiflow.tools.conductor import conductor_start
+from aiflow.tools.conductor import conductor_context, conductor_start
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL_VAULT = ROOT / "vault"
@@ -22,7 +22,13 @@ def _setup(tmp_path: Path):
     root = tmp_path / "proj"
     root.mkdir()
     (root / "app.pro").write_text("TEMPLATE = app\nCONFIG -= qt\n", encoding="utf-8")
-    (root / "main.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
+    src = root / "src"
+    src.mkdir()
+    (src / "main.c").write_text(
+        "int lcd_update(void) { return 0; }\n"
+        "int main(void) { return lcd_update(); }\n",
+        encoding="utf-8",
+    )
 
     data = tmp_path / "data"
     ws = workspace_dir_for(root, data_root=data)
@@ -139,6 +145,31 @@ def test_resume_reuses_active_task(tmp_path):
     assert second.ok, second.to_dict()
     assert second.data["task"] == task
     assert second.data["changed"] == {}
+
+
+def test_context_returns_hits_and_modules(tmp_path):
+    _root, _data, profile, _vault = _setup(tmp_path)
+    r = conductor_context(profile=str(profile), query="lcd_update")
+    assert r.ok, r.to_dict()
+    assert r.data["count"] >= 1
+    assert any(h["file"].endswith("main.c") for h in r.data["results"])
+    assert "Conductor context" in r.data["markdown"]
+    assert "lcd_update" in r.data["markdown"]
+    assert r.data["modules"], "analyze should produce module metadata"
+
+
+def test_context_auto_analyzes_when_index_missing(tmp_path):
+    _root, _data, profile, _vault = _setup(tmp_path)
+    assert not (profile.parent / "project.yaml").exists()
+    r = conductor_context(profile=str(profile), query="lcd_update")
+    assert r.ok, r.to_dict()
+    assert (profile.parent / "project.yaml").exists()
+
+
+def test_context_empty_query_is_rejected(tmp_path):
+    _root, _data, profile, _vault = _setup(tmp_path)
+    r = conductor_context(profile=str(profile), query="   ")
+    assert not r.ok
 
 
 def test_unknown_playbook_is_rejected(tmp_path):

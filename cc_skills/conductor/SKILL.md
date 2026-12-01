@@ -44,6 +44,11 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    也先落在 `requirement`，再按各自剧本推进。
 6. 追加 `events.jsonl`（`stage=route`、`event=start`），记录选中的 route 与理由。
 
+## 1.2 需要定位代码时
+
+先跑 `aiflow conductor context "<query>" --profile <p>`：一次返回模块表 + 符号/文件行 + snippet。
+**不要自己纠结用 analyze 还是 retrieve**；需要更多上下文再 `aiflow retrieve`。
+
 ## 2. 每个 stage
 
 1. 读 `vault/roles/<role>/role.yaml`。

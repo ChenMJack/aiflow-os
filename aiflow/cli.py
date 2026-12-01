@@ -489,6 +489,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_start.add_argument("--no-attach", action="store_true")
     sp_c_start.add_argument("--dry-run", action="store_true")
     sp_c_start.add_argument("--json", action="store_true")
+    sp_c_ctx = cond_sub.add_parser(
+        "context",
+        help="one call: modules + symbol/file hits for a query",
+    )
+    sp_c_ctx.add_argument("query")
+    sp_c_ctx.add_argument("--profile", default=None)
+    sp_c_ctx.add_argument("--top-k", type=int, default=10)
+    sp_c_ctx.add_argument("--json", action="store_true")
 
     sp_edit = sub.add_parser("edit", help="safe YAML asset edit (dry-run/version/rollback)")
     edit_sub = sp_edit.add_subparsers(dest="edit_cmd", metavar="<subcommand>", required=True)
@@ -2012,7 +2020,16 @@ def _cmd_playbook(args) -> int:
 
 
 def _cmd_conductor(args) -> int:
-    from aiflow.tools.conductor import conductor_start
+    from aiflow.tools.conductor import conductor_context, conductor_start
+    if args.conductor_cmd == "context":
+        r = conductor_context(profile=args.profile, query=args.query, top_k=args.top_k)
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("markdown") or r.to_json())
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     r = conductor_start(
         profile=args.profile,
         project=args.project,
