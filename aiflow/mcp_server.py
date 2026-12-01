@@ -153,15 +153,21 @@ def _finish(
     if server_stale():
         warning = (
             "aiflow server stale: code changed since start; restart "
-            "aiflow serve (or the MCP client) to load new code"
+            "aiflow serve (or the MCP client) to load new code, "
+            "or use the `aiflow` CLI for fresh code without restarting"
         )
         warnings = result.setdefault("warnings", [])
         if isinstance(warnings, list) and warning not in warnings:
             warnings.append(warning)
         actions = result.setdefault("next_actions", [])
-        action_hint = "restart the MCP server (restart Claude Code or rerun `aiflow serve`)"
-        if isinstance(actions, list) and action_hint not in actions:
-            actions.append(action_hint)
+        hints = [
+            "restart the MCP server (restart Claude Code or rerun `aiflow serve`)",
+            "or run the same command via the `aiflow` CLI to use new code now",
+        ]
+        if isinstance(actions, list):
+            for action_hint in hints:
+                if action_hint not in actions:
+                    actions.append(action_hint)
     ledger.record_tool(
         tool, result, started_at=started_at, profile_path=profile,
         project_dir=project_dir, db_path=db_path, action=action,

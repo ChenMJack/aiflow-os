@@ -31,6 +31,7 @@ def test_finish_adds_stale_warning(monkeypatch):
     )
     assert any("stale" in w for w in r["warnings"])
     assert any("restart" in a.lower() for a in r["next_actions"])
+    assert any("`aiflow` CLI" in a for a in r["next_actions"])
 
 
 def test_finish_no_warning_when_fresh(monkeypatch):
@@ -83,10 +84,64 @@ def test_pid_alive_delegates_to_safe_helper(monkeypatch):
     assert calls == [123]
 
 
-def test_serve_check_reports_fingerprint(capsys):
+def _fake_running(monkeypatch, *, status_fp: str, current_fp: str, alive: bool = True):
+    from aiflow import mcp_server
+
+    monkeypatch.setattr(mcp_server, "list_tool_names", lambda: ["brief", "doctor"])
+    monkeypatch.setattr(mcp_server, "compute_code_fingerprint", lambda *a, **k: current_fp)
+    monkeypatch.setattr(
+        mcp_server,
+        "read_serve_status",
+        lambda *a, **k: {"pid": 1234, "fingerprint": status_fp, "started_at": "t0"},
+    )
+    monkeypatch.setattr(mcp_server, "pid_alive", lambda p: alive)
+
+
+def test_serve_check_reports_fingerprint(capsys, monkeypatch):
     from aiflow import cli
 
+    _fake_running(monkeypatch, status_fp="abc", current_fp="abc")
     rc = cli.main(["serve", "--check"])
     out = capsys.readouterr().out
     assert rc == 0
     assert "current_fingerprint=" in out or "current=" in out
+
+
+def test_serve_check_stale_exits_nonzero(capsys, monkeypatch):
+    from aiflow import cli
+
+    _fake_running(monkeypatch, status_fp="old", current_fp="new")
+    rc = cli.main(["serve", "--check"])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "STALE" in out
+    assert "CLI" in out
+    assert "reload" in out.lower()
+
+
+def test_serve_check_json_reports_stale_and_actions(capsys, monkeypatch):
+    import json
+
+    from aiflow import cli
+
+    _fake_running(monkeypatch, status_fp="old", current_fp="new")
+    rc = cli.main(["serve", "--check", "--json"])
+    obj = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert obj["ok"] is False
+    assert obj["count"] == 2
+    assert obj["running"]["stale"] is True
+    assert len(obj["next_actions"]) == 2
+
+
+def test_serve_check_json_fresh_returns_zero(capsys, monkeypatch):
+    import json
+
+    from aiflow import cli
+
+    _fake_running(monkeypatch, status_fp="same", current_fp="same")
+    rc = cli.main(["serve", "--check", "--json"])
+    obj = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert obj["ok"] is True
+    assert obj["next_actions"] == []

@@ -46,7 +46,7 @@ next actions:
 
 ## 4. 边界
 
-- 不自动重启 MCP/CC；stale 只给动作提示。
+- 不自动重启 MCP/CC；stale 只给动作提示。需要脚本判断时用 `aiflow serve --check --json`：运行中 server stale 会退出 1，并给出 CLI 替代/重载建议。
 - 不自动安装/覆盖 skills；缺失/过期只给命令。
 - 不判断项目是否需要 RAG；只报告依赖是否存在。
 - `--strict` 仅用于脚本判定，不改变普通 status 的只读语义。

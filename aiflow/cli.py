@@ -40,6 +40,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sp_serve = sub.add_parser("serve", help="start MCP server (stdio)")
     sp_serve.add_argument("--check", action="store_true")
+    sp_serve.add_argument(
+        "--json", action="store_true", help="with --check: print JSON (stale exits 1)"
+    )
 
     sp_ssh = sub.add_parser("ssh-run", help="run a command on target host")
     sp_ssh.add_argument("--profile", required=True)
@@ -953,7 +956,7 @@ def _cmd_ping(message: str | None) -> int:
     return 0 if r.ok else 1
 
 
-def _cmd_serve(check: bool) -> int:
+def _cmd_serve(check: bool, as_json: bool = False) -> int:
     from aiflow import mcp_server
     if check:
         names = mcp_server.list_tool_names()
@@ -961,8 +964,17 @@ def _cmd_serve(check: bool) -> int:
         status = getattr(mcp_server, "read_serve_status", lambda: {})()
         suffix = ""
         alive = bool(status) and getattr(mcp_server, "pid_alive", lambda p: False)(status.get("pid"))
+        stale = False
+        running = None
         if status and alive:
             stale = getattr(mcp_server, "status_is_stale", lambda s, c: False)(status, current)
+            running = {
+                "pid": status.get("pid"),
+                "started_at": status.get("started_at"),
+                "fingerprint": status.get("fingerprint"),
+                "alive": True,
+                "stale": stale,
+            }
             suffix = (
                 f"; running_server pid={status.get('pid')}"
                 f" started_at={status.get('started_at')}"
@@ -970,14 +982,45 @@ def _cmd_serve(check: bool) -> int:
                 f" current={current} stale={stale}"
             )
         elif status:
+            running = {
+                "pid": status.get("pid"),
+                "started_at": status.get("started_at"),
+                "fingerprint": status.get("fingerprint"),
+                "alive": False,
+                "stale": None,
+            }
             suffix = (
                 f"; running_server none (stale status pid={status.get('pid')})"
                 f"; current_fingerprint={current}"
             )
         else:
             suffix = f"; running_server none; current_fingerprint={current}"
-        print(f"aiflow serve --check OK: {len(names)} tool(s) exposed: {names}{suffix}")
-        return 0
+
+        actions: list[str] = []
+        if stale:
+            actions.append(
+                "run the same command via the `aiflow` CLI to use new code now"
+            )
+            actions.append(
+                "reload the VS Code window / start a new CC session to restart the MCP server"
+            )
+
+        if as_json:
+            print(json.dumps({
+                "ok": not stale,
+                "tools": names,
+                "count": len(names),
+                "current_fingerprint": current,
+                "running": running,
+                "next_actions": actions,
+            }, ensure_ascii=False))
+        else:
+            head = "STALE" if stale else "OK"
+            print(f"aiflow serve --check {head}: {len(names)} tool(s) exposed: {names}{suffix}")
+            for action in actions:
+                print(f"next: {action}")
+        # stale 时返回非零，脚本/agent 才能发现“跑的是旧代码”；不自动重启。
+        return 1 if stale else 0
     mcp_server.run()
     return 0
 
@@ -2696,7 +2739,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ping":
         return _cmd_ping(args.message)
     if args.cmd == "serve":
-        return _cmd_serve(args.check)
+        return _cmd_serve(args.check, getattr(args, "json", False))
     if args.cmd == "ssh-run":
         return _cmd_ssh_run(args.profile, args.command, args.timeout)
     if args.cmd == "scp-put":
