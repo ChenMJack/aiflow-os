@@ -552,6 +552,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--allow-placeholder", action="store_true",
         help="allow finishing a stage whose output is still the stage-start template",
     )
+    sp_s_finish.add_argument(
+        "--allow-budget", action="store_true",
+        help="accept tool_calls over the role budget (otherwise finish is rejected)",
+    )
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
 
@@ -2180,6 +2184,7 @@ def _cmd_conductor(args) -> int:
                 vault_root=args.vault_root,
                 dry_run=args.dry_run,
                 allow_placeholder=getattr(args, "allow_placeholder", False),
+                allow_budget=getattr(args, "allow_budget", False),
             )
         if args.json:
             print(r.to_json())

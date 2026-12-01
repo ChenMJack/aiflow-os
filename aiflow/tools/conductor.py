@@ -520,6 +520,7 @@ def conductor_stage_finish(
     vault_root: str | Path | None = None,
     dry_run: bool = False,
     allow_placeholder: bool = False,
+    allow_budget: bool = False,
 ):
     """校验 stage 产物 frontmatter，更新状态，追加 stage_end。"""
     allowed = {"draft", "needs_user_answers", "ready_for_review", "verified", "approved",
@@ -620,6 +621,32 @@ def conductor_stage_finish(
             errors=[{"type": "contract", "message": e} for e in errors],
             data={"stage": stage_id, "files": updated},
         )
+
+    role = str(stage.get("role") or "conductor")
+    budget = _role_budget(vault, role)
+    max_calls = budget.get("max_tool_calls")
+    over_budget = (
+        tool_calls is not None and isinstance(max_calls, int) and tool_calls > max_calls
+    )
+    if over_budget and not allow_budget:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{
+                "type": "contract",
+                "message": f"tool_calls {tool_calls} > role budget {max_calls} for role {role}",
+            }],
+            next_actions=[
+                "rerun with --allow-budget to accept the overrun, or split the stage work",
+            ],
+            data={
+                "stage": stage_id,
+                "role": role,
+                "tool_calls": tool_calls,
+                "max_tool_calls": max_calls,
+                "files": updated,
+            },
+        )
+
     if not dry_run:
         for path, payload, body in pending_writes:
             if body is None:
@@ -630,12 +657,12 @@ def conductor_stage_finish(
             else:
                 _write_handoff(path, payload, body)
 
-    role = str(stage.get("role") or "conductor")
-    budget = _role_budget(vault, role)
     warnings: list[str] = list(notes)
-    max_calls = budget.get("max_tool_calls")
-    if tool_calls is not None and isinstance(max_calls, int) and tool_calls > max_calls:
-        warnings.append(f"tool_calls {tool_calls} > role budget {max_calls}")
+    if over_budget:
+        warnings.append(
+            f"tool_calls {tool_calls} > role budget {max_calls} "
+            "(accepted via --allow-budget)"
+        )
     if not dry_run:
         _append_event(project_dir, {
             "ts": _now(),

@@ -291,7 +291,28 @@ def test_stage_finish_missing_output_fails(tmp_path):
     assert not f.ok
 
 
-def test_stage_budget_warning(tmp_path):
+def test_stage_over_budget_rejected_without_allow(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    out = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(out)
+    before = out.read_text(encoding="utf-8")
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", tool_calls=999, vault_root=str(vault),
+    )
+    assert not f.ok, "over-budget tool_calls must be rejected by default"
+    assert f.data["max_tool_calls"] == 25
+    assert f.data["tool_calls"] == 999
+    assert any("--allow-budget" in a for a in f.next_actions)
+    # 被拒绝时不应写文件
+    assert out.read_text(encoding="utf-8") == before
+
+
+def test_stage_over_budget_allowed_with_flag(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
@@ -301,10 +322,27 @@ def test_stage_budget_warning(tmp_path):
         vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     )
     f = conductor_stage_finish(
-        project="demo", stage_id="scope", tool_calls=999, vault_root=str(vault),
+        project="demo", stage_id="scope", tool_calls=999,
+        allow_budget=True, vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
-    assert f.data["warnings"], "over-budget tool_calls should warn"
+    assert any("allow-budget" in w for w in f.data["warnings"])
+
+
+def test_stage_within_budget_passes(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    _fill_template(
+        vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    )
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", tool_calls=25, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["warnings"] == [] or not any("budget" in w for w in f.data["warnings"])
 
 
 def test_stage_start_dry_run_writes_nothing(tmp_path):
