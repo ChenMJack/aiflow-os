@@ -217,6 +217,13 @@ def _render_packet(
     )
     lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
     lines.append(
+        f"- 开始 stage：`aiflow conductor stage start --project {project_name} --stage {first.get('id')}`"
+    )
+    lines.append(
+        f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
+        f"--stage {first.get('id')} --status ready_for_review`"
+    )
+    lines.append(
         f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
     )
     lines.append(
@@ -227,10 +234,11 @@ def _render_packet(
         "## 约束",
         "",
         "- 不要再手工跑 brief/doctor/analyze；本 packet 已包含。",
+        "- stage 开始/结束用 `aiflow conductor stage`；**不要用顶层 `aiflow stage advance`（旧 workflow）**。",
         "- 没有具体需求就留在当前 phase，不编需求、不改 UI。",
         "- 子 agent 只给只读权限；主 CC 负责写 handoff/state/events。",
         "- 提问批量中转：≤8/轮、≤3 轮；能查工具的不问用户。",
-        "- 每完成一个 stage：写 handoff 输出 → 更新 state → 追加 events。",
+        "- 每完成一个 stage：`conductor stage finish` 会更新 handoff 状态/events。",
     ]
     return "\n".join(lines) + "\n"
 

@@ -93,6 +93,8 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "existing_code_onboarding" in packet
     assert "第一个动作" in packet
     assert "不要再手工跑 brief/doctor/analyze" in packet
+    assert "conductor stage start" in packet
+    assert "conductor stage finish" in packet
 
     lines = (vault / "projects" / "demo" / "events.jsonl").read_text(encoding="utf-8").splitlines()
     events = [json.loads(x) for x in lines]

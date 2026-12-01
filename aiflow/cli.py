@@ -403,7 +403,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_list.add_argument("--project", required=True)
     sp_h_list.add_argument("--vault-root", default=None)
 
-    sp_stage = sub.add_parser("stage", help="atomic handoff gate + state advance")
+    sp_stage = sub.add_parser(
+        "stage",
+        help="atomic handoff gate + state advance (legacy workflow; playbooks use `aiflow conductor stage`)",
+        epilog="Playbook/conductor stages: use `aiflow conductor stage start|finish`. "
+               "This command is for the legacy workflow gate.",
+    )
     stage_sub = sp_stage.add_subparsers(dest="stage_cmd", metavar="<subcommand>", required=True)
     sp_advance = stage_sub.add_parser(
         "advance", help="check the gate, then atomically update phase/role"

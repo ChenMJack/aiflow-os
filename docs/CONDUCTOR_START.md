@@ -76,6 +76,8 @@ aiflow conductor stage finish --project <p> --stage scope \
 - 产物路径来自 playbook 的 `outputs`，自动替换 `<task>`。
 - 缺产物/ frontmatter 非法时 `finish` 拒绝；`--tool-calls` 超角色预算会 warning。
 - 输出下一步 stage 名称，便于主 CC 继续。
+- **注意**：顶层 `aiflow stage advance` 是旧 workflow 的门禁命令；playbook 阶段请用
+  `aiflow conductor stage start|finish`（conductor packet 会直接给出这两条命令）。
 
 ## 4. 意图 → 状态
 
