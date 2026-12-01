@@ -22,6 +22,7 @@ from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.schema_lite import validate as validate_schema
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.brief import brief
@@ -232,6 +233,320 @@ def _render_packet(
         "- 每完成一个 stage：写 handoff 输出 → 更新 state → 追加 events。",
     ]
     return "\n".join(lines) + "\n"
+
+
+def _project_dir(vault: Path, project: str) -> Path:
+    return vault / "projects" / project
+
+
+def _load_state_or_fail(project: str, vault: Path):
+    st = load_state(project, vault_root=vault)
+    if not st.ok:
+        return None, _failure(
+            f"state.yaml not found for project {project!r}",
+            actions=["run `aiflow conductor start` first"],
+        )
+    return st.data["state"], None
+
+
+def _playbook_for_state(state: dict, vault: Path):
+    name = str((state.get("project") or {}).get("playbook") or "").strip()
+    if not name:
+        return None, None, _failure(
+            "state.playbook is empty",
+            actions=["run `aiflow conductor start` first"],
+        )
+    pb, err = _load_playbook(name, vault)
+    if err:
+        return None, None, _failure(err)
+    return pb, name, None
+
+
+def _find_stage(pb: dict, stage_id: str) -> dict | None:
+    for stage in pb.get("stages") or []:
+        if isinstance(stage, dict) and str(stage.get("id")) == stage_id:
+            return stage
+    return None
+
+
+def _stage_output_paths(project_dir: Path, task: str, stage: dict) -> list[Path]:
+    paths: list[Path] = []
+    marker = f"handoffs/{task}/"
+    for raw in stage.get("outputs") or []:
+        s = str(raw).replace("<task>", task)
+        idx = s.find(marker)
+        if idx >= 0:
+            paths.append(project_dir / s[idx:])
+        else:
+            paths.append(project_dir / "handoffs" / task / Path(s).name)
+    return paths
+
+
+def _frontmatter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---\n"):
+        return {}, text
+    parts = text.split("---\n", 2)
+    if len(parts) < 3:
+        return {}, text
+    try:
+        fm = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError:
+        fm = {}
+    return (fm if isinstance(fm, dict) else {}), parts[2]
+
+
+def _role_budget(vault: Path, role: str) -> dict:
+    path = vault / "roles" / role / "role.yaml"
+    if not path.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    return (data.get("stop_rules") or {}) if isinstance(data, dict) else {}
+
+
+def _write_handoff(path: Path, fm: dict, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "---\n" + yaml.safe_dump(fm, allow_unicode=True, sort_keys=False) + "---\n" + body,
+        encoding="utf-8",
+    )
+
+
+def conductor_stage_start(
+    *,
+    project: str,
+    stage_id: str,
+    task: str | None = None,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+):
+    """创建当前 stage 的 handoff 骨架，更新 state.role，追加 stage_start。"""
+    vault = _vault_root(vault_root)
+    state, err = _load_state_or_fail(project, vault)
+    if err:
+        return err
+    assert state is not None
+    pb, pb_name, err = _playbook_for_state(state, vault)
+    if err:
+        return err
+    assert pb is not None and pb_name is not None
+    stage = _find_stage(pb, stage_id)
+    if stage is None:
+        ids = [s.get("id") for s in pb.get("stages") or [] if isinstance(s, dict)]
+        return _failure(f"stage {stage_id!r} not found in {pb_name}", actions=[f"choose from {ids}"])
+
+    task_id = (task or str((state.get("project") or {}).get("active_task") or "")).strip()
+    if not task_id:
+        return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
+
+    project_dir = _project_dir(vault, project)
+    files = _stage_output_paths(project_dir, task_id, stage)
+    role = str(stage.get("role") or "conductor")
+    now = _now()
+    created: list[str] = []
+    for path in files:
+        if path.is_file():
+            continue
+        if dry_run:
+            created.append(str(path))
+            continue
+        fm = {
+            "task_id": task_id,
+            "author_role": role if role in ROLES else "conductor",
+            "created_at": now,
+            "status": "draft",
+            "evidence_refs": ["stage-start"],
+            "confidence": "unknown",
+        }
+        body = f"# {stage_id}\n\nCreated by `aiflow conductor stage start`.\n"
+        _write_handoff(path, fm, body)
+        created.append(str(path))
+
+    role_arg = role if role in ROLES else None
+    sr = set_state(project, role=role_arg, vault_root=vault, dry_run=dry_run)
+    if not sr.ok:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "env", "message": sr.errors[0].message if sr.errors else "state update failed"}],
+            next_actions=sr.next_actions,
+        )
+
+    budget = _role_budget(vault, role)
+    if not dry_run:
+        _append_event(project_dir, {
+            "ts": now,
+            "task_id": task_id,
+            "stage": stage_id,
+            "role": role,
+            "event": "stage_start",
+            "playbook": pb_name,
+            "outputs": [str(p) for p in files],
+        })
+
+    lines = [
+        f"# Stage `{stage_id}` started",
+        "",
+        f"- project: `{project}`",
+        f"- task: `{task_id}`",
+        f"- playbook: `{pb_name}`",
+        f"- role: `{role}`",
+        f"- entry: {stage.get('entry')}",
+        f"- budget: {budget or '(none)'}",
+        "",
+        "## 产物",
+        "",
+    ]
+    lines += [f"- `{p}`" for p in files]
+    lines += [
+        "",
+        "## 下一步",
+        "",
+        f"- 角色契约：`aiflow role show {role} --vault-root {vault}`",
+        f"- 定向定位：`aiflow conductor context \"<query>\" --profile <profile>`",
+        f"- 完成后：`aiflow conductor stage finish --project {project} --stage {stage_id} --status ready_for_review`",
+    ]
+    text = "\n".join(lines) + "\n"
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "task": task_id,
+            "stage": stage_id,
+            "role": role,
+            "created": created,
+            "files": [str(p) for p in files],
+            "budget": budget,
+            "markdown": text,
+            "dry_run": dry_run,
+        },
+    )
+
+
+def _handoff_schema() -> dict | None:
+    path = TOOL_ROOT / "docs" / "schema" / "handoff.schema.yaml"
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def conductor_stage_finish(
+    *,
+    project: str,
+    stage_id: str,
+    task: str | None = None,
+    status: str = "ready_for_review",
+    evidence: list[str] | None = None,
+    tool_calls: int | None = None,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+):
+    """校验 stage 产物 frontmatter，更新状态，追加 stage_end。"""
+    allowed = {"draft", "needs_user_answers", "ready_for_review", "verified", "approved",
+               "changes_requested", "done", "blocked"}
+    if status not in allowed:
+        return _failure(f"invalid status: {status!r}", actions=[f"choose from {sorted(allowed)}"])
+    vault = _vault_root(vault_root)
+    state, err = _load_state_or_fail(project, vault)
+    if err:
+        return err
+    assert state is not None
+    pb, pb_name, err = _playbook_for_state(state, vault)
+    if err:
+        return err
+    assert pb is not None and pb_name is not None
+    stage = _find_stage(pb, stage_id)
+    if stage is None:
+        ids = [s.get("id") for s in pb.get("stages") or [] if isinstance(s, dict)]
+        return _failure(f"stage {stage_id!r} not found in {pb_name}", actions=[f"choose from {ids}"])
+
+    task_id = (task or str((state.get("project") or {}).get("active_task") or "")).strip()
+    if not task_id:
+        return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
+    project_dir = _project_dir(vault, project)
+    files = _stage_output_paths(project_dir, task_id, stage)
+    missing = [str(p) for p in files if not p.is_file()]
+    if missing:
+        return _failure(
+            "stage outputs missing",
+            actions=[f"run `aiflow conductor stage start --project {project} --stage {stage_id}` first"],
+            data={"missing": missing},
+        )
+
+    schema = _handoff_schema()
+    errors: list[str] = []
+    updated: list[str] = []
+    for path in files:
+        fm, body = _frontmatter(path.read_text(encoding="utf-8"))
+        if not fm:
+            errors.append(f"{path}: missing frontmatter")
+            continue
+        fm["status"] = status
+        if evidence:
+            fm["evidence_refs"] = list(evidence)
+        if schema is not None:
+            errors.extend(f"{path}: {e}" for e in validate_schema(fm, schema))
+        if not errors and not dry_run:
+            _write_handoff(path, fm, body)
+        updated.append(str(path))
+    if errors:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "contract", "message": e} for e in errors],
+            data={"stage": stage_id, "files": updated},
+        )
+
+    role = str(stage.get("role") or "conductor")
+    budget = _role_budget(vault, role)
+    warnings: list[str] = []
+    max_calls = budget.get("max_tool_calls")
+    if tool_calls is not None and isinstance(max_calls, int) and tool_calls > max_calls:
+        warnings.append(f"tool_calls {tool_calls} > role budget {max_calls}")
+    if not dry_run:
+        _append_event(project_dir, {
+            "ts": _now(),
+            "task_id": task_id,
+            "stage": stage_id,
+            "role": role,
+            "event": "stage_end",
+            "playbook": pb_name,
+            "status": status,
+            "evidence_refs": list(evidence or []),
+            "tool_calls": tool_calls,
+            "budget_warning": warnings[0] if warnings else None,
+        })
+
+    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+    ids = [s.get("id") for s in stages]
+    next_stage = ids[ids.index(stage_id) + 1] if stage_id in ids and ids.index(stage_id) + 1 < len(ids) else None
+    lines = [
+        f"# Stage `{stage_id}` finished",
+        "",
+        f"- task: `{task_id}`",
+        f"- status: `{status}`",
+        f"- files: {len(files)}",
+        f"- next stage: `{next_stage}`" if next_stage else "- next stage: (none)",
+    ]
+    if warnings:
+        lines += ["", "## warnings", ""] + [f"- {w}" for w in warnings]
+    text = "\n".join(lines) + "\n"
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "task": task_id,
+            "stage": stage_id,
+            "status": status,
+            "files": updated,
+            "next_stage": next_stage,
+            "warnings": warnings,
+            "markdown": text,
+            "dry_run": dry_run,
+        },
+    )
 
 
 def conductor_context(

@@ -12,7 +12,12 @@ from pathlib import Path
 import yaml
 
 from aiflow.core.paths import workspace_dir_for
-from aiflow.tools.conductor import conductor_context, conductor_start
+from aiflow.tools.conductor import (
+    conductor_context,
+    conductor_stage_finish,
+    conductor_stage_start,
+    conductor_start,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL_VAULT = ROOT / "vault"
@@ -145,6 +150,81 @@ def test_resume_reuses_active_task(tmp_path):
     assert second.ok, second.to_dict()
     assert second.data["task"] == task
     assert second.data["changed"] == {}
+
+
+def test_stage_start_creates_handoff_and_role(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    s = conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault))
+    assert s.ok, s.to_dict()
+    task = r.data["task"]
+    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    assert path.is_file()
+    fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["task_id"] == task
+    assert fm["author_role"] == "architect"
+    assert fm["status"] == "draft"
+    st = _state(vault)
+    assert st["role"] == "architect"
+    events = [json.loads(x) for x in (
+        vault / "projects" / "demo" / "events.jsonl"
+    ).read_text(encoding="utf-8").splitlines()]
+    assert any(e["event"] == "stage_start" and e["stage"] == "scope" for e in events)
+
+
+def test_stage_finish_updates_status_and_next_stage(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        evidence=["docs/architecture.md:1-10"], tool_calls=5, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["next_stage"] == "architecture"
+    task = r.data["task"]
+    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["status"] == "ready_for_review"
+    assert fm["evidence_refs"] == ["docs/architecture.md:1-10"]
+    events = [json.loads(x) for x in (
+        vault / "projects" / "demo" / "events.jsonl"
+    ).read_text(encoding="utf-8").splitlines()]
+    assert any(e["event"] == "stage_end" and e["stage"] == "scope" for e in events)
+
+
+def test_stage_finish_missing_output_fails(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    assert not f.ok
+
+
+def test_stage_budget_warning(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", tool_calls=999, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["warnings"], "over-budget tool_calls should warn"
+
+
+def test_stage_start_dry_run_writes_nothing(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    s = conductor_stage_start(
+        project="demo", stage_id="scope", vault_root=str(vault), dry_run=True,
+    )
+    assert s.ok, s.to_dict()
+    task = r.data["task"]
+    assert not (vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md").exists()
 
 
 def test_context_returns_hits_and_modules(tmp_path):

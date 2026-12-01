@@ -497,6 +497,30 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_ctx.add_argument("--profile", default=None)
     sp_c_ctx.add_argument("--top-k", type=int, default=10)
     sp_c_ctx.add_argument("--json", action="store_true")
+    sp_c_stage = cond_sub.add_parser("stage", help="stage start/finish (handoff/state/events)")
+    stage_sub = sp_c_stage.add_subparsers(dest="stage_cmd", metavar="<subcommand>", required=True)
+    sp_s_start = stage_sub.add_parser("start", help="create stage handoff files + set role/event")
+    sp_s_start.add_argument("--project", required=True)
+    sp_s_start.add_argument("--stage", required=True)
+    sp_s_start.add_argument("--task", default=None)
+    sp_s_start.add_argument("--vault-root", default=None)
+    sp_s_start.add_argument("--dry-run", action="store_true")
+    sp_s_start.add_argument("--json", action="store_true")
+    sp_s_finish = stage_sub.add_parser("finish", help="validate outputs + set status/event")
+    sp_s_finish.add_argument("--project", required=True)
+    sp_s_finish.add_argument("--stage", required=True)
+    sp_s_finish.add_argument("--task", default=None)
+    sp_s_finish.add_argument(
+        "--status",
+        choices=["draft", "needs_user_answers", "ready_for_review", "verified",
+                 "approved", "changes_requested", "done", "blocked"],
+        default="ready_for_review",
+    )
+    sp_s_finish.add_argument("--evidence", action="append", default=[])
+    sp_s_finish.add_argument("--tool-calls", type=int, default=None)
+    sp_s_finish.add_argument("--vault-root", default=None)
+    sp_s_finish.add_argument("--dry-run", action="store_true")
+    sp_s_finish.add_argument("--json", action="store_true")
 
     sp_edit = sub.add_parser("edit", help="safe YAML asset edit (dry-run/version/rollback)")
     edit_sub = sp_edit.add_subparsers(dest="edit_cmd", metavar="<subcommand>", required=True)
@@ -2020,7 +2044,41 @@ def _cmd_playbook(args) -> int:
 
 
 def _cmd_conductor(args) -> int:
-    from aiflow.tools.conductor import conductor_context, conductor_start
+    from aiflow.tools.conductor import (
+        conductor_context,
+        conductor_stage_finish,
+        conductor_stage_start,
+        conductor_start,
+    )
+    if args.conductor_cmd == "stage":
+        if args.stage_cmd == "start":
+            r = conductor_stage_start(
+                project=args.project,
+                stage_id=args.stage,
+                task=args.task,
+                vault_root=args.vault_root,
+                dry_run=args.dry_run,
+            )
+        else:
+            r = conductor_stage_finish(
+                project=args.project,
+                stage_id=args.stage,
+                task=args.task,
+                status=args.status,
+                evidence=args.evidence or None,
+                tool_calls=args.tool_calls,
+                vault_root=args.vault_root,
+                dry_run=args.dry_run,
+            )
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("markdown") or r.to_json())
+            for warning in r.data.get("warnings") or []:
+                print(f"WARNING: {warning}", file=sys.stderr)
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.conductor_cmd == "context":
         r = conductor_context(profile=args.profile, query=args.query, top_k=args.top_k)
         if args.json:

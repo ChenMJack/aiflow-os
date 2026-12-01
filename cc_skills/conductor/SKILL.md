@@ -51,12 +51,15 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 2. 每个 stage
 
+0. **stage 开始**：`aiflow conductor stage start --project <p> --stage <id>`
+   自动建 handoff 骨架、设 `state.role`、追加 `stage_start`；不要手写这些。
 1. 读 `vault/roles/<role>/role.yaml`。
 2. 派**只读**子 agent（默认不给写工具），只传：role.yaml、bounded 输入文件、输出契约、提问协议、预算、禁止项。
 3. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
 4. 收报告；校验 `handoffs/<task>/` 的 frontmatter 与必需文件；缺文件不进入下一 stage。
 5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
-6. 写 `handoffs/<task>/`、更新 `state.yaml`、追加 events。
+6. **stage 结束**：`aiflow conductor stage finish --project <p> --stage <id> --status ready_for_review --evidence <ref> --tool-calls <n>`
+   自动校验产物、更新 handoff 状态、追加 `stage_end`；超角色预算会 warning。
 
 **只读 fan-out（P4-5）**：大型只读分析可先 `aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8`，按 `agents[].inputs` 并行派只读子 agent；单一主 CC 合并，超预算取消，不并发写公司项目。规则见 `docs/CONDUCTOR.md` §7.5。
 

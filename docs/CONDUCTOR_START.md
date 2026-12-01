@@ -1,6 +1,6 @@
 # `aiflow conductor start`：一键进入结构化流程
 
-> 层级：L2 操作｜状态：✅ 已实现（12 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 层级：L2 操作｜状态：✅ 已实现（17 条契约测试，2026-12-01）｜最后更新：2026-12-01
 > 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
 
 ---
@@ -62,6 +62,21 @@ aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
 
 用途：替代“先想用 analyze 还是 retrieve”的决策；agent 一次调用就能拿到定向上下文。索引缺失时会自动跑一次 `analyze`。
 
+## 3.2 stage 自动化
+
+```bash
+# 开始一个 stage：建 handoff 骨架 + 设 role + event
+aiflow conductor stage start --project <p> --stage scope
+
+# 结束：校验产物 frontmatter、更新状态、记录预算
+aiflow conductor stage finish --project <p> --stage scope \
+  --status ready_for_review --evidence docs/architecture.md:1-10 --tool-calls 5
+```
+
+- 产物路径来自 playbook 的 `outputs`，自动替换 `<task>`。
+- 缺产物/ frontmatter 非法时 `finish` 拒绝；`--tool-calls` 超角色预算会 warning。
+- 输出下一步 stage 名称，便于主 CC 继续。
+
 ## 4. 意图 → 状态
 
 | intent | playbook | phase | 首角色 |
@@ -82,6 +97,6 @@ aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（12 条：start 9 + context 3）。
+- 契约测试：`tests/contract/test_conductor_start.py`（17 条：start 9 + context 3 + stage 5）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。
