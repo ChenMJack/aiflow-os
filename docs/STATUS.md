@@ -73,6 +73,7 @@
 - **A/B 验收第一轮（2026-12-01）**：绿色 runtime 重建后，aiflow+CC vs 纯 CC 跑同一架构评审。A：42.6k tokens/24 calls/103s；B：59.3k/33/149s；评分（ODR 项因副本已修复无效）**4/10 vs 4/10 打平**。A 只用了 `brief/doctor`，未用 `analyze/retrieve/playbook/roles/handoff`；**H1（质量明显更好）未成立，H2（耗时/干预不增加）成立**（A 约快 31%）。按计划转 **P0 可用性**，不继续加功能。见 `docs/analysis/AB_ACCEPTANCE_2026-12-01.md`。
 - **P0 `conductor start` / `conductor context` 已实现（2026-12-01）**：`aiflow conductor start --intent onboard|architecture|change|bug` 一次完成 profile→brief/doctor/analyze→playbook→task/handoff/state/events→packet；`conductor context "<query>"` 一次返回模块+符号/文件行+snippet；`--dry-run/--no-analyze/--no-attach`；同 playbook 复用 `active_task`，切换自动建新 task。17 条契约测试；绿色 runtime 重建（含 startup/context/stage）；conductor skill 默认入口已改；并在全新目录完成 `start→stage start→stage finish` 验收（源码零写入）。见 `docs/CONDUCTOR_START.md`。
 - **qmake preflight 已修（2026-12-01）**：`init` 从 README/docs 提取 qmake（D8007 选中 `/opt/Qt5.14.2/.../qmake`；多候选给 gap）；`doctor` 报 `qmake -query QT_VERSION`，profile 与 docs 候选不一致时 warn。3 条契约测试。见 `docs/QMAKE_PREFLIGHT.md`。
+- **`aiflow setup --status` 已实现（2026-12-01）**：只读报告运行时/Python、MCP 注册/命令匹配/stale、skills 缺失/过期、RAG 依赖，并给下一步动作；`--strict` 有 issue 时退出 1。3 条契约测试。见 `docs/SETUP_STATUS.md`。
 - **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位；后续 P0：MCP/onboarding、handoff 自动写、角色预算硬约束；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
@@ -104,8 +105,8 @@
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1718 passed + 1 skipped**（2026-12-01；快速套件 **1550 passed + 169 deselected，约 19s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 17 + qmake preflight 3 + context 召回 2；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 10 + lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 17 + qmake preflight 3 + context 召回 2 条后未在 Windows 复跑（预计 1668 passed + 51 skipped）。
+- **测试基线（Linux）**：`pytest -q` → **1721 passed + 1 skipped**（2026-12-01；快速套件 **1553 passed + 169 deselected，约 19s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 17 + qmake preflight 3 + context 召回 2 + setup status 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 10 + lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 17 + qmake preflight 3 + context 召回 2 + setup status 3 条后未在 Windows 复跑（预计 1671 passed + 51 skipped）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -156,7 +157,8 @@
 35. `docs/REAL_PROJECT_LAB_D8007.md`（真实 RK3568 项目 lab 接入/构建/发现）
 36. `docs/CONDUCTOR_START.md`（P0 `aiflow conductor start`：一键 brief/doctor/analyze + playbook/task/state/packet）
 37. `docs/QMAKE_PREFLIGHT.md`（init/doctor 的 qmake 预检：README 优先、版本/候选提示）
-38. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
+38. `docs/SETUP_STATUS.md`（`aiflow setup --status`：MCP/skills/RAG/stale 只读诊断）
+39. `docs/FUTURE_BACKLOG.md` / `docs/extending.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` / `docs/environment.md`（按任务）
 
 **分析稿（非基线，不进入接手顺序）**：
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
@@ -266,4 +268,4 @@
 
 ---
 
-_最后更新：2026-12-01｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；P0 `conductor start/context/stage` 与 qmake preflight 已实现；测试基线 Linux 1718 passed + 1 skipped（fast 1548/169 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake 后待复跑，预计 1668+51）。_
+_最后更新：2026-12-01｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；P0 `conductor start/context/stage`、qmake preflight、`setup --status` 已实现；测试基线 Linux 1721 passed + 1 skipped（fast 1548/169 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake 后待复跑，预计 1671+51）。_

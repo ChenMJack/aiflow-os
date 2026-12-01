@@ -91,7 +91,8 @@ dir D:\aiflow-green\runtime
 1. ./aiflow --version
 2. ./aiflow serve --check
 3. ./aiflow setup
-4. ./aiflow serve --check
+4. ./aiflow setup --status
+5. ./aiflow serve --check
 
 注意：
 - 第一个对话还没有 MCP，你只能用终端跑 CLI。
@@ -103,6 +104,8 @@ RAG 先不要动，等我确认。
 ```
 
 Windows 把 `./aiflow` 换成 `.\aiflow.cmd`。
+
+`setup --status` 是只读诊断：MCP 注册/命令匹配/stale、skills 缺失/过期、RAG 依赖，并给下一步动作（stale → 重载窗口）。
 
 ### 期望结果
 

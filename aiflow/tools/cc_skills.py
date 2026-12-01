@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -506,6 +507,158 @@ def register_mcp(
     return make_success(
         "setup",
         data={"dry_run": False, "config": str(config_path), "aiflow": entry},
+    )
+
+
+def setup_status(*, home: str | Path | None = None) -> ToolResult:
+    """只读报告 aiflow 的运行时/MCP/skills/RAG 状态与下一步动作。"""
+    home_path = Path(home) if home else Path.home()
+    config_path = home_path / ".claude.json"
+    skills_root = home_path / ".claude" / "skills"
+
+    from aiflow import __version__
+
+    runtime = _runtime_launcher()
+    expected = (
+        runtime
+        if runtime is not None
+        else Path(sys.executable).parent / ("aiflow.exe" if sys.platform == "win32" else "aiflow")
+    )
+
+    # MCP config
+    entry: dict[str, Any] = {}
+    config_error: str | None = None
+    if config_path.exists():
+        try:
+            data = json.loads(config_path.read_text(encoding="utf-8"))
+            servers = data.get("mcpServers") if isinstance(data, dict) else None
+            if isinstance(servers, dict) and isinstance(servers.get("aiflow"), dict):
+                entry = servers["aiflow"]
+        except (OSError, ValueError) as e:
+            config_error = str(e)
+
+    command = str(entry.get("command") or "")
+    command_path = Path(command).expanduser()
+    command_exists = command_path.is_file() if command else False
+    if command and not command_exists and not os.path.isabs(command):
+        command_exists = shutil.which(command) is not None
+    try:
+        matches_expected = bool(command) and command_path.resolve() == expected.resolve()
+    except (OSError, ValueError):
+        matches_expected = False
+
+    mcp_status: dict[str, Any] = {}
+    stale: bool | None = None
+    try:
+        from aiflow import mcp_server
+
+        status = mcp_server.read_serve_status()
+        if status:
+            current = mcp_server.compute_code_fingerprint()
+            alive = bool(mcp_server.pid_alive(status.get("pid")))
+            stale = mcp_server.status_is_stale(status, current) if alive else None
+            mcp_status = {
+                "pid": status.get("pid"),
+                "started_at": status.get("started_at"),
+                "fingerprint": status.get("fingerprint"),
+                "current": current,
+                "alive": alive,
+                "stale": stale,
+            }
+    except Exception as e:  # noqa: BLE001
+        mcp_status = {"error": str(e)}
+
+    # skills
+    installed: dict[str, Any] = {}
+    skills_error: str | None = None
+    try:
+        installed = _read_installed(skills_root)
+    except ValueError as e:
+        skills_error = str(e)
+    missing: list[str] = []
+    outdated: list[str] = []
+    try:
+        entries = load_manifest()
+    except ValueError as e:
+        entries = []
+        skills_error = skills_error or str(e)
+    for item in entries:
+        name = item["install_name"]
+        target = skills_root / name
+        if not target.is_dir():
+            missing.append(name)
+            continue
+        files = _source_files(item["dir"])
+        if any(
+            not (target / rel).is_file()
+            or _sha256_file(target / rel) != _sha256_file(src)
+            for rel, src in files
+        ):
+            outdated.append(name)
+
+    rag_missing = [
+        mod for mod in ("lancedb", "sentence_transformers")
+        if importlib.util.find_spec(mod) is None
+    ]
+
+    actions: list[str] = []
+    if config_error:
+        actions.append(f"fix {config_path}: {config_error}")
+    elif not entry:
+        actions.append("MCP not registered: run `aiflow setup`")
+    elif not command_exists:
+        actions.append(f"MCP command missing: {command or '(empty)'}; run `aiflow setup`")
+    elif not matches_expected:
+        actions.append(
+            f"MCP points to {command}, current runtime is {expected}; run `aiflow setup`"
+        )
+    if stale:
+        actions.append("MCP server stale: reload VS Code window / start a new CC session")
+    if missing:
+        actions.append("skills missing: run `aiflow setup --install-cc-skills`")
+    if outdated:
+        actions.append("skills outdated: run `aiflow setup --install-cc-skills --force` after checking local edits")
+    if skills_error:
+        actions.append(f"skills error: {skills_error}")
+    if rag_missing:
+        actions.append(
+            f"RAG optional; missing {rag_missing}; use `<runtime>/aiflow runtime add-rag` if needed"
+        )
+
+    return make_success(
+        "setup_status",
+        data={
+            "aiflow_version": __version__,
+            "python": {
+                "executable": sys.executable,
+                "version": sys.version.split()[0],
+            },
+            "runtime": {
+                "launcher": str(runtime) if runtime else None,
+                "expected_command": str(expected),
+                "is_green": runtime is not None,
+            },
+            "mcp": {
+                "config": str(config_path),
+                "registered": bool(entry),
+                "entry": entry,
+                "command": command,
+                "command_exists": command_exists,
+                "matches_expected": matches_expected,
+                "status": mcp_status,
+                "stale": stale,
+            },
+            "skills": {
+                "root": str(skills_root),
+                "installed": sorted((installed.get("skills") or {}).keys()),
+                "missing": missing,
+                "outdated": outdated,
+                "error": skills_error,
+            },
+            "rag": {"missing": rag_missing, "available": not rag_missing},
+            "actions": actions,
+            "issues": len(actions),
+        },
     )
 
 

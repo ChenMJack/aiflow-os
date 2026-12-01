@@ -819,6 +819,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "--force", action="store_true",
         help="replace/remove conflicting skills",
     )
+    sp_setup.add_argument(
+        "--status", action="store_true",
+        help="read-only: runtime/MCP/skills/RAG status + next actions",
+    )
+    sp_setup.add_argument(
+        "--json", action="store_true",
+        help="with --status: print JSON instead of text",
+    )
+    sp_setup.add_argument(
+        "--strict", action="store_true",
+        help="with --status: exit 1 if there are issues",
+    )
 
     sp_hooks = sub.add_parser("hooks", help="opt-in Claude Code write guard (P4-6)")
     hooks_sub = sp_hooks.add_subparsers(dest="hooks_cmd", metavar="<subcommand>", required=True)
@@ -1474,15 +1486,63 @@ def _format_setup_result(result) -> str:
     return "[FAILED] " + json.dumps(data.get("errors", []), ensure_ascii=False)
 
 
+def _render_setup_status(data: dict) -> str:
+    mcp = data.get("mcp") or {}
+    skills = data.get("skills") or {}
+    rag = data.get("rag") or {}
+    py = data.get("python") or {}
+    rt = data.get("runtime") or {}
+    lines = [
+        f"aiflow setup status (v{data.get('aiflow_version')})",
+        f"python: {py.get('version')} {py.get('executable')}",
+        f"runtime: {'green ' + str(rt.get('launcher')) if rt.get('is_green') else rt.get('expected_command')}",
+        "",
+        f"MCP: registered={mcp.get('registered')} command_exists={mcp.get('command_exists')} "
+        f"matches_expected={mcp.get('matches_expected')} stale={mcp.get('stale')}",
+        f"  config: {mcp.get('config')}",
+        f"  command: {mcp.get('command') or '(none)'}",
+        f"  expected: {rt.get('expected_command')}",
+        "",
+        f"skills: installed={len(skills.get('installed') or [])} "
+        f"missing={skills.get('missing') or []} outdated={skills.get('outdated') or []}",
+        f"  root: {skills.get('root')}",
+        "",
+        f"RAG: available={rag.get('available')} missing={rag.get('missing') or []}",
+        "",
+        "next actions:",
+    ]
+    actions = data.get("actions") or []
+    lines += [f"- {a}" for a in actions] if actions else ["- none"]
+    return "\n".join(lines)
+
+
 def _cmd_setup(
     install_cc_skills: bool = False,
     uninstall_cc_skills: bool = False,
     uninstall_mcp: bool = False,
     dry_run: bool = False,
     force: bool = False,
+    status: bool = False,
+    json_out: bool = False,
+    strict: bool = False,
 ) -> int:
     """注册全局 MCP；可选安装/卸载全局 CC skills；可单独移除 MCP 条目。"""
     from aiflow.tools import cc_skills
+
+    if status and (install_cc_skills or uninstall_cc_skills or uninstall_mcp):
+        print("error: --status cannot be combined with install/uninstall flags", file=sys.stderr)
+        return 2
+    if status:
+        result = cc_skills.setup_status()
+        if json_out:
+            print(result.to_json())
+        elif result.ok:
+            print(_render_setup_status(result.data))
+        else:
+            print(_format_setup_result(result))
+        if not result.ok:
+            return 1
+        return 1 if (strict and int(result.data.get("issues") or 0) > 0) else 0
 
     if install_cc_skills and (uninstall_cc_skills or uninstall_mcp):
         print(
@@ -2726,6 +2786,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_setup(
             args.install_cc_skills, args.uninstall_cc_skills,
             args.uninstall_mcp, args.dry_run, args.force,
+            getattr(args, "status", False), getattr(args, "json", False),
+            getattr(args, "strict", False),
         )
     if args.cmd == "hooks":
         return _cmd_hooks(args)

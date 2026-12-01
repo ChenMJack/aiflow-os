@@ -64,6 +64,7 @@ cd <runtime 根目录>
 ./aiflow --version
 ./aiflow serve --check
 ./aiflow setup
+./aiflow setup --status
 ./aiflow serve --check
 ```
 
@@ -78,6 +79,7 @@ cd <runtime 根目录>
 ```
 
 - 绿色运行时下 `setup` 应把 MCP 命令指向 `runtime/aiflow`（或 `runtime\aiflow.cmd`），不是 `runtime/python/bin/aiflow`。若指向后者，说明 runtime 是旧包，必须用当前 HEAD 重建。
+- `setup --status` 是只读诊断：报告 MCP 是否注册/是否 stale、skills 是否缺失/过期、RAG 是否可用，并给出下一步；stale 时提示重载窗口/新会话。
 - 不要启动长驻进程。
 
 可选 RAG（仅在用户确认、且 runtime 含 `runtime add-rag` 时）：
