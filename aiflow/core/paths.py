@@ -21,6 +21,17 @@ MODELS_DIR = DATA_DIR / "models"
 WORKSPACES_DIR = DATA_DIR / "workspaces"
 
 
+def default_vault_root() -> Path:
+    """默认 vault 根：AIFLOW_VAULT_ROOT 优先，否则工具目录 vault/。
+
+    绿色 runtime 的 vault 资产不打包在 runtime/app 内；用户可设
+    `AIFLOW_VAULT_ROOT=/path/to/vault`，让 playbook/state/handoff 等命令
+    无需每次传 --vault-root。
+    """
+    env = os.environ.get("AIFLOW_VAULT_ROOT")
+    return Path(env).expanduser().resolve() if env else (TOOL_ROOT / "vault")
+
+
 def ensure_dirs():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     MODELS_DIR.mkdir(parents=True, exist_ok=True)

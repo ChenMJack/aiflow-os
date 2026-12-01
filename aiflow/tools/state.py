@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 
 from aiflow.core import state_machine
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import MODES, PROJECT_NAME_RE, ROLES
 
@@ -37,7 +37,7 @@ def _failure(message: str, *, actions: list[str] | None = None):
 def _state_path(project: str, vault_root: str | Path | None) -> tuple[Path | None, str | None]:
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return None, f"invalid project name: {project!r}"
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     return vault / "projects" / project / "state.yaml", None
 
 

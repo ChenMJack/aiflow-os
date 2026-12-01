@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 
 from aiflow.core.audit import audit
-from aiflow.core.paths import DATA_DIR, TOOL_ROOT
+from aiflow.core.paths import DATA_DIR, TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -70,7 +70,7 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 def _vault_root(vault_root: str | Path | None) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _vault_project_targets(company: str, vault_root: str | Path | None):

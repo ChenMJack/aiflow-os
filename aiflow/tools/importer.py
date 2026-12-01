@@ -23,7 +23,7 @@ import yaml
 
 from aiflow.core.audit import audit
 from aiflow.core.crypto import decrypt_file
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
 
@@ -40,7 +40,7 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _vault_root(vault_root) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _safe_extract(tar: tarfile.TarFile, dest: Path) -> str | None:

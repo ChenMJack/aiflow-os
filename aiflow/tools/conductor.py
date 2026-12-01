@@ -18,7 +18,7 @@ import yaml
 
 from aiflow.cognition.analyze import analyze_project
 from aiflow.cognition.retrieve import retrieve_context
-from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
+from aiflow.core.paths import TOOL_ROOT, workspace_dir_for, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
@@ -73,7 +73,7 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _vault_root(vault_root: str | Path | None) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _project_for_root(vault: Path, root: str | Path) -> str | None:

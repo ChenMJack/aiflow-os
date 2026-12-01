@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.paths import TOOL_ROOT, workspace_dir_for
+from aiflow.core.paths import TOOL_ROOT, workspace_dir_for, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE
 
@@ -185,7 +185,7 @@ def attach_project(
         return _failure(f"invalid mode: {mode!r}", actions=[f"choose from {MODES}"])
 
     docs = [str(Path(p).expanduser()) for p in (docs_paths or [])]
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     projects_dir = vault / "projects"
     project_dir = projects_dir / project_name
     index_path = projects_dir / "index.yaml"

@@ -22,7 +22,7 @@ from typing import Any
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.schema_lite import validate
 from aiflow.core.state_machine import can_transition
@@ -46,7 +46,7 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _vault_root(vault_root) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _name_re(kind: str):

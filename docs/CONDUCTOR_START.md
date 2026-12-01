@@ -67,6 +67,7 @@ aiflow conductor context "LCD_Update" --profile <profile> --top-k 5
 - 按符号频率做 IDF 近似，`main`/`window` 等泛词降权；
 - 文件路径命中加分（如 `InPlcComm.c` 的 `plc`）；
 - 过滤第三方目录（JPEG/FreeType/libpng/minizip 等）噪声，除非 query 明确命中路径；
+- ASCII token 用标识符/camel 边界匹配（`serial` 不命中 `Serialize`，`winMain` 仍命中 `main`）；
 - 最终结果每文件最多 2 条，避免一个窗口文件占满。
 
 ## 3.2 stage 自动化

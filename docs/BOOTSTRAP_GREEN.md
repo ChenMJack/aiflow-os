@@ -107,6 +107,8 @@ Windows 把 `./aiflow` 换成 `.\aiflow.cmd`。
 
 `setup --status` 是只读诊断：MCP 注册/命令匹配/stale、skills 缺失/过期、RAG 依赖，并给下一步动作（stale → 重载窗口）。
 
+绿色 runtime 的 `vault/` 不打包在 `runtime/app` 内；设置 `AIFLOW_VAULT_ROOT=/path/to/vault` 可让 playbook/state/handoff 默认使用它，避免每条命令都传 `--vault-root`。
+
 ### 期望结果
 
 - `--version` 输出版本号。

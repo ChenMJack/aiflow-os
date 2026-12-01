@@ -62,11 +62,41 @@ def _tokenize(query: str) -> list[str]:
     return seen
 
 
+_TOKEN_PATTERN_CACHE: dict[str, re.Pattern[str]] = {}
+_CAMEL_PATTERN_CACHE: dict[str, re.Pattern[str] | None] = {}
+
+
+def _token_matches(text: str, token: str) -> bool:
+    """ASCII token 用标识符/camelCase 边界匹配；中文/数字用子串。"""
+    if not re.match(r"[A-Za-z_]", token):
+        return token.lower() in text.lower()
+
+    pat = _TOKEN_PATTERN_CACHE.get(token)
+    if pat is None:
+        pat = re.compile(
+            r"(?<![A-Za-z0-9])(?i:" + re.escape(token) + r")(?![a-z0-9])"
+        )
+        _TOKEN_PATTERN_CACHE[token] = pat
+    if pat.search(text) is not None:
+        return True
+
+    # camelCase 后缀：winMain 的 Main 应命中 main，但 remain 不应命中。
+    if len(token) < 2 or not token[0].isalpha():
+        return False
+    camel = _CAMEL_PATTERN_CACHE.get(token)
+    if token not in _CAMEL_PATTERN_CACHE:
+        camel = re.compile(
+            r"(?<=[a-z])" + re.escape(token[0].upper())
+            + r"(?i:" + re.escape(token[1:]) + r")(?![a-z0-9])"
+        )
+        _CAMEL_PATTERN_CACHE[token] = camel
+    return bool(camel and camel.search(text) is not None)
+
+
 def _score_text(text: str, tokens: list[str], weights: dict[str, float] | None = None) -> float:
-    """按命中 token 加权打分（大小写不敏感）；默认权重 1。"""
-    low = text.lower()
+    """按命中 token 加权打分；ASCII 走标识符边界，默认权重 1。"""
     w = weights or {}
-    return sum(w.get(t, 1.0) for t in tokens if t.lower() in low)
+    return sum(w.get(t, 1.0) for t in tokens if _token_matches(text, t))
 
 
 def _token_weights(symbols: list[dict], tokens: list[str]) -> dict[str, float]:
@@ -77,7 +107,7 @@ def _token_weights(symbols: list[dict], tokens: list[str]) -> dict[str, float]:
     for s in symbols:
         name = str(s.get("name", "")).lower()
         for t in tokens:
-            if t.lower() in name:
+            if _token_matches(name, t):
                 df[t] += 1
     return {t: 1.0 / math.log(2 + df[t]) for t in tokens}
 
@@ -144,7 +174,7 @@ def _symbol_hits(
             continue
         # 路径命中：文件名/目录名比正文行更能说明归属（如 InPlcComm.c 的 plc）。
         path_score = sum(
-            weights.get(t, 1.0) for t in symbol_tokens if t.lower() in rel.lower()
+            weights.get(t, 1.0) for t in symbol_tokens if _token_matches(rel, t)
         )
         score = round(score * 10 + path_score * 4, 3)
         lineno = int(s.get("line", 0))
@@ -177,7 +207,7 @@ def _line_hits(
             lines = read_text_fallback(p).splitlines()
         except OSError:
             continue
-        path_score = sum(w for t, w in (weights or {}).items() if t.lower() in rel.lower())
+        path_score = sum(w for t, w in (weights or {}).items() if _token_matches(rel, t))
         for i, line in enumerate(lines):
             text_score = _score_text(line, tokens, weights)
             if text_score == 0:

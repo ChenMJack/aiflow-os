@@ -14,11 +14,11 @@ from typing import Any
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 
 
 def load_role(role: str, vault_root=None) -> tuple[dict | None, str | None]:
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     path = vault / "roles" / role / "role.yaml"
     if not path.is_file():
         return None, f"role not found: {path}"

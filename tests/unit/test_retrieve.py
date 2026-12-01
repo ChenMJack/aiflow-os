@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from aiflow.cognition.analyze import analyze_project
-from aiflow.cognition.retrieve import _tokenize, retrieve_context
+from aiflow.cognition.retrieve import _token_matches, _tokenize, retrieve_context
 
 
 def _mk_indexed_project(tmp_path, files: dict[str, str]) -> Path:
@@ -45,6 +45,15 @@ def test_tokenize_dedupes_preserving_order():
 def test_tokenize_short_tokens_excluded():
     # 单字母 a 仍排除；连续数字保留（800/480 等嵌入式标识有用）
     assert _tokenize("a 123 _x Foo") == ["123", "_x", "Foo"]
+
+
+def test_token_matches_identifier_boundaries():
+    assert _token_matches("tty_serial_write", "serial")
+    assert _token_matches("serialPort", "serial")
+    assert _token_matches("winMain", "main")
+    assert not _token_matches("GUI_BMP_Serialize", "serial")
+    assert not _token_matches("serialize", "serial")
+    assert not _token_matches("remain", "main")
 
 
 def test_tokenize_numeric_and_chinese():
@@ -170,6 +179,18 @@ def test_retrieve_chinese_and_numeric_line_hit(tmp_path):
     assert r.ok, r.to_dict()
     assert r.data["count"] >= 1
     assert any("800x480" in (h.get("snippet") or "") for h in r.data["results"])
+
+
+def test_ascii_token_does_not_match_serialize(tmp_path):
+    pp = _mk_indexed_project(tmp_path, {
+        "app/gui.c": "void GUI_BMP_Serialize(void) {}\n",
+        "app/tty.c": "int tty_serial_write(void) { return 0; }\n",
+    })
+    r = retrieve_context(str(pp), "serial")
+    assert r.ok
+    files = [h["file"] for h in r.data["results"]]
+    assert "app/tty.c" in files
+    assert "app/gui.c" not in files
 
 
 def test_vendor_noise_filtered(tmp_path):

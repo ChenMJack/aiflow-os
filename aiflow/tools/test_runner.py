@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.paths import DATA_DIR, TOOL_ROOT
+from aiflow.core.paths import DATA_DIR, TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.write_policy import is_under, matches_glob, normalize_path
 
@@ -55,7 +55,7 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _vault_root(vault_root) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _data_root(data_root) -> Path:

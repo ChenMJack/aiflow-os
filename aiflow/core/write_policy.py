@@ -21,7 +21,7 @@ from typing import Any, Iterable
 
 import yaml
 
-from aiflow.core.paths import DATA_DIR, TOOL_ROOT
+from aiflow.core.paths import DATA_DIR, TOOL_ROOT, default_vault_root
 
 # 子 agent 只允许写这些工具的路径；其余工具不处理。
 WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
@@ -84,7 +84,7 @@ def collect_protected_roots(
     """
     roots: list[str] = []
 
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     vault_index = vault / "projects" / "index.yaml"
     if vault_index.is_file():
         try:
@@ -122,7 +122,7 @@ def build_policy(
     extra_globs: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """生成 write-policy.json 内容（纯数据，不落盘）。"""
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     data = Path(data_root).expanduser().resolve() if data_root else DATA_DIR
     home_path = Path(home).expanduser() if home else Path.home()
 

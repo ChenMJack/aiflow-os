@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.schema_lite import validate
 from aiflow.core.state_machine import PHASES
@@ -30,12 +30,12 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _playbooks_dir(vault_root: str | Path | None) -> Path:
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     return vault / "playbooks"
 
 
 def _roles_dir(vault_root: str | Path | None) -> Path:
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     return vault / "roles"
 
 
@@ -97,7 +97,14 @@ def _ref_errors(pb: dict, path: Path, roles_dir: Path) -> list[str]:
 def list_playbooks(*, vault_root: str | Path | None = None):
     base = _playbooks_dir(vault_root)
     if not base.is_dir():
-        return make_success(TOOL_NAME, data={"path": str(base), "playbooks": []})
+        return make_success(
+            TOOL_NAME,
+            data={"path": str(base), "playbooks": []},
+            warnings=[
+                f"vault playbooks not found: {base}; set AIFLOW_VAULT_ROOT "
+                "or pass --vault-root"
+            ],
+        )
     items = []
     for path in sorted(base.glob("*.yaml")):
         pb, err = _load_playbook(path)
@@ -108,7 +115,12 @@ def list_playbooks(*, vault_root: str | Path | None = None):
             "stages": len((pb or {}).get("stages") or []),
             "error": err,
         })
-    return make_success(TOOL_NAME, data={"path": str(base), "playbooks": items})
+    warnings = []
+    if not items:
+        warnings.append(
+            f"no playbooks at {base}; set AIFLOW_VAULT_ROOT or pass --vault-root"
+        )
+    return make_success(TOOL_NAME, data={"path": str(base), "playbooks": items}, warnings=warnings)
 
 
 def show_playbook(name: str, *, vault_root: str | Path | None = None):
@@ -116,8 +128,13 @@ def show_playbook(name: str, *, vault_root: str | Path | None = None):
         return _failure(f"invalid playbook name: {name!r}")
     path = _playbooks_dir(vault_root) / f"{name}.yaml"
     if not path.is_file():
-        return _failure(f"playbook not found: {path}",
-                        actions=["run `aiflow playbook list` to see available playbooks"])
+        return _failure(
+            f"playbook not found: {path}",
+            actions=[
+                "run `aiflow playbook list` to see available playbooks",
+                "if using green runtime, set AIFLOW_VAULT_ROOT or pass --vault-root",
+            ],
+        )
     pb, err = _load_playbook(path)
     if err:
         return _failure(err)

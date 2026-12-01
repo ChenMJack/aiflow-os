@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE, ROLES
 
@@ -41,7 +41,7 @@ def _failure(message: str, *, actions: list[str] | None = None):
 
 
 def _vault_root(vault_root) -> Path:
-    return Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    return Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
 
 
 def _code_root(project_dir: Path) -> tuple[Path | None, str | None]:

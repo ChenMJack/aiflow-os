@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.core.paths import TOOL_ROOT
+from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.role_guard import guard as _guard
 from aiflow.core.schema_lite import validate
@@ -30,7 +30,7 @@ def _failure(message: str, *, actions: list[str] | None = None, data: dict | Non
 
 
 def _roles_dir(vault_root: str | Path | None) -> Path:
-    vault = Path(vault_root).expanduser().resolve() if vault_root else (TOOL_ROOT / "vault")
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     return vault / "roles"
 
 
