@@ -99,4 +99,5 @@ aiflow conductor stage finish --project <p> --stage scope \
 
 - 契约测试：`tests/contract/test_conductor_start.py`（17 条：start 9 + context 3 + stage 5）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
+- **2026-12-01 全新目录验收**：`init`（c-qmake）→ 在项目 cwd 直接 `conductor start --intent architecture`（不传 `--profile`）→ `stage start scope` → `stage finish scope --status ready_for_review`；packet/state/handoff frontmatter/events/next stage/`conductor context` 全部通过，源码零写入。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。
