@@ -310,6 +310,39 @@ def check_project(report: DoctorReport, profile_path: str | Path) -> None:
         else:
             report.add("cmake", "fail", "cmake not found")
 
+    # qmake preflight：报版本，并对比 README/docs 中的候选，避免误用 /usr/bin/qmake。
+    if prof.build.adapter == "qmake" or "qmake" in str(prof.type):
+        raw = getattr(prof, "raw", {}) or {}
+        host = (raw.get("build") or {}).get("host") or {}
+        qmake = str(host.get("qmake") or "").strip()
+        if qmake:
+            rc, out, _err = _run_quick([qmake, "-query", "QT_VERSION"])
+            if rc == 0 and out:
+                report.add("qmake_version", "info", f"{qmake}: Qt {out}")
+            else:
+                report.add(
+                    "qmake_version", "warn",
+                    f"cannot query QT_VERSION via {qmake}; verify it is the project's qmake",
+                )
+        try:
+            from aiflow.tools.init import _doc_qmake_candidates
+
+            docs = _doc_qmake_candidates(Path(prof.root))
+        except Exception:
+            docs = []
+        existing_docs = [p for p in docs if Path(p).expanduser().is_file()]
+        if existing_docs and qmake and qmake not in existing_docs:
+            report.add(
+                "qmake_candidates", "warn",
+                f"profile qmake={qmake}; README/docs mention {existing_docs}; verify "
+                "build.host.qmake before building",
+            )
+        elif existing_docs and not qmake:
+            report.add(
+                "qmake_candidates", "warn",
+                f"README/docs mention qmake {existing_docs}; profile qmake is empty",
+            )
+
 
 # ---------------------------------------------------------------------------
 # 阶段 8：项目识别 + 就绪检查

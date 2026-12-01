@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import time
 import pathlib
@@ -125,6 +126,40 @@ def _qmake_config_disables_qt(pro_text: str) -> bool:
             if compact == "config-=qt":
                 return True
     return False
+
+
+_QMAKE_PATH_RE = re.compile(
+    r"((?:[A-Za-z]:)?/[A-Za-z0-9_./+\-]*/qmake(?:\.exe)?)\b"
+)
+
+
+def _doc_qmake_candidates(root: Path) -> list[str]:
+    """从 README/docs 中提取绝对 qmake 路径（保留大小写）。
+
+    README 常写 `export QMAKE=/opt/Qt5.14.2/.../qmake`；init 用它避免
+    误用 `/usr/bin/qmake`。只读前 20KB，最多 10 个 docs/*.md。
+    """
+    docs: list[Path] = []
+    for name in ("README.md", "README", "README.txt"):
+        p = root / name
+        if p.is_file():
+            docs.append(p)
+            break
+    d = root / "docs"
+    if d.is_dir():
+        docs.extend(sorted(p for p in d.glob("*.md") if p.is_file())[:10])
+
+    found: list[str] = []
+    for p in docs:
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")[:20000]
+        except OSError:
+            continue
+        for m in _QMAKE_PATH_RE.findall(text):
+            cand = m.strip().rstrip('.,;:)"\'')
+            if cand not in found:
+                found.append(cand)
+    return found
 
 
 def _find_toolchain_cmake(root: Path) -> list[Path]:
@@ -385,7 +420,24 @@ def _scan(
             r.gaps.append(
                 f"build.host.pro_file auto-detected: {nested.as_posix()} (verify)"
             )
-        if not shutil.which("qmake"):
+        doc_qmake = _doc_qmake_candidates(project_dir)
+        existing = [p for p in doc_qmake if Path(p).expanduser().is_file()]
+        if len(existing) == 1:
+            r.toolchain_hints["qmake"] = existing[0]
+            r.gaps.append(
+                f"build.host.qmake auto-detected from docs: {existing[0]} (verify)"
+            )
+        elif len(existing) > 1:
+            names = ", ".join(existing)
+            r.gaps.append(
+                f"build.host.qmake (multiple qmake candidates in docs: {names}); choose one"
+            )
+        elif doc_qmake:
+            names = ", ".join(doc_qmake)
+            r.gaps.append(
+                f"build.host.qmake (docs mention qmake not found on this host: {names})"
+            )
+        if not existing and not shutil.which("qmake"):
             r.gaps.append(
                 "build.host.qmake (qmake not on PATH; set absolute path)"
             )
@@ -557,7 +609,7 @@ def _render_qmake_v2_yaml(
     if not pro_file:
         nested = _find_nested_pro(root)
         pro_file = nested.as_posix() if nested is not None else ""
-    qmake = shutil.which("qmake") or ""
+    qmake = scan.toolchain_hints.get("qmake") or shutil.which("qmake") or ""
     build_dir = str(Path(workspace_dir) / "build-host") if workspace_dir else ""
     wp = "\n".join(f"        - {p}" for p in scan.write_paths) or "        []"
     ro = "\n".join(f"        - {p}" for p in scan.readonly_paths) or "        []"
