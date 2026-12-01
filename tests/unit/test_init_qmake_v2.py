@@ -62,6 +62,14 @@ def test_qmake_init_profile_doctor_has_no_cross_toolchain_missing(tmp_path, monk
     assert not any("build.toolchain.path" in m for m in ready["missing"])
     assert any("deploy.host" in m for m in ready["missing"])
 
+def test_init_rejects_yaml_output_path(tmp_path):
+    proj = _qmake_project(tmp_path)
+    out_file = tmp_path / "d8007.profile.yaml"
+    r = init_project(str(proj), output_dir=str(out_file))
+    assert not r.ok
+    assert "output must be a directory" in r.to_dict()["errors"][0]["message"]
+
+
 def test_c_qmake_init_uses_c_type_and_v2_host(tmp_path, monkeypatch):
     """CONFIG -= qt 的 qmake 项目：type=c-qmake，仍生成 v2 host 骨架。"""
     proj = tmp_path / "cproj"

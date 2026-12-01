@@ -782,6 +782,20 @@ def init_project(
     # 无痕架构：默认生成到全局 workspaces 目录，使用绝对路径哈希防冲突
     if output_dir:
         out = Path(output_dir).resolve()
+        if out.suffix.lower() in {".yaml", ".yml"} or (out.exists() and out.is_file()):
+            return make_failure(
+                tool_name,
+                errors=[{
+                    "type": "env",
+                    "message": (
+                        f"output must be a directory, not a profile file: {out}; "
+                        "use e.g. `--output data/workspaces/<name>_<hash>` "
+                        "or omit --output for the default workspace"
+                    ),
+                }],
+                next_actions=["omit --output to use data/workspaces/<name>_<hash>"],
+                duration_ms=int((time.monotonic() - t0) * 1000),
+            )
     else:
         import hashlib
         proj_abs = proj.resolve().as_posix()

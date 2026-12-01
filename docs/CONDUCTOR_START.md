@@ -1,6 +1,6 @@
 # `aiflow conductor start`：一键进入结构化流程
 
-> 层级：L2 操作｜状态：✅ 已实现（17 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 层级：L2 操作｜状态：✅ 已实现（19 条契约测试，2026-12-01）｜最后更新：2026-12-01
 > 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
 
 ---
@@ -81,6 +81,9 @@ aiflow conductor stage finish --project <p> --stage scope \
 ```
 
 - 产物路径来自 playbook 的 `outputs`，自动替换 `<task>`。
+- `.json` 产物写成合法 JSON（不是 Markdown frontmatter）；`finish` 只校验 JSON 可解析。
+- `.md` 产物用 handoff frontmatter；`confidence: high/medium/low` 会归一为 `inferred/unknown` 并 warning。
+- `finish --evidence` 会**合并**已有 `evidence_refs`，不会覆盖。
 - 缺产物/ frontmatter 非法时 `finish` 拒绝；`--tool-calls` 超角色预算会 warning。
 - 输出下一步 stage 名称，便于主 CC 继续。
 - **注意**：顶层 `aiflow stage advance` 是旧 workflow 的门禁命令；playbook 阶段请用
@@ -106,7 +109,7 @@ aiflow conductor stage finish --project <p> --stage scope \
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（17 条：start 9 + context 3 + stage 5）。
+- 契约测试：`tests/contract/test_conductor_start.py`（19 条：start 9 + context 3 + stage 7）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - **2026-12-01 全新目录验收**：`init`（c-qmake）→ 在项目 cwd 直接 `conductor start --intent architecture`（不传 `--profile`）→ `stage start scope` → `stage finish scope --status ready_for_review`；packet/state/handoff frontmatter/events/next stage/`conductor context` 全部通过，源码零写入。
 - 与 `playbook next`（ADR-084）配合：onboarding 结束后的路由仍在 playbook 里声明。

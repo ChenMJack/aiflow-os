@@ -190,11 +190,52 @@ def test_stage_finish_updates_status_and_next_stage(tmp_path):
     path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
     assert fm["status"] == "ready_for_review"
-    assert fm["evidence_refs"] == ["docs/architecture.md:1-10"]
+    assert fm["evidence_refs"] == ["stage-start", "docs/architecture.md:1-10"]
     events = [json.loads(x) for x in (
         vault / "projects" / "demo" / "events.jsonl"
     ).read_text(encoding="utf-8").splitlines()]
     assert any(e["event"] == "stage_end" and e["stage"] == "scope" for e in events)
+
+
+def test_stage_start_json_output_is_valid_json(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="onboard")
+    assert r.ok, r.to_dict()
+    s = conductor_stage_start(project="demo", stage_id="brief_doctor", vault_root=str(vault))
+    assert s.ok, s.to_dict()
+    task = r.data["task"]
+    task_dir = vault / "projects" / "demo" / "handoffs" / task
+    doctor = json.loads((task_dir / "doctor.json").read_text(encoding="utf-8"))
+    assert doctor["task_id"] == task
+    assert doctor["status"] == "draft"
+    assert (task_dir / "brief.md").read_text(encoding="utf-8").startswith("---\n")
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="brief_doctor",
+        evidence=["doctor.json"], tool_calls=3, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    doctor = json.loads((task_dir / "doctor.json").read_text(encoding="utf-8"))
+    assert doctor["status"] == "ready_for_review"
+    assert "doctor.json" in doctor["evidence_refs"]
+
+
+def test_stage_finish_normalizes_confidence(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("confidence: unknown", "confidence: high", 1)
+    path.write_text(text, encoding="utf-8")
+
+    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    assert f.ok, f.to_dict()
+    assert any("confidence high -> inferred" in w for w in f.data["warnings"])
+    fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["confidence"] == "inferred"
 
 
 def test_stage_finish_missing_output_fails(tmp_path):

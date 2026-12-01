@@ -53,6 +53,14 @@ _ROLE_BY_INTENT = {
     "bug": "debugger",
 }
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_CONFIDENCE_ALIASES = {
+    "verified": "verified",
+    "inferred": "inferred",
+    "unknown": "unknown",
+    "high": "inferred",
+    "medium": "inferred",
+    "low": "unknown",
+}
 
 
 def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
@@ -368,8 +376,13 @@ def conductor_stage_start(
             "evidence_refs": ["stage-start"],
             "confidence": "unknown",
         }
-        body = f"# {stage_id}\n\nCreated by `aiflow conductor stage start`.\n"
-        _write_handoff(path, fm, body)
+        if path.suffix.lower() == ".json":
+            path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {**fm, "note": f"created by aiflow conductor stage start: {stage_id}"}
+            path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        else:
+            body = f"# {stage_id}\n\nCreated by `aiflow conductor stage start`.\n"
+            _write_handoff(path, fm, body)
         created.append(str(path))
 
     role_arg = role if role in ROLES else None
@@ -487,18 +500,43 @@ def conductor_stage_finish(
     schema = _handoff_schema()
     errors: list[str] = []
     updated: list[str] = []
+    pending_writes: list[tuple[Path, dict, str | None]] = []
+    notes: list[str] = []
     for path in files:
-        fm, body = _frontmatter(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if path.suffix.lower() == ".json":
+            try:
+                data = json.loads(text)
+            except (ValueError, TypeError) as e:
+                errors.append(f"{path}: invalid JSON: {e}")
+                continue
+            if not isinstance(data, dict):
+                errors.append(f"{path}: JSON root must be an object")
+                continue
+            data["status"] = status
+            existing = data.get("evidence_refs") or []
+            if evidence:
+                data["evidence_refs"] = list(dict.fromkeys([*existing, *evidence]))
+            pending_writes.append((path, data, None))
+            updated.append(str(path))
+            continue
+
+        fm, body = _frontmatter(text)
         if not fm:
             errors.append(f"{path}: missing frontmatter")
             continue
         fm["status"] = status
+        existing = fm.get("evidence_refs") or []
         if evidence:
-            fm["evidence_refs"] = list(evidence)
+            fm["evidence_refs"] = list(dict.fromkeys([*existing, *evidence]))
+        raw_conf = str(fm.get("confidence") or "").lower()
+        mapped = _CONFIDENCE_ALIASES.get(raw_conf)
+        if mapped and mapped != raw_conf:
+            fm["confidence"] = mapped
+            notes.append(f"{path.name}: confidence {raw_conf} -> {mapped}")
         if schema is not None:
             errors.extend(f"{path}: {e}" for e in validate_schema(fm, schema))
-        if not errors and not dry_run:
-            _write_handoff(path, fm, body)
+        pending_writes.append((path, fm, body))
         updated.append(str(path))
     if errors:
         return make_failure(
@@ -506,10 +544,19 @@ def conductor_stage_finish(
             errors=[{"type": "contract", "message": e} for e in errors],
             data={"stage": stage_id, "files": updated},
         )
+    if not dry_run:
+        for path, payload, body in pending_writes:
+            if body is None:
+                path.write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            else:
+                _write_handoff(path, payload, body)
 
     role = str(stage.get("role") or "conductor")
     budget = _role_budget(vault, role)
-    warnings: list[str] = []
+    warnings: list[str] = list(notes)
     max_calls = budget.get("max_tool_calls")
     if tool_calls is not None and isinstance(max_calls, int) and tool_calls > max_calls:
         warnings.append(f"tool_calls {tool_calls} > role budget {max_calls}")

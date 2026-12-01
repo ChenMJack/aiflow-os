@@ -319,7 +319,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sp_init = sub.add_parser("init", help="scan a project dir and generate a profile.yaml draft")
     sp_init.add_argument("project_dir")
-    sp_init.add_argument("--output", default=None)
+    sp_init.add_argument(
+        "--output", default=None,
+        help="output directory (default: data/workspaces/<name>_<hash>); not a .yaml file",
+    )
     sp_init.add_argument("--force", action="store_true")
 
     from aiflow.tools.project import INDUSTRIES as _INDUSTRIES, MODES as _MODES
@@ -377,6 +380,9 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_show = state_sub.add_parser("show", help="print state.yaml as JSON")
     sp_state_show.add_argument("--project", required=True)
     sp_state_show.add_argument("--vault-root", default=None)
+    sp_state_show.add_argument(
+        "--json", action="store_true", help="accepted for consistency (output is JSON by default)",
+    )
     sp_state_set = state_sub.add_parser("set", help="update phase/role/mode/playbook")
     sp_state_set.add_argument("--project", required=True)
     sp_state_set.add_argument("--phase", choices=list(_PHASES), default=None)
