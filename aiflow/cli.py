@@ -1505,18 +1505,21 @@ def _cmd_doctor(profile: str | None, target: bool, as_json: bool) -> int:
         # 具体检查项在 data 下（此前是顶层，脚本按统一信封解析会失败）。
         from aiflow.core.result import make_failure, make_success
         payload = report.to_dict()
-        if report.ok:
+        if report.ready_ok:
             result = make_success("doctor", data=payload)
         else:
             errors = [
                 {"type": "env", "message": f"{i.name}: {i.message}"}
                 for i in report.items if i.status == "fail"
+            ] or [
+                {"type": "env", "message": f"doctor: not ready: {m}"}
+                for m in (report.ready or {}).get("missing", [])
             ] or [{"type": "env", "message": "doctor: NEEDS ATTENTION"}]
             result = make_failure("doctor", data=payload, errors=errors)
         print(result.to_json())
     else:
         print(render(report))
-    return 0 if report.ok else 1
+    return 0 if report.ready_ok else 1
 
 
 def _cmd_analyze(profile: str, force: bool) -> int:

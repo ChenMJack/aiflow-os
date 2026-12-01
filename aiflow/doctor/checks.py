@@ -57,6 +57,19 @@ class DoctorReport:
         # info 只记录环境特征，不参与成功判定（结论 AY）。
         return all(i.status in ("ok", "info") for i in self.items)
 
+    @property
+    def ready_ok(self) -> bool:
+        """doctor 是否“就绪”：环境项全 ok/info，且有 profile 时 ready.missing 为空。
+
+        与 ok 分开：ok 是环境自检，ready_ok 才对应文档里的“doctor 到 Ready”，
+        CLI 退出码与 --json 信封按 ready_ok 判定。
+        """
+        if not self.ok:
+            return False
+        if self.ready is None:
+            return True
+        return bool(self.ready.get("fully_ready", True))
+
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
             "ok": self.ok,
@@ -403,6 +416,7 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
 
     # 缺什么（按 project_type 定制）
     missing: list[str] = []
+    optional: list[str] = []
     raw_build = raw.get("build") or {}
     v2_sides = {
         side: raw_build.get(side)
@@ -487,8 +501,9 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
             missing.append("deploy.target_dir (path on board)")
     else:
         # python / node / rust / unknown / generic-make：不强制
+        # 可选提醒放 optional，不参与 fully_ready/退出码。
         if not prof.deploy.host:
-            missing.append("deploy.host (board IP, if remote deploy needed)")
+            optional.append("deploy.host (board IP, if remote deploy needed)")
 
     # 能跑什么命令：只列缺项为 0 的 build/deploy，避免“Ready 可 deploy”自相矛盾。
     can_run: list[dict[str, str]] = []
@@ -504,7 +519,11 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
                 "adapter": prof.build.adapter,
                 "kind": "build",
             })
-    if prof.deploy.adapter and not any(m.startswith("deploy.") for m in missing):
+    if (
+        prof.deploy.adapter
+        and not any(m.startswith("deploy.") for m in missing)
+        and not any(o.startswith("deploy.") for o in optional)
+    ):
         can_run.append({
             "command": f"aiflow deploy --profile {profile_path}",
             "adapter": prof.deploy.adapter,
@@ -530,6 +549,7 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
     report.ready = {
         "can_run": can_run,
         "missing": missing,
+        "optional": optional,
         "unknown": unknowns,
         "fully_ready": len(missing) == 0,
     }

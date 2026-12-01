@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from aiflow.doctor.checks import run_doctor
+from aiflow.doctor.checks import DoctorReport, run_doctor
 from aiflow.doctor.report import render
 
 
@@ -195,3 +195,79 @@ def test_ready_qt_qmake_missing_deploy_not_offered(tmp_path):
     kinds = [c["kind"] for c in r.ready["can_run"]]
     assert "deploy" not in kinds
     assert "build" not in kinds
+
+
+# ---------- ready_ok / 退出码语义 ----------
+
+def test_ready_ok_requires_items_and_fully_ready():
+    r = DoctorReport()
+    r.add("python", "ok", "Python 3.11")
+    assert r.ready_ok is True  # 无 profile：只看 items
+
+    r.ready = {"missing": ["build.host"], "fully_ready": False}
+    assert r.ok is True and r.ready_ok is False
+
+    r.ready = {"missing": [], "fully_ready": True}
+    assert r.ready_ok is True
+
+
+def test_ready_ok_false_when_item_warns():
+    r = DoctorReport()
+    r.add("target_dir", "warn", "missing")
+    r.ready = {"missing": [], "fully_ready": True}
+    assert r.ready_ok is False
+
+
+def test_render_summary_uses_ready_not_items():
+    r = DoctorReport()
+    r.add("python", "ok", "Python 3.11")
+    r.ready = {"missing": ["build.pro_file"], "optional": [], "unknown": [], "fully_ready": False}
+    text = render(r)
+    assert "aiflow doctor: NEEDS ATTENTION" in text
+    assert "build.pro_file" in text
+
+
+def test_generic_optional_deploy_host_does_not_block_ready(tmp_path):
+    proj = tmp_path / "pyscript"
+    proj.mkdir()
+    p = proj / "profile.yaml"
+    p.write_text(
+        f"""
+version: 1
+project: {{name: pyscript, type: python, root: '{proj}'}}
+deploy: {{adapter: ssh}}
+""",
+        encoding="utf-8",
+    )
+    r = run_doctor(str(p))
+    assert r.ready is not None
+    assert r.ready["missing"] == []
+    assert any("deploy.host" in o for o in r.ready["optional"])
+    assert r.ready["fully_ready"] is True
+    # 缺 host 时不应同时宣称可 deploy
+    assert "deploy" not in [c["kind"] for c in r.ready["can_run"]]
+
+
+def test_cmd_doctor_exit_code_follows_ready(tmp_path, monkeypatch, capsys):
+    import json
+
+    import aiflow.cli as cli
+    import aiflow.doctor.checks as checks
+
+    monkeypatch.setattr(cli, "_record_cli", lambda *a, **k: None)
+    r = checks.DoctorReport()
+    r.add("python", "ok", "Python 3.11")
+    r.ready = {"missing": ["build.pro_file"], "optional": [], "unknown": [], "fully_ready": False}
+    monkeypatch.setattr(checks, "run_doctor", lambda *a, **k: r)
+
+    assert cli._cmd_doctor(None, False, False) == 1
+    capsys.readouterr()
+
+    rc = cli._cmd_doctor(None, False, True)
+    env = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert env["ok"] is False
+    assert any("build.pro_file" in e["message"] for e in env["errors"])
+
+    r.ready = {"missing": [], "optional": [], "unknown": [], "fully_ready": True}
+    assert cli._cmd_doctor(None, False, False) == 0

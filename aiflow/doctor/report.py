@@ -37,6 +37,11 @@ def _render_ready(rd: dict) -> list[str]:
             lines.append(f"    - {m}")
     else:
         lines.append("  Missing: (none)")
+    optional = rd.get("optional", [])
+    if optional:
+        lines.append("  Optional:")
+        for o in optional:
+            lines.append(f"    - {o}")
     unknown = rd.get("unknown", [])
     if unknown:
         lines.append("  Unknown:")
@@ -74,6 +79,6 @@ def render(report: DoctorReport) -> str:
     if report.ready:
         lines.extend(_render_ready(report.ready))
 
-    summary = "OK" if report.ok else "NEEDS ATTENTION"
+    summary = "OK" if report.ready_ok else "NEEDS ATTENTION"
     lines.append(f"\naiflow doctor: {summary}")
     return "\n".join(lines)
