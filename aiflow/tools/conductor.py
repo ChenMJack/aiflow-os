@@ -938,6 +938,22 @@ def conductor_stage_finish(
             artifacts.append(p.relative_to(project_dir).as_posix())
         except ValueError:
             artifacts.append(str(p))
+    candidate_info: dict | None = None
+    if not dry_run:
+        try:
+            from aiflow.tools.memory_candidates import build_stage_candidates
+
+            cr = build_stage_candidates(
+                project, task_id, stage_id, status, artifacts, vault_root=vault,
+            )
+            if cr.ok:
+                candidate_info = cr.data
+            else:
+                warnings.append(
+                    f"memory candidates skipped: {cr.errors[0].message if cr.errors else 'unknown error'}"
+                )
+        except Exception as e:  # noqa: BLE001 - candidate generation must not break a stage
+            warnings.append(f"memory candidates skipped: {e}")
     if not dry_run:
         _append_event(project_dir, {
             "ts": _now(),
@@ -954,6 +970,7 @@ def conductor_stage_finish(
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
             "budget_warning": warnings[0] if warnings else None,
+            "candidates": (candidate_info or {}).get("path"),
         })
 
     next_stage_obj = _next_stage(pb, project_dir, task_id)
@@ -999,6 +1016,7 @@ def conductor_stage_finish(
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
             "warnings": warnings,
+            "candidates": candidate_info or {},
             "markdown": text,
             "dry_run": dry_run,
         },

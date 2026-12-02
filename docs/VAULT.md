@@ -327,6 +327,7 @@ review_at: 2027-02-26
   - `handoffs/<task>/review.md`、`test-run.json`（保留在 handoff，不升格）
   - `cases/`（如果是 bug）
 - 该精简的精简（摘要/锚点），该详细的详细（决策/证据/复评条件）。
+- `conductor stage finish` 自动生成 `knowledge/candidates/<task>-<stage>.yaml`（pending）；用 `aiflow project candidates list/confirm` 查看/确认；默认 dry-run，`--yes` 才写入 sessions/decisions。
 
 ### 4.5 Teach-back
 

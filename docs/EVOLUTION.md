@@ -109,7 +109,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 发现 4 个状态/视图不一致：`state.phase=requirement`、`PROJECT.md` 旧快照、resume packet 仍指向已完成的 scope、`task.md` 仍 draft。
 - **已修（2026-12-02）**：`active_stage` 与 `phase` 分离；resume packet 自动跳过已完成 stage（✅/← next）；`PROJECT.md` 随 conductor 同步；`task.md` 随 stage finish 同步，resume 修复旧 draft。
 - **重跑（2026-12-02）**：原 4 项已收口（PROJECT.md、resume packet、task.md 正文、phase 生命周期提示）；新发现 5 个一致性问题（重复 conductor_start 事件、roles_used 含未开始角色、entry 确认缺失、handoff check 阶段限制、docs_paths 不同步），**已修**。
-- 结论：Phase B 第一块“阶段推进 + 派生视图一致性”完成（含第二批 5 项）。自动建议角色/路线已实现（`conductor suggest`，2026-12-02）；下一块：记忆候选、项目工作台。
+- 结论：Phase B 第一块“阶段推进 + 派生视图一致性”完成（含第二批 5 项）。自动建议角色/路线与记忆候选已实现（`conductor suggest`、`project candidates`，2026-12-02）；下一块：项目工作台。
 - **architecture_review 闭环实跑（2026-12-02）**：lab 上 scope→architecture→risks→adr 全部完成；4 个 stage ✅、task done、active_stage 清空；说明修复后的流程在非修复场景下可用。
 
 **不做**：新角色、新剧本、新 pack、UI 增强。

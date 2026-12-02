@@ -67,6 +67,7 @@ aiflow doctor                # can_run/missing/unknown
 ### 2.4 v4 使用方式（已可用）
 
 - 不确定路线时先跑 `aiflow conductor suggest --profile <p>`；它只给建议，确认后再 `conductor start`。
+- 每次 `stage finish` 生成 memory candidates；用 `aiflow project candidates list/confirm` 查看/确认（默认 dry-run）。
 - 主 CC 加载 conductor skill；读 `vault/projects/<p>/state.yaml` + `vault/playbooks/<name>.yaml`。
 - 提路线（如“需求→开发→编译运行→复审→git”）；你确认/改。
 - 主 CC 开角色子对话；角色读记忆、批量问你、复述确认、产出 handoff。

@@ -231,6 +231,8 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 缺失 → 要求补/重跑；不通过不进入下一 stage。
 
+`stage finish` 还会生成 `knowledge/candidates/<task>-<stage>.yaml`（pending）；主 CC 用 `aiflow project candidates list/confirm` 让你确认，默认 dry-run，`--yes` 才写入 sessions/decisions——不自动写记忆。
+
 ---
 
 ## 9. 失败分类与回退
