@@ -422,6 +422,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_set.add_argument("--vault-root", default=None)
     sp_state_set.add_argument("--dry-run", action="store_true")
 
+    sp_rules = sub.add_parser(
+        "rules", help="read-only rule sources/precedence (personal/company/project/packs)",
+    )
+    rules_sub = sp_rules.add_subparsers(dest="rules_cmd", metavar="<subcommand>", required=True)
+    sp_rules_show = rules_sub.add_parser("show", help="show precedence + source files")
+    sp_rules_show.add_argument("--project", required=True)
+    sp_rules_show.add_argument("--vault-root", default=None)
+    sp_rules_show.add_argument("--json", action="store_true")
+
     from aiflow.core.handoff_gate import NEXT_STAGES as _NEXT_STAGES
     sp_handoff = sub.add_parser("handoff", help="task handoffs (frontmatter + quality gate)")
     handoff_sub = sp_handoff.add_subparsers(dest="handoff_cmd", metavar="<subcommand>", required=True)
@@ -3052,6 +3061,19 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_project(args)
     if args.cmd == "state":
         return _cmd_state(args)
+    if args.cmd == "rules":
+        from aiflow.tools.rules import show_rules
+        if args.rules_cmd != "show":
+            print("error: rules <subcommand> required (show)", file=sys.stderr)
+            return 2
+        r = show_rules(args.project, vault_root=args.vault_root)
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("markdown") or r.to_json())
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.cmd == "handoff":
         return _cmd_handoff(args)
     if args.cmd == "stage":

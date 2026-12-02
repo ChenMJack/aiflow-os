@@ -1,6 +1,6 @@
 # 公司项目的规则、记忆与角色 Skill 模型（草案）
 
-> 层级：L2 计划｜状态：📝 草案（2026-12-02）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
+> 层级：L2 计划｜状态：🚧 P0/P1 已实现（2026-12-02）；P2 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
 > 目的：回答两件事：
 > 1. 为什么开发 aiflow 时，新对话经常不按 CLAUDE.md/对话规则走？
 > 2. 去一个新公司用 aiflow 时，公司规则、项目记忆、角色 skill、个人默认偏好该怎么分层和落地？
@@ -192,18 +192,20 @@ defaults:
 
 ## 6. 分阶段计划
 
-### P0：让新对话先按规则走（解决当前痛点）
+### P0：让新对话先按规则走（解决当前痛点）✅ 2026-12-02
 
-- `CLAUDE.md` 顶部加 5-8 行硬规则（交互面板、双平台、无痕、原子单元、先报告、读 STATUS §1）。
-- 可选：项目 `.claude/settings.json` 加 SessionStart hook，注入同一份清单（需批准）。
-- 不改全局 `CLAUDE.md`（除非同时修改 R-Meta-2 白名单）。
-- 验收：新开对话，模型不靠用户提醒也能先读 STATUS §1、用面板回复、按原子单元停下。
+- `CLAUDE.md` 顶部 6 条硬规则 + 1 页路由；`READING_MAP` 唯一文档地图；STATUS 瘦身。
+- 未做：项目 `.claude/settings.json` 的 SessionStart hook（需批准）。
+- 验收：Phase 5 新对话演练通过（0 次重问背景）。
 
-### P1：个人默认 + 规则优先级
+### P1：个人默认 + 规则优先级 ✅ 2026-12-02（部分）
 
-- `vault/personal/defaults.yaml` + 加载器；`state.constraints` 记录生效规则。
-- `conductor start/packet` 显示“个人默认/公司规则/项目规则”来源。
-- 验收：没接公司工具时，默认确认/平台/交互规则生效；覆盖关系可见。
+- `aiflow rules show --project <p> [--json]`：只读解析优先级
+  `安全 > 任务 > 项目 > 公司 > 个人 > 行业包`，列出项目/公司/个人/行业包来源。
+- `vault/personal/defaults.yaml` 加载器：内置默认 + 文件深合并；缺失时用 built-in。
+- `conductor start` packet 增加“规则来源”段（项目 standards/constraints、公司 rules、个人默认、行业包）。
+- 测试：`tests/contract/test_rules.py` 5 条 + packet 断言。
+- 未做：`state.constraints` 自动记录生效规则（目前只展示）；语义合并自然语言规则（设计上不做）。
 
 ### P2：公司级规则 + rules stage
 

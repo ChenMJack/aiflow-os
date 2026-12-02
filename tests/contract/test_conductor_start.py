@@ -111,6 +111,7 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "不要再手工跑 brief/doctor/analyze" in packet
     assert "conductor stage start" in packet
     assert "conductor stage finish" in packet
+    assert "规则来源" in packet and "built-in" in packet
     assert "role=conductor" in packet
     assert "state.role 保留上一个 worker 角色" in packet
     # packet 里的命令要自带 vault-root，避免新会话漏掉环境变量时找不到 state

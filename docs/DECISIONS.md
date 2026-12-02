@@ -645,4 +645,18 @@
 
 ---
 
-_最后更新：2026-12-02｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-086：规则优先级与 `rules show` 只读解析
+
+- **背景**：公司/项目/个人规则来源分散；新对话需要知道“先读哪些规则、谁覆盖谁”，但不能自动把自然语言规则合并成硬策略。
+- **选择**：
+  1. 优先级：安全红线 > 本轮任务 > 项目（standards/constraints）> 公司（`vault/companies/<company>/rules`）> 个人默认（`vault/personal/defaults.yaml` + thinking-profile）> 行业包。
+  2. `aiflow rules show --project <p> [--json]` 只读列出来源文件/约束/个人默认/行业包；不自动合并自然语言规则。
+  3. 个人默认用内置默认 + `defaults.yaml` 深合并；缺失时用 built-in。
+  4. `conductor start` packet 增加“规则来源”段；真正语义判断仍由主 CC/角色读文件完成。
+- **否决**：把公司规则硬编码进 Python；自动把 Markdown 规则合并成 policy；只做 UI 不提供 CLI。
+- **后果**：规则可见、可审计；但不自动执行；P2 的 `rules` stage 负责从文档提取到 `standards/`，用户确认后才写。
+- **复评**：真实公司项目使用 2+ 次后，看 `rules show` 是否够用，是否需要结构化规则（YAML）而不是 Markdown。
+
+---
+
+_最后更新：2026-12-02｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

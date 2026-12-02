@@ -31,7 +31,9 @@ aiflow/                         # 仓库根
 │   │       ├── references/      # 默认只登记路径；--copy 才复制
 │   │       ├── docs/            # 你手动放置的文档；aiflow 只读不自动复制
 │   │       └── events.jsonl
-│   ├── personal/               # 跨项目个人知识（thinking-profile.md + career/）
+│   ├── companies/              # 公司级规则/知识（新，按需；见 COMPANY_CONTEXT_MODEL）
+│   │   └── <company>/rules/
+│   ├── personal/               # 跨项目个人知识（thinking-profile.md + defaults.yaml + career/）
 │   └── exports/                # 导出包
 ├── data/                       # 运行时缓存/执行配置/DB/RAG（可大，可外置）
 └── ...
@@ -45,7 +47,8 @@ aiflow/                         # 仓库根
 - `vault/projects/<project>/`：公司/项目记忆，含公司规范与决策。
 - **项目指示**：`vault/projects/index.yaml`（代码路径 → 项目目录）+ `<p>/PROJECT.md`（人读）+ `state.yaml`（机器）；**代码只存指针，不复制**。
 - **文档**：默认读原路径（`references/index.json` 只记路径）；你也可以手动把文档放 `vault/projects/<p>/docs/`；aiflow **不自动复制**。
-- `vault/personal/`：跨公司可复用经验（调试套路/架构模式/角色心得/思维画像）+ `career/`（能力地图/学习计划/复盘/问题），显式提升，不含公司机密。
+- `vault/personal/`：跨公司可复用经验（调试套路/架构模式/角色心得/思维画像）+ `defaults.yaml`（个人默认：交互/平台/确认阈值）+ `career/`（能力地图/学习计划/复盘/问题），显式提升，不含公司机密。
+- `vault/companies/<company>/rules/`：公司级规则（standards/limits/permissions，按需；只存派生规则+路径引用，不复制公司原文）。
 - **多项目**：每个项目独立 `state.yaml`/`handoffs/`；可同时开多个主 CC，互不干扰。
 
 ### 1.2 存储分工（v4.1 统一）
@@ -344,6 +347,7 @@ review_at: 2027-02-26
 ### 4.6 跨项目个人知识
 
 - `vault/personal/` 存可复用经验（调试套路、架构模式、工具坑、角色心得）。
+- `vault/personal/defaults.yaml`：个人默认（交互/平台/确认阈值）；`aiflow rules show` 读取并与内置默认深合并；缺失时用 built-in。
 - `vault/personal/thinking-profile.md` 是一等资产：记录你的分析顺序、输出结构、提问偏好、证据标准、讨厌的 AI 行为；角色 `read_first` 必读；teach-back 差异经你确认后回写。
 - `vault/personal/career/`：`competency-map.md` / `learning-plan.md` / `architecture/` / `management/` / `reflections/` / `questions/` / `mentor/<date>/` / `reviews/<quarter>.md`；任务+学习并重；每次任务 1-3 个复盘，每季度更新地图/计划。Schema：`docs/schema/career.schema.yaml`；CLI：`aiflow career due/mentor/review/question/learning/import`。
 - 只有你显式“提升”才写入；默认不自动跨项目复制。

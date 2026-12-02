@@ -294,6 +294,28 @@ def _render_packet(
                 f"{analyze_data.get('symbols_count')} symbols"
             )
 
+    from aiflow.tools.rules import resolve_rules
+
+    rules_data, _rules_err = resolve_rules(project_name, vault_root=vault)
+    if rules_data:
+        personal = rules_data.get("personal") or {}
+        defaults = personal.get("defaults") or {}
+        lines += [
+            "",
+            "## 规则来源（安全 > 任务 > 项目 > 公司 > 个人 > 行业包）",
+            "",
+            f"- project: standards={rules_data['project_rules']['count']} file(s); "
+            f"constraints={rules_data['project_rules']['constraints'] or '[]'}",
+            f"- company: {rules_data['company_rules']['count']} file(s)"
+            + (f" ({rules_data['company_rules']['rules_dir']})"
+               if rules_data['company_rules']['rules_dir'] else ""),
+            f"- personal: {'vault/personal/defaults.yaml' if personal.get('defaults_exists') else 'built-in'}; "
+            f"interaction.replies={(defaults.get('interaction') or {}).get('replies')}",
+            f"- packs: {rules_data['packs']['industry']} "
+            f"({'exists' if rules_data['packs']['exists'] else 'missing'})",
+            "- note: 这里只列来源；主 CC/角色需读文件，不会自动合并自然语言规则。",
+        ]
+
     lines += ["", "## 剧本阶段", ""]
     project_dir = vault / "projects" / project_name
     stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
