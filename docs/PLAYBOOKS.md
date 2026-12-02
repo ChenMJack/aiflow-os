@@ -306,7 +306,7 @@ next:
 - **流程图**：`playbooks/*.yaml` 的 `stages` 就是节点；可选 `edges` 表达显式回退/跳转；没有 `edges` 时按 `stages` 顺序。
 - **节点**：`id` + `role` + `entry` + `outputs`；`role: conductor` 表示主 CC 帽子。
 - **边**：成功边按顺序；失败边按 `PLAYBOOKS` §5 的失败分类；最多 3 轮。
-- **可视化**：只读看板先显示“阶段/角色/时间/产物”；编辑器后置（Phase 3-4）。
+- **可视化**：UI 分阶段：只读看板已实现；编辑器/会话工作台按 `docs/UI_WORKBENCH.md`。
 - **边界**：图只是声明式视图；主 CC 仍是执行者；不引入通用 workflow DSL/执行器。
 
 ### 11.5 `architecture_review`（Phase 1-2）

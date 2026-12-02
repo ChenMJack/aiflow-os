@@ -1,7 +1,7 @@
 # Offline / air-gapped 审计（Phase 3 P3-8）
 
 > 层级：L2 审计｜状态：✅ 完成｜日期：2026-11-27
-> 上位：`docs/PORTABLE_DISTRIBUTION.md`、`docs/VAULT.md`、`docs/PHASE3_PLAN.md`
+> 上位：`docs/PORTABLE_DISTRIBUTION.md`、`docs/VAULT.md`、`docs/archive/phases/PHASE3_PLAN.md`
 > 结论：offline 安装与打包能力**已实现**；P3-8 只补审计、回归测试与边界说明，不重复造轮子。
 
 ---

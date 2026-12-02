@@ -45,7 +45,7 @@
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback；
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目的 `.gitignore`；
 - 不改全局 `pip.conf`/终端环境；
-- **全局写入仅限三类，均 opt-in、可卸载**：`~/.claude.json` 的 MCP 条目；可选的 `~/.claude/skills/`（`aiflow setup --install-cc-skills`）；可选的 `~/.aiflow/policy.global.yaml`（全局 policy）。
+- **全局写入仅限**：`~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `defaults.yaml`、`policy.global.yaml`）；`~/.claude.json` 的 MCP 条目；可选 `~/.claude/skills/`。均 opt-in、可卸载。
 
 ### 4. 知识外置
 
@@ -85,7 +85,7 @@
 
 ### 牺牲 3：个人 ↔ 通用产品 → 选个人
 
-**先为你自己好用**，不为假想的其他用户做安装器/Windows 兼容/可视化。
+**先为你自己好用**；跨平台（Windows/Linux）与可视化是你的真实需求，但不为通用产品做安装器/多用户/重型 GUI。
 跨公司可移植是需求；通用产品化不是。
 
 ---
@@ -123,4 +123,4 @@
 
 ---
 
-_最后更新：2026-11-27｜v4.1 宪法；产品形态见 `BLUEPRINT.md`；Current/Target 见 `STATUS.md` §0。_
+_最后更新：2026-12-02｜v4.3 宪法；Windows/可视化作为个人真实需求；全局写入白名单含 `~/.aiflow/`。产品形态见 `BLUEPRINT.md`；Current/Target 见 `STATUS.md` §0。_

@@ -43,7 +43,7 @@
 - 不做全自动写代码/全自动修复（关键决定由你确认）。
 - 不替代你思考（用 teach-back 逼你自己理解）。
 - 不污染公司项目（未授权零写入；授权后 gate + manifest + rollback）。
-- 不做重型 GUI（先做只读看板，编辑器后置）。
+- 不做重型/通用多用户 GUI；UI 分阶段：只读看板已实现，编辑器/workbench 按 `docs/UI_WORKBENCH.md`。
 
 ### 1.4 约束
 
@@ -98,7 +98,7 @@ role: project-analyst | requirement | developer | debugger | reviewer | architec
 ### 2.2 分层
 
 ```text
-L4  UI / 观测（可选，后置）：只读看板
+L4  UI / 观测（可选，分阶段）：只读看板 + 会话工作台
 L3  Conductor（主 CC + conductor skill）：流程/派角色/回退
 L2  Roles（角色子对话）：分析/需求/开发/评审/git/...
 L1  Vault + State + Handoff：角色/剧本/项目记忆/交接
@@ -144,7 +144,7 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 | 复审振荡 | 来回改不过 | 失败分类/轮数上限 |
 | 记忆幻觉 | 主 CC 写错总结 | 结构化 + 你确认 |
 | token 爆炸 | 子 agent 太多 | 预算/小角色/hat switching |
-| UI 过度 | 做编辑器花太多时间 | 只读看板先 |
+| UI 过度 | 做编辑器花太多时间 | 分阶段；先只读/会话时间线 |
 | 测试脆弱 | UI 自动化误报 | 分级/人工确认 |
 | 无痕例外 | 写着写着污染项目 | patch gate/scaffold 授权 |
 | 合规 | 公司数据进云 | company/purge/脱敏 |
@@ -162,39 +162,16 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 - 场地：`test_camera_qt` **只读** + 自建/个人临时小项目 + 可选真实小任务；**不复制公司代码**。
 - 验证 8 项：conductor skill / 子 agent 独立上下文 / 工具访问 / 提问中转 / patch+权威 diff / state 恢复 / events 看板 / 零写入。
 - Go/No-Go：至少 6/8 通过；“零写入”“state 恢复”“patch+diff”必须通过。
-- 产出 `docs/STATUS.md` 的 Phase -1 记录 + 一份 `docs/FEASIBILITY.md`；**Phase -1 结束提交 FEASIBILITY.md，草稿不提交**。
+- 产出 `docs/STATUS.md` 的 Phase -1 记录 + 一份 `docs/archive/acceptance/FEASIBILITY.md`；**Phase -1 结束提交 FEASIBILITY.md，草稿不提交**。
 - 不改 aiflow 核心代码；不改公司项目。
 
 详见 `CONDUCTOR.md` §Phase -1 与 `STATUS.md`。
 
 ---
 
-## 5. 文档地图（下一对话按这个读）
+## 5. 文档地图
 
-| 文档 | 回答什么 | 何时读 |
-|---|---|---|
-| `BLUEPRINT.md` | 为什么、要什么、不做什么 | **第一个读** |
-| `STATUS.md` | 现在做到哪、下一步、已知缺口 | 接手时读 |
-| `EVOLUTION.md` | 理想与现实、当前进化路线、Phase A–D 与 gate | 战略复盘/路线变更时读 |
-| `ARCHITECTURE.md` | 分层、边界、红线、关键契约 | 设计/改代码前读 |
-| `CONDUCTOR.md` | 主 CC 怎么指挥、状态机、回退、预算 | 做流程/角色调度时读 |
-| `ROLES.md` | 角色契约、提问协议、角色清单、评估 | 加/改角色时读 |
-| `PLAYBOOKS.md` | 7 条剧本、阶段、失败回退、路线变更 | 做流程/剧本时读 |
-| `VAULT.md` | vault/state/handoff/memory schema、导出、合规 | 做记忆/交接/存储时读 |
-| `../CONVERSATION_RULES.md` | CC 在本仓库的工作规则、边界、文档纪律 | 接手/提交前读 |
-| `PROFILES.md` | 执行层 Profile v2 | 接新项目/加 adapter 时读 |
-| `EVIDENCE_AND_RAG.md` | 证据、知识、RAG | 做证据/检索时读 |
-| `../TESTING.md` | 测试策略、Phase -1、角色评估 | 改代码/验收时读 |
-| `PLAYBOOK_NEW_COMPANY.md` | 用户视角：新公司从零到日常 | 实际使用前读 |
-| `DECISIONS.md` | 活跃 ADR | 改架构/推翻旧决定时读 |
-| `FUTURE_BACKLOG.md` | 后置/待评估 | 想加功能前读 |
-| `extending.md` | 加角色/剧本/工具/adapter | 扩展时读 |
-| `environment.md` | 环境/多系统/跨平台 | 按任务 |
-| `PORTABLE_DISTRIBUTION.md` | 便携/离线包 | 安装/换公司 |
-| `WINDOWS_ACCEPTANCE.md` | Windows 验收 | Windows 时 |
-| `analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） | 追溯差距时 |
-| `analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） | 场景/行业包/Career/路线时 |
-| `docs/schema/` | state/role/playbook/handoff/pack schema | Phase 0 建 |
+唯一文档地图见 [`READING_MAP.md`](READING_MAP.md)：按“任务 → 读哪些”组织，并标明唯一事实源与默认不要读的历史/分析稿。
 
 **归档**：`docs/archive/` 是历史记录，不是当前路线；按编号/关键词检索，不全文读。
 

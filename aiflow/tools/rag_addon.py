@@ -10,7 +10,7 @@
 - 不联网：只从本地 add-on 归档安装；
 - core runtime 不含 RAG，本模块也不在 import 时加载 RAG 依赖。
 
-归档布局（见 docs/PHASE4_RAG_ADDON_PLAN.md）：
+归档布局（见 docs/archive/phases/PHASE4_RAG_ADDON_PLAN.md）：
   rag/ADDON.json
   rag/SHA256SUMS
   rag/wheels/*.whl

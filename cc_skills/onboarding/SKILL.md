@@ -9,7 +9,7 @@ description: 第一次在新电脑/新公司使用 aiflow：选择绿色运行�
 场景：**在 aiflow 工具目录**——绿色运行时的根目录（含 `aiflow` + `RUNTIME.json`），或解压后的 `.venv` 工具目录；**不是公司项目目录**。
 目标：用户只回答选项；CC 执行、验证，最后明确提示重启。
 
-完整绿色版手册与可复制提示词：aiflow 工具目录下的 `docs/BOOTSTRAP_GREEN.md`。
+完整流程与可复制提示词：aiflow 工具目录下的 `docs/ONBOARDING.md`；绿色运行时完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
 
 ## 0. 硬边界（先读）
 
@@ -17,7 +17,7 @@ description: 第一次在新电脑/新公司使用 aiflow：选择绿色运行�
 - 绿色路线只写 runtime 目录 + `~/.claude.json`；不碰系统 Python/pip，不建 venv。
 - `.venv` 路线只写工具目录 `.venv` + `~/.claude.json`；不碰系统 site-packages/pip.conf。
 - 不写公司项目目录；不建 `.mcp.json` / `.aiflow/` / 项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
-- 不改全局 `pip.conf` / 终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
+- 不改全局 `pip.conf` / 终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
 - aiflow 不调用任何 LLM/API；不需要读取、回显或写盘 API key。
 - **不要在 aiflow 源码仓库根目录或 `runtime/app/` 里执行本流程**：那里的 `CLAUDE.md` 是“开发 aiflow”，不是“安装 aiflow”。若当前目录有这种 `CLAUDE.md`，停下并让用户改开 **runtime 根目录**（含 `aiflow` + `RUNTIME.json`）。
 
@@ -91,7 +91,7 @@ cd <runtime 根目录>
 ./aiflow doctor
 ```
 
-如果 `runtime add-rag` 不存在：runtime 是旧包，先让用户用当前 HEAD 重建（见 `docs/PHASE4_P4-10_REPORT.md`），不要手写复制 wheel。
+如果 `runtime add-rag` 不存在：runtime 是旧包，先让用户用当前 HEAD 重建（见 `docs/archive/phases/PHASE4_P4-10_REPORT.md`），不要手写复制 wheel。
 
 ### 4.2 `.venv` 路线
 
@@ -130,7 +130,7 @@ aiflow serve --check
 
 ## 参考
 
-- aiflow 工具目录 `docs/BOOTSTRAP_GREEN.md`（绿色运行时完整自举 + 普通 CC 提示词）
-- aiflow 工具目录 `docs/PLAYBOOK_NEW_COMPANY.md` §1
+- aiflow 工具目录 `docs/ONBOARDING.md`（安装/注册/第二个对话）
 - aiflow 工具目录 `docs/PORTABLE_DISTRIBUTION.md` §2B
-- aiflow 工具目录 `docs/PHASE4_P4-10_REPORT.md`（RAG 外挂包）
+- aiflow 工具目录 `docs/WINDOWS.md`（Windows 特有）
+- aiflow 工具目录 `docs/archive/phases/PHASE4_P4-10_REPORT.md`（RAG 外挂包历史证据）

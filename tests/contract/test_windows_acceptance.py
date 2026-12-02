@@ -7,7 +7,7 @@
 契约：
   - scripts/accept_windows.ps1 存在，使用隔离 USERPROFILE/HOME，覆盖
     install.ps1 -Offline → serve --check(10 tools) → uninstall；
-  - docs/WINDOWS_ACCEPTANCE.md 给出一条命令、通过标准与 Windows CC 提示词；
+  - docs/WINDOWS.md 给出一条命令、通过标准与 Windows CC 提示词；
   - 文档与脚本互相引用，避免“文档说了但脚本没有”。
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "accept_windows.ps1"
-DOC = REPO / "docs" / "WINDOWS_ACCEPTANCE.md"
+DOC = REPO / "docs" / "WINDOWS.md"
 
 
 def test_accept_windows_script_covers_required_steps_and_isolation():

@@ -94,11 +94,11 @@
 
 ## 5. Phase -1 可行性验证（v4 新增）
 
-> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准）；草稿不提交；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束提交 `docs/FEASIBILITY.md`。
+> **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准）；草稿不提交；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束提交 `docs/archive/acceptance/FEASIBILITY.md`。
 
 | # | 验证 | 通过标准 | 记录 |
 |---|---|---|---|
-| F-1 | conductor skill | 主 CC 能加载并按步骤执行 | `FEASIBILITY.md` |
+| F-1 | conductor skill | 主 CC 能加载并按步骤执行 | `docs/archive/acceptance/FEASIBILITY.md` |
 | F-2 | 子 agent 独立上下文 | 只靠传入文件+prompt 工作 | 同上 |
 | F-3 | 子 agent 工具访问 | 能调 CLI/MCP；不能则主 CC 代执行 | 同上 |
 | F-4 | 提问中转 | 批量问、发回；不能则重开成本可接受 | 同上 |
@@ -144,7 +144,7 @@
 
 - 旧 W0-W6、Stage B/C、P0-P2 的断言表已归档到 `docs/archive/`。
 - 当前以 `pytest -q` + 本文 §2-§7 为准。
-- 旧 C3/C6 的 Windows/RAG 实测记录见 `docs/archive/PROGRESS.md`、`docs/archive/RESUME_PRE_V4.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/WINDOWS_ACCEPTANCE.md`。
+- 旧 C3/C6 的 Windows/RAG 实测记录见 `docs/archive/PROGRESS.md`、`docs/archive/RESUME_PRE_V4.md`、`docs/PORTABLE_DISTRIBUTION.md`、`docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`。
 - 旧测试仍有效：无痕、原子性、policy、adapter、profile、case、knowledge、RAG 等。
 
 ---

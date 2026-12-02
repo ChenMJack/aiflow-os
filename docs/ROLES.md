@@ -178,7 +178,7 @@ eval:
 - `aiflow role eval record ... --label independent-<date>` 写入 `evals/<label>/`，不覆盖 baseline。
 - `aiflow role eval summary --label ...` / `coverage --label ...` 查看与审计覆盖率。
 - 独立评估必须有真实任务证据；无证据不补分；desk evaluation 要标明不是 live run。
-- 当前报告：`docs/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
+- 历史报告（归档）：`docs/archive/acceptance/ROLE_EVAL_INDEPENDENT_2026-11-28.md`。
 
 ---
 

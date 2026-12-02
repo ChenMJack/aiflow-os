@@ -39,7 +39,7 @@ cd aiflow
 
 aiflow **不调用任何 LLM/API**；不需要 API key。RAG 可选，不默认装。
 
-> 绿色运行时（无系统 Python）与“普通 CC 自举”流程：`docs/BOOTSTRAP_GREEN.md`。
+> 绿色运行时（无系统 Python）与“普通 CC 自举”流程：`docs/ONBOARDING.md`；完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
 
 ### 2.2 注册到 CC
 
@@ -148,7 +148,7 @@ vault/                     # 仓库根；单独携带
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`（本仓库 `.gitignore` 改动走确认档）。
-- 不改全局 `pip.conf`/终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json` 的 MCP 条目、可选的 `~/.claude/skills/`、可选的 `~/.aiflow/policy.global.yaml`。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
 - 公司数据：默认只存派生规则 + 引用；`--copy` 显式；`company purge` 同时清 data 与 vault 项目记忆；不默认云同步。
 
 ---
@@ -167,41 +167,15 @@ aiflow clean --purge --global-cache --yes
 
 ## 8. 文档地图
 
-| 文档 | 回答什么 |
-|---|---|
-| `docs/BLUEPRINT.md` | 为什么、要什么、不做什么 |
-| `docs/STATUS.md` | 现在做到哪、下一步 |
-| `docs/EVOLUTION.md` | 理想与现实、进化路线、Phase A–D 与 gate |
-| `docs/REAL_USE_TEST.md` | 真实使用测试协议（总 CC 开子 CC 模拟用户） |
-| `ARCHITECTURE.md` | 分层、边界、红线 |
-| `docs/CONDUCTOR.md` | 主 CC 怎么指挥 |
-| `docs/ROLES.md` | 角色契约/清单/评估 |
-| `docs/PLAYBOOKS.md` | 剧本/阶段/回退 |
-| `docs/VAULT.md` | 状态/交接/记忆 |
-| `CONVERSATION_RULES.md` | CC 工作规则 |
-| `docs/PROFILES.md` | Profile v2 |
-| `docs/EVIDENCE_AND_RAG.md` | 证据/知识/RAG |
-| `TESTING.md` | 测试/Phase -1/角色评估 |
-| `docs/PLAYBOOK_NEW_COMPANY.md` | 新公司流程 |
-| `docs/DECISIONS.md` | 活跃 ADR |
-| `docs/FUTURE_BACKLOG.md` | 后置/待评估 |
-| `docs/extending.md` | 加角色/剧本/工具/adapter |
-| `docs/environment.md` | 环境/多系统 |
-| `docs/PORTABLE_DISTRIBUTION.md` | 便携/离线包 |
-| `docs/WINDOWS_ACCEPTANCE.md` | Windows 验收 |
-| `docs/analysis/VISION_AND_GAP_2026-11-27.md` | 分析稿（非基线） |
-| `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md` | 战略稿（非基线） |
-| `docs/schema/` | 核心 schema（Phase 0 建） |
+唯一文档地图在 [`docs/READING_MAP.md`](docs/READING_MAP.md)：按“任务 → 读哪些”组织，并标明唯一事实源与默认不要读的历史/分析稿。`CLAUDE.md` 是 1 页路由。
 
-旧 P/W/C 路线已归档到 `docs/archive/`。
+旧 P/W/C 路线与历史报告在 `docs/archive/`，不在接手路径。
 
 ---
 
 ## 9. 当前阶段
 
-Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证阶段。三轮 A/B 结论与下一步见 `docs/STATUS.md` §1 与 `docs/EVOLUTION.md`。
-
-详见 `docs/STATUS.md`。
+Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证阶段。当前状态与下一步只看 `docs/STATUS.md` §0/§7；路线见 `docs/EVOLUTION.md`。
 
 ---
 

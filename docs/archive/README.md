@@ -1,35 +1,48 @@
-# Archive（历史归档）
+# 归档索引（历史证据，不是当前状态）
 
-> 这里存放**不再作为当前主线**的文档，保留历史、便于追溯。
-> **不要全文读**；按编号/关键词检索，或只读与当前问题相关的一段。
+> 层级：归档｜状态：📦 历史｜最后更新：2026-12-02
+> 这里的文档只用于查“当时为什么/当时怎么做”；不要当接手必读，也不要当当前基线。
+> 当前文档地图：`docs/READING_MAP.md`；当前状态：`docs/STATUS.md` §0/§3/§7。
 
-## 当前活跃文档（不要从这里读）
+---
 
-- `docs/BLUEPRINT.md`
-- `docs/STATUS.md`
-- `ARCHITECTURE.md`
-- `docs/CONDUCTOR.md`
-- `docs/ROLES.md`
-- `docs/PLAYBOOKS.md`
-- `docs/VAULT.md`
-- `CONVERSATION_RULES.md`
-- `CLAUDE.md`
-- `README.md`
-- `docs/PROFILES.md`
-- `docs/EVIDENCE_AND_RAG.md`
-- `TESTING.md`
-- `docs/PLAYBOOK_NEW_COMPANY.md`
-- `docs/DECISIONS.md`
-- `docs/FUTURE_BACKLOG.md`
-- `docs/extending.md`
-- `docs/environment.md`
-- `docs/PORTABLE_DISTRIBUTION.md`
-- `docs/WINDOWS_ACCEPTANCE.md`
-- `IDEAS.md`
-- `docs/analysis/VISION_AND_GAP_2026-11-27.md`（分析稿，非基线）
-- `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`（战略稿，非基线）
+## phases/
 
-## 归档内容
+Phase 计划/报告与 P4-* 功能报告：
+
+- `PHASE1_PLAN.md` / `PHASE1_REPORT.md`：Phase 1 计划与验收（lab + 真实副本）。
+- `PHASE2_PLAN.md` / `PHASE2_REPORT.md`：Phase 2 计划与验收（architect/Career/看板等）。
+- `PHASE3_PLAN.md` / `PHASE3_REPORT.md`：Phase 3 计划与验收（tester/manager/packs 等）。
+- `PHASE4_BACKLOG.md` / `PHASE4_REPORT.md`：Phase 4 backlog 与总结。
+- `PHASE4_P4-*.md`：P4-1/2/3/4/5/7/8/9/10 单项报告。
+- `PHASE4_RAG_ADDON_PLAN.md`：RAG 外挂包计划。
+- `CAREER_MENTOR_PLAN.md`：Career mentor/季度复评计划。
+
+## acceptance/
+
+真实项目/评估/可行性证据：
+
+- `FEASIBILITY.md`：Phase -1 Go/No-Go（8/8）。
+- `REAL_PROJECT_ACCEPTANCE.md`：Phase 1 真实项目授权副本验收。
+- `REAL_PROJECT_LAB_D8007.md`：D8007 lab 接入/构建/发现记录。
+- `ROLE_EVAL_INDEPENDENT_2026-11-28.md`：P3-11 独立角色评估。
+
+## onboarding-legacy/
+
+已合并进 `docs/ONBOARDING.md` 的旧流程/命令：
+
+- `PLAYBOOK_NEW_COMPANY.md`：旧“新公司使用手册”。
+- `BOOTSTRAP_GREEN.md`：绿色运行时完整自举命令。
+
+## windows-legacy/
+
+已合并进 `docs/WINDOWS.md` 的旧验收日志：
+
+- `WINDOWS_ACCEPTANCE.md`：早期 Windows 验收（C3/C6/P4-4 清单）。
+- `PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`：P4-4 绿色运行时 Windows 验收。
+- `PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`：P4-10 RAG 外挂包 Windows 验收（F1/F2/F3）。
+
+## 其他归档（v4 前）
 
 | 文件 | 说明 |
 |---|---|
@@ -38,7 +51,7 @@
 | `ROUTE.md` | 旧 W0-W6 路线（已废止） |
 | `PROGRESS.md` / `PROGRESS_2026-11-24.md` | 旧进度快照（状态见 `docs/STATUS.md`） |
 | `RESUME_PRE_V4.md` | 旧中断恢复点（状态见 `docs/STATUS.md`） |
-| `PRODUCT_MODEL.md` | 旧产品模型；**第一/第二对话、懒初始化已并入 `docs/PLAYBOOK_NEW_COMPANY.md` §0.5/§2**；其余并入 BLUEPRINT/ROLES/CONDUCTOR |
+| `PRODUCT_MODEL.md` | 旧产品模型；第一/第二对话已并入 `docs/ONBOARDING.md` §1/§2，其余并入 BLUEPRINT/ROLES/CONDUCTOR |
 | `WORKFLOWS.md` | 旧工作流（已并入 PLAYBOOKS） |
 | `DEEPSEEK_API_NOTES.md` | 内部 LLM 历史（已退役） |
 | `VISION.md` / `OPERATING_MODEL_2026-11-24.md` / `PROJECT_KNOWLEDGE_2026-11-24.md` / `CC_SKILLS_AND_ROLES_2026-11-24.md` | 旧设计快照 |
@@ -47,10 +60,10 @@
 | `HISTORY.md` | P0/P1/P2 批次历史 |
 | `ROUNDS.md` | 旧轮次快照 |
 
-## 规则
+---
 
-- 归档文档**不再更新**；如需新内容，写入活跃文档。
-- 归档文档里的“不做/必须”不等于当前约束；以 `docs/BLUEPRINT.md`/`ARCHITECTURE.md` 为准。
-- 引用归档时标注“历史”，不要当主线。
+## 使用规则
 
-_最后更新：2026-11-27。_
+- 需要引用历史证据时，用 `docs/archive/...` 路径。
+- 当前结论写进活跃文档（STATUS/ONBOARDING/WINDOWS/设计文档），不要把历史日志复制回来。
+- 归档文件不再更新；如需勘误，在活跃文档写“历史勘误”并链接归档。

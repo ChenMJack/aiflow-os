@@ -162,6 +162,7 @@
 - **否决**：先做重型 GUI 编辑器；UI 控制 CC。
 - **后果**：低成本可观测；不阻塞核心。
 - **复评**：Phase 2/3 看是否需要编辑。
+- **状态（2026-12-02）**：已被 ADR-075（编辑后端）/ ADR-080（本地 UI）部分取代；后续工作台见 `docs/UI_WORKBENCH.md`。不要再用本条否决 UI 编辑器。
 
 ---
 
@@ -186,7 +187,7 @@
   1. 3-5 天，VS Code 扩展 + `test_camera_qt` **只读** + 自建/个人临时小项目 + 可选真实小任务；**不复制公司代码**；
   2. 验证 8 项；至少 6/8 通过；“零写入/state 恢复/patch+diff”必须通过；
   3. 不改 aiflow 核心；不改公司项目；
-  4. 产出 `FEASIBILITY.md` + STATUS 记录。
+  4. 产出 `docs/archive/acceptance/FEASIBILITY.md` + STATUS 记录。
 - **否决**：直接正式开发；先重构代码；先做 UI/测试/RAG。
 - **后果**：Go/No-Go 决定是否进入 Phase 0；失败则调整架构。
 - **复评**：Phase -1 结束。
@@ -557,7 +558,7 @@
   - 构建/验收需联网下载 cp311 wheels；网络与约 2GB 体积需用户确认。
   - 现有 venv RAG 路径（`install.sh --with-rag`）保持不变，两条路径并存。
   - **实施记录（2026-11-30，Linux）**：runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；安装 38,676 文件；HC32/SI24R1 106 页/164 块/1024 维，检索命中 C6 基线；卸载后 pylib 2.0GB→49MB、10 工具正常。期间修复 runtime 嵌套 `rag/` 误排除、embedder 模型路径、doctor 提示、cp311 下载参数。Windows 待做。
-- **测试计划**：见 `docs/PHASE4_RAG_ADDON_PLAN.md` §5；契约测试不联网，真实构建/索引为人工验收。
+- **测试计划**：见 `docs/archive/phases/PHASE4_RAG_ADDON_PLAN.md` §5；契约测试不联网，真实构建/索引为人工验收。
 - **复评**：真实项目若长期无系统 Python 且频繁用 RAG，再评估默认随包；若 cp311 缺失关键 wheel，改为 pin 兼容版本或升级运行时 Python。
 
 ---
@@ -584,7 +585,7 @@
   - mentor 仍是 CC 角色；工具提供可审计的会话包、反馈文件路径与关闭状态。
   - 季度复评有记录、有 stale 检查，但不替代人的判断。
   - 新增命令与 schema 字段需要契约测试；旧 career.yaml 不需要迁移。
-- **测试计划**：见 `docs/CAREER_MENTOR_PLAN.md` §5；不联网、不调用 LLM、Windows/Linux 双平台。
+- **测试计划**：见 `docs/archive/phases/CAREER_MENTOR_PLAN.md` §5；不联网、不调用 LLM、Windows/Linux 双平台。
 - **实施记录（2026-11-30）**：`career due/mentor open|close/review/question/learning` 已实现；schema 增加可选 `reviews`/`mentor_sessions`；10 条契约测试；Linux full 1670 passed + 1 skipped、fast 1502/169 deselected；含 Markdown import。
 - **复评**：真实使用 2-3 个季度后，如果 due/close 仍靠手动忽略，再考虑提醒/看板增强；不提前做调度器。
 
@@ -639,6 +640,7 @@
   - 已有 MCP server 需重启才能读新 defaults；`setup --default-workspace` 会提示。
   - defaults 只影响新进程；显式 `--vault-root/--data-root` 仍优先。
   - `default_workspace_dir(cwd)` 仍按 `<name>_<hash>` 命名；与 attach 的 `<project>` 目录名不同，但都落在持久 data 根下（命名收敛留待后续）。
+  - 全局写入白名单同步更新：`~/.aiflow/` 下的配置/策略/默认值/token/pid/备份视为同一类（`WHAT_IT_IS.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md` R-Meta-2）。
 - **复评**：下一轮真实使用测试看“首次进入是否还要传路径”；若仍需要，考虑 `project attach` 时自动写 defaults。
 
 ---

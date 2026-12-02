@@ -32,7 +32,7 @@
 - 12 个角色、7 条剧本、5 个行业包；`role.yaml` + `SKILL.md` + `evals`。
 - 10 个 MCP 工具 + 45+ CLI 子命令；build/run/deploy/serial/debug/logs/collect/RAG/adapter。
 - `vault/projects` 记忆、`handoffs/`、`state.yaml`、`events.jsonl`；write guard；export/import。
-- Linux + Windows 绿色运行时；离线/可移植；1758 tests。
+- Linux + Windows 绿色运行时；离线/可移植；当前测试基线见 `docs/STATUS.md` §3。
 
 **已经验证的**
 - lab 项目接入、build、部署；`architecture_review` 端到端；三轮 A/B。

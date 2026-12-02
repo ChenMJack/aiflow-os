@@ -32,7 +32,8 @@
 | **文档生成/适配（PDF/Word/Excel/Wiki/原理图/BOM/DOORS）** | 部分 | 模板 + `aiflow docs new/lint` 已实现（P2-5/P3-9）；PDF/Word/Excel/Wiki/BOM/DOORS adapter 未做 |
 | **测试角色（UI/数据/通信）** | ✅ 已实现 | P3-1；脚本执行仍需确认 |
 | **图表/可视化生成（Mermaid/HTML，架构图/逻辑图）** | 待评估 | 仍先文字/ASCII |
-| **UI 编辑器/剧本可视化编辑** | ✅ 已实现（基础） | P4-2 `edit serve`；进一步增强后置 |
+| **UI 工作台/会话时间线** | 📝 计划（草案） | 见 [UI_WORKBENCH.md](UI_WORKBENCH.md)；现状 `edit serve` 只编辑资产，不展示当前角色/产物；`dashboard --serve` 只读 |
+| **公司规则/记忆分层 + rules stage** | 📝 计划（草案） | 见 [COMPANY_CONTEXT_MODEL.md](COMPANY_CONTEXT_MODEL.md)；个人默认/公司/项目/任务优先级、`vault/companies/`、docs-first 规则提取、角色 skill 组合、UI 规则检查器 |
 | **角色库/流程图数据模型** | 部分 | `stages` 可枚举；显式 `edges`/版本/dry-run 未定 |
 | **VS Code 集成** | 待评估 | 本地网页够用 |
 | **内嵌 Python 运行时** | ✅ 已实现 | P4-4 绿色运行时（python-build-standalone） |

@@ -19,7 +19,7 @@
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
-- 不改全局 `pip.conf`/终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `defaults.yaml`、`policy.global.yaml`）、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
 - **判断标准**：这次改动是否在用户的项目里留下未授权痕迹？是 → 停下报告。
 
 ### R-Meta-3｜证据优先
@@ -163,11 +163,11 @@
 
 ## 七、文档纪律（重要）
 
-- 活跃文档：`BLUEPRINT`、`STATUS`、`ARCHITECTURE`、`CONDUCTOR`、`ROLES`、`PLAYBOOKS`、`VAULT`、`CONVERSATION_RULES`、`CLAUDE`、`README`、`PROFILES`、`EVIDENCE_AND_RAG`、`TESTING`、`PLAYBOOK_NEW_COMPANY`、`DECISIONS`、`FUTURE_BACKLOG`。
+- 活跃文档：以 `docs/READING_MAP.md` 为准（唯一文档地图）；入口 `CLAUDE.md`，状态 `STATUS.md`；安装/换公司看 `ONBOARDING.md`。
 - 归档文档：`docs/archive/`；不读全文，按编号/关键词检索。
 - 不新增重复状态文档；测试数/平台状态只写 `STATUS.md`。
 - 文档中的旧 P/W/C 编号只作历史，不作为主线。
-- v4 文档必须标 **Current/Target**；未实现的命令（`vault`/`state`/`handoff`/`role`/`playbook`/`export`/`scaffold`/conductor skill）不得写成当前可用。
+- v4 文档必须标 **Current/Target**；已实现命令以 `STATUS.md` §0 Current 列为准，计划/未实现项必须标 Target，不得写成当前可用。
 - 新功能必须先回答“服务哪个阶段/角色/剧本”，否则不做。
 
 ---

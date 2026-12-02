@@ -70,5 +70,5 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 参考
 
-- `docs/PLAYBOOK_NEW_COMPANY.md` §2.1
+- `docs/ONBOARDING.md` §2.2
 - `docs/EVIDENCE_AND_RAG.md`

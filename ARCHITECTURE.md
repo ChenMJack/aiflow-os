@@ -13,7 +13,7 @@
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │ L4  UI / 观测（可选，后置，独立进程）                        │
-│     只读看板：阶段/角色/时间/token 估算/产物/待办              │
+│     只读看板 + 会话工作台（分阶段，见 docs/UI_WORKBENCH.md）   │
 ├──────────────────────────────────────────────────────────────┤
 │ L3  Conductor（主 CC + conductor skill）                     │
 │     读 state/playbook → 提路线 → 派角色 → 收报告 → 校验 →     │
@@ -61,7 +61,7 @@
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`（本仓库 `.gitignore` 改动走确认档）。
-- 不改全局 `pip.conf`/终端环境；全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
+- 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `defaults.yaml`、`policy.global.yaml`）、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
 - 默认路径在工具侧：`vault/`（资产）、`data/workspaces/`（执行配置/缓存），不在 CWD。
 
 **验收**：`git status --porcelain` 为空（除授权 patch）；`pip.conf` mtime 不变；无痕契约测试通过。
@@ -148,7 +148,7 @@
 
 - 不做自治多 Agent/投票/协商。
 - 不做通用 workflow DSL/执行器。
-- 不做重型 GUI（先只读看板）。
+- 不做重型/通用多用户 GUI；UI 分阶段：只读看板已实现，编辑器/workbench 按 `docs/UI_WORKBENCH.md`。
 - 不做全自动写代码/全自动修复。
 - 不做全自动 UI 测试（先计划/脚本，执行确认）。
 - 不默认打包 1.8G RAG；RAG 可选。

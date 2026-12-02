@@ -16,7 +16,7 @@
 | **配件包（可选）** | wheels / RAG 模型 | U 盘/云盘；在线安装可不带 |
 
 - `vault/` 是资产；Phase 0 在本仓库 `.gitignore` 增加 `vault/`（需批准）。
-- **Current**：项目记忆仍在 `data/workspaces/`；Phase 1 迁到 `vault/projects/`。
+- **Current**：项目记忆在 `vault/projects/`；profile/DB/artifacts 在 `data/workspaces/`。
 - 大包外置；本体包小。
 - aiflow **不调用 LLM/API**；不需要 API key。
 
@@ -63,7 +63,7 @@
 ### 1.3 注册（CC 问）
 
 - `aiflow setup`：写 `~/.claude.json` 的 MCP 条目（opt-in、可卸载）。
-- `aiflow setup --install-cc-skills`：**当前只安装 legacy**（onboarding/usage/router/architect/developer/qa）；v4 conductor/roles 在 Phase 1 加入 manifest 后再安装。
+- `aiflow setup --install-cc-skills`：按 `cc_skills/manifest.yaml` 安装（含 v4 conductor/usage/router 与角色 skills）；用 `aiflow setup --status` 查看缺失/过期。
 - 不写项目目录；不建 `.mcp.json`/`.aiflow/`/项目 `CLAUDE.md`。
 
 ### 1.4 自检与重启

@@ -2,7 +2,7 @@
 
 > 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）｜最后更新：2026-12-02
 > **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
-> 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/PLAYBOOK_NEW_COMPANY.md`。
+> 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/ONBOARDING.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
 
 ---
@@ -38,9 +38,9 @@
 - 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB，解压 154MB）+ `.sha256`。
 - 使用：解压后 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
 - 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
-- **P4-10 RAG 外挂包（Linux + Windows 实机验收 PASS）**：`aiflow runtime add-rag --from <addon> [--model-from <models>] --yes`；构建 `scripts/bundle_rag_addon.sh`（默认不产、CPU-only、约 2GB + 2.2GB 模型单独包）。见 `docs/PHASE4_P4-10_REPORT.md`、`docs/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`、ADR-081。
-- **普通 CC 自举/绿色完整流程**：`docs/BOOTSTRAP_GREEN.md`（解压 → 打开 runtime 根目录 → 复制提示词 → 重启）。
-- 证据：`docs/PHASE4_P4-4_REPORT.md`、`docs/PHASE4_P4-10_REPORT.md`、ADR-076。
+- **P4-10 RAG 外挂包（Linux + Windows 实机验收 PASS）**：`aiflow runtime add-rag --from <addon> [--model-from <models>] --yes`；构建 `scripts/bundle_rag_addon.sh`（默认不产、CPU-only、约 2GB + 2.2GB 模型单独包）。见 `docs/archive/phases/PHASE4_P4-10_REPORT.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`、ADR-081。
+- **普通 CC 自举/绿色流程**：`docs/ONBOARDING.md`（解压 → 打开 runtime 根目录 → 复制提示词 → 重启）；完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
+- 证据：`docs/archive/phases/PHASE4_P4-4_REPORT.md`、`docs/archive/phases/PHASE4_P4-10_REPORT.md`、ADR-076。
 
 ---
 
@@ -167,7 +167,7 @@ dist/
 - 所有依赖装进 `<aiflow>/.venv`；
 - `PIP_CACHE_DIR` 指向 `<aiflow>/.venv/.pip-cache`；离线模式不需要缓存；
 - 不写 `pip.conf`、`~/.bashrc`、公司项目 `.gitignore`；
-- 全局写入仅限三类，均 opt-in、可卸载：`~/.claude.json` 的 MCP 条目（`aiflow setup` 写，`--uninstall-mcp` 移除）；可选的 `~/.claude/skills/`（`--install-cc-skills`）；可选的 `~/.aiflow/policy.global.yaml`（全局 policy）；
+- 全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `policy.global.yaml`、`defaults.yaml`）、`~/.claude.json` 的 MCP 条目（`aiflow setup` 写，`--uninstall-mcp` 移除）、可选 `~/.claude/skills/`（`--install-cc-skills`）；均 opt-in、可卸载；
 - `data/` 工具侧；`vault/` 是资产；`company purge` 可清公司数据；
 - 构建/运行产物在 profile 指定的工具侧 `build_dir`。
 
@@ -191,8 +191,8 @@ dist/
 - [x] `~/.config/pip/pip.conf` mtime 未变。
 - [x] uninstall 后 `~/.claude.json` 无 aiflow 条目；只删 aiflow skills；用户技能保留。
 - [x] 包内 SHA256 / 版本 / 平台 / Python 版本齐全且可校验。
-- [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 core+wheels 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`）；**Windows RAG 2026-11-25 通过**（HEAD `407000a`；入口见 `docs/WINDOWS_ACCEPTANCE.md`）。**测试数见 `docs/STATUS.md`。**
-- [x] Windows C6 复验（2026-11-25，HEAD `7505ecd`）：`accept_windows.ps1 -WithRag` PASS；wirelessLed 2 PDF 离线索引 106 页/164 块/1024 维；见 `docs/WINDOWS_ACCEPTANCE.md` §10。**测试数见 `docs/STATUS.md`。**
+- [x] Windows 与 Linux 各跑一次：Linux 已实测；**Windows 真机 core+wheels 2026-11-24 通过**（`accept_windows.ps1` → `RESULT: PASS`，HEAD `e6c8657`）；**Windows RAG 2026-11-25 通过**（HEAD `407000a`；入口见 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`）。**测试数见 `docs/STATUS.md`。**
+- [x] Windows C6 复验（2026-11-25，HEAD `7505ecd`）：`accept_windows.ps1 -WithRag` PASS；wirelessLed 2 PDF 离线索引 106 页/164 块/1024 维；见 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md` §10。**测试数见 `docs/STATUS.md`。**
 - [x] Linux RAG CPU 包：`dist/aiflow-0.1.0-wheels-linux-x86_64-cp310-rag-cpu.tar.gz`（1.8G）→ 离线 `install.sh --offline --with-rag` → 10 tools；`torch 2.14.1+cpu`；无 nvidia；`embed_texts` 1024 维 norm=1.0。
 - [x] Windows RAG 包：`dist/aiflow-0.1.0-wheels-windows-x86_64-cp312-rag-cpu.zip`（1.7G）→ `accept_windows.ps1 -WithRag -TorchVersion 2.14.1` → `RESULT: PASS` @ `407000a`；`torch 2.14.1+cpu`；无 nvidia；`embed_texts` 1024 维；真实 `~/.claude.json` 未变。
 

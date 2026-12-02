@@ -78,4 +78,4 @@ aiflow hooks uninstall --yes
 
 - `tests/contract/test_hooks_write_guard.py`（34 条）：策略、路径逃逸、决策、hook 协议、安装/卸载。
 - `/tmp/aiflow-hook-lab` 端到端：子 agent 写假公司目录 → 拒绝；写 vault → 放行；Bash 写 → 拒绝；主 CC 写公司目录 → 放行；公司目录仅主 CC 文件存在。
-- 证据与残余风险见 `docs/PHASE4_REPORT.md`。
+- 证据与残余风险见 `docs/archive/phases/PHASE4_REPORT.md`。

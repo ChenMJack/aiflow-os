@@ -246,7 +246,7 @@
 | `role.yaml` / `playbook.yaml` | 角色/剧本契约 | **不存在**；`cc_skills/roles/*` 是旧薄视角 | 目标态，未实现 |
 | `events.jsonl` | 主 CC 写、看板读 | **不存在**；只有 `ledger.jsonl` | 目标态，未实现 |
 | conductor skill | `aiflow-conductor` | **不存在**；manifest 无 conductor | 目标态，未实现 |
-| `FEASIBILITY.md` | Phase -1 产出 | **不存在** | 预期（Phase -1 未开始） |
+| `docs/archive/acceptance/FEASIBILITY.md` | Phase -1 产出 | **不存在** | 预期（Phase -1 未开始） |
 | CLI `state/handoff/role/playbook` | `README` §5 说走 CLI | **CLI 无这些子命令** | 文档超前 |
 | CLI `export` / `scaffold` | `VAULT` §4.8/§6、`PLAYBOOKS` §10、`PLAYBOOK_NEW_COMPANY` §4 | **CLI 无 export/scaffold** | 目标态，未实现 |
 | `aiflow setup --install-cc-skills` | 安装 conductor/roles | 只安装 legacy manifest：onboarding/usage/router/architect/developer/qa | 部分实现，v4 角色缺失 |
@@ -294,7 +294,7 @@
 19. 统一状态词汇（`ready` / `ready_for_review`）。
 20. 把 `PORTABLE_DISTRIBUTION`/`WINDOWS_ACCEPTANCE` 的测试数改成“见 STATUS”。
 21. 统一 `autonomous` 术语（旧模式叫 evidence-chain/自动取证）。
-22. 补文档地图：`extending.md`、`environment.md`、`PORTABLE_DISTRIBUTION.md`、`WINDOWS_ACCEPTANCE.md` 在 `BLUEPRINT`/`README`/archive README 的活跃列表里补齐或明确“按任务”。
+22. 补文档地图：`extending.md`、`environment.md`、`PORTABLE_DISTRIBUTION.md`、`docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md` 在 `BLUEPRINT`/`README`/archive README 的活跃列表里补齐或明确“按任务”。
 
 ---
 
@@ -329,7 +329,7 @@
 | 规范角色未命名 | `ROLES.md` §10.1 + `PLAYBOOKS.md` §6.2：project-analyst/architect 提取 standards |
 | 根文档链接坏 | `CLAUDE.md`/`README.md` → `docs/PROFILES.md`/`docs/EVIDENCE_AND_RAG.md`；BLUEPRINT/STATUS 根文件用 `../` |
 | 四条红线 vs 五条 | `CLAUDE.md` 改为五条 |
-| 测试数重复 | `PORTABLE_DISTRIBUTION.md`/`WINDOWS_ACCEPTANCE.md` 改为“见 STATUS” |
+| 测试数重复 | `PORTABLE_DISTRIBUTION.md`/`docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md` 改为“见 STATUS” |
 | `autonomous` 术语歧义 | `CLAUDE.md` 意图路由加注：旧确定性工作流，不是多 Agent 自治 |
 | 主 CC 边界/兜底矛盾 | `CONDUCTOR.md` §9：显式换帽子 + route_overrides，不改变本体边界 |
 | G3 无人工介入过强 | `WHAT_IT_IS.md` §七 G3 改为“除需求问答/路线确认/teach-back/记忆确认/关键 gate 外” |
