@@ -1,6 +1,6 @@
 # 公司项目的规则、记忆与角色 Skill 模型（草案）
 
-> 层级：L2 计划｜状态：🚧 P0/P1/P2/P3 已实现（2026-12-02）；P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
+> 层级：L2 计划｜状态：✅ P0-P4 已实现（2026-12-02）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
 > 目的：回答两件事：
 > 1. 为什么开发 aiflow 时，新对话经常不按 CLAUDE.md/对话规则走？
 > 2. 去一个新公司用 aiflow 时，公司规则、项目记忆、角色 skill、个人默认偏好该怎么分层和落地？
@@ -223,10 +223,11 @@ defaults:
 - 测试：list/resolve、applies_to 过滤、缺失 skill warning、CLI JSON、role_start 事件 skills；全量通过。
 - 验收：同一角色不同 company 通过 `applies_to` 过滤；handoff 记录 skills。
 
-### P4：UI 规则检查器
+### P4：UI 规则检查器 ✅ 2026-12-02
 
-- 会话页/规则页显示来源、优先级、覆盖关系。
-- 验收：用户能在 UI 看到“这条限制来自哪”，不需要翻文件。
+- `aiflow dashboard`（文本/JSON/HTML/`--serve`）增加 Rules 段：优先级、项目 standards/constraints、公司 rules 数量/路径、个人默认来源、行业包；读 `resolve_rules`，只读。
+- 验收：`tests/contract/test_dashboard.py` 覆盖 text/html；真实 D8007 dashboard 可看到 Rules 段。
+- 未做：编辑/覆盖关系可视化（P4 的“覆盖”目前是优先级链，不是逐条 diff）。
 
 ---
 
@@ -254,4 +255,4 @@ defaults:
 
 ---
 
-_最后更新：2026-12-02｜P0/P1/P2/P3 已实现；P4（UI 规则检查器）待做。_
+_最后更新：2026-12-02｜P0-P4 已实现；后续按真实公司项目演练复评。_

@@ -24,6 +24,7 @@ from aiflow.core.handoff_gate import read_frontmatter
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
+from aiflow.tools.rules import resolve_rules
 
 TOOL_NAME = "dashboard"
 
@@ -174,6 +175,7 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
     workspace = (state or {}).get("workspace") or {}
     execution = proj.get("execution") or {}
     candidates = _read_candidates(project_dir)
+    rules_data, rules_err = resolve_rules(project, vault_root=vault)
     active_stage = str(proj.get("active_stage") or "")
     playbook = _load_playbook(vault, str(proj.get("playbook") or ""))
     role_events, current_role_event = _role_timeline(project_dir, active_stage)
@@ -209,6 +211,8 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "role_events": role_events,
         "active_handoff": active_handoff,
         "task_done": task_done,
+        "rules": rules_data,
+        "rules_error": rules_err,
         "updated_at": proj.get("updated_at"),
         "code_root": workspace.get("code_root") or proj.get("root"),
         "docs_paths": workspace.get("docs_paths") or [],
@@ -251,6 +255,32 @@ def render_text(data: dict) -> str:
             )
     else:
         lines.append("  (none)")
+    lines.append("")
+    lines.append("Rules:")
+    rules = data.get("rules")
+    if rules:
+        lines.append(f"  precedence: {' > '.join(rules.get('precedence') or [])}")
+        pr = rules.get("project_rules") or {}
+        cr = rules.get("company_rules") or {}
+        personal = rules.get("personal") or {}
+        lines.append(
+            f"  project: standards={pr.get('count', 0)}; "
+            f"constraints={pr.get('constraints') or '[]'}"
+        )
+        lines.append(
+            f"  company: {cr.get('count', 0)} file(s)"
+            + (f" ({cr.get('rules_dir')})" if cr.get("rules_dir") else "")
+        )
+        lines.append(
+            f"  personal: {'vault/personal/defaults.yaml' if personal.get('defaults_exists') else 'built-in'}"
+        )
+        packs = rules.get("packs") or {}
+        lines.append(
+            f"  packs: {packs.get('industry') or '-'} "
+            f"({'exists' if packs.get('exists') else 'missing'})"
+        )
+    else:
+        lines.append(f"  (unavailable: {data.get('rules_error') or 'unknown'})")
     lines.append("")
     lines.append("Recent events:")
     if data["events"]:
@@ -310,6 +340,28 @@ def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
         f"<td>{esc(c['pending'])}/{esc(c['total'])}</td></tr>"
         for c in (data.get("candidates") or [])
     ) or "<tr><td colspan='3'>(none)</td></tr>"
+    rules = data.get("rules") or {}
+    if rules:
+        pr = rules.get("project_rules") or {}
+        cr = rules.get("company_rules") or {}
+        personal = rules.get("personal") or {}
+        packs = rules.get("packs") or {}
+        rules_block = (
+            f"<p>Precedence: <b>{esc(' > '.join(rules.get('precedence') or []))}</b></p>"
+            "<table><tr><th>layer</th><th>source</th></tr>"
+            f"<tr><td>project</td><td>standards={esc(pr.get('count', 0))}; "
+            f"constraints={esc(pr.get('constraints') or '[]')}</td></tr>"
+            f"<tr><td>company</td><td>{esc(cr.get('count', 0))} file(s) "
+            f"{esc(cr.get('rules_dir') or '')}</td></tr>"
+            f"<tr><td>personal</td><td>"
+            f"{'vault/personal/defaults.yaml' if personal.get('defaults_exists') else 'built-in'}"
+            f"</td></tr>"
+            f"<tr><td>packs</td><td>{esc(packs.get('industry') or '-')} "
+            f"({'exists' if packs.get('exists') else 'missing'})</td></tr>"
+            "</table>"
+        )
+    else:
+        rules_block = f"<p class='bad'>Rules unavailable: {esc(data.get('rules_error') or 'unknown')}</p>"
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">{refresh}<title>aiflow dashboard - {esc(data['project'])}</title>
 <style>body{{font-family:sans-serif;margin:2em}}table{{border-collapse:collapse}}
@@ -330,6 +382,8 @@ Candidates pending: {esc(data.get('pending_candidates', 0))}</p>
 <h2>Role timeline</h2>
 <table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th><th>tool_calls</th></tr>
 {role_rows}</table>
+<h2>Rules</h2>
+{rules_block}
 <h2>Recent events</h2>
 <table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr>
 {rows}</table>

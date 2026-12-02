@@ -216,3 +216,21 @@ def test_role_timeline_and_next_stage(tmp_path):
     page = render_html(data)
     assert "Role timeline" in page
     assert "role_start" in page
+
+
+def test_rules_inspector_text_and_html(tmp_path):
+    vault, _ = _setup(tmp_path)
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data["rules"]["precedence"][0] == "safety"
+    assert data["rules"]["project_rules"]["constraints"] == ["no-trace"]
+
+    text = render_text(data)
+    assert "Rules:" in text
+    assert "precedence: safety > task > project > company > personal > packs" in text
+    assert "project: standards=" in text
+
+    page = render_html(data)
+    assert "<h2>Rules</h2>" in page
+    assert "Precedence:" in page
+    assert "personal" in page
