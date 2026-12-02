@@ -88,6 +88,7 @@
   - **路线已定（2026-12-02）**：冷启动单次评审无稳定质量优势（4/4、6/3、7/9，A 成本高 40–60%），但跨会话恢复/多角色覆盖/换项目复用尚未验证。决定：停止冷评审扩样，先做 **Phase A 真实项目按天验证**（隔天恢复时间/重复解释/handoff 复用/零写入）；warm-resume 作为对照。路线、gate、不做清单见 [docs/EVOLUTION.md](EVOLUTION.md)。
 - **Phase A Day 1 演练（2026-12-02）**：D8007 lab 隔离 vault/data；`init` 0.12s、`conductor start` 0.66s、新进程恢复 0.65s；恢复出同一 task/playbook/state，项目零写入。发现 2 个可用性问题：① 空 vault 根不会自动 seed roles/playbooks（报 `playbook not found`）；② `architecture_review` 的 `state.phase` 记为 `requirement`（状态机无 architecture 相位）。证据在 `/tmp/aiflow-phase-a/`（临时 lab）。
 - **空 vault seed 已修（2026-12-02）**：新增受版本控制的 `vault_seed/`（12 角色 + 7 剧本）；`conductor start/stage` 在目标 vault 缺 roles/playbooks 时自动补齐并写 warning；新增 `aiflow setup --seed-vault [--vault-root] [--dry-run] [--force]`。7 条契约测试；全量 **1765 passed + 1 skipped**。Phase A 发现 ① 已消除；② architecture phase 语义仍待评估。
+- **Phase A Day 3 模拟（2026-12-02，模拟 12-05）**：新上下文只读子对话仅凭 state/handoff/events 恢复出 active task、playbook、已完成 scope、下一 stage 和 5 个 unknown；**0 次重复背景提问**；19.1k tokens / 16 calls / 53.3s。连续性假设**有条件通过**；发现 4 个状态/视图一致性问题：① `state.phase=requirement` 与 `architecture_review` 不符；② `PROJECT.md` 仍是 attach 旧快照（role=project-analyst、playbook 空）；③ resume packet 仍把已完成的 `scope` 列为“第一个动作”；④ `task.md` 的 draft 未随 scope finish 更新。归入 Phase B（stage 硬约束 + 派生视图一致性）。证据在 `/tmp/aiflow-phase-a2/.../knowledge/sessions/2026-12-05-day3-simulated.md`（临时 lab）。
 
 ---
 

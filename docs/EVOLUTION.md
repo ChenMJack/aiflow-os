@@ -104,6 +104,11 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 空 vault 缺 roles/playbooks → 已修：`vault_seed/` + `aiflow setup --seed-vault` + `conductor start/stage` 自动补齐。
 - `architecture_review` 的 `state.phase` 仍记为 `requirement`（状态机无 architecture 相位）；待评估，不阻塞 Phase A。
 
+**Day 3 模拟（2026-12-02，模拟 12-05）**
+- 新上下文子对话仅凭 state/handoff/events 恢复：active task、scope 结论、下一 stage、unknown 均正确；0 次重复背景提问。连续性假设**有条件通过**。
+- 发现 4 个状态/视图不一致：`state.phase=requirement`、`PROJECT.md` 旧快照、resume packet 仍指向已完成的 scope、`task.md` 仍 draft。
+- 结论：进入 Phase B 前，先修“阶段推进 + 派生视图一致性”；否则不谨慎的 CC 可能重做已完成 stage。
+
 **不做**：新角色、新剧本、新 pack、UI 增强。
 
 ### Phase B（验证通过后，2–4 周）：闭环自动化
