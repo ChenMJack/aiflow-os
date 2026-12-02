@@ -26,6 +26,7 @@ Phase 计划/报告与 P4-* 功能报告：
 - `REAL_PROJECT_ACCEPTANCE.md`：Phase 1 真实项目授权副本验收。
 - `REAL_PROJECT_LAB_D8007.md`：D8007 lab 接入/构建/发现记录。
 - `ROLE_EVAL_INDEPENDENT_2026-11-28.md`：P3-11 独立角色评估。
+- `AB_ACCEPTANCE_PLAN.md`：A/B 验收计划（已由三轮结果取代）。
 
 ## onboarding-legacy/
 

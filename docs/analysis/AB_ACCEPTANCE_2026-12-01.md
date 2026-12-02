@@ -1,6 +1,6 @@
 # A/B 验收报告：aiflow+CC vs 纯 CC（2026-12-01）
 
-> 计划：`docs/AB_ACCEPTANCE_PLAN.md`｜层级：分析稿（非基线）｜状态：第一轮完成
+> 计划：`docs/archive/acceptance/AB_ACCEPTANCE_PLAN.md`｜层级：分析稿（非基线）｜状态：第一轮完成
 > 环境：当前 HEAD 重建的绿色 runtime（sha256 `2c5de73f…`），两份独立 8007 副本，同模型、同任务、同预算。
 
 ---
@@ -76,6 +76,6 @@
 
 - A 组产物：`/home/embedsky/aiflow-ab/armA/output/{architecture-summary,risks,evidence}.md`
 - B 组产物：`/home/embedsky/aiflow-ab/armB/output/{architecture-summary,risks,evidence}.md`
-- 计划：`docs/AB_ACCEPTANCE_PLAN.md`
+- 计划：`docs/archive/acceptance/AB_ACCEPTANCE_PLAN.md`
 - runtime：`dist/aiflow-0.1.0-runtime-linux-x86_64-cp311.tar.gz`（sha256 `2c5de73f…`）
 - 数据：A 42,645 tokens / 24 calls / 102.6s；B 59,294 tokens / 33 calls / 149.3s。

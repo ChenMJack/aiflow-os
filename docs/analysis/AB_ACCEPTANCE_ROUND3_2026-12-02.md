@@ -1,6 +1,6 @@
 # A/B 验收第三轮：aiflow + CC vs 纯 CC（2026-12-02）
 
-> 计划：`docs/AB_ACCEPTANCE_PLAN.md`｜前两轮：`AB_ACCEPTANCE_2026-12-01.md`、`AB_ACCEPTANCE_ROUND2_2026-12-02.md`
+> 计划：`docs/archive/acceptance/AB_ACCEPTANCE_PLAN.md`｜前两轮：`AB_ACCEPTANCE_2026-12-01.md`、`AB_ACCEPTANCE_ROUND2_2026-12-02.md`
 > 层级：分析稿（非基线）｜状态：第三轮完成
 > 目的：验证第二轮发现的两个摩擦点（累计预算、placeholder 留痕）修复后，结构化流程是否改善质量/成本；同时观察流程稳定性。
 

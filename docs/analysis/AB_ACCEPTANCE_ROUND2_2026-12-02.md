@@ -1,6 +1,6 @@
 # A/B 验收第二轮：aiflow + CC vs 纯 CC（2026-12-02）
 
-> 计划：`docs/AB_ACCEPTANCE_PLAN.md`｜第一轮：`docs/analysis/AB_ACCEPTANCE_2026-12-01.md`
+> 计划：`docs/archive/acceptance/AB_ACCEPTANCE_PLAN.md`｜第一轮：`docs/analysis/AB_ACCEPTANCE_2026-12-01.md`
 > 层级：分析稿（非基线）｜状态：第二轮完成
 > 目的：修正第一轮“A 组没用结构化能力”的问题，验证 conductor/roles/handoff 是否带来质量增益、以及耗时是否可接受。
 
@@ -77,5 +77,5 @@ A 组额外要求（本轮实验变量）：按 packet 显式使用 `conductor c
 - A 产物：`/home/embedsky/aiflow-ab/armA/output/{architecture-summary,risks,evidence}.md`
 - A handoff/state/events：`/home/embedsky/aiflow-ab/armA/vault/projects/armA/`
 - B 产物：`/home/embedsky/aiflow-ab/armB/output/{architecture-summary,risks,evidence}.md`
-- 计划：`docs/AB_ACCEPTANCE_PLAN.md`；第一轮：`docs/analysis/AB_ACCEPTANCE_2026-12-01.md`
+- 计划：`docs/archive/acceptance/AB_ACCEPTANCE_PLAN.md`；第一轮：`docs/analysis/AB_ACCEPTANCE_2026-12-01.md`
 - 实测用量：A 88,522 tokens / 31 tool_uses / 202,372 ms；B 67,992 / 30 / 127,603 ms

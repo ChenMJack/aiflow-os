@@ -28,7 +28,31 @@
 | 构建/部署/调试/RAG | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md` | `docs/environment.md`、`docs/WINDOWS.md` |
 | 路线/优先级/后置项 | `docs/EVOLUTION.md`、`docs/FUTURE_BACKLOG.md` | `docs/DECISIONS.md`、`docs/STATUS.md` §7 |
 | 安装/绿色运行时/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
+| 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
+| 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`docs/ARCHITECTURE.md` §4 |
 | 查历史/证据 | `docs/archive/README.md` | 对应 phase/acceptance 报告 |
+
+### 1.1 关键词 → 文档
+
+| 关键词 | 文档 |
+|---|---|
+| 编译/build/qmake/交叉编译/工具链 | `docs/PROFILES.md`、`docs/environment.md` |
+| 部署/烧写/SSH/重启服务 | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/WINDOWS.md` |
+| RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` |
+| Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
+| 安装/绿色运行时/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
+| 角色/role.yaml/SKILL/工具白名单 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
+| 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
+| vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
+| UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
+| 公司规则/公司记忆/rules stage/个人默认 | `docs/COMPANY_CONTEXT_MODEL.md` |
+| MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
+| 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`TESTING.md` |
+| 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |
+| ADR/决策/被取代 | `docs/DECISIONS.md` |
+| 新公司/接管/文档分析 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` |
+| 扩展/adapter/行业包/pack | `docs/extending.md`、`packs/` |
+| 安全/无痕/policy/不可逆 | `ARCHITECTURE.md`、`CONVERSATION_RULES.md` |
 
 ---
 
