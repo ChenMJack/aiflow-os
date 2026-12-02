@@ -47,6 +47,7 @@
 | `docs/DECISIONS.md` | 活跃 ADR |
 | `docs/FUTURE_BACKLOG.md` | 后置/待评估 |
 | `docs/EVOLUTION.md` | 理想与现实、进化路线、Phase A–D 与 gate |
+| `docs/REAL_USE_TEST.md` | 真实使用测试协议：总 CC 开子 CC 模拟用户 |
 | `docs/environment.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` | 环境/便携/Windows 验收（按任务） |
 
 **归档**：`docs/archive/` 是历史，不读全文；按编号/关键词检索。

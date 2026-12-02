@@ -172,6 +172,7 @@ aiflow clean --purge --global-cache --yes
 | `docs/BLUEPRINT.md` | 为什么、要什么、不做什么 |
 | `docs/STATUS.md` | 现在做到哪、下一步 |
 | `docs/EVOLUTION.md` | 理想与现实、进化路线、Phase A–D 与 gate |
+| `docs/REAL_USE_TEST.md` | 真实使用测试协议（总 CC 开子 CC 模拟用户） |
 | `ARCHITECTURE.md` | 分层、边界、红线 |
 | `docs/CONDUCTOR.md` | 主 CC 怎么指挥 |
 | `docs/ROLES.md` | 角色契约/清单/评估 |

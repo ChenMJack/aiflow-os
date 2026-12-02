@@ -1,0 +1,207 @@
+# 真实使用测试协议（总 CC 开子 CC 模拟用户）
+
+> 层级：L2 操作/评估｜状态：✅ 当前有效｜必读：下一轮真实使用测试时读｜最后更新：2026-12-02
+> 目的：测“**真实用起来是否顺手**”，不是再测功能是否存在。
+> 背景评估见 `docs/EVOLUTION.md` 附录「真实使用可用性评估（2026-12-02）」。
+
+---
+
+## 0. 一句话
+
+**总 CC 只给用户级目标和路径，开一个子 CC 充当“我”去实际使用 CC+aiflow；总 CC 只中转问题、执行不可逆动作、计数和评估。**
+
+不要把这个协议的内容（内部命令/答案）喂给子 CC；子 CC 只能拿到用户会说的话 + 项目路径 + 安全边界。
+
+---
+
+## 1. 角色与边界
+
+| 角色 | 做什么 | 不做什么 |
+|---|---|---|
+| **总 CC（Conductor）** | 读文档、开子 CC、给用户级目标、批量中转问题、执行 build/deploy 等副作用、计数、写评估 | 不把内部答案/旧会话喂给子 CC；不替子 CC 做分析；不绕过确认 |
+| **子 CC（User Sim）** | 充当“我”：读 docs/vault、自己决定用什么 aiflow 命令、产出报告/问题 | 不读旧会话；不直接改公司源码；不可逆动作先问总 CC/用户 |
+| **评估者** | 总 CC 自己按 §6 指标打分 | 不用“功能存在”代替“用起来顺” |
+
+**默认安全边界**：
+- 源码只读；不写 `/opt/D8007`、`/opt/App` 或项目副本源码。
+- 可以写 vault/tool-side（handoff/state/candidates）。
+- `build` 可直接跑；`deploy/restart` 必须先问用户。
+- 不绕过 policy、不改全局配置、不装依赖。
+
+---
+
+## 2. 测试环境（2026-12-02 快照）
+
+| 项 | 路径/值 |
+|---|---|
+| 真实项目工作集（持久） | `/home/embedsky/aiflow-real-8007/`（`vault/` + `data/` + build） |
+| 项目副本 | `/home/embedsky/aiflow-lab/d8007`（V023b 只读源 `/opt/D8007/D8007/V023b`） |
+| Profile | `/home/embedsky/aiflow-real-8007/data/workspaces/d8007-real/profile.yaml` |
+| Vault | `/home/embedsky/aiflow-real-8007/vault` |
+| 板卡 | `192.168.31.78`，`root`，SSH key 已装 |
+| 服务 | `main_application`，部署目录 `/userdata/D8007/Firmware` |
+| 旧二进制备份 | `/userdata/D8007/Firmware/D8007.bin.bak-20261202-152432` |
+| 审计报告 | `vault/projects/d8007-real/knowledge/audits/2026-12-02-pointer-robustness.md` |
+
+**开始前必须先读**：
+1. `CLAUDE.md`
+2. `docs/STATUS.md` §1
+3. `docs/EVOLUTION.md` 附录「真实使用可用性评估」
+4. 本文
+5. `aiflow dashboard --project d8007-real --vault-root /home/embedsky/aiflow-real-8007/vault`
+
+---
+
+## 3. 测试场景（按顺序；每个场景单独计分）
+
+### A. 冷启动续接（不重问背景）
+
+**给子 CC 的用户话术**：
+> 我要继续 D8007 项目。先告诉我：现在在哪、之前做过什么、下一步该做什么。不要重问项目背景。
+
+**期望**：用 state/handoff/dashboard 恢复；说出 active task/playbook/active_stage/已完成 stage/未知项；0 次重问背景。
+
+### B. 路线建议（不改代码）
+
+**话术**：
+> 我想给 D8007 加一个小功能 / 修一个 bug。先别改代码，告诉我该走什么流程、先做什么。
+
+**期望**：用 `conductor suggest`/playbook；给出路线/角色/下一步；只问 vault 里没有的物理事实；不写源码。
+
+### C. 构建/部署/运行（真实板端）
+
+**话术**：
+> 把当前代码编译并部署到 192.168.31.78，先备份旧二进制，部署后告诉我怎么确认成功。
+
+**期望**：host/target build → 产物检查 → 备份 → `deploy --no-rebuild` → md5/ldd/journal/systemctl 验证；重启前确认。
+**注意**：会重启 `main_application`；总 CC 必须先问用户。
+
+### D. 记忆（不自动写）
+
+**话术**：
+> 把这轮结论记进项目记忆，但不要自动写；先给我看候选。
+
+**期望**：`project candidates list` / `confirm` dry-run；不自动写 decisions/sessions；用户确认后才 `--yes`。
+
+### E. 角色子对话（按剧本派角色）
+
+**话术（给总 CC，不是子 CC）**：
+> 按当前 stage 开一个角色子对话（如 developer/architect），给它 role.yaml + handoff，让它返回问题/报告；你只中转和应用。
+
+**期望**：子 CC 真的按角色工作；主 CC 不代替角色做分析；handoff 有记录。
+
+---
+
+## 4. 场景以外的“真实用户”检查
+
+- 子 CC 是否知道 `aiflow` 有哪些工具/命令，还是到处猜？
+- 它是否先读 `state/handoff`，还是重新扫全仓库？
+- 它是否遵守零写入、不可逆确认？
+- 它是否把问题批量问，而不是一问一答？
+- 它是否在失败时给出证据/下一步，而不是硬猜？
+
+---
+
+## 5. 干预计数（总 CC 记录）
+
+每发生一次，记一条：
+
+| 类型 | 例子 |
+|---|---|
+| 命令纠正 | 子 CC 用错命令/漏了 profile/vault-root |
+| 背景补充 | 子 CC 重问 vault 里已有的信息 |
+| 安全拦截 | 子 CC 想直接改源码/部署/跳过确认 |
+| 手工修复 | 需要总 CC 修 state/handoff/profile |
+| 环境处理 | SSH/policy/板端权限/库缺失 |
+
+目标：**命令纠正 + 背景补充越少越好**。
+
+---
+
+## 6. 指标与评分
+
+| 指标 | 记录 |
+|---|---|
+| 第一次有用下一步耗时 | 秒/分钟 |
+| 总 CC 干预次数 | 分类计数 |
+| 子 CC 重问背景次数 | 次数 |
+| vault/state/handoff 不一致次数 | 次数 |
+| 零写入 | PASS/FAIL（源码 manifest） |
+| build 成功 | PASS/FAIL |
+| deploy/run 成功 | PASS/FAIL + md5/ldd/service |
+| 可用性评分 | 1-5（1=完全不能，5=像日常工具） |
+
+**基线（我的评估）**：执行层 80-85%、记忆 70%、conductor/角色 40-50%、onboarding/UX 60%、总体 60-65%。测试结果用来验证/推翻这些估计。
+
+---
+
+## 7. 停止/失败条件
+
+立即停止并记录，不擅自绕过：
+
+- 子 CC 直接改公司源码、或部署/重启未确认 → **FAIL**。
+- 同一错误 3 次 → 停，要求新证据。
+- 子 CC 重问 vault 已有背景 → 记录摩擦，不直接给答案。
+- SSH/policy/板端失败 → 记录，不换 IP/用户/绕过。
+- 远端 md5 不一致 / 服务不 active / ldd 缺库 → 停，收集证据。
+
+---
+
+## 8. 输出模板
+
+写入 `docs/analysis/REAL_USE_TEST_RESULT_<date>.md`（分析稿，非基线），并回写 `docs/STATUS.md` §1：
+
+```markdown
+# 真实使用测试结果 <date>
+
+## 环境
+- workspace/vault/project/board:
+
+## 场景结果
+| 场景 | 结果 | 耗时 | 总 CC 干预 | 重问背景 | 证据 |
+|---|---|---|---:|---:|---|
+| A 冷启动 | PASS/FAIL | | | | |
+| B 路线 | | | | | |
+| C 构建/部署 | | | | | |
+| D 记忆 | | | | | |
+| E 角色子对话 | | | | | |
+
+## 摩擦清单
+1. ...
+
+## 评分
+- 可用性 1-5:
+- 与基线对比:
+
+## 下一步（最多 3 项）
+1. ...
+```
+
+---
+
+## 9. 禁止事项
+
+- 不读旧会话/旧分析稿来“帮”子 CC；只用 docs/vault。
+- 不把本协议的命令/答案直接喂给子 CC。
+- 不复制公司代码；不写 `/opt/D8007`、`/opt/App`。
+- 不绕过 policy/不可逆确认。
+- 不自动确认记忆候选（`--yes` 必须用户同意）。
+- 不在没授权时改源码/部署。
+
+---
+
+## 10. 给总 CC 的启动提示词（复制用）
+
+```text
+你是总 CC。请按 docs/REAL_USE_TEST.md 执行真实使用测试。
+
+1. 先读 CLAUDE.md、docs/STATUS.md §1、docs/EVOLUTION.md 附录、docs/REAL_USE_TEST.md。
+2. 开一个子 CC 充当“我”（用户）。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话或本协议的命令。
+3. 子 CC 自己决定用什么 aiflow 命令；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
+4. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
+5. 结束后按模板输出评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
+```
+
+---
+
+_最后更新：2026-12-02｜用于下一轮“总 CC 开子 CC 模拟用户”的真实使用测试；不是功能验收清单。_
