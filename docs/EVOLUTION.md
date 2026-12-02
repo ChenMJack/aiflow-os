@@ -115,6 +115,8 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **真实项目 profile（2026-12-02）**：stage `ready_for_review`；用户确认板卡 `192.168.31.78`、部署目录 `/userdata/D8007/Firmware`、gdbserver+串口；host Qt5.14.2/target OLD_ARM Qt5.15.4；`doctor fully_ready=true`；ODR 暂时保留。下一 stage teach_back。
 - **真实项目 teach_back（2026-12-02）**：`my-understanding.md` 模板已生成，`needs_user_answers`；等待用户回答产品/启动链/边界/风险/改动流程 5 个问题。
 - **真实项目 onboarding 闭环（2026-12-02）**：5 个 stage 全部 ✅、task done、active_stage 清空；用户确认产品/用户/风险优先级/构建部署/ODR 保留；doctor fully_ready=true；5 个候选已确认（pending=0）；零写入 PASS。下一步：真实修复任务（指针/健壮性）或专项 ODR。
+- **真实项目指针/健壮性只读审计（2026-12-02）**：扫描 180 strcpy/145 strcat/207 sprintf（动态 104）；6 处高置信 malloc 未判空（InstallFont/winBakToPlc/winImportFile）；6 处 pthread_create 未检查；open 10 处待确认；报告在 knowledge/audits。未改源码。
+- **真实项目 build/deploy 链（2026-12-02）**：host build PASS（19.5s，4,371,176 B x86-64）；target build PASS（22.2s，4,053,064 B aarch64，md5 `954155…`）；SSH key 修复后 `deploy --no-rebuild` PASS（19.4s，restart+active，远端 md5 一致，ldd 无缺失，collect 成功）；零写入 PASS。`error.log` 有既有 tty 路径问题（非致命，未修）。
 - **真实项目 Day 3 模拟（2026-12-02）**：新上下文子对话 53.7k tokens/30 calls/155s；恢复正确、0 次重问背景 → 连续性通过；发现 packet.md 过期、profile 名称不一致、InstallFont 证据行号已更正（337→255）。packet 刷新已修（stage start/finish 同步，resume 不重复事件）；下一步：继续 profile 或确认候选。
 - **真实项目 Day 3 重跑（2026-12-02）**：42.1k tokens/23 calls/82s；packet 已一致（active_stage=profile、已完成 stage ✅、下一动作 profile）；派生视图已修（task.md draft/done、PROJECT.md 加进度字段、packet 说明 conductor）；open_questions/profile name 仍待评估。
 
