@@ -281,6 +281,7 @@ def confirm_candidates(
             anchors=[str(a) for a in (c.get("anchors") or [])],
             confidence=str(c.get("confidence") or "inferred"),
             task=str(c.get("task") or ""),
+            session_name=str(c.get("id") or ""),
             vault_root=vault_root,
             yes=yes,
         )

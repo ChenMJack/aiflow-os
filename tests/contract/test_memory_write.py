@@ -93,6 +93,18 @@ def test_session_file_under_sessions(tmp_path):
     assert path.name.endswith("-t-9.md")
 
 
+def test_session_names_can_be_unique_per_candidate(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    r1 = _remember(project_dir, vault, type="session", title="A",
+                   summary="a", task="T-9", session_name="cand-a")
+    r2 = _remember(project_dir, vault, type="session", title="B",
+                   summary="b", task="T-9", session_name="cand-b")
+    assert r1.ok and r2.ok
+    assert r1.data["path"] != r2.data["path"]
+    assert Path(r1.data["path"]).name.endswith("-cand-a.md")
+    assert Path(r2.data["path"]).name.endswith("-cand-b.md")
+
+
 def test_code_map_appends(tmp_path):
     vault, project_dir = _setup(tmp_path)
     assert _remember(project_dir, vault, type="code-map", title="Map A").ok

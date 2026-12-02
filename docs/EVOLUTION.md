@@ -112,6 +112,9 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 结论：Phase B 第一块“阶段推进 + 派生视图一致性”完成（含第二批 5 项）。自动建议角色/路线、记忆候选、项目工作台均已实现（`conductor suggest`、`project candidates`、`dashboard --project`，2026-12-02）。下一步：真实项目验证，或进入 Phase C 测试/调试。
 - **architecture_review 闭环实跑（2026-12-02）**：lab 上 scope→architecture→risks→adr 全部完成；4 个 stage ✅、task done、active_stage 清空；说明修复后的流程在非修复场景下可用。
 - **真实项目 Day 1（2026-12-02）**：从 `/opt/D8007/D8007/V023b` 复制到 lab；init 0.11s、conductor start 2.51s、brief_doctor + code_structure 完成（project-analysis/architecture/glossary）、候选 pending=2；零写入 manifest 前后一致；真实副本仍存在 ODR/`--allow-multiple-definition`。下一步：profile（需物理事实）或 Day 3 恢复。
+- **真实项目 profile（2026-12-02）**：stage `ready_for_review`；用户确认板卡 `192.168.31.78`、部署目录 `/userdata/D8007/Firmware`、gdbserver+串口；host Qt5.14.2/target OLD_ARM Qt5.15.4；`doctor fully_ready=true`；ODR 暂时保留。下一 stage teach_back。
+- **真实项目 teach_back（2026-12-02）**：`my-understanding.md` 模板已生成，`needs_user_answers`；等待用户回答产品/启动链/边界/风险/改动流程 5 个问题。
+- **真实项目 onboarding 闭环（2026-12-02）**：5 个 stage 全部 ✅、task done、active_stage 清空；用户确认产品/用户/风险优先级/构建部署/ODR 保留；doctor fully_ready=true；5 个候选已确认（pending=0）；零写入 PASS。下一步：真实修复任务（指针/健壮性）或专项 ODR。
 - **真实项目 Day 3 模拟（2026-12-02）**：新上下文子对话 53.7k tokens/30 calls/155s；恢复正确、0 次重问背景 → 连续性通过；发现 packet.md 过期、profile 名称不一致、InstallFont 证据行号已更正（337→255）。packet 刷新已修（stage start/finish 同步，resume 不重复事件）；下一步：继续 profile 或确认候选。
 - **真实项目 Day 3 重跑（2026-12-02）**：42.1k tokens/23 calls/82s；packet 已一致（active_stage=profile、已完成 stage ✅、下一动作 profile）；派生视图已修（task.md draft/done、PROJECT.md 加进度字段、packet 说明 conductor）；open_questions/profile name 仍待评估。
 

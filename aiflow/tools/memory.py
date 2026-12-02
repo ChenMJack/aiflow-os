@@ -121,6 +121,7 @@ def remember(
     anchors: list[str] | None = None,
     confidence: str = "inferred",
     task: str = "",
+    session_name: str = "",
     vault_root: str | Path | None = None,
     yes: bool = False,
 ):
@@ -159,7 +160,7 @@ def remember(
         target = project_dir / "requirements" / f"{entry['id']}-{_slug(title)}.md"
         content = _frontmatter_entry(entry, details)
     else:  # session
-        name = f"{now.strftime('%Y-%m-%d')}-{_slug(task or title)}.md"
+        name = f"{now.strftime('%Y-%m-%d')}-{_slug(session_name or task or title)}.md"
         target = project_dir / "knowledge" / "sessions" / name
         content = _frontmatter_entry(entry, details)
 
