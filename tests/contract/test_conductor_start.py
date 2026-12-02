@@ -282,6 +282,8 @@ def test_stage_finish_rejects_placeholder_output(tmp_path):
         project="demo", stage_id="scope", vault_root=str(vault), allow_placeholder=True,
     )
     assert ok.ok, ok.to_dict()
+    assert ok.data["placeholder_accepted"] is True
+    assert any("placeholder accepted" in w for w in ok.data["warnings"])
 
 
 def test_stage_finish_missing_output_fails(tmp_path):
@@ -405,6 +407,57 @@ def test_stage_finish_report_missing_or_empty_fails(tmp_path):
     )
     assert not f.ok
     assert out.read_text(encoding="utf-8") == before
+
+
+def test_stage_budget_is_cumulative_per_role(tmp_path):
+    vault, task, scope = _scope_stage(tmp_path)
+    _fill_template(scope)
+    first = conductor_stage_finish(
+        project="demo", stage_id="scope", tool_calls=20, vault_root=str(vault),
+    )
+    assert first.ok, first.to_dict()
+    assert first.data["cumulative_tool_calls"] == 20
+
+    assert conductor_stage_start(
+        project="demo", stage_id="architecture", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task
+    for name in ("architecture.md", "interfaces.md"):
+        _fill_template(hdir / name)
+
+    over = conductor_stage_finish(
+        project="demo", stage_id="architecture", tool_calls=10, vault_root=str(vault),
+    )
+    assert not over.ok, "20 + 10 must exceed architect budget 25"
+    assert over.data["prior_tool_calls"] == 20
+    assert over.data["cumulative_tool_calls"] == 30
+    assert over.data["max_tool_calls"] == 25
+
+    ok = conductor_stage_finish(
+        project="demo", stage_id="architecture", tool_calls=10,
+        allow_budget=True, vault_root=str(vault),
+    )
+    assert ok.ok, ok.to_dict()
+    assert ok.data["cumulative_tool_calls"] == 30
+    assert any("cumulative" in w for w in ok.data["warnings"])
+
+
+def test_stage_finish_without_tool_calls_warns(tmp_path):
+    vault, _task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert any("not enforced" in w for w in f.data["warnings"])
+    assert f.data["cumulative_tool_calls"] is None
+    last = json.loads(
+        (vault / "projects" / "demo" / "events.jsonl")
+        .read_text(encoding="utf-8").splitlines()[-1]
+    )
+    assert "not enforced" in last["budget_warning"]
+    assert last["tool_calls_cumulative"] is None
+    assert last["placeholder_accepted"] is False
 
 
 def test_stage_within_budget_passes(tmp_path):

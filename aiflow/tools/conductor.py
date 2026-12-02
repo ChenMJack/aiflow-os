@@ -397,6 +397,30 @@ def _role_budget(vault: Path, role: str) -> dict:
     return (data.get("stop_rules") or {}) if isinstance(data, dict) else {}
 
 
+def _prior_tool_calls(
+    project_dir: Path, task_id: str, role: str, stage_id: str
+) -> int:
+    """同一 task + role 其他 stage 已上报的 tool_calls 之和（重跑本 stage 不计旧值）。"""
+    total = 0
+    try:
+        lines = (project_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict) or row.get("event") != "stage_end":
+            continue
+        if row.get("task_id") != task_id or row.get("role") != role:
+            continue
+        if row.get("stage") == stage_id:
+            continue
+        total += int(row.get("tool_calls") or 0)
+    return total
+
+
 def _write_handoff(path: Path, fm: dict, body: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -502,7 +526,9 @@ def conductor_stage_start(
         f"- 角色契约：`aiflow role show {role} --vault-root \"{vault}\"`",
         f"- 定向定位：`aiflow conductor context \"<query>\" --profile <profile>`",
         f"- 完成后：`aiflow conductor stage finish --project {project} --stage {stage_id} "
-        f"--status ready_for_review --vault-root \"{vault}\"`",
+        f"--status ready_for_review --tool-calls <n> --report <file> "
+        f"--vault-root \"{vault}\"`",
+        "- 必须上报本 stage 工具调用数（`--tool-calls`）；不给则角色预算无法累计校验。",
     ]
     text = "\n".join(lines) + "\n"
     return make_success(
@@ -603,6 +629,7 @@ def conductor_stage_finish(
     updated: list[str] = []
     pending_writes: list[tuple[Path, dict, str | None]] = []
     notes: list[str] = []
+    placeholder_accepted = False
     for path in files:
         text = path.read_text(encoding="utf-8")
         if path.suffix.lower() == ".json":
@@ -614,16 +641,18 @@ def conductor_stage_finish(
             if not isinstance(data, dict):
                 errors.append(f"{path}: JSON root must be an object")
                 continue
-            if (
-                status in _REVIEW_STATUSES
-                and not allow_placeholder
-                and _is_placeholder(str(data.get("note") or ""))
-            ):
+            is_ph = status in _REVIEW_STATUSES and _is_placeholder(
+                str(data.get("note") or "")
+            )
+            if is_ph and not allow_placeholder:
                 errors.append(
                     f"{path}: still placeholder content from stage start; "
                     "write real content or pass --allow-placeholder"
                 )
                 continue
+            if is_ph:
+                placeholder_accepted = True
+                notes.append(f"{path.name}: placeholder accepted via --allow-placeholder")
             data["status"] = status
             existing = data.get("evidence_refs") or []
             if evidence:
@@ -638,16 +667,16 @@ def conductor_stage_finish(
             continue
         if path == report_target:
             body = report_text if report_text is not None else body
-        if (
-            status in _REVIEW_STATUSES
-            and not allow_placeholder
-            and _is_placeholder(body)
-        ):
+        is_ph = status in _REVIEW_STATUSES and _is_placeholder(body)
+        if is_ph and not allow_placeholder:
             errors.append(
                 f"{path}: still placeholder content from stage start; "
                 "write real content or pass --allow-placeholder"
             )
             continue
+        if is_ph:
+            placeholder_accepted = True
+            notes.append(f"{path.name}: placeholder accepted via --allow-placeholder")
         fm["status"] = status
         existing = fm.get("evidence_refs") or []
         if evidence:
@@ -671,15 +700,25 @@ def conductor_stage_finish(
     role = str(stage.get("role") or "conductor")
     budget = _role_budget(vault, role)
     max_calls = budget.get("max_tool_calls")
+    prior_calls = _prior_tool_calls(project_dir, task_id, role, stage_id)
+    cumulative_calls = (
+        prior_calls + tool_calls if tool_calls is not None else None
+    )
     over_budget = (
-        tool_calls is not None and isinstance(max_calls, int) and tool_calls > max_calls
+        cumulative_calls is not None
+        and isinstance(max_calls, int)
+        and cumulative_calls > max_calls
     )
     if over_budget and not allow_budget:
         return make_failure(
             TOOL_NAME,
             errors=[{
                 "type": "contract",
-                "message": f"tool_calls {tool_calls} > role budget {max_calls} for role {role}",
+                "message": (
+                    f"cumulative tool_calls {cumulative_calls} "
+                    f"(prior {prior_calls} + this {tool_calls}) "
+                    f"> role budget {max_calls} for role {role}"
+                ),
             }],
             next_actions=[
                 "rerun with --allow-budget to accept the overrun, or split the stage work",
@@ -688,6 +727,8 @@ def conductor_stage_finish(
                 "stage": stage_id,
                 "role": role,
                 "tool_calls": tool_calls,
+                "prior_tool_calls": prior_calls,
+                "cumulative_tool_calls": cumulative_calls,
                 "max_tool_calls": max_calls,
                 "files": updated,
             },
@@ -706,8 +747,12 @@ def conductor_stage_finish(
     warnings: list[str] = list(notes)
     if over_budget:
         warnings.append(
-            f"tool_calls {tool_calls} > role budget {max_calls} "
-            "(accepted via --allow-budget)"
+            f"cumulative tool_calls {cumulative_calls} (prior {prior_calls} + "
+            f"this {tool_calls}) > role budget {max_calls} (accepted via --allow-budget)"
+        )
+    elif tool_calls is None and isinstance(max_calls, int):
+        warnings.append(
+            f"tool_calls not provided; role budget {max_calls} not enforced"
         )
     artifacts: list[str] = []
     for p in files:
@@ -727,6 +772,8 @@ def conductor_stage_finish(
             "evidence_refs": list(evidence or []),
             "artifacts": artifacts,
             "tool_calls": tool_calls,
+            "tool_calls_cumulative": cumulative_calls,
+            "placeholder_accepted": placeholder_accepted,
             "budget_warning": warnings[0] if warnings else None,
         })
 
@@ -755,6 +802,10 @@ def conductor_stage_finish(
             "next_stage": next_stage,
             "artifacts": artifacts,
             "report_written": str(report_target) if report_target is not None else None,
+            "tool_calls": tool_calls,
+            "prior_tool_calls": prior_calls,
+            "cumulative_tool_calls": cumulative_calls,
+            "placeholder_accepted": placeholder_accepted,
             "warnings": warnings,
             "markdown": text,
             "dry_run": dry_run,
