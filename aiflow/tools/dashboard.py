@@ -85,6 +85,33 @@ def _read_handoffs(project_dir: Path) -> list[dict]:
     return out
 
 
+def _read_candidates(project_dir: Path) -> list[dict]:
+    base = project_dir / "knowledge" / "candidates"
+    items: list[dict] = []
+    if not base.is_dir():
+        return items
+    for path in sorted(base.glob("*.yaml")):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        candidates = data.get("candidates") or []
+        items.append({
+            "file": path.name,
+            "task": data.get("task"),
+            "stage": data.get("stage"),
+            "total": len(candidates),
+            "pending": sum(1 for c in candidates if c.get("status") == "pending"),
+        })
+    return items
+
+
+def _memory_counts(project_dir: Path) -> dict:
+    knowledge = len(list((project_dir / "knowledge").rglob("*.md"))) if (project_dir / "knowledge").is_dir() else 0
+    requirements = len(list((project_dir / "requirements").rglob("*.md"))) if (project_dir / "requirements").is_dir() else 0
+    return {"knowledge": knowledge, "requirements": requirements, "total": knowledge + requirements}
+
+
 def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> tuple[dict | None, str | None]:
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return None, f"invalid project name: {project!r}"
@@ -95,6 +122,9 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
     if err:
         return None, err
     proj = (state or {}).get("project") or {}
+    workspace = (state or {}).get("workspace") or {}
+    execution = proj.get("execution") or {}
+    candidates = _read_candidates(project_dir)
     return {
         "project": project,
         "phase": proj.get("phase"),
@@ -103,7 +133,14 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "industry": (state or {}).get("industry"),
         "playbook": proj.get("playbook"),
         "active_task": proj.get("active_task"),
+        "active_stage": proj.get("active_stage") or "",
         "updated_at": proj.get("updated_at"),
+        "code_root": workspace.get("code_root") or proj.get("root"),
+        "docs_paths": workspace.get("docs_paths") or [],
+        "profile": execution.get("profile"),
+        "memory": _memory_counts(project_dir),
+        "candidates": candidates,
+        "pending_candidates": sum(c["pending"] for c in candidates),
         "events": _read_events(project_dir, limit=event_limit),
         "handoffs": _read_handoffs(project_dir),
         "path": str(project_dir),
@@ -116,7 +153,14 @@ def render_text(data: dict) -> str:
         f"Phase:   {data.get('phase') or '-'}    Role: {data.get('role') or '-'}"
         f"    Mode: {data.get('mode') or '-'}/{data.get('industry') or '-'}",
         f"Playbook:{data.get('playbook') or '-'}    Task: {data.get('active_task') or '-'}",
+        f"Stage:   {data.get('active_stage') or '-'}",
         f"Updated: {data.get('updated_at') or '-'}",
+        f"Code root: {data.get('code_root') or '-'}",
+        f"Profile:   {data.get('profile') or '-'}",
+        f"Docs:      {', '.join(data.get('docs_paths') or []) or '-'}",
+        f"Memory:    knowledge={data.get('memory', {}).get('knowledge', 0)} "
+        f"requirements={data.get('memory', {}).get('requirements', 0)} "
+        f"candidates_pending={data.get('pending_candidates', 0)}",
         "",
         "Recent events:",
     ]
@@ -133,6 +177,15 @@ def render_text(data: dict) -> str:
     if data["handoffs"]:
         for h in data["handoffs"]:
             lines.append(f"  {h['task']}: files={len(h['files'])} statuses={h['statuses']}")
+    else:
+        lines.append("  (none)")
+    lines.append("")
+    lines.append("Candidates:")
+    if data.get("candidates"):
+        for c in data["candidates"]:
+            lines.append(
+                f"  {c['file']}: pending={c['pending']}/{c['total']} stage={c.get('stage')}"
+            )
     else:
         lines.append("  (none)")
     return "\n".join(lines)
@@ -157,6 +210,11 @@ def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
         f"<td>{esc(h['statuses'])}</td></tr>"
         for h in data["handoffs"]
     ) or "<tr><td colspan='3'>(none)</td></tr>"
+    candidate_rows = "\n".join(
+        f"<tr><td>{esc(c['file'])}</td><td>{esc(c.get('stage'))}</td>"
+        f"<td>{esc(c['pending'])}/{esc(c['total'])}</td></tr>"
+        for c in (data.get("candidates") or [])
+    ) or "<tr><td colspan='3'>(none)</td></tr>"
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">{refresh}<title>aiflow dashboard - {esc(data['project'])}</title>
 <style>body{{font-family:sans-serif;margin:2em}}table{{border-collapse:collapse}}
@@ -166,13 +224,21 @@ td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}</style></head>
 <p>Phase: <b>{esc(data.get('phase'))}</b> | Role: {esc(data.get('role'))} |
 Mode: {esc(data.get('mode'))}/{esc(data.get('industry'))} |
 Playbook: {esc(data.get('playbook'))} | Task: {esc(data.get('active_task'))} |
-Updated: {esc(data.get('updated_at'))}</p>
+Stage: {esc(data.get('active_stage'))} | Updated: {esc(data.get('updated_at'))}</p>
+<p>Code root: {esc(data.get('code_root'))} | Profile: {esc(data.get('profile'))}</p>
+<p>Docs: {esc(', '.join(data.get('docs_paths') or []) or '-')} |
+Memory: knowledge={esc((data.get('memory') or {}).get('knowledge', 0))}
+requirements={esc((data.get('memory') or {}).get('requirements', 0))} |
+Candidates pending: {esc(data.get('pending_candidates', 0))}</p>
 <h2>Recent events</h2>
 <table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr>
 {rows}</table>
 <h2>Handoffs</h2>
 <table><tr><th>task</th><th>files</th><th>statuses</th></tr>
 {handoffs}</table>
+<h2>Memory candidates</h2>
+<table><tr><th>file</th><th>stage</th><th>pending</th></tr>
+{candidate_rows}</table>
 <p><small>Read-only dashboard. It does not control Claude Code.</small></p>
 </body></html>
 """
@@ -276,6 +342,8 @@ def list_projects(vault_root=None, *, event_limit: int = 1) -> list[dict]:
             "industry": data.get("industry"),
             "playbook": data.get("playbook"),
             "active_task": data.get("active_task"),
+            "active_stage": data.get("active_stage"),
+            "pending_candidates": data.get("pending_candidates", 0),
             "updated_at": data.get("updated_at"),
             "handoffs": len(data.get("handoffs") or []),
             "last_event": events[-1].get("ts") if events else None,

@@ -77,8 +77,56 @@ def test_text_render_contains_sections(tmp_path):
     text = render_text(data)
     assert "Project: proj" in text
     assert "Phase:" in text and "requirement" in text
+    assert "Code root:" in text
+    assert "Profile:" in text
     assert "Recent events:" in text
     assert "Handoffs:" in text and TASK in text
+    assert "Candidates:" in text
+
+
+def test_workbench_fields_and_candidates(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    (project_dir / "knowledge").mkdir(parents=True, exist_ok=True)
+    (project_dir / "knowledge" / "decisions.md").write_text("# decisions\n", encoding="utf-8")
+    candidate = project_dir / "knowledge" / "candidates" / "T-20261127-009-adr.yaml"
+    candidate.parent.mkdir(parents=True)
+    candidate.write_text(
+        yaml.safe_dump({
+            "version": 1,
+            "project": "proj",
+            "task": TASK,
+            "stage": "adr",
+            "status": "ready_for_review",
+            "candidates": [{
+                "id": "CAND-1",
+                "type": "session",
+                "title": "t",
+                "summary": "s",
+                "details": "",
+                "source": "handoffs/x/adr.md",
+                "anchors": [],
+                "confidence": "inferred",
+                "task": TASK,
+                "status": "pending",
+            }],
+        }, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data["active_stage"] == ""
+    assert data["code_root"]
+    assert data["profile"]
+    assert data["memory"]["total"] >= 1
+    assert data["pending_candidates"] == 1
+    assert data["candidates"][0]["file"] == candidate.name
+
+    text = render_text(data)
+    assert "candidates_pending=1" in text
+    page = render_html(data)
+    assert "Memory candidates" in page
+    assert candidate.name in page
 
 
 def test_html_escapes_event_content(tmp_path):
