@@ -100,8 +100,8 @@ def init_handoff(
     body = (
         f"# Task {task}\n\n"
         "Status: draft (created by `aiflow handoff init`).\n\n"
-        "Fill `requirement.md`, then `impact.md`/`diff.patch`/`code-notes.md`/`verify.md`/\n"
-        "`review.md`/`summary.md` as the playbook advances.\n"
+        "Follow the active playbook stages; see `packet.md` for expected outputs "
+        "and the next stage.\n"
     )
     _atomic_write_text(
         task_md,

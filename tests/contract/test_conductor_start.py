@@ -141,6 +141,7 @@ def test_packet_shows_updated_state(tmp_path):
     packet = r.data["packet"]
     assert "phase=`code_init`" in packet
     assert "active_stage=`scope`" in packet
+    assert "phase` 只表示项目生命周期" in packet
     assert f"active_task=`{r.data['task']}`" in packet
 
 
@@ -268,6 +269,10 @@ def test_task_md_status_updates_after_finish(tmp_path):
 
     fm = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
     assert fm["status"] == "ready_for_review"
+    body = task_md.read_text(encoding="utf-8").split("---\n", 2)[2]
+    assert "Status: ready_for_review." in body
+    assert "Fill `requirement.md`" not in body
+    assert "Follow the active playbook stages" in body
 
 
 def test_resume_packet_skips_completed_stage(tmp_path):
@@ -305,13 +310,19 @@ def test_resume_repairs_stale_task_status(tmp_path):
         tool_calls=5, vault_root=str(vault),
     ).ok
 
-    # 模拟修复前留下的旧 task.md：stage 已完成，但 task 仍是 draft。
+    # 模拟修复前留下的旧 task.md：stage 已完成，但 task 仍是 draft + 旧模板。
     task_md = vault / "projects" / "demo" / "handoffs" / task / "task.md"
-    fm, body = task_md.read_text(encoding="utf-8").split("---\n", 2)[1:]
+    fm, _body = task_md.read_text(encoding="utf-8").split("---\n", 2)[1:]
     data_fm = yaml.safe_load(fm)
     data_fm["status"] = "draft"
+    old_body = (
+        f"# Task {task}\n\n"
+        "Status: draft (created by `aiflow handoff init`).\n\n"
+        "Fill `requirement.md`, then `impact.md`/`diff.patch`/`code-notes.md`/`verify.md`/\n"
+        "`review.md`/`summary.md` as the playbook advances.\n"
+    )
     task_md.write_text(
-        "---\n" + yaml.safe_dump(data_fm, allow_unicode=True, sort_keys=False) + "---\n" + body,
+        "---\n" + yaml.safe_dump(data_fm, allow_unicode=True, sort_keys=False) + "---\n" + old_body,
         encoding="utf-8",
     )
 
@@ -319,6 +330,10 @@ def test_resume_repairs_stale_task_status(tmp_path):
     assert resumed.ok, resumed.to_dict()
     fm2 = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
     assert fm2["status"] == "ready_for_review"
+    body2 = task_md.read_text(encoding="utf-8").split("---\n", 2)[2]
+    assert "Status: ready_for_review." in body2
+    assert "Fill `requirement.md`" not in body2
+    assert "Follow the active playbook stages" in body2
 
 
 def test_stage_start_json_output_is_valid_json(tmp_path):

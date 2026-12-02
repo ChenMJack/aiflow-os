@@ -234,6 +234,14 @@ def _render_packet(
             f"active_task=`{p.get('active_task')}` "
             f"active_stage=`{p.get('active_stage') or ''}`"
         )
+        lines.append(
+            "- note: `phase` 只表示项目生命周期；当前剧本 stage 以 `active_stage` 为准。"
+        )
+        if str(p.get("phase") or "") == "requirement" and playbook_name == "architecture_review":
+            lines.append(
+                "- note: phase=`requirement` 可能是旧版本/attach 遗留，"
+                "不是 architecture_review 的 stage。"
+            )
     lines += ["", "## 项目快照（已由 brief/doctor/analyze 生成，不要重复跑）", ""]
     if brief_data:
         proj = brief_data.get("project") or {}
@@ -394,8 +402,22 @@ def _next_stage(pb: dict, project_dir: Path, task: str) -> dict | None:
     return None
 
 
+def _normalize_task_body(body: str, status: str) -> str:
+    """Keep task.md body's status line and remove the old requirement-only template."""
+    new = re.sub(r"(?m)^Status: .*$", f"Status: {status}.", body, count=1)
+    new = new.replace(
+        "Fill `requirement.md`, then `impact.md`/`diff.patch`/`code-notes.md`/`verify.md`/\n"
+        "`review.md`/`summary.md` as the playbook advances.",
+        "Follow the active playbook stages; see `packet.md` for expected outputs "
+        "and the next stage.",
+    )
+    if not re.search(r"(?m)^Status: ", new):
+        new = f"Status: {status}.\n\n" + new
+    return new
+
+
 def _update_task_md_status(project_dir: Path, task: str, status: str) -> Path | None:
-    """Keep task.md frontmatter in sync with the latest stage status."""
+    """Keep task.md frontmatter and body in sync with the latest stage status."""
     path = project_dir / "handoffs" / task / "task.md"
     if not path.is_file():
         return None
@@ -405,13 +427,16 @@ def _update_task_md_status(project_dir: Path, task: str, status: str) -> Path | 
         return None
     if not fm:
         return None
+    new_body = _normalize_task_body(body, status)
+    if fm.get("status") == status and new_body == body:
+        return path
     fm["status"] = status
-    _write_handoff(path, fm, body)
+    _write_handoff(path, fm, new_body)
     return path
 
 
 def _sync_stale_task_status(project_dir: Path, task: str, pb: dict) -> Path | None:
-    """Repair a pre-fix task.md stuck at draft when stages are already complete."""
+    """Repair a pre-fix task.md (draft status and/or stale body) on resume."""
     path = project_dir / "handoffs" / task / "task.md"
     if not path.is_file():
         return None
@@ -419,13 +444,13 @@ def _sync_stale_task_status(project_dir: Path, task: str, pb: dict) -> Path | No
         fm, _body = _frontmatter(path.read_text(encoding="utf-8"))
     except OSError:
         return None
-    if fm.get("status") != "draft":
-        return None
-    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
-    completed = [s for s in stages if _stage_complete(project_dir, task, s)]
-    if not completed:
-        return None
-    status = "done" if len(completed) == len(stages) else "ready_for_review"
+    status = str(fm.get("status") or "draft")
+    if status == "draft":
+        stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+        completed = [s for s in stages if _stage_complete(project_dir, task, s)]
+        if not completed:
+            return None
+        status = "done" if len(completed) == len(stages) else "ready_for_review"
     return _update_task_md_status(project_dir, task, status)
 
 
