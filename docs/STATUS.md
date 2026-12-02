@@ -82,6 +82,7 @@
 - **绿色 runtime 离线重建（2026-12-02）**：`bundle_runtime.py --from-runtime /tmp/p410-accept/runtime --skip-deps` 复用已有 pylib、不访问 index；新包 48MB，sha256 `8b557f55…`，解压后 `--version`/`serve --check` 10 工具通过，包内含预算门禁/doctor `ready_ok`/`stage --report` 新代码。新增 `--skip-deps` + 1 条契约测试。
 - **A/B 第二轮（2026-12-02）**：pre-fix 快照 `cfe0a5b`，两组同任务、同预算、只读。A 实测 88,522 tokens / 31 calls / 202.4s；B 67,992 / 30 / 127.6s。按预定评分表 **6/10 vs 3/10**：H1 成立（A 找到第一轮两队都漏的 `COMMON→FIRMWARE` 反向依赖 + `msg_queue` 忙等），H2 未成立（202.4/127.6 = **1.58×**，略超 1.5）。摩擦点：A 总调用超 25 但预算只按单 stage 上报；`interfaces.md` 用 `--allow-placeholder` 通过。见 `docs/analysis/AB_ACCEPTANCE_ROUND2_2026-12-02.md`。
 - **A/B 摩擦点修复（2026-12-02）**：`stage finish --tool-calls` 改为按**同一 task+role 累计**校验角色预算；未传 `--tool-calls` 时写 `not enforced` warning/event；`--allow-placeholder` 通过时写 `placeholder_accepted: true` warning/event；packet 建议命令显式带 `--tool-calls <n>`。2 条契约测试。
+- **A/B 第三轮（2026-12-02）**：累计预算/placeholder 修复后重跑（pre-fix `cfe0a5b`，runtime sha `45e86462…`）。A 92,988 tokens / 25 calls / 193.6s；B 66,515 / 22 / 123.7s。评分 **7/10 vs 9/10**：H1 本轮未成立（B 精确命中 `COMMON→app` 反向依赖与 `PrgProcess()` GUI 主循环），H2 仍不成立（1.56×）。新摩擦：多产物 stage 覆盖 `interfaces.md` 丢 frontmatter，`architecture` stage 未 finish、handoff 不一致。见 `docs/analysis/AB_ACCEPTANCE_ROUND3_2026-12-02.md`。
 - **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位 + 角色预算硬约束 + doctor Ready 退出码 + MCP stale 检测 + handoff 报告落盘；P0 可用性尾项已清；已清理 4 个 runtime 运行副本（`/tmp/aiflow-runtime-test`、`/tmp/aiflow-runtime-dist`、`~/aiflow-ab/green-final2`、`~/aiflow-ab/dist-final`，约 405MB），`/tmp/aiflow-*` 历史 scratch 与 repo `dist/`、`data/workspaces/` 保留；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
@@ -173,6 +174,7 @@
 - `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`（跨公司适用性、行业包、Career、长期路线）。
 - `docs/analysis/AB_ACCEPTANCE_2026-12-01.md`（A/B 第一轮：aiflow+CC vs 纯 CC）。
 - `docs/analysis/AB_ACCEPTANCE_ROUND2_2026-12-02.md`（A/B 第二轮：结构化流程显式启用；6/10 vs 3/10，耗时 1.58×）。
+- `docs/analysis/AB_ACCEPTANCE_ROUND3_2026-12-02.md`（A/B 第三轮：预算/占位修复后；7/10 vs 9/10，耗时 1.56×；frontmatter 新摩擦）。
 
 ### 已归档（历史，不读全文）
 
@@ -277,4 +279,4 @@
 
 ---
 
-_最后更新：2026-12-02｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；第二轮 6/10 vs 3/10、耗时 1.58×（H1 成立、H2 略超）；P0 `conductor start/context/stage`、qmake preflight、`setup --status` 已实现；测试基线 Linux 1757 passed + 1 skipped（fast 1588/170 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake/CLI 信封后待复跑，预计 1706+52）。角色预算已由 warning 改为 stage finish 硬门禁（按 task+role 累计，`--allow-budget` 可放行）；doctor 以 `ready_ok` 判定退出码/JSON 信封；`serve --check` stale 时退出 1 并给 `--json`；`stage finish --report` 可直接落盘角色报告；绿色 runtime 已用 `--skip-deps` 离线重建（sha256 `8b557f55…`）。第三/四轮新 CC 自主测试暴露的 doctor JSON 信封、task id 示例、confidence mixed、stage 模板门禁、packet vault-root、--data-root 自动解析、显式 industry/mode 覆盖、符号 snippet 函数体、init --json、--project 语义、自定义 init 目录、packet retrieve 签名、doctor 自动解析 profile、小写 token 命中大写缩写、doctor 传目录报错、子目录 .pro 指纹已修复。第六轮新 CC 13 次调用完成接管，无阻断。_
+_最后更新：2026-12-02｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；第二轮 6/10 vs 3/10（H1 成立、H2 1.58×）；第三轮 7/10 vs 9/10（H1 未成立、H2 1.56×），两轮均值接近、无稳定优势；P0 `conductor start/context/stage`、qmake preflight、`setup --status` 已实现；测试基线 Linux 1757 passed + 1 skipped（fast 1588/170 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake/CLI 信封后待复跑，预计 1706+52）。角色预算已由 warning 改为 stage finish 硬门禁（按 task+role 累计，`--allow-budget` 可放行）；doctor 以 `ready_ok` 判定退出码/JSON 信封；`serve --check` stale 时退出 1 并给 `--json`；`stage finish --report` 可直接落盘角色报告；绿色 runtime 已用 `--skip-deps` 离线重建（sha256 `8b557f55…`）。第三/四轮新 CC 自主测试暴露的 doctor JSON 信封、task id 示例、confidence mixed、stage 模板门禁、packet vault-root、--data-root 自动解析、显式 industry/mode 覆盖、符号 snippet 函数体、init --json、--project 语义、自定义 init 目录、packet retrieve 签名、doctor 自动解析 profile、小写 token 命中大写缩写、doctor 传目录报错、子目录 .pro 指纹已修复。第六轮新 CC 13 次调用完成接管，无阻断。_
