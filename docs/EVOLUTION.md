@@ -227,4 +227,63 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 ---
 
+## 附录：真实使用可用性评估（2026-12-02）
+
+> 背景：在 D8007 V023b 副本上跑完 onboarding + host/target build + deploy/run。
+> **测试者同时是工具开发者**，知道内部命令和修复点，因此比真实用户顺；这不是一次“纯用户”测试。
+
+### 结论
+
+**能用，但还不是“你只提需求、CC 自动跑完”的状态。** 现在更像“有经验的 CC/操作者带着一套工具和流程走”：执行层已经可用，编排、角色自动化、上手体验仍是主要缺口。
+
+### 成熟度（主观估计）
+
+| 层 | 估计 | 说明 |
+|---|---:|---|
+| 执行层 build/deploy/run/collect | **80-85%** | 真实板端已验证：host/target build、deploy、md5、ldd、journal、collect 都通过 |
+| 记忆/交接/状态 | **70%** | vault/handoff/state/candidates 可用；但 stage start/finish、报告、候选确认仍需人工触发 |
+| conductor/角色自动化 | **40-50%** | conductor skill 是手册不是执行器；本轮 role subagent 只用于计划和恢复测试，主 CC 做了大量工作 |
+| onboarding/UX | **60%** | profile 物理事实、SSH、policy、命令序列仍是门槛 |
+| **总体“真实自用”** | **60-65%** | 能完成真实任务，但需要你/CC 知道流程并参与 |
+
+### 这次真实发生的额外参与
+
+1. 初始化/seed、packet/task/PROJECT 一致性等 bug 需要测试者发现并修。
+2. profile 的物理事实（板卡 IP、部署目录、串口/调试）需要你提供。
+3. SSH key、板端 `/root` 权限、policy 需要人工诊断/处理；aiflow 没有 deploy preflight。
+4. 每个 stage 的 `start/finish`、报告写入、候选确认仍要手动执行。
+5. 角色子对话没有自动派发：多数分析/阶段由主 CC 直接完成，而不是“主 CC 派角色”。
+6. 运行后的问题（tty 路径、SIGTERM 超时）需要人工看日志发现。
+
+### 已经证明好用的
+
+- profile 驱动的 host/target build（真实 RK3568 交叉编译）。
+- `deploy --no-rebuild` + 原子替换 + 重启 + md5/ldd/journal 验证。
+- `collect` 证据包。
+- vault/state/handoff/候选/工作台；packet 刷新；resume 恢复；零写入。
+- `conductor suggest` 能给出合理的路线/角色建议。
+
+### 最该补的 6 件事
+
+1. **一键 onboarding/推进**：`aiflow onboard` 或 `conductor run` 按剧本自动 start/finish/report/candidate，主 CC 只确认关键点。
+2. **角色子对话自动派发/校验**：每个 stage 读 `role.yaml` 派角色，主 CC 只汇总/应用 patch；不要主 CC 代做。
+3. **deploy preflight**：SSH key、板端可达、服务/路径、policy、库依赖一次检查，给出可执行修复提示。
+4. **profile 向导**：批量问物理事实并写 profile，不要求手改 YAML。
+5. **运行后自检**：md5/ldd/journal/error.log 常见问题（tty 路径、SIGTERM、缺库）自动报告。
+6. **持久 vault 默认**：默认放持久目录；resume 时总是刷新 packet，不让 `/tmp` 丢记忆。
+
+### 建议的下一次“真实使用”测试
+
+- 让你自己按提示操作，或让一个新 CC 只读状态、按 conductor skill 自主推进；我只看/救场，记录卡点。
+- 这比再跑 A/B 分数更有价值：衡量“第二次进入是否更省力”。
+
+### 持久化位置（2026-12-02）
+
+- 真实项目工作集快照：`/home/embedsky/aiflow-real-8007/`（vault + data + build；profile/state 路径已改为持久路径）。
+- 项目副本：`/home/embedsky/aiflow-lab/d8007`（V023b；只读源 `/opt/D8007/D8007/V023b`）。
+- 板端旧二进制备份：`/userdata/D8007/Firmware/D8007.bin.bak-20261202-152432`。
+- 审计报告：`/home/embedsky/aiflow-real-8007/vault/projects/d8007-real/knowledge/audits/2026-12-02-pointer-robustness.md`。
+
+---
+
 _最后更新：2026-12-02｜基于指挥官最新完整愿景与三轮 A/B 证据；当前优先级：Phase A 真实项目按天验证。_
