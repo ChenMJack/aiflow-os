@@ -28,7 +28,7 @@
 
 1. **持久 vault/data 不是默认（高）**：不带 `--vault-root` 时，`conductor start` 的 packet 解析到仓库默认 `/home/embedsky/aiflow/vault`；MCP `brief/doctor` 的 workspace/knowledge 落点解析到 `/home/embedsky/aiflow/data/workspaces/d8007_c8b7b466`，而非持久工作集。B 自己发现并修正；C 报告了 MCP 落点漂移。真实用户会反复踩。
 2. **派生视图不一致（中）**：测试开始时 `PROJECT.md` 写 `active_stage: memory`，`state.yaml` 已清空；A、B 两个独立会话都发现。另有 `profile.name=d8007` 与项目名 `d8007-real` 不一致 warning（A/B 均报），以及工作集根目录 `brief.txt` 仍是指向 `/tmp/aiflow-real-8007` 的旧快照（A 发现）。
-3. **handoff 路径模板不准确（低）**：`T-ARCHITECTURE…` 的 packet 把 `winBakToPlc.c` / `winImportFile.c` 写作 `FIRMWARE/D8007/`，实际在 `FIRMWARE/SRC/Windows/`；architect 需自行定位。
+3. **测试提示词路径写错（低，测试方问题）**：E 的角色提示词把 `winBakToPlc.c` / `winImportFile.c` 写作 `FIRMWARE/D8007/`，实际在 `FIRMWARE/SRC/Windows/`；architect 自行定位。这不是 aiflow 派生视图问题。
 4. **部署停止行为（低，既有）**：旧 `main_application` 对 SIGTERM 无响应，systemd 约 11s 后 SIGKILL；journal 出现 `stop-sigterm timed out` / `status=9/KILL`。本次重启仍成功（新 PID active、无崩溃），但部署耗时约 19s，且日志容易让人误判。
 5. **记忆预览与落盘 ID 不一致（低）**：D 的 dry-run 示例时间戳 `155431` 与实际落盘 `155651` 不同，写进 requirement 正文后可能误导后续命令。
 6. **阶段语义（低）**：`conductor start --intent architecture` 后 `phase` 仍为 `code_init`，`active_stage=architecture`；STATUS 说明这是生命周期/active_stage 分离的设计，但用户看到 `phase=code_init` 会疑惑。
@@ -56,5 +56,5 @@
 ## 下一步（最多 3 项）
 
 1. **持久 workspace 默认化**：让 `AIFLOW_VAULT_ROOT` / `AIFLOW_DATA_DIR` 或 profile 内解析成为默认，MCP 注册与 CLI 用同一落点；消除反复传 `--vault-root/--data-root` 和 `/home/embedsky/aiflow/data/...` 漂移。
-2. **派生视图一致性收口**：`PROJECT.md.active_stage`、`brief.txt`、`profile.name` 与项目名、task handoff 路径模板统一由同一源生成；resume/start 时自动刷新。
+2. **派生视图一致性收口**：`PROJECT.md.active_stage` 在 stage finish / state set 后自动刷新；`brief.txt` 用当前 profile 重建；`profile.name` 与项目名用 `aiflow project sync-profile` 对齐。
 3. **角色派发半自动化**：`stage start` 直接产出可交给角色的 bounded packet，`stage finish` 自动收报告并校验 tool-calls；主 CC 只做问题批量中转与用户确认。

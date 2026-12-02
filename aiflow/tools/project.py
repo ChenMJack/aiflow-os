@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -339,6 +340,17 @@ def attach_project(
         warnings.append(
             f"profile not found at {profile_display}; run `aiflow init {root}` and fill it"
         )
+    else:
+        try:
+            existing_profile = yaml.safe_load(profile_path.read_text(encoding="utf-8")) or {}
+            profile_name = str((existing_profile.get("project") or {}).get("name") or "")
+        except (OSError, yaml.YAMLError):
+            profile_name = ""
+        if profile_name and profile_name != project_name:
+            warnings.append(
+                f"profile.name {profile_name!r} differs from project name {project_name!r}; "
+                f"run `aiflow project sync-profile --project {project_name} --yes` to align"
+            )
 
     if dry_run:
         return make_success(
@@ -382,3 +394,80 @@ def attach_project(
         },
         warnings=warnings,
     )
+
+
+def _replace_project_name(text: str, new_name: str) -> tuple[str, bool]:
+    """只在顶层 `project:` 块内替换 `name:`，保留注释/格式。"""
+    lines = text.splitlines(keepends=True)
+    in_project = False
+    for i, line in enumerate(lines):
+        if not in_project:
+            if re.match(r"^project:\s*$", line.rstrip("\n")):
+                in_project = True
+            continue
+        # 顶层键（非缩进、非空、非注释）表示 project 块结束。
+        if line.strip() and not line[:1].isspace() and not line.lstrip().startswith("#"):
+            break
+        body = line.rstrip("\n")
+        m = re.match(r"^(\s+name:\s*)([^\s#]+)(.*)$", body)
+        if not m:
+            continue
+        if m.group(2) == new_name:
+            return text, False
+        suffix = "\n" if line.endswith("\n") else ""
+        lines[i] = f"{m.group(1)}{new_name}{m.group(3)}{suffix}"
+        return "".join(lines), True
+    return text, False
+
+
+def sync_profile_name(
+    project: str,
+    *,
+    vault_root: str | Path | None = None,
+    yes: bool = False,
+):
+    """把 profile.project.name 对齐到 vault 项目名（默认 dry-run）。"""
+    import yaml
+
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+    state_path = vault / "projects" / project / "state.yaml"
+    if not PROJECT_NAME_RE.fullmatch(project or "") or not state_path.is_file():
+        return _failure(
+            f"state.yaml not found for project {project!r}: {state_path}",
+            actions=["run `aiflow project attach <code_root> --name <project>` first"],
+        )
+    try:
+        state = yaml.safe_load(state_path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as e:
+        return _failure(f"cannot read {state_path}: {e}", actions=["fix state.yaml; nothing was written"])
+    profile_display = str(
+        ((state.get("project") or {}).get("execution") or {}).get("profile") or ""
+    )
+    if not profile_display:
+        return _failure(
+            "state has no project.execution.profile",
+            actions=["set it with `aiflow state set` or edit state.yaml"],
+        )
+    profile_path = Path(profile_display).expanduser().resolve()
+    if not profile_path.is_file():
+        return _failure(
+            f"profile not found: {profile_path}",
+            actions=["fix state.project.execution.profile; nothing was written"],
+        )
+    try:
+        text = profile_path.read_text(encoding="utf-8")
+    except OSError as e:
+        return _failure(f"cannot read {profile_path}: {e}")
+    updated, changed = _replace_project_name(text, project)
+    result = {
+        "project": project,
+        "profile": str(profile_path),
+        "changed": changed,
+        "dry_run": not yes,
+        "written": False,
+    }
+    if not changed or not yes:
+        return make_success(TOOL_NAME, data=result)
+    _atomic_write_text(profile_path, updated)
+    result["written"] = True
+    return make_success(TOOL_NAME, data=result)

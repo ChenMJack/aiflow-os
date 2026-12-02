@@ -147,3 +147,16 @@ def test_cli_state_show_and_set(tmp_path, capsys):
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["ok"] is True
     assert _read(state_path)["project"]["phase"] == "requirement"
+
+def test_cli_state_set_refreshes_project_md(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault, _state_path = _setup(tmp_path)
+    rc = main([
+        "state", "set", "--project", "proj",
+        "--role", "architect", "--vault-root", str(vault),
+    ])
+    capsys.readouterr()
+    assert rc == 0
+    md = (vault / "projects" / "proj" / "PROJECT.md").read_text(encoding="utf-8")
+    assert "- role: architect" in md

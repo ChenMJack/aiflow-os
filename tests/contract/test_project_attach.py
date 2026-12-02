@@ -18,7 +18,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from aiflow.tools.project import attach_project
+from aiflow.core.paths import workspace_dir_for
+from aiflow.tools.project import attach_project, sync_profile_name
 from contract._schema_check import validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -159,3 +160,57 @@ def test_cli_project_attach(tmp_path, capsys):
     assert payload["ok"] is True
     assert payload["data"]["project"] == "proj"
     assert (tmp_path / "vault" / "projects" / "proj" / "state.yaml").is_file()
+
+def _profile_at_ws(code: Path, tmp_path: Path, name: str = "old") -> Path:
+    ws = workspace_dir_for(code, data_root=tmp_path / "data")
+    ws.mkdir(parents=True, exist_ok=True)
+    profile = ws / "profile.yaml"
+    profile.write_text(
+        "version: 2\n"
+        "project:\n"
+        f"  name: {name}  # init name\n"
+        "  type: c-qmake\n"
+        f"  root: {code}\n",
+        encoding="utf-8",
+    )
+    return profile
+
+
+def test_attach_warns_when_profile_name_differs(tmp_path):
+    code = _code_dir(tmp_path)
+    _profile_at_ws(code, tmp_path, name="old")
+    r = _attach(code, name="new-name")
+    assert r.ok, r.to_dict()
+    assert any("sync-profile" in w for w in r.warnings)
+
+
+def test_sync_profile_name_dry_run_then_write(tmp_path):
+    code = _code_dir(tmp_path)
+    profile = _profile_at_ws(code, tmp_path, name="old")
+    assert _attach(code, name="new-name").ok
+
+    dry = sync_profile_name("new-name", vault_root=tmp_path / "vault")
+    assert dry.ok, dry.to_dict()
+    assert dry.data["changed"] is True
+    assert dry.data["dry_run"] is True
+    assert dry.data["written"] is False
+    assert "name: old" in profile.read_text(encoding="utf-8")
+
+    wet = sync_profile_name("new-name", vault_root=tmp_path / "vault", yes=True)
+    assert wet.ok, wet.to_dict()
+    assert wet.data["written"] is True
+    text = profile.read_text(encoding="utf-8")
+    assert "name: new-name" in text
+    # 注释与其它字段保留
+    assert "# init name" in text
+    assert "type: c-qmake" in text
+
+
+def test_sync_profile_name_is_noop_when_already_aligned(tmp_path):
+    code = _code_dir(tmp_path)
+    _profile_at_ws(code, tmp_path, name="proj")
+    assert _attach(code, name="proj").ok
+    r = sync_profile_name("proj", vault_root=tmp_path / "vault", yes=True)
+    assert r.ok
+    assert r.data["changed"] is False
+    assert r.data["written"] is False

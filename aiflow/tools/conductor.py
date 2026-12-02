@@ -1085,6 +1085,9 @@ def conductor_stage_finish(
             state=state,
             vault=vault,
         )
+        # PROJECT.md 也是派生视图：stage finish 后 active_stage 已推进，需同步，
+        # 否则会出现 PROJECT.md=scope / state=architecture 的不一致。
+        update_project_md(project, state, vault_root=vault, dry_run=False)
     lines = [
         f"# Stage `{stage_id}` finished",
         "",
@@ -1427,7 +1430,8 @@ def conductor_suggest(
     if getattr(prof, "name", "") and prof.name != project_name:
         lines.append(
             f"- note: project name `{project_name}` 与 profile.name `{prof.name}` 不一致；"
-            "state/index 使用 project name。"
+            "state/index 使用 project name。可运行 "
+            f"`aiflow project sync-profile --project {project_name} --yes` 对齐。"
         )
     lines += [
         "",
@@ -1647,7 +1651,8 @@ def conductor_start(
     if project_name != prof.name:
         warnings.append(
             f"project name {project_name!r} differs from profile.name {prof.name!r}; "
-            "state/index use the project name"
+            f"state/index use the project name. Run "
+            f"`aiflow project sync-profile --project {project_name} --yes` to align the profile."
         )
     if target_phase and old_phase != target_phase:
         if old_phase == "code_init" and target_phase == "requirement":

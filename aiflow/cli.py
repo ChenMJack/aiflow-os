@@ -395,6 +395,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_cand_confirm.add_argument("--id", default=None, help="confirm only one candidate id")
     sp_cand_confirm.add_argument("--vault-root", default=None)
     sp_cand_confirm.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+    sp_sync_profile = project_sub.add_parser(
+        "sync-profile",
+        help="align profile.project.name with the vault project name (default dry-run)",
+    )
+    sp_sync_profile.add_argument("--project", required=True)
+    sp_sync_profile.add_argument("--vault-root", default=None)
+    sp_sync_profile.add_argument("--yes", action="store_true", help="actually write; default dry-run")
 
     from aiflow.core.state_machine import PHASES as _PHASES
     from aiflow.core.vault_schema import ROLES as _ROLES
@@ -1997,7 +2004,17 @@ def _cmd_project(args) -> int:
             return 2
         print(r.to_json())
         return 0 if r.ok else 1
-    print("error: project <subcommand> required (attach/migrate/rollback/remember/memory/candidates)",
+    if args.project_cmd == "sync-profile":
+        from aiflow.tools.project import sync_profile_name
+        r = sync_profile_name(
+            args.project,
+            vault_root=args.vault_root,
+            yes=args.yes,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
+    print("error: project <subcommand> required "
+          "(attach/migrate/rollback/remember/memory/candidates/sync-profile)",
           file=sys.stderr)
     return 2
 
@@ -2016,6 +2033,16 @@ def _cmd_state(args) -> int:
             vault_root=args.vault_root,
             dry_run=args.dry_run,
         )
+        # PROJECT.md 是派生视图：state set 后同步 phase/role/playbook。
+        if r.ok and not args.dry_run:
+            loaded = load_state(args.project, vault_root=args.vault_root)
+            if loaded.ok:
+                from aiflow.tools.project import update_project_md
+                update_project_md(
+                    args.project,
+                    loaded.data["state"],
+                    vault_root=args.vault_root,
+                )
     else:
         print("error: state <subcommand> required (show/set)", file=sys.stderr)
         return 2

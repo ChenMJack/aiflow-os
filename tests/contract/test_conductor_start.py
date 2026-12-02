@@ -254,6 +254,8 @@ def test_active_stage_advances_after_finish(tmp_path):
     assert f.ok, f.to_dict()
     assert f.data["next_stage"] == "architecture"
     assert _state(vault)["project"]["active_stage"] == "architecture"
+    md = (vault / "projects" / "demo" / "PROJECT.md").read_text(encoding="utf-8")
+    assert "- active_stage: architecture" in md
 
 
 def test_task_md_status_updates_after_finish(tmp_path):
