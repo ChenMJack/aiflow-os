@@ -80,6 +80,7 @@
 - **MCP stale 检测增强（2026-12-01）**：`aiflow serve --check` 在运行中 server 代码指纹过期时输出 `STALE` 并**退出 1**，新增 `--json`（tools/running/next_actions）；MCP 工具 stale 警告与 `next_actions` 增加“用 `aiflow` CLI 立即跑新代码”的替代路径。**不自动重启 MCP/CC**（[docs/SETUP_STATUS.md](SETUP_STATUS.md#L49) 边界保持不变）；3 条测试。注：拾取时若刚改过 aiflow 代码，`serve --check` 返回 1 属预期，重载窗口后恢复 0。
 - **handoff 报告自动落盘（2026-12-02）**：`conductor stage finish --report <file|->` 把角色报告正文写入该 stage 第一个 Markdown 产物（保留 frontmatter、替换占位正文、照常改 status/合并 evidence）；报告为空/读不到则拒绝且零写入；`stage_end` event 增加 `artifacts`。不再需要主 CC 手抄报告。4 条契约测试 + 真实 CLI 冒烟（`--report -` 走 stdin）。
 - **绿色 runtime 离线重建（2026-12-02）**：`bundle_runtime.py --from-runtime /tmp/p410-accept/runtime --skip-deps` 复用已有 pylib、不访问 index；新包 48MB，sha256 `8b557f55…`，解压后 `--version`/`serve --check` 10 工具通过，包内含预算门禁/doctor `ready_ok`/`stage --report` 新代码。新增 `--skip-deps` + 1 条契约测试。
+- **A/B 第二轮（2026-12-02）**：pre-fix 快照 `cfe0a5b`，两组同任务、同预算、只读。A 实测 88,522 tokens / 31 calls / 202.4s；B 67,992 / 30 / 127.6s。按预定评分表 **6/10 vs 3/10**：H1 成立（A 找到第一轮两队都漏的 `COMMON→FIRMWARE` 反向依赖 + `msg_queue` 忙等），H2 未成立（202.4/127.6 = **1.58×**，略超 1.5）。摩擦点：A 总调用超 25 但预算只按单 stage 上报；`interfaces.md` 用 `--allow-placeholder` 通过。见 `docs/analysis/AB_ACCEPTANCE_ROUND2_2026-12-02.md`。
 - **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位 + 角色预算硬约束 + doctor Ready 退出码 + MCP stale 检测 + handoff 报告落盘；P0 可用性尾项已清；已清理 4 个 runtime 运行副本（`/tmp/aiflow-runtime-test`、`/tmp/aiflow-runtime-dist`、`~/aiflow-ab/green-final2`、`~/aiflow-ab/dist-final`，约 405MB），`/tmp/aiflow-*` 历史 scratch 与 repo `dist/`、`data/workspaces/` 保留；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
@@ -170,6 +171,7 @@
 - `docs/analysis/VISION_AND_GAP_2026-11-27.md`（愿景 vs 文档 vs 代码差距；含本轮完善记录）。
 - `docs/analysis/AIFLOW_STRATEGY_2026-11-27.md`（跨公司适用性、行业包、Career、长期路线）。
 - `docs/analysis/AB_ACCEPTANCE_2026-12-01.md`（A/B 第一轮：aiflow+CC vs 纯 CC）。
+- `docs/analysis/AB_ACCEPTANCE_ROUND2_2026-12-02.md`（A/B 第二轮：结构化流程显式启用；6/10 vs 3/10，耗时 1.58×）。
 
 ### 已归档（历史，不读全文）
 
@@ -274,4 +276,4 @@
 
 ---
 
-_最后更新：2026-12-02｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；P0 `conductor start/context/stage`、qmake preflight、`setup --status` 已实现；测试基线 Linux 1755 passed + 1 skipped（fast 1586/170 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake/CLI 信封后待复跑，预计 1704+52）。角色预算已由 warning 改为 stage finish 硬门禁（`--allow-budget` 可放行）；doctor 以 `ready_ok` 判定退出码/JSON 信封；`serve --check` stale 时退出 1 并给 `--json`；`stage finish --report` 可直接落盘角色报告；绿色 runtime 已用 `--skip-deps` 离线重建（sha256 `8b557f55…`）。第三/四轮新 CC 自主测试暴露的 doctor JSON 信封、task id 示例、confidence mixed、stage 模板门禁、packet vault-root、--data-root 自动解析、显式 industry/mode 覆盖、符号 snippet 函数体、init --json、--project 语义、自定义 init 目录、packet retrieve 签名、doctor 自动解析 profile、小写 token 命中大写缩写、doctor 传目录报错、子目录 .pro 指纹已修复。第六轮新 CC 13 次调用完成接管，无阻断。_
+_最后更新：2026-12-02｜v4.2 文档地基；Phase -1 Go 8/8；Phase 0-3 完成；P4-6 write guard 实现/安装；P4-1/P4-8 看板、P4-3 test runner、P4-7 recall、P4-2 后端+UI、P4-4 Linux + Windows runtime（PASS）、P4-9 加密/审计、P4-5 fan-out、P4-10 RAG 外挂包（Linux + Windows PASS；F1/F2/F3 已消除）、P3-11 12/12 角色评估；绿色自举文档与 onboarding 双路线；F5 c-qmake 与 F6 next 路由已修；A/B 第一轮完成；第二轮 6/10 vs 3/10、耗时 1.58×（H1 成立、H2 略超）；P0 `conductor start/context/stage`、qmake preflight、`setup --status` 已实现；测试基线 Linux 1755 passed + 1 skipped（fast 1586/170 deselected）、Windows 1610 passed + 51 skipped（P5-1/lab/F5/F6/P0/qmake/CLI 信封后待复跑，预计 1704+52）。角色预算已由 warning 改为 stage finish 硬门禁（`--allow-budget` 可放行）；doctor 以 `ready_ok` 判定退出码/JSON 信封；`serve --check` stale 时退出 1 并给 `--json`；`stage finish --report` 可直接落盘角色报告；绿色 runtime 已用 `--skip-deps` 离线重建（sha256 `8b557f55…`）。第三/四轮新 CC 自主测试暴露的 doctor JSON 信封、task id 示例、confidence mixed、stage 模板门禁、packet vault-root、--data-root 自动解析、显式 industry/mode 覆盖、符号 snippet 函数体、init --json、--project 语义、自定义 init 目录、packet retrieve 签名、doctor 自动解析 profile、小写 token 命中大写缩写、doctor 传目录报错、子目录 .pro 指纹已修复。第六轮新 CC 13 次调用完成接管，无阻断。_
