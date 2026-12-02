@@ -58,3 +58,17 @@ next actions:
 - 空 HOME → MCP 未注册、skills 缺失、给出 `aiflow setup`；
 - 安装 skills + 伪造 MCP 条目 → 识别已注册/命令存在/skills 不缺，并提示 MCP 与当前 runtime 不一致；
 - CLI `setup --status --json` 可解析。
+
+## 6. 默认工作集（2026-12-02，ADR-085）
+
+持久工作集不必每次传 `--vault-root/--data-root`：
+
+```bash
+aiflow setup --default-workspace /home/embedsky/aiflow-real-8007
+aiflow setup --show-defaults
+```
+
+- `--default-workspace <ws>` 要求 `<ws>/vault` 与 `<ws>/data` 都存在，原子写入 `~/.aiflow/defaults.yaml`；`--dry-run` 只展示。
+- 解析优先级：`AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` > `defaults.yaml` > 工具目录 `vault/`、`data/`。
+- 已有 MCP server 需重启/Reload Window 才能读到新 defaults。
+- `--show-defaults` 只读，显示 defaults 文件、已配置值与实际生效值。

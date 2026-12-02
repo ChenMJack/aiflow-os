@@ -7,29 +7,30 @@ import hashlib
 import os
 from pathlib import Path
 
+from aiflow.core.defaults import resolve_data_root, resolve_vault_root
+
 # 工具根目录：aiflow/core/paths.py 往上三层
 TOOL_ROOT = Path(__file__).parent.parent.parent
 
-# 数据统一存放在工具目录下的 data/ 中（绿色便携架构）
-# 允许通过环境变量覆盖（主要用于 pytest 隔离，防止测试写脏真实 data 目录）
+# 数据默认存放在工具目录下的 data/（绿色便携架构），但可被覆盖：
+# 1. AIFLOW_DATA_DIR（pytest 隔离/临时环境）
+# 2. ~/.aiflow/defaults.yaml 的 data_root（持久工作集）
 _env_data = os.environ.get("AIFLOW_DATA_DIR")
 if _env_data:
     DATA_DIR = Path(_env_data)
 else:
-    DATA_DIR = TOOL_ROOT / "data"
+    DATA_DIR = resolve_data_root()
 MODELS_DIR = DATA_DIR / "models"
 WORKSPACES_DIR = DATA_DIR / "workspaces"
 
 
 def default_vault_root() -> Path:
-    """默认 vault 根：AIFLOW_VAULT_ROOT 优先，否则工具目录 vault/。
+    """默认 vault 根：AIFLOW_VAULT_ROOT > ~/.aiflow/defaults.yaml > 工具目录 vault/。
 
-    绿色 runtime 的 vault 资产不打包在 runtime/app 内；用户可设
-    `AIFLOW_VAULT_ROOT=/path/to/vault`，让 playbook/state/handoff 等命令
-    无需每次传 --vault-root。
+    持久工作集可用 `aiflow setup --default-workspace <ws>` 写入 defaults，
+    让 playbook/state/handoff/conductor 无需每次传 --vault-root。
     """
-    env = os.environ.get("AIFLOW_VAULT_ROOT")
-    return Path(env).expanduser().resolve() if env else (TOOL_ROOT / "vault")
+    return resolve_vault_root()
 
 
 def ensure_dirs():

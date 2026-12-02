@@ -898,6 +898,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="vault root for --seed-vault (default: AIFLOW_VAULT_ROOT or tool vault/)",
     )
     sp_setup.add_argument(
+        "--default-workspace", default=None,
+        help="persist default vault/data roots from <workspace> (expects <workspace>/vault and <workspace>/data; writes ~/.aiflow/defaults.yaml)",
+    )
+    sp_setup.add_argument(
+        "--show-defaults", action="store_true",
+        help="read-only: show effective vault/data roots and defaults file",
+    )
+    sp_setup.add_argument(
         "--status", action="store_true",
         help="read-only: runtime/MCP/skills/RAG status + next actions",
     )
@@ -1665,9 +1673,57 @@ def _cmd_setup(
     strict: bool = False,
     seed_vault: bool = False,
     vault_root: str | None = None,
+    default_workspace: str | None = None,
+    show_defaults: bool = False,
 ) -> int:
     """注册全局 MCP；可选安装/卸载全局 CC skills；可单独移除 MCP 条目。"""
     from aiflow.tools import cc_skills
+    from aiflow.core import defaults as path_defaults
+
+    if show_defaults:
+        if default_workspace or status or seed_vault or install_cc_skills or uninstall_cc_skills or uninstall_mcp:
+            print("error: --show-defaults cannot be combined with other setup actions", file=sys.stderr)
+            return 2
+        effective = {
+            "defaults_file": str(path_defaults.defaults_path()),
+            "configured": path_defaults.load_defaults(),
+            "effective_vault_root": str(path_defaults.resolve_vault_root()),
+            "effective_data_root": str(path_defaults.resolve_data_root()),
+        }
+        if json_out:
+            print(json.dumps(effective, ensure_ascii=False))
+        else:
+            print(f"defaults file:        {effective['defaults_file']}")
+            print(f"configured vault:     {effective['configured'].get('vault_root') or '(none)'}")
+            print(f"configured data:      {effective['configured'].get('data_root') or '(none)'}")
+            print(f"effective vault root: {effective['effective_vault_root']}")
+            print(f"effective data root:  {effective['effective_data_root']}")
+        return 0
+
+    if default_workspace:
+        if status or seed_vault or install_cc_skills or uninstall_cc_skills or uninstall_mcp:
+            print("error: --default-workspace cannot be combined with other setup actions", file=sys.stderr)
+            return 2
+        vault, data = path_defaults.workspace_defaults(default_workspace)
+        if not vault.is_dir():
+            print(f"error: vault directory not found: {vault}", file=sys.stderr)
+            return 2
+        if not data.is_dir():
+            print(f"error: data directory not found: {data}", file=sys.stderr)
+            return 2
+        result = path_defaults.write_defaults(vault, data, dry_run=dry_run)
+        if json_out:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            state = "planned" if result["dry_run"] else "written"
+            print(f"default workspace {state}: {result['path']}")
+            print(f"  vault_root: {vault}")
+            print(f"  data_root:  {data}")
+            if result["dry_run"]:
+                print("  (--dry-run: no file changed)")
+            else:
+                print("  新进程（CLI/MCP）将默认使用这些路径；已有 MCP 需重启后生效。")
+        return 0
 
     if seed_vault and (status or install_cc_skills or uninstall_cc_skills or uninstall_mcp):
         print(
@@ -2994,6 +3050,8 @@ def main(argv: list[str] | None = None) -> int:
             getattr(args, "status", False), getattr(args, "json", False),
             getattr(args, "strict", False),
             getattr(args, "seed_vault", False), getattr(args, "vault_root", None),
+            getattr(args, "default_workspace", None),
+            getattr(args, "show_defaults", False),
         )
     if args.cmd == "hooks":
         return _cmd_hooks(args)

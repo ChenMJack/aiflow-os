@@ -623,4 +623,24 @@
 
 ---
 
-_最后更新：2026-11-30｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-085：用户级 defaults.yaml 作为 vault/data 默认根
+
+- **背景**：真实使用测试（2026-12-02）中，持久工作集 `/home/embedsky/aiflow-real-8007/{vault,data}` 不是默认；CLI 不带 `--vault-root` 落到 `TOOL_ROOT/vault`，MCP 的 workspace/knowledge 落到 `TOOL_ROOT/data/workspaces`。用户需每次传两个参数，MCP 落点还会漂移。
+- **选择**：
+  1. 新增 `~/.aiflow/defaults.yaml`（`AIFLOW_HOME` 可覆盖目录），字段 `vault_root` / `data_root`。
+  2. 解析优先级：`AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` > defaults > `TOOL_ROOT/{vault,data}`；`paths.DATA_DIR` 与 `default_vault_root()` 共用该规则。
+  3. `aiflow setup --default-workspace <ws>` 从 `<ws>/vault`、`<ws>/data` 原子写入 defaults；`--dry-run` 只展示；`--show-defaults` 只读显示有效值。
+  4. 测试用 `AIFLOW_HOME` 指向 pytest 沙盒，避免读到真实 defaults。
+- **否决**：
+  - 自动探测最近 attach 的项目（隐式、跨项目会串）；
+  - 只写 MCP env / shell profile（CLI 与 MCP 仍各一套）；
+  - 把持久路径硬编码进代码。
+- **后果**：
+  - 已有 MCP server 需重启才能读新 defaults；`setup --default-workspace` 会提示。
+  - defaults 只影响新进程；显式 `--vault-root/--data-root` 仍优先。
+  - `default_workspace_dir(cwd)` 仍按 `<name>_<hash>` 命名；与 attach 的 `<project>` 目录名不同，但都落在持久 data 根下（命名收敛留待后续）。
+- **复评**：下一轮真实使用测试看“首次进入是否还要传路径”；若仍需要，考虑 `project attach` 时自动写 defaults。
+
+---
+
+_最后更新：2026-12-02｜v4.2 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
