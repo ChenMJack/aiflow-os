@@ -79,7 +79,7 @@
 - **doctor Ready 退出码（2026-12-01）**：新增 `DoctorReport.ready_ok`（items 全 ok/info 且 `ready.missing` 为空）；CLI `doctor` 退出码与 `--json` 信封按它判定，`NEEDS ATTENTION` 时返回 1 并列出 missing；非嵌入式类型的 `deploy.host` 提示移入 `ready.optional`，不阻塞 Ready/退出码，也不再与“可 deploy”矛盾。5 条测试。
 - **MCP stale 检测增强（2026-12-01）**：`aiflow serve --check` 在运行中 server 代码指纹过期时输出 `STALE` 并**退出 1**，新增 `--json`（tools/running/next_actions）；MCP 工具 stale 警告与 `next_actions` 增加“用 `aiflow` CLI 立即跑新代码”的替代路径。**不自动重启 MCP/CC**（[docs/SETUP_STATUS.md](SETUP_STATUS.md#L49) 边界保持不变）；3 条测试。注：拾取时若刚改过 aiflow 代码，`serve --check` 返回 1 属预期，重载窗口后恢复 0。
 - **handoff 报告自动落盘（2026-12-02）**：`conductor stage finish --report <file|->` 把角色报告正文写入该 stage 第一个 Markdown 产物（保留 frontmatter、替换占位正文、照常改 status/合并 evidence）；报告为空/读不到则拒绝且零写入；`stage_end` event 增加 `artifacts`。不再需要主 CC 手抄报告。4 条契约测试 + 真实 CLI 冒烟（`--report -` 走 stdin）。
-- **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位 + 角色预算硬约束 + doctor Ready 退出码 + MCP stale 检测 + handoff 报告落盘；P0 可用性尾项已清；余临时目录清理（需用户确认）；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
+- **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位 + 角色预算硬约束 + doctor Ready 退出码 + MCP stale 检测 + handoff 报告落盘；P0 可用性尾项已清；已清理 4 个 runtime 运行副本（`/tmp/aiflow-runtime-test`、`/tmp/aiflow-runtime-dist`、`~/aiflow-ab/green-final2`、`~/aiflow-ab/dist-final`，约 405MB），`/tmp/aiflow-*` 历史 scratch 与 repo `dist/`、`data/workspaces/` 保留；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
 
 ---
 
