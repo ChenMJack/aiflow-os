@@ -1,6 +1,6 @@
 # `aiflow conductor start`：一键进入结构化流程
 
-> 层级：L2 操作｜状态：✅ 已实现（25 条契约测试，2026-12-01）｜最后更新：2026-12-01
+> 层级：L2 操作｜状态：✅ 已实现（29 条契约测试，2026-12-02）｜最后更新：2026-12-02
 > 目的：P0 可用性——让 conductor/roles/playbook/handoff 成为默认路径，而不是主 CC 的可选项。
 
 ---
@@ -79,6 +79,10 @@ aiflow conductor stage start --project <p> --stage scope
 # 结束：校验产物 frontmatter、更新状态、记录预算
 aiflow conductor stage finish --project <p> --stage scope \
   --status ready_for_review --evidence docs/architecture.md:1-10 --tool-calls 5
+
+# 角色报告直接落盘（`-` 读 stdin），替代主 CC 手抄
+aiflow conductor stage finish --project <p> --stage scope --report - \
+  < role-report.md
 ```
 
 - 产物路径来自 playbook 的 `outputs`，自动替换 `<task>`。
@@ -87,6 +91,7 @@ aiflow conductor stage finish --project <p> --stage scope \
   `inferred/unknown` 并 warning；`mixed (verified/inferred)` 这类带括号写法也能识别。
 - `finish --evidence` 会**合并**已有 `evidence_refs`，不会覆盖。
 - 缺产物/ frontmatter 非法时 `finish` 拒绝；`--tool-calls` 超角色预算（`stop_rules.max_tool_calls`）默认**拒绝**，确认超支合理时加 `--allow-budget`（会留 warning/event）。
+- `--report <file|->` 把角色报告正文写入该 stage 的**第一个 Markdown 产物**：保留 frontmatter，替换占位正文，随后照常改 status/合并 evidence；`stage_end` event 会带 `artifacts`。报告为空/读不到则拒绝，不写任何文件。
 - **占位内容门禁**：stage start 写入的模板正文（`Created by aiflow conductor stage start` /
   JSON `note`）未被替换时，`finish` 到 `ready_for_review|verified|approved|done` 会被拒绝；
   确实要保留模板时加 `--allow-placeholder`。
@@ -116,7 +121,7 @@ aiflow conductor stage finish --project <p> --stage scope \
 
 ## 6. 验证
 
-- 契约测试：`tests/contract/test_conductor_start.py`（25 条：start 12 + context 3 + stage 10）。
+- 契约测试：`tests/contract/test_conductor_start.py`（29 条：start 12 + context 3 + stage 14）。
 - 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - **2026-12-01 全新目录验收**：`init`（c-qmake）→ 在项目 cwd 直接 `conductor start --intent architecture`（不传 `--profile`）→ `stage start scope` → `stage finish scope --status ready_for_review`；packet/state/handoff frontmatter/events/next stage/`conductor context` 全部通过，源码零写入。
 - **2026-12-01 第六轮新 CC 自主测试**（13 次 Bash，首次无阻断）：接管全链路通过；仅剩 `doctor --profile <目录>` 报错不友好、子目录 `.pro` 不参与 analyze 指纹（已修）。

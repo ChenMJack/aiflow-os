@@ -559,6 +559,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--allow-budget", action="store_true",
         help="accept tool_calls over the role budget (otherwise finish is rejected)",
     )
+    sp_s_finish.add_argument(
+        "--report", default=None,
+        help="role report file to write into the stage's first Markdown output ('-' = stdin)",
+    )
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
 
@@ -2231,6 +2235,7 @@ def _cmd_conductor(args) -> int:
                 dry_run=args.dry_run,
                 allow_placeholder=getattr(args, "allow_placeholder", False),
                 allow_budget=getattr(args, "allow_budget", False),
+                report=args.report,
             )
         if args.json:
             print(r.to_json())

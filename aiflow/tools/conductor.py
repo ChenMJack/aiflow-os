@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -352,6 +353,26 @@ def _stage_output_paths(project_dir: Path, task: str, stage: dict) -> list[Path]
     return paths
 
 
+def _read_report_text(report: str) -> tuple[str | None, str | None]:
+    """读角色报告：`-` 读 stdin，否则按路径读；返回 (text, error)。"""
+    if report == "-":
+        try:
+            text = sys.stdin.read()
+        except OSError as e:
+            return None, f"cannot read report from stdin: {e}"
+    else:
+        p = Path(report).expanduser()
+        if not p.is_absolute():
+            p = (Path.cwd() / p).resolve()
+        try:
+            text = p.read_text(encoding="utf-8")
+        except OSError as e:
+            return None, f"cannot read report {p}: {e}"
+    if not text.strip():
+        return None, "report is empty"
+    return text, None
+
+
 def _frontmatter(text: str) -> tuple[dict, str]:
     if not text.startswith("---\n"):
         return {}, text
@@ -521,8 +542,13 @@ def conductor_stage_finish(
     dry_run: bool = False,
     allow_placeholder: bool = False,
     allow_budget: bool = False,
+    report: str | None = None,
 ):
-    """校验 stage 产物 frontmatter，更新状态，追加 stage_end。"""
+    """校验 stage 产物 frontmatter，更新状态，追加 stage_end。
+
+    report：角色报告文件路径（`-` 读 stdin）。给出时把报告正文写入该 stage
+    第一个 Markdown 产物（保留 frontmatter/status/evidence），避免主 CC 手抄。
+    """
     allowed = {"draft", "needs_user_answers", "ready_for_review", "verified", "approved",
                "changes_requested", "done", "blocked"}
     if status not in allowed:
@@ -553,6 +579,24 @@ def conductor_stage_finish(
             actions=[f"run `aiflow conductor stage start --project {project} --stage {stage_id}` first"],
             data={"missing": missing},
         )
+
+    report_text: str | None = None
+    report_target: Path | None = None
+    if report is not None:
+        report_text, rerr = _read_report_text(report)
+        if rerr:
+            return _failure(
+                rerr,
+                actions=["pass a readable report file, or `-` to read stdin"],
+            )
+        md_outputs = [p for p in files if p.suffix.lower() == ".md"]
+        if not md_outputs:
+            return _failure(
+                "--report needs a markdown stage output; this stage has none",
+                actions=["write the JSON output directly instead"],
+                data={"files": [str(p) for p in files]},
+            )
+        report_target = md_outputs[0]
 
     schema = _handoff_schema()
     errors: list[str] = []
@@ -592,6 +636,8 @@ def conductor_stage_finish(
         if not fm:
             errors.append(f"{path}: missing frontmatter")
             continue
+        if path == report_target:
+            body = report_text if report_text is not None else body
         if (
             status in _REVIEW_STATUSES
             and not allow_placeholder
@@ -663,6 +709,12 @@ def conductor_stage_finish(
             f"tool_calls {tool_calls} > role budget {max_calls} "
             "(accepted via --allow-budget)"
         )
+    artifacts: list[str] = []
+    for p in files:
+        try:
+            artifacts.append(p.relative_to(project_dir).as_posix())
+        except ValueError:
+            artifacts.append(str(p))
     if not dry_run:
         _append_event(project_dir, {
             "ts": _now(),
@@ -673,6 +725,7 @@ def conductor_stage_finish(
             "playbook": pb_name,
             "status": status,
             "evidence_refs": list(evidence or []),
+            "artifacts": artifacts,
             "tool_calls": tool_calls,
             "budget_warning": warnings[0] if warnings else None,
         })
@@ -700,6 +753,8 @@ def conductor_stage_finish(
             "status": status,
             "files": updated,
             "next_stage": next_stage,
+            "artifacts": artifacts,
+            "report_written": str(report_target) if report_target is not None else None,
             "warnings": warnings,
             "markdown": text,
             "dry_run": dry_run,

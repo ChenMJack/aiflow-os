@@ -5,6 +5,7 @@ resume 复用 active_task、未知 playbook / --no-attach 失败。
 """
 from __future__ import annotations
 
+import io
 import json
 import shutil
 from pathlib import Path
@@ -327,6 +328,83 @@ def test_stage_over_budget_allowed_with_flag(tmp_path):
     )
     assert f.ok, f.to_dict()
     assert any("allow-budget" in w for w in f.data["warnings"])
+
+
+def _scope_stage(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    out = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    return vault, task, out
+
+
+def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
+    vault, task, out = _scope_stage(tmp_path)
+    report = tmp_path / "report.md"
+    report.write_text("## Findings\n\n- verified: report content\n", encoding="utf-8")
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("---\n")  # frontmatter 保留
+    assert "report content" in text
+    assert "Created by `aiflow conductor stage start`" not in text
+    assert f.data["report_written"] == str(out)
+    assert f"handoffs/{task}/architecture-scope.md" in f.data["artifacts"]
+
+    lines = (
+        vault / "projects" / "demo" / "events.jsonl"
+    ).read_text(encoding="utf-8").splitlines()
+    last = json.loads(lines[-1])
+    assert last["event"] == "stage_end"
+    assert f"handoffs/{task}/architecture-scope.md" in last["artifacts"]
+
+
+def test_stage_finish_report_replaces_placeholder_without_flag(tmp_path):
+    vault, _task, out = _scope_stage(tmp_path)
+    report = tmp_path / "report.md"
+    report.write_text("# real report\n", encoding="utf-8")
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert "real report" in out.read_text(encoding="utf-8")
+
+
+def test_stage_finish_report_from_stdin(tmp_path, monkeypatch):
+    vault, _task, out = _scope_stage(tmp_path)
+    monkeypatch.setattr(
+        "aiflow.tools.conductor.sys.stdin", io.StringIO("# via stdin\n"), raising=False
+    )
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", report="-", vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert "via stdin" in out.read_text(encoding="utf-8")
+
+
+def test_stage_finish_report_missing_or_empty_fails(tmp_path):
+    vault, _task, out = _scope_stage(tmp_path)
+    before = out.read_text(encoding="utf-8")
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope",
+        report=str(tmp_path / "nope.md"), vault_root=str(vault),
+    )
+    assert not f.ok
+    assert out.read_text(encoding="utf-8") == before
+
+    empty = tmp_path / "empty.md"
+    empty.write_text("   \n", encoding="utf-8")
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", report=str(empty), vault_root=str(vault),
+    )
+    assert not f.ok
+    assert out.read_text(encoding="utf-8") == before
 
 
 def test_stage_within_budget_passes(tmp_path):
