@@ -182,6 +182,12 @@ done/maintenance → requirement（新需求/回归）
 | 主 CC 代执行副作用 | patch/build/deploy/commit |
 | 人 | 决策、确认、物理事实 |
 
+**生命周期记录（P0）**：派子 agent 前
+`aiflow conductor role start --project <p> --stage <id> --role <role>`；
+收报告后
+`aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`。
+`aiflow dashboard` 据此显示当前角色、role 时间线、下一个 stage/角色与产物；不要手写 `events.jsonl`。
+
 ### 7.3 提问中转
 
 - 子 agent 返回问题（`id/question/context/options/default/blocking`）；
@@ -276,16 +282,26 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 **UI 是独立进程（两进程：主 CC / 看板）**：主 CC 写 `events.jsonl` + `state.yaml`，看板只读；UI 崩了不影响流程。
 
-主 CC 在 stage start/end/question/artifact/error 写 `events.jsonl`：
+主 CC 在 stage start/finish、role start/end、question/artifact/error 写 `events.jsonl`：
 
 ```json
-{"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"start"}
+{"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"stage_start"}
+{"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"role_start"}
 {"ts":"...","event":"question","questions":[...]}
 {"ts":"...","event":"artifact","artifacts":["handoffs/T1/requirement.md"]}
-{"ts":"...","event":"end","status":"done","tokens_estimate":1200}
+{"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"role_end","status":"done","tool_calls":9}
+{"ts":"...","event":"stage_end","status":"ready_for_review"}
 ```
 
-UI 显示：当前剧本/阶段/角色、已用时间、token 估算（标“估算”）、产物、待办、复审/测试状态、最近决策。
+派角色前后用 CLI 记录，不要手写事件：
+
+```bash
+aiflow conductor role start --project <p> --stage <id> --role <role>
+aiflow conductor role end   --project <p> --stage <id> --role <role> \
+  --status done --tool-calls <n> --artifact <path> --report <path>
+```
+
+UI（`aiflow dashboard --project <p>` / `--serve`）显示：当前剧本/阶段/当前角色/下一个 stage+角色、role 时间线、产物、待办、复审/测试状态、最近决策。
 UI 只读；不控制 CC；UI 崩了不影响流程。
 后期编辑器：加角色/改顺序/约束/版本/dry-run/角色库；主 CC 读取更新后的 playbook。
 

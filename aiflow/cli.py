@@ -604,6 +604,35 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
 
+    sp_c_role = cond_sub.add_parser(
+        "role", help="record role lifecycle events (role_start/role_end) for the workbench",
+    )
+    role_sub = sp_c_role.add_subparsers(dest="role_cmd", metavar="<subcommand>", required=True)
+    sp_r_start = role_sub.add_parser("start", help="record role_start before dispatching a role")
+    for _p in (sp_r_start,):
+        _p.add_argument("--project", required=True)
+        _p.add_argument("--stage", required=True)
+        _p.add_argument("--role", required=True)
+        _p.add_argument("--task", default=None)
+        _p.add_argument("--vault-root", default=None)
+        _p.add_argument("--dry-run", action="store_true")
+        _p.add_argument("--json", action="store_true")
+    sp_r_end = role_sub.add_parser("end", help="record role_end with tool calls/artifacts")
+    sp_r_end.add_argument("--project", required=True)
+    sp_r_end.add_argument("--stage", required=True)
+    sp_r_end.add_argument("--role", required=True)
+    sp_r_end.add_argument(
+        "--status", choices=["done", "blocked", "changes_requested", "needs_user_answers"],
+        default="done",
+    )
+    sp_r_end.add_argument("--tool-calls", type=int, default=None)
+    sp_r_end.add_argument("--artifact", action="append", default=[])
+    sp_r_end.add_argument("--report", default=None)
+    sp_r_end.add_argument("--task", default=None)
+    sp_r_end.add_argument("--vault-root", default=None)
+    sp_r_end.add_argument("--dry-run", action="store_true")
+    sp_r_end.add_argument("--json", action="store_true")
+
     sp_edit = sub.add_parser("edit", help="safe YAML asset edit (dry-run/version/rollback)")
     edit_sub = sp_edit.add_subparsers(dest="edit_cmd", metavar="<subcommand>", required=True)
     for _kind in ("role", "playbook", "state"):
@@ -2380,6 +2409,8 @@ def _cmd_playbook(args) -> int:
 def _cmd_conductor(args) -> int:
     from aiflow.tools.conductor import (
         conductor_context,
+        conductor_role_end,
+        conductor_role_start,
         conductor_stage_finish,
         conductor_stage_start,
         conductor_start,
@@ -2431,6 +2462,31 @@ def _cmd_conductor(args) -> int:
                 print(f"WARNING: {warning}", file=sys.stderr)
         else:
             print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
+    if args.conductor_cmd == "role":
+        if args.role_cmd == "start":
+            r = conductor_role_start(
+                project=args.project,
+                stage_id=args.stage,
+                role=args.role,
+                task=args.task,
+                vault_root=args.vault_root,
+                dry_run=args.dry_run,
+            )
+        else:
+            r = conductor_role_end(
+                project=args.project,
+                stage_id=args.stage,
+                role=args.role,
+                status=args.status,
+                tool_calls=args.tool_calls,
+                artifacts=args.artifact or None,
+                report=args.report,
+                task=args.task,
+                vault_root=args.vault_root,
+                dry_run=args.dry_run,
+            )
+        print(r.to_json())
         return 0 if r.ok else 1
     if args.conductor_cmd == "context":
         r = conductor_context(profile=args.profile, query=args.query, top_k=args.top_k)

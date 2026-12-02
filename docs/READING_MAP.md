@@ -42,6 +42,7 @@
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
 | 安装/绿色运行时/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | 角色/role.yaml/SKILL/工具白名单 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
+| role_start/role_end/角色时间线/dashboard | `docs/CONDUCTOR.md` §11、`docs/UI_WORKBENCH.md` |
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |

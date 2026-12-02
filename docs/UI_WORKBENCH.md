@@ -1,6 +1,6 @@
 # UI 工作台与角色工作流可视化（草案）
 
-> 层级：L2 计划｜状态：📝 草案（2026-12-02；P0/P1 设计已确认 3 项）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 计划｜状态：🚧 P0 已实现（2026-12-02）；P1 设计已确认｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 > 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
@@ -211,12 +211,13 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ## 12. 分阶段路线
 
-### P0：会话时间线（只读）
+### P0：会话时间线（只读）✅ 已实现（2026-12-02）
 
-- 读 `state/events/handoffs`；新增 `role_start/role_end` 事件与 `conductor role start|end`。
-- 页面显示当前/下一个角色、已完成 stage 产物、提问、工具调用。
-- 不做锁、不做自动启动、不做新建/删除。
-- 验收：一次真实 `architecture_review` 跑完，UI 时间线与 state/handoff 一致；零源码写入。
+- `aiflow conductor role start|end` 写 `role_start/role_end` 事件（task/stage/role/status/tool_calls/artifacts/report）。
+- `aiflow dashboard`（文本/JSON/HTML/`--serve`）显示：当前角色、role 时间线、下一个 stage+角色、active task 的 handoff 产物；读 `state/events/handoffs`，只读。
+- 仍不做锁、不做自动启动、不做新建/删除。
+- 验收：`tests/contract/test_conductor_roles.py` + `test_dashboard.py` 覆盖 role 事件、dry-run、未知角色/stage、预算 warning、dashboard 时间线与下一个角色；全量测试通过；零源码写入。
+- 用法：派角色前 `conductor role start`，收报告后 `conductor role end`；`aiflow dashboard --project <p>` 查看。
 
 ### P1：自动启动 + 编辑锁
 
@@ -294,4 +295,4 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ---
 
-_最后更新：2026-12-02｜草案；P0/P1 的 3 项设计已确认（role 事件、stage 锁、daemon）；实现未开工。_
+_最后更新：2026-12-02｜P0 已实现（role 事件 + 只读时间线）；P1（stage 锁 + daemon）未开工。_

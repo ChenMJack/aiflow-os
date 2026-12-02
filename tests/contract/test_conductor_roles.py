@@ -1,0 +1,139 @@
+"""Conductor role lifecycle events（UI 工作台 P0）。"""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import yaml
+
+from aiflow.tools.conductor import conductor_role_end, conductor_role_start
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _setup(tmp_path: Path):
+    vault = tmp_path / "vault"
+    shutil.copytree(ROOT / "vault_seed" / "playbooks", vault / "playbooks")
+    shutil.copytree(ROOT / "vault_seed" / "roles", vault / "roles")
+    project_dir = vault / "projects" / "proj"
+    project_dir.mkdir(parents=True)
+    state = {
+        "version": 1,
+        "project": {
+            "name": "proj",
+            "company": "personal",
+            "root": str(tmp_path / "code"),
+            "phase": "code_init",
+            "goals": [],
+            "stack": [],
+            "constraints": [],
+            "open_questions": [],
+            "active_task": "T-1",
+            "active_stage": "scope",
+            "roles_used": [],
+            "playbook": "architecture_review",
+            "route_overrides": [],
+            "git_profile": "default",
+            "model_policy": "default",
+            "execution": {"profile": str(tmp_path / "profile.yaml")},
+            "updated_at": "2026-12-02",
+        },
+        "workspace": {
+            "code_root": str(tmp_path / "code"),
+            "docs_mode": "readonly",
+            "docs_paths": [],
+            "copy_policy": "never_auto",
+        },
+        "mode": "standard",
+        "industry": "linux",
+        "role": "architect",
+    }
+    (project_dir / "state.yaml").write_text(
+        yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8",
+    )
+    return vault, project_dir
+
+
+def _events(project_dir: Path) -> list[dict]:
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def test_role_start_and_end_write_events(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+
+    start = conductor_role_start(
+        project="proj", stage_id="scope", role="architect", vault_root=vault,
+    )
+    assert start.ok, start.to_dict()
+    end = conductor_role_end(
+        project="proj", stage_id="scope", role="architect",
+        status="done", tool_calls=9,
+        artifacts=["handoffs/T-1/architecture-scope.md"],
+        report="handoffs/T-1/architecture-scope.md",
+        vault_root=vault,
+    )
+    assert end.ok, end.to_dict()
+
+    events = _events(project_dir)
+    assert [e["event"] for e in events] == ["role_start", "role_end"]
+    assert events[0]["role"] == "architect" and events[0]["stage"] == "scope"
+    assert events[1]["status"] == "done"
+    assert events[1]["tool_calls"] == 9
+    assert events[1]["artifacts"] == ["handoffs/T-1/architecture-scope.md"]
+
+
+def test_role_start_dry_run_writes_nothing(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    r = conductor_role_start(
+        project="proj", stage_id="scope", role="architect",
+        vault_root=vault, dry_run=True,
+    )
+    assert r.ok
+    assert _events(project_dir) == []
+
+
+def test_role_rejects_unknown_role_and_stage(tmp_path):
+    vault, _ = _setup(tmp_path)
+    assert not conductor_role_start(
+        project="proj", stage_id="scope", role="wizard", vault_root=vault,
+    ).ok
+    assert not conductor_role_start(
+        project="proj", stage_id="ghost", role="architect", vault_root=vault,
+    ).ok
+
+
+def test_role_end_warns_when_over_budget(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    r = conductor_role_end(
+        project="proj", stage_id="scope", role="architect",
+        tool_calls=999, vault_root=vault,
+    )
+    assert r.ok
+    assert any("budget" in w for w in r.warnings)
+    assert _events(project_dir)[0]["budget_warning"]
+
+
+def test_cli_role_start_and_end(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault, project_dir = _setup(tmp_path)
+    rc = main([
+        "conductor", "role", "start", "--project", "proj", "--stage", "scope",
+        "--role", "architect", "--vault-root", str(vault),
+    ])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["ok"] is True
+
+    rc = main([
+        "conductor", "role", "end", "--project", "proj", "--stage", "scope",
+        "--role", "architect", "--tool-calls", "7",
+        "--artifact", "handoffs/T-1/architecture-scope.md",
+        "--vault-root", str(vault),
+    ])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["data"]["tool_calls"] == 7
+    assert [e["event"] for e in _events(project_dir)] == ["role_start", "role_end"]

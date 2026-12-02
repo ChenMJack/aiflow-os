@@ -112,10 +112,59 @@ def _memory_counts(project_dir: Path) -> dict:
     return {"knowledge": knowledge, "requirements": requirements, "total": knowledge + requirements}
 
 
+_ROLE_EVENT_KINDS = {"role_start", "role_end", "role_question"}
+
+
+def _load_playbook(vault: Path, name: str) -> dict | None:
+    if not name:
+        return None
+    path = vault / "playbooks" / f"{name}.yaml"
+    if not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _role_timeline(project_dir: Path, active_stage: str) -> tuple[list[dict], dict | None]:
+    """Return (role events, currently open role for active_stage)."""
+    events = _read_events(project_dir, limit=500)
+    role_events = [e for e in events if e.get("event") in _ROLE_EVENT_KINDS]
+    open_roles: list[tuple[tuple, dict]] = []
+    for e in role_events:
+        key = (e.get("task_id"), e.get("stage"), e.get("role"))
+        if e.get("event") == "role_start":
+            open_roles.append((key, e))
+        elif e.get("event") == "role_end":
+            open_roles = [(k, x) for k, x in open_roles if k != key]
+    current = next(
+        (e for _k, e in reversed(open_roles) if str(e.get("stage") or "") == active_stage),
+        None,
+    )
+    return role_events[-20:], current
+
+
+def _next_stage_role(playbook: dict | None, active_stage: str) -> tuple[str | None, str | None]:
+    stages = [s for s in (playbook or {}).get("stages") or [] if isinstance(s, dict)]
+    if not stages:
+        return None, None
+    if not active_stage:
+        nxt = stages[0]
+    else:
+        idx = next((i for i, s in enumerate(stages) if s.get("id") == active_stage), None)
+        nxt = stages[idx + 1] if idx is not None and idx + 1 < len(stages) else None
+    if not nxt:
+        return None, None
+    return str(nxt.get("id") or "") or None, str(nxt.get("role") or "") or None
+
+
 def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> tuple[dict | None, str | None]:
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return None, f"invalid project name: {project!r}"
-    project_dir = _vault_root(vault_root) / "projects" / project
+    vault = _vault_root(vault_root)
+    project_dir = vault / "projects" / project
     if not project_dir.is_dir():
         return None, f"vault project not found: {project_dir}"
     state, err = _read_state(project_dir)
@@ -125,6 +174,24 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
     workspace = (state or {}).get("workspace") or {}
     execution = proj.get("execution") or {}
     candidates = _read_candidates(project_dir)
+    active_stage = str(proj.get("active_stage") or "")
+    playbook = _load_playbook(vault, str(proj.get("playbook") or ""))
+    role_events, current_role_event = _role_timeline(project_dir, active_stage)
+    next_stage, next_role = _next_stage_role(playbook, active_stage)
+    handoffs = _read_handoffs(project_dir)
+    active_task = proj.get("active_task")
+    active_handoff = next(
+        (h for h in handoffs if h.get("task") == active_task), None,
+    )
+    task_done = bool(
+        active_handoff and (active_handoff.get("statuses") or {}).get("task.md") == "done"
+    )
+    if not active_stage and task_done:
+        next_stage, next_role = None, None
+    current_role = (
+        str(current_role_event.get("role") or "")
+        if current_role_event else ((state or {}).get("role") if not task_done else None)
+    )
     return {
         "project": project,
         "phase": proj.get("phase"),
@@ -132,8 +199,16 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "mode": (state or {}).get("mode"),
         "industry": (state or {}).get("industry"),
         "playbook": proj.get("playbook"),
-        "active_task": proj.get("active_task"),
-        "active_stage": proj.get("active_stage") or "",
+        "playbook_loaded": bool(playbook),
+        "active_task": active_task,
+        "active_stage": active_stage,
+        "current_role": current_role or None,
+        "current_role_since": (current_role_event or {}).get("ts"),
+        "next_stage": next_stage,
+        "next_role": next_role,
+        "role_events": role_events,
+        "active_handoff": active_handoff,
+        "task_done": task_done,
         "updated_at": proj.get("updated_at"),
         "code_root": workspace.get("code_root") or proj.get("root"),
         "docs_paths": workspace.get("docs_paths") or [],
@@ -142,7 +217,7 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "candidates": candidates,
         "pending_candidates": sum(c["pending"] for c in candidates),
         "events": _read_events(project_dir, limit=event_limit),
-        "handoffs": _read_handoffs(project_dir),
+        "handoffs": handoffs,
         "path": str(project_dir),
     }, None
 
@@ -154,6 +229,8 @@ def render_text(data: dict) -> str:
         f"    Mode: {data.get('mode') or '-'}/{data.get('industry') or '-'}",
         f"Playbook:{data.get('playbook') or '-'}    Task: {data.get('active_task') or '-'}",
         f"Stage:   {data.get('active_stage') or '-'}",
+        f"Current role: {data.get('current_role') or '-'}"
+        f"    Next: {data.get('next_stage') or '-'} / {data.get('next_role') or '-'}",
         f"Updated: {data.get('updated_at') or '-'}",
         f"Code root: {data.get('code_root') or '-'}",
         f"Profile:   {data.get('profile') or '-'}",
@@ -162,8 +239,20 @@ def render_text(data: dict) -> str:
         f"requirements={data.get('memory', {}).get('requirements', 0)} "
         f"candidates_pending={data.get('pending_candidates', 0)}",
         "",
-        "Recent events:",
     ]
+    lines.append("Role timeline:")
+    if data.get("role_events"):
+        for e in data["role_events"]:
+            calls = f" calls={e.get('tool_calls')}" if e.get("tool_calls") is not None else ""
+            lines.append(
+                f"  {e.get('ts', '-')}  {e.get('stage', '-'):<10} "
+                f"{e.get('role', '-'):<12} {e.get('event', '-')} "
+                f"{e.get('status', '')}{calls}"
+            )
+    else:
+        lines.append("  (none)")
+    lines.append("")
+    lines.append("Recent events:")
     if data["events"]:
         for e in data["events"]:
             lines.append(
@@ -205,6 +294,12 @@ def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
         f"<td>{esc(e.get('status'))}</td></tr>"
         for e in data["events"]
     ) or "<tr><td colspan='5'>(none)</td></tr>"
+    role_rows = "\n".join(
+        f"<tr><td>{esc(e.get('ts'))}</td><td>{esc(e.get('stage'))}</td>"
+        f"<td>{esc(e.get('role'))}</td><td>{esc(e.get('event'))}</td>"
+        f"<td>{esc(e.get('status'))}</td><td>{esc(e.get('tool_calls'))}</td></tr>"
+        for e in (data.get("role_events") or [])
+    ) or "<tr><td colspan='6'>(none)</td></tr>"
     handoffs = "\n".join(
         f"<tr><td>{esc(h['task'])}</td><td>{len(h['files'])}</td>"
         f"<td>{esc(h['statuses'])}</td></tr>"
@@ -225,11 +320,16 @@ td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}</style></head>
 Mode: {esc(data.get('mode'))}/{esc(data.get('industry'))} |
 Playbook: {esc(data.get('playbook'))} | Task: {esc(data.get('active_task'))} |
 Stage: {esc(data.get('active_stage'))} | Updated: {esc(data.get('updated_at'))}</p>
+<p>Current role: <b>{esc(data.get('current_role') or '-')}</b>
+| Next stage: <b>{esc(data.get('next_stage') or '-')}</b> / role {esc(data.get('next_role') or '-')}</p>
 <p>Code root: {esc(data.get('code_root'))} | Profile: {esc(data.get('profile'))}</p>
 <p>Docs: {esc(', '.join(data.get('docs_paths') or []) or '-')} |
 Memory: knowledge={esc((data.get('memory') or {}).get('knowledge', 0))}
 requirements={esc((data.get('memory') or {}).get('requirements', 0))} |
 Candidates pending: {esc(data.get('pending_candidates', 0))}</p>
+<h2>Role timeline</h2>
+<table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th><th>tool_calls</th></tr>
+{role_rows}</table>
 <h2>Recent events</h2>
 <table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr>
 {rows}</table>

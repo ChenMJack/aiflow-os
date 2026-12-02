@@ -55,8 +55,13 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    自动建 handoff 骨架、设 `state.role`、追加 `stage_start`；不要手写这些。
 1. 读 `vault/roles/<role>/role.yaml`。
 2. 派**只读**子 agent（默认不给写工具），只传：role.yaml、bounded 输入文件、输出契约、提问协议、预算、禁止项。
+   派之前先记录：
+   `aiflow conductor role start --project <p> --stage <id> --role <role>`
 3. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
-4. 收报告；校验 `handoffs/<task>/` 的 frontmatter 与必需文件；缺文件不进入下一 stage。
+4. 收报告；记录：
+   `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`
+   校验 `handoffs/<task>/` 的 frontmatter 与必需文件；缺文件不进入下一 stage。
+   `aiflow dashboard` 会显示当前角色、role 时间线、下一个 stage/角色与产物。
 5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
 6. **stage 结束**：`aiflow conductor stage finish --project <p> --stage <id> --status ready_for_review --evidence <ref> --tool-calls <n>`
    自动校验产物、更新 handoff 状态、追加 `stage_end`；超角色预算会 warning。

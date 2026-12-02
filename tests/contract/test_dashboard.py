@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import yaml
@@ -20,6 +21,7 @@ from aiflow.tools.project import attach_project
 from aiflow.tools.state import set_state
 
 TASK = "T-20261127-009"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _write(directory: Path, name: str, fm: dict, body: str = "body\n") -> None:
@@ -181,3 +183,36 @@ def test_cli_dashboard_text_json_html(tmp_path, capsys):
                "--html", str(html_path)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and Path(payload["data"]["html"]).is_file()
+
+def test_role_timeline_and_next_stage(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    (vault / "playbooks").mkdir(parents=True, exist_ok=True)
+    shutil.copy(
+        ROOT / "vault_seed" / "playbooks" / "architecture_review.yaml",
+        vault / "playbooks" / "architecture_review.yaml",
+    )
+    assert set_state(
+        "proj", playbook="architecture_review", active_task=TASK,
+        active_stage="scope", vault_root=vault,
+    ).ok
+    with (project_dir / "events.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({
+            "ts": "2026-12-02T10:00:00+08:00", "task_id": TASK,
+            "stage": "scope", "role": "architect", "event": "role_start",
+            "playbook": "architecture_review",
+        }) + "\n")
+
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data["current_role"] == "architect"
+    assert data["next_stage"] == "architecture"
+    assert data["next_role"] == "architect"
+
+    text = render_text(data)
+    assert "Current role: architect" in text
+    assert "Next: architecture / architect" in text
+    assert "Role timeline:" in text and "role_start" in text
+
+    page = render_html(data)
+    assert "Role timeline" in page
+    assert "role_start" in page

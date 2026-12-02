@@ -1123,6 +1123,164 @@ def conductor_stage_finish(
     )
 
 
+def _role_max_tool_calls(vault: Path, role: str) -> int | None:
+    """读取 vault/roles/<role>/role.yaml 的 stop_rules.max_tool_calls。"""
+    path = vault / "roles" / role / "role.yaml"
+    if not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    raw = (data.get("stop_rules") or {}).get("max_tool_calls")
+    try:
+        return int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _role_context(project: str, stage_id: str, role: str, task: str | None, vault_root):
+    """Return (project_dir, task_id, playbook_name, stage, error)."""
+    vault = _vault_root(vault_root)
+    project_dir = vault / "projects" / project
+    if not project_dir.is_dir():
+        return None, None, None, None, f"vault project not found: {project_dir}"
+    sr = load_state(project, vault_root=vault)
+    if not sr.ok:
+        return None, None, None, None, sr.errors[0].message if sr.errors else "state load failed"
+    state = sr.data["state"]
+    project_state = state.get("project") or {}
+    task_id = task or str(project_state.get("active_task") or "")
+    if not task_id:
+        return None, None, None, None, "no active task; run `aiflow conductor start` first"
+    if role not in ROLES:
+        return None, None, None, None, f"unknown role: {role!r} (choose from {sorted(ROLES)})"
+    pb_name = str(project_state.get("playbook") or "")
+    pb, err = _load_playbook(pb_name, vault)
+    if err:
+        return None, None, None, None, err
+    stage = _find_stage(pb, stage_id)
+    if stage is None:
+        return None, None, None, None, f"stage {stage_id!r} not found in playbook {pb_name!r}"
+    return project_dir, task_id, pb_name, stage, None
+
+
+def conductor_role_start(
+    *,
+    project: str,
+    stage_id: str,
+    role: str,
+    task: str | None = None,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+):
+    """Record `role_start` for the current stage (main CC calls this before a subagent)."""
+    project_dir, task_id, pb_name, stage, err = _role_context(
+        project, stage_id, role, task, vault_root,
+    )
+    if err:
+        return _failure(err)
+    warnings: list[str] = []
+    if str((stage or {}).get("role") or "") != role:
+        warnings.append(
+            f"role {role!r} differs from stage {stage_id!r} role "
+            f"{stage.get('role')!r}; recorded as an explicit hat"
+        )
+    row = {
+        "ts": _now(),
+        "task_id": task_id,
+        "stage": stage_id,
+        "role": role,
+        "event": "role_start",
+        "playbook": pb_name,
+    }
+    if not dry_run:
+        _append_event(project_dir, row)
+    return make_success(
+        TOOL_NAME,
+        data={
+            "event": "role_start",
+            "project": project,
+            "task": task_id,
+            "stage": stage_id,
+            "role": role,
+            "playbook": pb_name,
+            "path": str(project_dir / "events.jsonl"),
+            "dry_run": dry_run,
+        },
+        warnings=warnings,
+    )
+
+
+def conductor_role_end(
+    *,
+    project: str,
+    stage_id: str,
+    role: str,
+    status: str = "done",
+    tool_calls: int | None = None,
+    artifacts: list[str] | None = None,
+    report: str | None = None,
+    task: str | None = None,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+):
+    """Record `role_end` (+ tool calls/artifacts/report path) for the current stage."""
+    allowed = {"done", "blocked", "changes_requested", "needs_user_answers"}
+    if status not in allowed:
+        return _failure(f"invalid role status: {status!r}", actions=[f"choose from {sorted(allowed)}"])
+    if tool_calls is not None and int(tool_calls) < 0:
+        return _failure("tool_calls must be >= 0")
+    project_dir, task_id, pb_name, stage, err = _role_context(
+        project, stage_id, role, task, vault_root,
+    )
+    if err:
+        return _failure(err)
+    vault = _vault_root(vault_root)
+    warnings: list[str] = []
+    budget = _role_max_tool_calls(vault, role)
+    budget_warning = None
+    if tool_calls is not None and budget is not None and int(tool_calls) > budget:
+        budget_warning = (
+            f"role {role!r} used {int(tool_calls)} tool calls; budget {budget}"
+        )
+        warnings.append(budget_warning + " (recorded; stage finish is the hard gate)")
+    row = {
+        "ts": _now(),
+        "task_id": task_id,
+        "stage": stage_id,
+        "role": role,
+        "event": "role_end",
+        "status": status,
+        "tool_calls": int(tool_calls) if tool_calls is not None else None,
+        "artifacts": list(artifacts or []),
+        "report": report,
+        "playbook": pb_name,
+    }
+    if budget_warning:
+        row["budget_warning"] = budget_warning
+    if not dry_run:
+        _append_event(project_dir, row)
+    return make_success(
+        TOOL_NAME,
+        data={
+            "event": "role_end",
+            "project": project,
+            "task": task_id,
+            "stage": stage_id,
+            "role": role,
+            "status": status,
+            "tool_calls": row["tool_calls"],
+            "artifacts": row["artifacts"],
+            "report": report,
+            "budget": budget,
+            "path": str(project_dir / "events.jsonl"),
+            "dry_run": dry_run,
+        },
+        warnings=warnings,
+    )
+
+
 def conductor_context(
     *,
     profile: str | None = None,
