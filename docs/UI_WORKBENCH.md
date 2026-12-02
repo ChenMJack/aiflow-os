@@ -1,6 +1,6 @@
 # UI 工作台与角色工作流可视化（草案）
 
-> 层级：L2 计划｜状态：🚧 P0 已实现（2026-12-02）；P1 设计已确认｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 计划｜状态：🚧 P0/P1 已实现（2026-12-02）；P2 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 > 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
@@ -219,11 +219,14 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 验收：`tests/contract/test_conductor_roles.py` + `test_dashboard.py` 覆盖 role 事件、dry-run、未知角色/stage、预算 warning、dashboard 时间线与下一个角色；全量测试通过；零源码写入。
 - 用法：派角色前 `conductor role start`，收报告后 `conductor role end`；`aiflow dashboard --project <p>` 查看。
 
-### P1：自动启动 + 编辑锁
+### P1：自动启动 + 编辑锁 ✅ 2026-12-02
 
-- `aiflow ui ensure/status/stop`；`ui.autostart` 配置。
-- stage 锁 + pending 草稿 + 409 规则。
-- 验收：会话中 apply 被拒/存草稿；stage finish 后可应用；进程崩溃后锁可恢复。
+- **stage 锁**：`stage start` 取项目级锁 `vault/projects/<p>/.locks/stage.lock`，`stage finish` 释放；`role start/end` 刷新心跳；心跳 45 分钟过期可接管。
+- **UI apply**：有新鲜锁时返回 409，把提交内容存到 `vault/.history/pending/<kind>/<name>/<ts>.yaml`；`aiflow edit pending list/apply` 在 stage finish 后应用。
+- **daemon**：`aiflow ui ensure/status/stop`；pid/token/log 在 `AIFLOW_HOME`；`setup --ui-autostart/--no-ui-autostart` 写 `ui.autostart`/`ui.port`（setup 本身不启动常驻进程）。
+- **跨平台**：POSIX `start_new_session`，Windows `DETACHED_PROCESS`；探活统一 `core.process.pid_alive`。
+- 验收：`test_session_lock.py`、`test_edit_server.py`（409+pending+apply）、`test_ui_daemon.py`、`test_defaults.py`（autostart）。
+- 未做：UI pending 列表页（当前 CLI）；conductor 自动拉起 daemon（仅配置，由 VS Code task/用户调用）。
 
 ### P2：资产生命周期
 
@@ -295,4 +298,4 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ---
 
-_最后更新：2026-12-02｜P0 已实现（role 事件 + 只读时间线）；P1（stage 锁 + daemon）未开工。_
+_最后更新：2026-12-02｜P0/P1 已实现（role 事件/时间线/stage 锁/pending/daemon）；P2（资产生命周期）待做。_

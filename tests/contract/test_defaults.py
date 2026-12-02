@@ -91,3 +91,19 @@ def test_show_defaults_is_read_only(tmp_path, monkeypatch, capsys):
     assert rc == 0
     assert "defaults file:" in out
     assert not defaults.defaults_path().exists()
+
+
+def test_setup_ui_autostart_writes_defaults(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    from aiflow.cli import _cmd_setup
+
+    rc = _cmd_setup(ui_autostart=True, ui_port=9001)
+    capsys.readouterr()
+    assert rc == 0
+    payload = yaml.safe_load(defaults.defaults_path().read_text(encoding="utf-8"))
+    assert payload["ui"]["autostart"] is True
+    assert payload["ui"]["port"] == 9001
+
+    rc = _cmd_setup(no_ui_autostart=True)
+    payload = yaml.safe_load(defaults.defaults_path().read_text(encoding="utf-8"))
+    assert payload["ui"]["autostart"] is False

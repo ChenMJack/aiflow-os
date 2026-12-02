@@ -304,6 +304,7 @@ aiflow conductor role end   --project <p> --stage <id> --role <role> \
 
 UI（`aiflow dashboard --project <p>` / `--serve`）显示：当前剧本/阶段/当前角色/下一个 stage+角色、role 时间线、产物、待办、复审/测试状态、最近决策。
 UI 只读；不控制 CC；UI 崩了不影响流程。
+`stage start` 取项目级锁、`stage finish` 释放、`role start/end` 刷新心跳；`aiflow edit serve` 在锁新鲜时拒绝 apply 并保存 pending 草稿（`aiflow edit pending list/apply`）。
 后期编辑器：加角色/改顺序/约束/版本/dry-run/角色库；主 CC 读取更新后的 playbook。
 
 ---

@@ -31,7 +31,9 @@ aiflow/                         # 仓库根
 │   │       ├── cases/
 │   │       ├── references/      # 默认只登记路径；--copy 才复制
 │   │       ├── docs/            # 你手动放置的文档；aiflow 只读不自动复制
+│   │       ├── .locks/          # stage 锁（UI P1；心跳过期可接管）
 │   │       └── events.jsonl
+│   ├── .history/               # 编辑版本/ pending 草稿 / applied
 │   ├── companies/              # 公司级规则/知识（新，按需；见 COMPANY_CONTEXT_MODEL）
 │   │   └── <company>/rules/
 │   ├── personal/               # 跨项目个人知识（thinking-profile.md + defaults.yaml + career/）

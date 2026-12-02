@@ -673,4 +673,18 @@
 
 ---
 
-_最后更新：2026-12-02｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-088：stage 锁 + pending 草稿 + 本地 UI daemon
+
+- **背景**：角色/剧本是全局资产；stage 运行中编辑会造成“半新半旧”，需要“一轮结束才能改”。同时 UI 需要可后台启动。
+- **选择**：
+  1. 项目级锁 `vault/projects/<p>/.locks/stage.lock`：`stage start` 获取，`stage finish` 释放，`role start/end` 刷新心跳；45 分钟无心跳可接管。
+  2. UI apply 遇到新鲜锁返回 409，并把内容存 `vault/.history/pending/<kind>/<name>/<ts>.yaml`；`aiflow edit pending list/apply` 在 finish 后应用。
+  3. `aiflow ui ensure/status/stop` 管理 `edit serve` 后台进程；pid/token/log 在 `AIFLOW_HOME`；`setup --ui-autostart` 只写配置，不自动启动常驻进程。
+  4. 跨平台：POSIX `start_new_session`，Windows `DETACHED_PROCESS`；探活统一 `core.process.pid_alive`。
+- **否决**：用 CC 进程 pid 做锁（CLI 会退出）；UI 直接杀 CC/阻塞预览；自动把 pending 应用到公司项目。
+- **后果**：锁是项目级、靠主 CC 自觉调用 stage start/finish；pending 需要用户/主 CC 显式 apply；daemon 由用户或 VS Code task 调用。
+- **复评**：真实多会话/多项目并发时，评估是否需要 asset 级锁或锁服务。
+
+---
+
+_最后更新：2026-12-02｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

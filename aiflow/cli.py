@@ -686,11 +686,35 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_edit_rollback.add_argument("--vault-root", default=None)
     sp_edit_rollback.add_argument("--yes", action="store_true", help="actually write; default dry-run")
     sp_edit_rollback.add_argument("--force", action="store_true", help="allow unsafe phase transition")
+    sp_edit_pending = edit_sub.add_parser(
+        "pending", help="pending drafts saved when a stage lock blocks apply",
+    )
+    pending_sub = sp_edit_pending.add_subparsers(dest="pending_cmd", metavar="<subcommand>", required=True)
+    sp_pending_list = pending_sub.add_parser("list", help="list pending drafts")
+    sp_pending_list.add_argument("--vault-root", default=None)
+    sp_pending_list.add_argument("--json", action="store_true")
+    sp_pending_apply = pending_sub.add_parser("apply", help="apply the latest pending draft")
+    sp_pending_apply.add_argument("kind", choices=["role", "playbook", "state"])
+    sp_pending_apply.add_argument("name")
+    sp_pending_apply.add_argument("--vault-root", default=None)
+    sp_pending_apply.add_argument("--yes", action="store_true", help="actually write; default dry-run")
     sp_edit_serve = edit_sub.add_parser("serve", help="local YAML edit UI (loopback + token)")
     sp_edit_serve.add_argument("--host", default="127.0.0.1")
     sp_edit_serve.add_argument("--port", type=int, default=8766)
     sp_edit_serve.add_argument("--vault-root", default=None)
     sp_edit_serve.add_argument("--token", default=None, help="fixed token (default: random)")
+
+    sp_ui = sub.add_parser("ui", help="local edit UI daemon (ensure/status/stop)")
+    ui_sub = sp_ui.add_subparsers(dest="ui_cmd", metavar="<subcommand>", required=True)
+    sp_ui_ensure = ui_sub.add_parser("ensure", help="start the local UI if not running")
+    sp_ui_ensure.add_argument("--vault-root", default=None)
+    sp_ui_ensure.add_argument("--port", type=int, default=8766)
+    sp_ui_ensure.add_argument("--json", action="store_true")
+    sp_ui_status = ui_sub.add_parser("status", help="show UI pid/health/url")
+    sp_ui_status.add_argument("--port", type=int, default=8766)
+    sp_ui_status.add_argument("--json", action="store_true")
+    sp_ui_stop = ui_sub.add_parser("stop", help="stop the UI daemon")
+    sp_ui_stop.add_argument("--json", action="store_true")
 
     sp_pack = sub.add_parser("pack", help="industry packs (list/show/validate)")
     pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
@@ -974,6 +998,15 @@ def _build_parser() -> argparse.ArgumentParser:
         "--show-defaults", action="store_true",
         help="read-only: show effective vault/data roots and defaults file",
     )
+    sp_setup.add_argument(
+        "--ui-autostart", action="store_true",
+        help="write defaults.yaml ui.autostart=true (opt-in; UI daemon not auto-started here)",
+    )
+    sp_setup.add_argument(
+        "--no-ui-autostart", action="store_true",
+        help="write defaults.yaml ui.autostart=false",
+    )
+    sp_setup.add_argument("--ui-port", type=int, default=None, help="with --ui-autostart: default UI port")
     sp_setup.add_argument(
         "--status", action="store_true",
         help="read-only: runtime/MCP/skills/RAG status + next actions",
@@ -1750,10 +1783,31 @@ def _cmd_setup(
     vault_root: str | None = None,
     default_workspace: str | None = None,
     show_defaults: bool = False,
+    ui_autostart: bool = False,
+    no_ui_autostart: bool = False,
+    ui_port: int | None = None,
 ) -> int:
     """注册全局 MCP；可选安装/卸载全局 CC skills；可单独移除 MCP 条目。"""
     from aiflow.tools import cc_skills
     from aiflow.core import defaults as path_defaults
+
+    if ui_autostart or no_ui_autostart:
+        if show_defaults or default_workspace or status or seed_vault or install_cc_skills or uninstall_cc_skills or uninstall_mcp:
+            print("error: --ui-autostart/--no-ui-autostart cannot be combined with other setup actions", file=sys.stderr)
+            return 2
+        result = path_defaults.set_ui_autostart(
+            ui_autostart, port=ui_port, dry_run=dry_run,
+        )
+        if json_out:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            state = "planned" if result["dry_run"] else "written"
+            print(f"ui.autostart {state}: {result['path']}")
+            print(f"  autostart: {result['content'].get('ui', {}).get('autostart')}")
+            if ui_port is not None:
+                print(f"  port:      {ui_port}")
+            print("  由 `aiflow ui ensure` 或 VS Code task 读取；setup 不会自动启动常驻进程。")
+        return 0
 
     if show_defaults:
         if default_workspace or status or seed_vault or install_cc_skills or uninstall_cc_skills or uninstall_mcp:
@@ -2404,7 +2458,19 @@ def _cmd_edit(args) -> int:
         )
         print(result.to_json())
         return 0 if result.ok else 1
-    if cmd in KINDS:
+    if cmd == "pending":
+        from aiflow.tools.pending import apply_pending, list_pending
+        if args.pending_cmd == "list":
+            result = list_pending(vault_root=args.vault_root)
+        elif args.pending_cmd == "apply":
+            result = apply_pending(
+                args.kind, args.name,
+                vault_root=args.vault_root, yes=args.yes,
+            )
+        else:
+            print("error: edit pending <subcommand> required (list/apply)", file=sys.stderr)
+            return 2
+    elif cmd in KINDS:
         result = edit(
             cmd,
             args.name,
@@ -3152,6 +3218,23 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_conductor(args)
     if args.cmd == "edit":
         return _cmd_edit(args)
+    if args.cmd == "ui":
+        from aiflow.tools.ui_daemon import ensure_ui, status_ui, stop_ui
+        if args.ui_cmd == "ensure":
+            data, err = ensure_ui(vault_root=args.vault_root, port=args.port)
+            if err:
+                print(json.dumps({"ok": False, "error": err}, ensure_ascii=False))
+                return 1
+            print(json.dumps({"ok": True, "data": data}, ensure_ascii=False))
+            return 0
+        if args.ui_cmd == "status":
+            data = status_ui(port=args.port)
+            print(json.dumps({"ok": True, "data": data}, ensure_ascii=False))
+            return 0
+        if args.ui_cmd == "stop":
+            print(json.dumps({"ok": True, "data": stop_ui()}, ensure_ascii=False))
+            return 0
+        return 2
     if args.cmd == "pack":
         return _cmd_pack(args)
     if args.cmd == "export":
@@ -3223,6 +3306,9 @@ def main(argv: list[str] | None = None) -> int:
             getattr(args, "seed_vault", False), getattr(args, "vault_root", None),
             getattr(args, "default_workspace", None),
             getattr(args, "show_defaults", False),
+            getattr(args, "ui_autostart", False),
+            getattr(args, "no_ui_autostart", False),
+            getattr(args, "ui_port", None),
         )
     if args.cmd == "hooks":
         return _cmd_hooks(args)

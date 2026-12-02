@@ -677,6 +677,16 @@ def conductor_stage_start(
     if not task_id:
         return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
 
+    from aiflow.core import session_lock
+
+    lock = None
+    if not dry_run:
+        lock, conflict, lock_err = session_lock.acquire(
+            vault, project, stage=stage_id, task=task_id,
+        )
+        if lock_err:
+            return _failure(lock_err, data={"lock": conflict})
+
     project_dir = _project_dir(vault, project)
     files = _stage_output_paths(project_dir, task_id, stage)
     role = str(stage.get("role") or "conductor")
@@ -766,6 +776,7 @@ def conductor_stage_start(
         f"- role: `{role}`",
         f"- entry: {stage.get('entry')}",
         f"- budget: {budget or '(none)'}",
+        f"- lock: {'held' if lock else '(dry-run)'}",
         "",
         "## 产物",
         "",
@@ -794,6 +805,7 @@ def conductor_stage_start(
             "created": created,
             "files": [str(p) for p in files],
             "budget": budget,
+            "lock": lock,
             "markdown": text,
             "dry_run": dry_run,
         },
@@ -1110,6 +1122,8 @@ def conductor_stage_finish(
         # PROJECT.md 也是派生视图：stage finish 后 active_stage 已推进，需同步，
         # 否则会出现 PROJECT.md=scope / state=architecture 的不一致。
         update_project_md(project, state, vault_root=vault, dry_run=False)
+        from aiflow.core import session_lock
+        session_lock.release(vault, project)
     lines = [
         f"# Stage `{stage_id}` finished",
         "",
@@ -1203,6 +1217,9 @@ def conductor_role_start(
     if err:
         return _failure(err)
     vault = _vault_root(vault_root)
+    if not dry_run:
+        from aiflow.core import session_lock
+        session_lock.heartbeat(vault, project)
     warnings: list[str] = []
     if str((stage or {}).get("role") or "") != role:
         warnings.append(
@@ -1277,6 +1294,9 @@ def conductor_role_end(
     if err:
         return _failure(err)
     vault = _vault_root(vault_root)
+    if not dry_run:
+        from aiflow.core import session_lock
+        session_lock.heartbeat(vault, project)
     warnings: list[str] = []
     budget = _role_max_tool_calls(vault, role)
     budget_warning = None

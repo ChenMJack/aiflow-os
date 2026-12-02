@@ -107,3 +107,35 @@ def workspace_defaults(workspace: str | Path) -> tuple[Path, Path]:
     """把“持久工作集”展开成 (vault_root, data_root)：<workspace>/vault、<workspace>/data。"""
     root = Path(workspace).expanduser().resolve()
     return root / "vault", root / "data"
+
+
+def set_ui_autostart(
+    enabled: bool,
+    *,
+    port: int | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """写入/更新 defaults.yaml 的 ui.autostart / ui.port，保留其他字段。"""
+    path = defaults_path()
+    raw: dict = {}
+    if path.is_file():
+        try:
+            loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if isinstance(loaded, dict):
+                raw = loaded
+        except (OSError, yaml.YAMLError):
+            raw = {}
+    ui = raw.get("ui") if isinstance(raw.get("ui"), dict) else {}
+    ui["autostart"] = bool(enabled)
+    if port is not None:
+        ui["port"] = int(port)
+    raw["ui"] = ui
+    result = {"path": str(path), "content": raw, "dry_run": bool(dry_run), "written": False}
+    if dry_run:
+        return result
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    os.replace(tmp, path)
+    result["written"] = True
+    return result

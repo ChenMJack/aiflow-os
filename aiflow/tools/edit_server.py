@@ -15,19 +15,50 @@ from __future__ import annotations
 import html
 import secrets
 import sys
-from datetime import date
+from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
+from aiflow.core import session_lock
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.state_machine import PHASES, allowed_targets
 from aiflow.core.vault_schema import INDUSTRIES, MODES, ROLES
 from aiflow.tools.asset_edit import KINDS, _asset_path, _vault_root, history, rollback
 
 TOOL_NAME = "edit_serve"
+
+
+def _pending_path(vault: Path, kind: str, name: str) -> Path:
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
+    return vault / ".history" / "pending" / kind / name / f"{stamp}.yaml"
+
+
+def _save_pending(vault: Path, kind: str, name: str, text: str) -> Path:
+    path = _pending_path(vault, kind, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _lock_conflict(vault: Path, kind: str, name: str, text: str):
+    """If a fresh stage lock exists, save a pending draft and return a failure."""
+    locks = session_lock.active_locks(vault)
+    if not locks:
+        return None
+    lock = locks[0]
+    pending = _save_pending(vault, kind, name, text)
+    message = (
+        f"stage {lock.get('stage')!r} (project {lock.get('project')!r}) is running; "
+        f"apply blocked. Saved pending draft: {pending}"
+    )
+    return make_failure(
+        "edit",
+        errors=[{"type": "policy", "message": message}],
+        next_actions=[f"aiflow edit pending apply {kind} {name}"],
+    )
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost"}
 _MAX_BODY = 1_000_000
 
@@ -1386,6 +1417,11 @@ def _handler_factory(vault: Path, token: str):
                                            result=make_failure("edit", errors=[{"type": "env", "message": f"字段格式错误：{exc}"}])))
                 return
             text = yaml.safe_dump(role, allow_unicode=True, sort_keys=False)
+            if apply:
+                blocked = _lock_conflict(vault, "role", name, text)
+                if blocked is not None:
+                    self._send(409, _role_form(assets, name, role, token, result=blocked))
+                    return
             result = _edit_from_text("role", name, text, vault_root=vault, yes=apply)
             self._send(200, _role_form(assets, name, role, token, result=result))
 
@@ -1406,6 +1442,11 @@ def _handler_factory(vault: Path, token: str):
                                                 vault=vault))
                 return
             text = yaml.safe_dump(playbook, allow_unicode=True, sort_keys=False)
+            if apply:
+                blocked = _lock_conflict(vault, "playbook", name, text)
+                if blocked is not None:
+                    self._send(409, _playbook_form(assets, name, playbook, token, result=blocked, vault=vault))
+                    return
             result = _edit_from_text("playbook", name, text, vault_root=vault, yes=apply)
             self._send(200, _playbook_form(assets, name, playbook, token, result=result, vault=vault))
 
@@ -1420,6 +1461,11 @@ def _handler_factory(vault: Path, token: str):
                 return
             state = _state_from_form(form, original)
             text = yaml.safe_dump(state, allow_unicode=True, sort_keys=False)
+            if apply:
+                blocked = _lock_conflict(vault, "state", name, text)
+                if blocked is not None:
+                    self._send(409, _state_form(assets, name, state, token, result=blocked))
+                    return
             result = _edit_from_text("state", name, text, vault_root=vault, yes=apply)
             self._send(200, _state_form(assets, name, state, token, result=result))
 

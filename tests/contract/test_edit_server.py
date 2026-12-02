@@ -415,3 +415,26 @@ def test_cli_serve_rejects_remote_host(tmp_path, capsys):
     assert rc == 1
     assert not payload["ok"]
     assert "non-loopback" in payload["errors"][0]["message"]
+
+def test_apply_blocked_by_stage_lock_saves_pending(live_server):
+    port, vault = live_server
+    from aiflow.core import session_lock
+    from aiflow.tools.pending import apply_pending
+
+    session_lock.acquire(vault, "proj", stage="scope", task="T-1")
+    path = vault / "roles" / "test-role" / "role.yaml"
+    before = path.read_bytes()
+
+    data = _role_form_data(_role(purpose="blocked change"))
+    status, body = _post(port, "/roles/test-role/apply", data)
+    assert status == 409
+    assert "pending draft" in body
+    assert path.read_bytes() == before
+
+    pending = list((vault / ".history" / "pending" / "role" / "test-role").glob("*.yaml"))
+    assert pending
+
+    session_lock.release(vault, "proj")
+    r = apply_pending("role", "test-role", vault_root=vault, yes=True)
+    assert r.ok, r.to_dict()
+    assert "blocked change" in path.read_text(encoding="utf-8")
