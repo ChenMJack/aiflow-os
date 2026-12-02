@@ -1,7 +1,7 @@
 # Conductor：主 CC 的流程手册
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **Phase 0 已写 `cc_skills/conductor/SKILL.md`；`state.yaml`/`handoffs` 仍是纸面/Target，Phase 1 落地（见 `STATUS.md` §0）。**
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> **conductor skill、`state.yaml`/`handoffs`、`conductor start/context/stage` 均已落地；残留 Target 见 `STATUS.md` §0。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`ROLES.md`（角色契约）、`PLAYBOOKS.md`（剧本）、`VAULT.md`（state/handoff）
 
@@ -41,7 +41,7 @@ description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角
 4. 复审失败：按失败分类回退；最多 3 轮。
 5. 结束：汇总 + 提议记忆归档（用户确认）。
 
-**子 agent 权限（Target）**：默认只读 + 返回报告；写只允许 `vault/`/`handoffs/`；公司项目写只能由主 CC 过 policy 后应用 patch。当前 aiflow policy 只覆盖 aiflow 工具入口，CC 原生 `Write`/`Edit` 需 Phase -1 验证权限/ hooks；在验证前，零写入靠“子 agent 不给写工具”。
+**子 agent 权限（已实现）**：默认只读 + 返回报告；写只允许 `vault/`/`handoffs/`；公司项目写只能由主 CC 过 policy 后应用 patch。P4-6 PreToolUse write guard 已安装（仅注册项目内生效），CC 原生 `Write`/`Edit` 被硬拦；Bash 为 best-effort。
 
 **不做**：不读全仓库、不做具体分析、不直接改代码、不替角色做决定。
 
@@ -183,7 +183,7 @@ done/maintenance → requirement（新需求/回归）
 - **默认**：角色子 agent 在报告里返回结构化内容/文件内容，主 CC 写入 `handoffs/` 和 `vault/`（避免并发写冲突）。
 - 如果子 agent 有 tool-side 写权限，可直接写 `vault/`/`handoffs/`；**不得写公司项目**。
 - **公司项目文件只能由主 CC 过 policy 后应用 patch**；子 agent 不直接碰项目。
-- **强制机制现状**：aiflow policy 只包住 aiflow 工具入口，不拦 CC 原生 `Write`/`Edit`；Phase -1 必须先验证“子 agent 只给只读工具 + 报告返回”，否则零写入无法保证。hooks/权限硬化放 Phase 2（见 `FUTURE_BACKLOG.md`）。
+- **强制机制现状**：P4-6 PreToolUse write guard 已实现并安装（仅注册项目内生效），CC 原生 `Write`/`Edit` 被硬拦；Bash 为 best-effort。子 agent 仍默认只给只读工具 + 报告返回。
 - 任何写入都要 frontmatter + 原子写；失败不留下半成品。
 
 ### 7.5 只读 fan-out（P4-5）
@@ -251,8 +251,8 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 - 检测“无进展”：同一错误 3 次、同一文件改 3 次仍失败 → 停；
 - 超限写 checkpoint，emit `budget_exceeded`，停下来问；
-- 先靠指令 + aiflow policy；Phase -1 若发现漂移，再加 Claude Code hooks。
-- **v4 角色/剧本预算尚未接线**；Phase 1 实现 `state.yaml`/events 后再统计实际 token/时间。
+- 先靠指令 + aiflow policy；P4-6 PreToolUse write guard 已作为硬限制安装（仅注册项目内生效）。
+- **角色预算硬门禁已接线**：`stage finish --tool-calls` 按 task+role 累计，超限默认拒绝，`--allow-budget` 放行并留 warning/event；任务级 token/时间统计仍未接线。
 
 ---
 
@@ -300,6 +300,7 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 
 ## 14. Phase -1 检查清单
 
+> **Phase -1 已完成（Go 8/8，2026-11-27）**；本节保留为历史检查表，结论见 `docs/FEASIBILITY.md` 与 `STATUS.md` §2。
 > **Phase -1 用一次性草稿**：临时 SKILL/state/handoff 放 `/tmp`（或 `docs/analysis/feasibility-drafts/`，需 gitignore 批准）；草稿不提交；不建 `vault/`、不写正式 Phase 0 文件。Phase -1 结束提交 `docs/FEASIBILITY.md`，Phase 0 才写正式契约。
 
 1. 主 CC 能加载 conductor skill（草稿即可），按剧本开角色子 agent。
@@ -317,4 +318,4 @@ skill 是指令，不是沙箱；可能被忽略、被上下文带偏、被写�
 
 ---
 
-_最后更新：2026-11-27｜v4.1：子 agent 只读/零写入现状、主 CC 兜底边界、预算待接线。_
+_最后更新：2026-12-02｜v4.2：Current 收口（state/handoff/conductor 已落地、角色预算硬门禁已接线）；Phase -1 检查清单标记为历史。_

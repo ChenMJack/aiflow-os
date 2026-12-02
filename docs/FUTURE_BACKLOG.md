@@ -1,6 +1,6 @@
 # FUTURE_BACKLOG：后置/待评估（v4）
 
-> 层级：L2 状态｜状态：🚧 待评估｜最后更新：2026-11-27
+> 层级：L2 状态｜状态：🚧 待评估｜最后更新：2026-12-02
 > 规则：不在对话里凭感觉开工；到触发条件时先读本文，再结合真实项目证据问用户。
 
 ---
@@ -20,36 +20,38 @@
 
 ## 2. 后置项
 
-| 项 | 为什么后置 | 触发条件 |
+> **状态说明（2026-12-02）**：Phase 1-4 已完成，下表多数条目已落地；保留原始计划文本作历史，状态列以实际代码为准。
+
+| 项 | 状态 | 备注 |
 |---|---|---|
-| **Linux pack（driver/BSP、kernel-debug、userspace/Qt）** | 第一优先，不是后置；列在这里跟踪 | Phase 1 |
-| **MCU pack** | 第二优先 | Phase 2（现有 MCU adapter 在 Phase 1 仍可用） |
-| **Career 层（competency-map/learning-plan/reflections）** | 任务+学习并重；先最小闭环 | Phase 1 最小；Phase 2 完整 |
-| **architect / tech_lead / mentor** | 12 个月架构主线；先帽子后角色 | Phase 1-2 |
-| **文档生成/适配（PDF/Word/Excel/Wiki/原理图/BOM/DOORS）** | 小公司文档弱；先读后生成 | Phase 2 |
-| **测试角色（UI/数据/通信）** | 复杂；核心闭环先稳定；骨架见 `PLAYBOOKS.md` §11.3 | Phase 3；真实测试需求 |
-| **图表/可视化生成（Mermaid/HTML，架构图/逻辑图）** | 先文字/ASCII；生成器后置 | 角色分析需要图且文字不够 |
-| **UI 编辑器/剧本可视化编辑** | 成本高；先只读看板 | Phase 2/3；看板不够用 |
-| **角色库/流程图数据模型** | 先固定角色+剧本；先定义 schema 再谈 UI | Phase 2/3；需要增删/移动角色 |
-| **VS Code 集成** | 本地网页够用 | 看板使用频繁 |
-| **内嵌 Python 运行时** | 体积/原生库风险 | 公司机器无 Python / venv 被禁 |
-| **多 Agent 并行（只读/有界）** | 成本/冲突 | 有可并行只读任务且串行太慢 |
-| **全自动 UI 测试** | 脆弱/误报 | 半自动脚本稳定后；仅 smoke/stress |
-| **OCR** | 依赖/体积/准确率 | 扫描版手册成为常态 |
-| **动态剧本/运行时改角色** | 先固定 5 条 | 5 条剧本不够用 |
-| **角色评估自动化** | 先人工 5 场景 | 角色数量 ≥6 |
-| **模型路由优化** | 先 strong/default/fast | Phase -1 测出成本瓶颈 |
-| **角色子 agent 写权限 hooks** | 先只读+报告；hooks 后置 | Phase -1 发现漂移；或需要子 agent 直接落盘 |
-| **thinking-profile 维护/评估** | 先手工确认回写 | 3 个项目后看重复提问下降 |
-| **project attach / vault 迁移 / export / scaffold CLI** | 先文档+Phase 1 迁移 | Phase 1（attach/迁移）/Phase 2（export）/Phase 3（scaffold） |
-| **公司 Git 模板库** | 先单模板 | 遇到 2+ 公司流程 |
-| **跨项目 personal 知识自动提升** | 默认手动 | 有稳定提升规则 |
-| **RAG 默认包含** | 本体包要小 | 真实项目频繁用 RAG |
-| ~~**qmake `CONFIG -= qt` 类型/工作流细分**~~ | ✅ 已做（2026-11-30，ADR-083）：`c-qmake` + `c_qmake_debug_crash` | — |
-| ~~**onboarding → requirement/architect 路由桥接**~~ | ✅ 已做（2026-11-30，ADR-084）：playbook `next` 路由 + conductor 1.1 | — |
-| **中文语义检索/RAG 代码索引** | retrieve 是词法；中文问法难命中英文注释 | 真实项目频繁中文查询且查不到 |
-| **完全不 pip/零安装** | 离线 wheels 够用 | 公司策略禁止 venv |
-| **Python 3.14 tarfile.extract filter** | 仅 7 条 DeprecationWarning，不影响验收；显式 `filter=` 需 3.12+ | 构建/测试机升 3.14+ 或 warning 变 error |
+| **Linux pack（driver/BSP、kernel-debug、userspace/Qt）** | ✅ 已建（持续补充） | `packs/linux/`（P1-7） |
+| **MCU pack** | ✅ 已建（持续补充） | `packs/mcu/`（P2-6） |
+| **Career 层（competency-map/learning-plan/reflections）** | ✅ 已实现 | P2-4 + P5-1（due/mentor/review） |
+| **architect / tech_lead / mentor** | ✅ 已实现 | P2-2 / P2-3 |
+| **文档生成/适配（PDF/Word/Excel/Wiki/原理图/BOM/DOORS）** | 部分 | 模板 + `aiflow docs new/lint` 已实现（P2-5/P3-9）；PDF/Word/Excel/Wiki/BOM/DOORS adapter 未做 |
+| **测试角色（UI/数据/通信）** | ✅ 已实现 | P3-1；脚本执行仍需确认 |
+| **图表/可视化生成（Mermaid/HTML，架构图/逻辑图）** | 待评估 | 仍先文字/ASCII |
+| **UI 编辑器/剧本可视化编辑** | ✅ 已实现（基础） | P4-2 `edit serve`；进一步增强后置 |
+| **角色库/流程图数据模型** | 部分 | `stages` 可枚举；显式 `edges`/版本/dry-run 未定 |
+| **VS Code 集成** | 待评估 | 本地网页够用 |
+| **内嵌 Python 运行时** | ✅ 已实现 | P4-4 绿色运行时（python-build-standalone） |
+| **多 Agent 并行（只读/有界）** | 部分 | P4-5 `fanout plan` 只做规划，不自动起 agent |
+| **全自动 UI 测试** | 待评估 | 半自动脚本稳定后再考虑 |
+| **OCR** | 待评估 | 扫描版手册成为常态时 |
+| **动态剧本/运行时改角色** | 待评估 | 先固定 7 条剧本 |
+| **角色评估自动化** | ✅ 已实现 | P2-10 / P3-11（`role eval`） |
+| **模型路由优化** | 待评估 | 先 strong/default/fast |
+| **角色子 agent 写权限 hooks** | ✅ 已实现 | P4-6 write guard（已安装） |
+| **thinking-profile 维护/评估** | 待评估 | 先手工确认回写 |
+| **project attach / vault 迁移 / export / scaffold CLI** | ✅ 已实现 | P1-1 / P1-5 / P2-8 / P3-5 |
+| **公司 Git 模板库** | ✅ 已实现（基础） | P3-2；真实公司流程继续补 |
+| **跨项目 personal 知识自动提升** | 待评估 | 默认手动 |
+| **RAG 默认包含** | 已否决 | 保持可选；P4-10 外挂包 |
+| **qmake `CONFIG -= qt` 类型/工作流细分** | ✅ 已做 | ADR-083：`c-qmake` + `c_qmake_debug_crash` |
+| **onboarding → requirement/architect 路由桥接** | ✅ 已做 | ADR-084：playbook `next` 路由 + conductor 1.1 |
+| **中文语义检索/RAG 代码索引** | 待评估 | retrieve 仍是词法；中文问法难命中英文注释 |
+| **完全不 pip/零安装** | ✅ 已实现 | P4-4 绿色运行时 |
+| **Python 3.14 tarfile.extract filter** | 待评估 | 仅 7 条 DeprecationWarning；warning 变 error 时处理 |
 
 ---
 
@@ -96,4 +98,4 @@
 
 ---
 
-_最后更新：2026-11-30｜v4；旧 C5/Stage C 条目已归档；增补 Python 3.14 tarfile 告警。_
+_最后更新：2026-12-02｜v4；已完成项已标 ✅；旧 C5/Stage C 条目已归档；增补 Python 3.14 tarfile 告警。_

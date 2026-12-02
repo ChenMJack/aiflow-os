@@ -1,7 +1,7 @@
 # Vault：资产、状态、交接、记忆
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **Phase 0 已建 `vault/`（roles/playbooks，gitignored）；项目记忆仍在 `data/workspaces/`，Phase 1 迁移（见 `STATUS.md` §0）。**
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> **`vault/` 已建（roles/playbooks/projects/personal，gitignored）；项目记忆已迁到 `vault/projects/<p>/`；`data/workspaces/` 只留 profile/db/ledger/artifacts。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（谁写）、`ROLES.md`（谁读/写）、`PLAYBOOKS.md`（何时写）
 
@@ -67,7 +67,7 @@ aiflow/                         # 仓库根
 ### 1.3 备份与换公司
 
 - `vault/` **git-ignored**，与代码分离；`git pull` 不覆盖资产。
-- Phase 0 在本仓库 `.gitignore` 增加 `vault/`（需指挥官批准）；公司项目的 `.gitignore` 永不改。
+- 本仓库 `.gitignore` 已加入 `vault/`（改动仍需指挥官批准）；公司项目的 `.gitignore` 永不改。
 - 单独私有仓库/U 盘备份 `vault/`；代码仓库保持干净。
 - `data/` 是缓存，可删；`vault/` 是资产，不可丢。
 - 大包（RAG 模型/wheels）放云/U 盘，按需挂载。
@@ -146,7 +146,7 @@ done/maintenance → requirement（新需求/回归）
 - `vault/projects/index.yaml`：项目注册表。按代码路径/项目名找到项目目录；类似现有 `data/workspaces/index.json`。
 - `vault/projects/<p>/PROJECT.md`：人读指示——项目名/公司/代码根/文档路径/profile 路径/最后更新。
 - `vault/projects/<p>/state.yaml`：机器指针——`project.root`、`workspace.code_root`、`workspace.docs_paths`、`execution.profile`。
-- **创建方式**：Target `aiflow project attach <code-root>`（Phase 1）；Current 只有 `aiflow init` 写 `data/workspaces` profile，不建 vault 指示。
+- **创建方式**：`aiflow project attach <code-root>` 已实现；`aiflow init` 写 `data/workspaces` profile，`project attach` 建 vault 指示。
 - **代码不复制**；文档默认读原路径，或你手动放 `docs/`。
 
 `vault/projects/index.yaml` 示例：
@@ -361,7 +361,9 @@ review_at: 2027-02-26
 
 ## 5. 迁移（从旧 data/workspaces）
 
-Phase 1 迁移：
+> 已完成（2026-11-27，P1-5）；本节保留为迁移规则。
+
+迁移步骤：
 
 1. `data/workspaces/<project>_<hash>/knowledge` → `vault/projects/<project>/knowledge`（**move**，不保留双份）。
 2. `references`、`cases` 同理 move；`references/index.json` 仍只登记路径。
@@ -384,4 +386,4 @@ Phase 1 迁移：
 
 ---
 
-_最后更新：2026-11-27｜v4.2：vault/data 分工、profile 指针、迁移/清理/导出、thinking-profile、career。_
+_最后更新：2026-12-02｜v4.2：vault/data 分工已落地；迁移/清理/导出、thinking-profile、career 已实现。_

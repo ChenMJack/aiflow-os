@@ -1,7 +1,7 @@
 # 角色系统：契约、执行、评估
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **Phase 0 已建 `vault/roles/` 4 个角色纸面；Phase 1 正式使用/评估。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> **`vault/roles/` 已有 12 个角色（role.yaml + SKILL.md + evals）；Phase 1 的 4 个核心角色已全部落地。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么派角色）、`PLAYBOOKS.md`（角色怎么编排）、`VAULT.md`（交接/记忆）
 
@@ -29,7 +29,7 @@ outputs:
   - handoffs/<task>/summary.md
 read_first: [state.yaml, decisions.md, glossary.md, standards/]
 do_not_read: [.git/, build outputs, node_modules/]
-tools: [brief, knowledge, reference, retrieve]          # 允许白名单（Target）
+tools: [brief, knowledge, reference, retrieve]          # 允许白名单（已实现：role guard）
 recommended_tools: [brief, knowledge, reference, retrieve]
 forbidden_actions: [write_project, deploy, flash, commit]
 question_protocol:
@@ -120,6 +120,8 @@ eval:
 - **Phase 1**：调试用 `developer` 的 debug 帽子；独立 `debugger` 角色 Phase 2 评估。
 
 ### 6.2 后续（Phase 1-3）
+
+> 下表角色均已落地；「何时」列为历史计划，不代表当前状态。
 
 | 角色 | 阶段 | 核心问题 | 主要输出 | 何时 |
 |---|---|---|---|---|
@@ -249,4 +251,4 @@ vault/personal/career/
 
 ---
 
-_最后更新：2026-11-27｜v4.2：thinking-profile、career 层、architect/tech_lead/mentor、行业包×角色包。_
+_最后更新：2026-12-02｜v4.2：12 角色已落地；thinking-profile、career 层、architect/tech_lead/mentor、行业包×角色包。_

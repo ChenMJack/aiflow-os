@@ -1,6 +1,6 @@
-> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-11-30
+> 📋 层级：L3 记录｜状态：✅ 当前有效｜必读：按需｜最后更新：2026-12-02
 > **用途**：多系统、多项目的使用场景参考 + 跨平台开发与测试避坑指南。合并自原 `multi-system.md` 和 `env-and-testing.md`。
-> **说明**：本文是**参考记录**，不是契约。**§0-§4 的 data/workspaces 布局是 Current；v4 Target 见 `docs/STATUS.md` §0**。产品见 `docs/BLUEPRINT.md`，架构约束见 `ARCHITECTURE.md` §3。
+> **说明**：本文是**参考记录**，不是契约。**Current 布局为 `vault/projects/<p>/`（记忆）+ `data/workspaces/<p>_<hash>/`（profile/db/ledger/artifacts）**；残留 Target 见 `docs/STATUS.md` §0。产品见 `docs/BLUEPRINT.md`，架构约束见 `ARCHITECTURE.md` §3。
 
 # 环境与多系统参考
 
@@ -61,7 +61,7 @@
 | 原则 | 说明 |
 |---|---|
 | **aiflow 本地跑** | MCP 是 stdio 协议，aiflow 进程和 CC 在**同一台机器**。 |
-| **无痕隔离** | **绝不在项目里生成 `.aiflow/` 或 `.mcp.json`，也不修改项目已有的 `.gitignore`**。**Current**：项目记忆、profile、索引全部在 `<工具根目录>/data/workspaces/<项目名>_<hash>/` 下。**Target**：记忆在 `vault/projects/<项目名>/`，profile/索引在 `data/workspaces/`。 |
+| **无痕隔离** | **绝不在项目里生成 `.aiflow/` 或 `.mcp.json`，也不修改项目已有的 `.gitignore`**。**Current**：项目记忆在 `vault/projects/<项目名>/`，profile/索引在 `<工具根目录>/data/workspaces/<项目名>_<hash>/` 下。 |
 | **全局挂载与 CWD 动态关联** | 只需要运行一次 `aiflow setup`。无论你在哪个目录启动 CC，aiflow 都会根据当前工作路径（CWD）自动匹配到 `data/` 里对应的项目记忆。 |
 | **按需覆盖** | 如果你必须强制指定 profile，使用 `--profile <绝对路径>` 或环境变量。 |
 
@@ -84,7 +84,7 @@ E:\aiflow\test\wirelessLed\    ← 你的源码目录（绝对纯净，没有任
 
 **关键点**：
 - **两边的 aiflow 互不相干**：各自管理各自的 `data/` 和硬件。
-- **上下文自动识别**：在项目目录下启动 CC，CC 调用 aiflow CLI/MCP（`brief`/`doctor`/`analyze`/`retrieve`）时，aiflow 按 cwd 自动绑定对应 workspace；**Target** 的 conductor 在此基础上读 `state.yaml`/`playbook.yaml`。
+- **上下文自动识别**：在项目目录下启动 CC，CC 调用 aiflow CLI/MCP（`brief`/`doctor`/`analyze`/`retrieve`）时，aiflow 按 cwd 自动绑定对应 workspace；conductor 在此基础上读 `state.yaml`/`playbook.yaml`。
 
 ### 3. 多项目怎么组织
 
@@ -202,4 +202,4 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 
 ---
 
-_最后更新：2026-11-30｜P4-10 跨平台防复发清单；标注 data/workspaces 为 Current、vault/projects 为 Target；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
+_最后更新：2026-12-02｜P4-10 跨平台防复发清单；Current 布局为 vault/projects（记忆）+ data/workspaces（执行配置）；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_

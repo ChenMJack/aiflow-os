@@ -1,7 +1,7 @@
 # 新公司使用手册（v4）
 
-> 层级：L2 操作｜状态：✅ 当前有效｜最后更新：2026-11-30
-> **Current vs Target**：执行层/安装已实现；v4 角色/剧本/vault/export/scaffold 是 Target。先读 `STATUS.md` §0。
+> 层级：L2 操作｜状态：✅ 当前有效｜最后更新：2026-12-02
+> **Current vs Target**：执行层/安装、角色/剧本/vault/export/scaffold 均已实现；残留 Target 见 `STATUS.md` §0。
 > 上位：`BLUEPRINT.md`、`CONDUCTOR.md`、`ROLES.md`、`PLAYBOOKS.md`、`VAULT.md`
 > 目标：用户不敲命令；主 CC 给选项/执行/验证；公司项目零写入。
 
@@ -54,7 +54,7 @@
 
 - 路线：**绿色运行时**（推荐；无 Python/禁 venv）或 `.venv`（需 Python ≥3.10）。绿色完整自举见 `docs/BOOTSTRAP_GREEN.md`。
 - 本体：core / core+dev。
-- RAG：要 / 不要（默认不要）。绿色运行时用 P4-10 外挂包（Linux 已验收 PASS，Windows 待做）；`.venv` 用已验证的 1.8GB RAG 包。
+- RAG：要 / 不要（默认不要）。绿色运行时用 P4-10 外挂包（Linux + Windows 均已验收 PASS）；`.venv` 用已验证的 1.8GB RAG 包。
 - 网络：在线 / 离线。
   - 在线：`./install.sh` / `.\install.ps1`；RAG 加 `--with-rag` / `-WithRag`。
   - 离线：`./install.sh --offline` / `.\install.ps1 -Offline`；配件包解压到 `wheels/`。
@@ -80,7 +80,7 @@ aiflow serve --check        # 10 tools + stale
 
 ## 2. 第二个对话：项目接管
 
-> **Target**：主 CC 按剧本/角色走。**Current**：还没有 `vault/`/playbook/conductor；先用 `brief`/`doctor`/`init`/`analyze` + CC 手工分析，Phase 1 后再切剧本。
+> **Current**：主 CC 按剧本/角色走；`vault/`、playbook、conductor 均已可用。若只需快速侦察，仍可先用 `brief`/`doctor`/`init`/`analyze` + CC 手工分析。
 
 在公司项目打开 CC。MCP 出现 `aiflow`。
 
@@ -107,7 +107,7 @@ aiflow serve --check        # 10 tools + stale
 2. **选模式/行业包/角色包**：`mode`（lite/standard/field/compliance/...）、`industry`（linux/mcu/...）、`role`（developer/architect/tech_lead/...）；写入 `state.yaml`，后续可改。
 3. `brief`/`doctor`/`init`/`analyze`/`retrieve`；目录/技术栈/入口/关键模块。
 4. 生成 profile 草稿；标未知；一次性问物理事实（IP/串口/探针/目标目录/规范）；`doctor` 到 Ready。
-5. **建项目指示（Target）**：`vault/projects/<p>/PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
+5. **建项目指示**：`vault/projects/<p>/PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
 6. **文档**：默认读原路径（`references/index.json` 登记）；你也可以把文档放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
 7. teach-back；记忆归档；项目目录零写入。
 
@@ -187,4 +187,4 @@ aiflow serve --check        # 10 tools + stale
 
 ---
 
-_最后更新：2026-11-30｜v4.2：嵌入式范围、模式/行业包/角色包选择、Linux 优先、Current/Target。_
+_最后更新：2026-12-02｜v4.2：嵌入式范围、模式/行业包/角色包选择、Linux 优先；Current/Target 已收口。_

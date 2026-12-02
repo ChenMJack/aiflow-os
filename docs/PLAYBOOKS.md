@@ -1,7 +1,7 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-11-27
-> **Phase 0 已建 `vault/playbooks/` 5 条纸面剧本；Phase 1 先实现 2 条主闭环（见 `STATUS.md` §0）。**
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> **`vault/playbooks/` 已有 7 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
 
@@ -21,16 +21,18 @@
 
 | 剧本 | 用途 | 主要阶段 | 状态 |
 |---|---|---|---|
-| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → 术语 → teach-back → 记忆 | Phase 1-2 |
-| `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → profile → 记忆 → teach-back | Phase 1 |
-| `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | Phase 1 |
-| `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | Phase 1-2 |
-| `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | Phase 3 |
-| `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | **Phase 1-2** |
-| `career_learning` | 职业进阶 | 能力地图/学习计划/复盘/出题/设计评审模拟 | Phase 2 |
+| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → 术语 → teach-back → 记忆 | ✅ 已落地 |
+| `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → profile → 记忆 → teach-back | ✅ 已落地 |
+| `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | ✅ 已落地 |
+| `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | ✅ 已落地 |
+| `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | ✅ 已落地 |
+| `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | ✅ 已落地 |
+| `feature_development_reviewed` | 日常开发 + 可选需求/用户评审 | 需求 → 产品评审 → 开发 → build/run → 复审 → 用户评审 → git → 记忆 | ✅ 已落地 |
+| `career_learning` | 职业进阶 | 能力地图/学习计划/复盘/出题/设计评审模拟 | Career CLI 已落地；无独立剧本文件 |
 
-> **Phase 0 纸面 5 条** = ADR-052 第一批五条：`project_onboarding_docs` / `existing_code_onboarding` / `feature_development` / `debug_crash` / `new_project_architecture`。`architecture_review` / `career_learning` 是 Phase 1-2/2 追加，**不占这 5 条**。
-> **Phase 1 两条主闭环**：`existing_code_onboarding` + `feature_development`。`project_onboarding_docs` 先用 project-analyst 手工走，Phase 1-2 固化；`debug_crash` Phase 1-2 用 developer 的 debug 帽子；`architecture_review` 用 `architect` 帽子，Phase 1-2。
+> **Phase 0 纸面 5 条** = ADR-052 第一批五条：`project_onboarding_docs` / `existing_code_onboarding` / `feature_development` / `debug_crash` / `new_project_architecture`。`architecture_review` / `feature_development_reviewed` 是后续追加的 2 条，vault 内共 7 个 playbook 文件。
+> **`career_learning`** 由 Career CLI（`career due/mentor/review`）承载，目前没有独立 `playbook.yaml`；见 §11.6。
+> **主闭环**：`existing_code_onboarding` + `feature_development` 是 Phase 1 的两条主路径；其余按真实项目触发。
 
 **模式 → 默认剧本（Target）**：
 
@@ -237,7 +239,7 @@ next:
 1. **代码不动**：代码在 git 克隆处；VS Code + CC + aiflow 在原目录打开；aiflow 可放任意位置。
 2. `brief`/`doctor`/`init`/`analyze`/`retrieve`；目录/技术栈/入口/关键模块。
 3. 生成 profile 草稿；标未知；一次性问你物理事实（IP/串口/探针/目标目录/规范）；`doctor` 到 Ready。
-4. **项目指示（Target）**：`PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
+4. **项目指示**：`PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
 5. **文档**：默认读原路径（`references/index.json`）；你也可以放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
 6. teach-back；写 `my-understanding.md`。
 7. 记忆归档；项目目录零写入。
@@ -253,7 +255,7 @@ next:
 4. 你决定关键取舍。
 5. 产出（vault working docs）：product-brief / architecture / tech-selection / directory-plan / doc-plan。
    - 团队项目可选：人员分工/协作说明/文档限制。
-6. **scaffold gate（Target；Phase 3）**：dry-run → 你确认 → `aiflow scaffold` 写项目 → manifest + rollback → git init。
+6. **scaffold gate（已实现；Phase 3）**：dry-run → 你确认 → `aiflow scaffold` 写项目 → manifest + rollback → git init。
 7. vault 保留 working copy；项目里写最终文档/目录。
 8. 之后进入 `feature_development`。
 
@@ -296,7 +298,7 @@ next:
 - 执行需确认；脚本放 vault；
 - 失败回 developer。
 
-### 11.4 角色库与流程图（Target；Phase 2-3）
+### 11.4 角色库与流程图（部分实现；P4-2 已有基础 UI）
 
 > 对应你的“支点/流/从角色库添加角色”想法；先定义数据模型，不先做 UI。
 
@@ -340,4 +342,4 @@ next:
 
 ---
 
-_最后更新：2026-11-27｜v4.2：Linux 优先、architecture_review、career_learning、行业包×角色包。_
+_最后更新：2026-12-02｜v4.2：7 条剧本已落地；确认 `feature_development_reviewed` 为第 7 条文件，`career_learning` 由 Career CLI 承载。_
