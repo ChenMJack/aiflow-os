@@ -524,6 +524,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_start.add_argument("--no-attach", action="store_true")
     sp_c_start.add_argument("--dry-run", action="store_true")
     sp_c_start.add_argument("--json", action="store_true")
+    sp_c_suggest = cond_sub.add_parser(
+        "suggest",
+        help="read-only: suggest playbook/role/route from state + brief (user confirms)",
+    )
+    sp_c_suggest.add_argument("--profile", default=None)
+    sp_c_suggest.add_argument("--project", default=None)
+    sp_c_suggest.add_argument("--vault-root", default=None)
+    sp_c_suggest.add_argument("--data-root", default=None)
+    sp_c_suggest.add_argument("--json", action="store_true")
     sp_c_ctx = cond_sub.add_parser(
         "context",
         help="one call: modules + symbol/file hits for a query",
@@ -2259,7 +2268,22 @@ def _cmd_conductor(args) -> int:
         conductor_stage_finish,
         conductor_stage_start,
         conductor_start,
+        conductor_suggest,
     )
+    if args.conductor_cmd == "suggest":
+        r = conductor_suggest(
+            profile=args.profile,
+            project=args.project,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+        )
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("markdown") or r.to_json())
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.conductor_cmd == "stage":
         if args.stage_cmd == "start":
             r = conductor_stage_start(

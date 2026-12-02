@@ -1130,6 +1130,207 @@ def conductor_context(
     )
 
 
+def _suggest_playbook(
+    name: str,
+    vault: Path,
+) -> tuple[str, str]:
+    """Return (first_role, error) for a playbook; role falls back to project-analyst."""
+    pb, err = _load_playbook(name, vault)
+    if err or pb is None:
+        return "project-analyst", err or f"unknown playbook {name!r}"
+    first, _roles = _roles_from_playbook(pb)
+    return first, ""
+
+
+def conductor_suggest(
+    *,
+    profile: str | None = None,
+    project: str | None = None,
+    vault_root: str | Path | None = None,
+    data_root: str | Path | None = None,
+    analyze: bool = False,
+):
+    """Read-only route/role suggestion; always requires user confirmation."""
+    if profile:
+        pp = Path(profile).expanduser()
+        if not pp.is_absolute():
+            pp = (Path.cwd() / pp).resolve()
+    else:
+        found = resolve_profile_path(Path.cwd())
+        pp = Path(found) if found else None
+        if pp is None:
+            pp = _profile_in_data_root(data_root, Path.cwd())
+    if pp is None or not pp.is_file():
+        return _failure(
+            f"profile not found: {pp or '(cwd has no profile)'}",
+            actions=["run `aiflow init <project_dir>` first, or pass --profile"],
+        )
+    try:
+        prof = load_profile(pp)
+    except Exception as e:  # noqa: BLE001
+        return _failure(f"cannot load profile {pp}: {e}")
+
+    vault = _vault_root(vault_root)
+    brief_r = brief(profile_path=str(pp))
+    brief_data = brief_r.data if brief_r.ok else {}
+    proj = brief_data.get("project") or {}
+    ptype = str(proj.get("type") or getattr(prof, "type", "unknown") or "unknown")
+    top_dirs = [
+        str(item.get("value"))
+        for item in (brief_data.get("verified") or [])
+        if isinstance(item, dict) and item.get("item") == "top_dir" and item.get("value")
+    ]
+    has_code = ptype not in {"unknown", "docs", "document"} and bool(top_dirs)
+    has_docs = any(d.lower() in {"docs", "doc", "documentation"} for d in top_dirs)
+
+    project_name = (
+        project or _project_for_root(vault, prof.root) or prof.name or Path(prof.root).name
+    ).strip()
+    state_path = vault / "projects" / project_name / "state.yaml"
+    state: dict | None = None
+    if state_path.is_file():
+        st = load_state(project_name, vault_root=vault)
+        if not st.ok:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "env", "message": st.errors[0].message if st.errors else "state load failed"}],
+                next_actions=st.next_actions,
+            )
+        state = st.data["state"]
+    project_state = (state or {}).get("project") or {}
+    phase = str(project_state.get("phase") or "")
+    playbook_name = str(project_state.get("playbook") or "")
+    active_task = str(project_state.get("active_task") or "")
+    active_stage = str(project_state.get("active_stage") or "")
+
+    def _alt(intent: str, reason: str) -> dict:
+        pb_name = _PLAYBOOK_BY_INTENT[intent]
+        role, _err = _suggest_playbook(pb_name, vault)
+        return {
+            "action": "start",
+            "intent": intent,
+            "playbook": pb_name,
+            "role": role,
+            "reason": reason,
+            "command": (
+                f'aiflow conductor start --profile "{pp}" --intent {intent} '
+                f'--vault-root "{vault}"'
+            ),
+        }
+
+    alternatives = [
+        _alt("change", "用户提出具体功能/改造需求"),
+        _alt("architecture", "需要对现有系统做架构评审"),
+        _alt("bug", "需要排错/定位崩溃或异常"),
+    ]
+
+    if state is not None and active_task and active_stage and playbook_name:
+        role = str(state.get("role") or "")
+        pb, _err = _load_playbook(playbook_name, vault)
+        stage = _find_stage(pb, active_stage) if pb else None
+        if stage is not None:
+            role = str(stage.get("role") or role)
+        recommended = {
+            "action": "resume",
+            "intent": None,
+            "playbook": playbook_name,
+            "role": role,
+            "reason": f"state 有未完成 stage {active_stage!r}；resume 会复用 active_task",
+            "command": f'aiflow conductor start --profile "{pp}" --vault-root "{vault}"',
+        }
+    elif state is not None and playbook_name:
+        recommended = {
+            "action": "resume",
+            "intent": None,
+            "playbook": playbook_name,
+            "role": str(state.get("role") or ""),
+            "reason": "当前 playbook 没有未完成 stage；可 resume 汇总，或选择新路线",
+            "command": f'aiflow conductor start --profile "{pp}" --vault-root "{vault}"',
+        }
+    elif has_code:
+        role, _err = _suggest_playbook("existing_code_onboarding", vault)
+        recommended = {
+            "action": "start",
+            "intent": "onboard",
+            "playbook": "existing_code_onboarding",
+            "role": role,
+            "reason": "检测到代码与项目类型；先做代码接管/初分析",
+            "command": (
+                f'aiflow conductor start --profile "{pp}" --intent onboard '
+                f'--vault-root "{vault}"'
+            ),
+        }
+    else:
+        role, _err = _suggest_playbook("project_onboarding_docs", vault)
+        recommended = {
+            "action": "start",
+            "intent": "onboard",
+            "playbook": "project_onboarding_docs",
+            "role": role,
+            "reason": "未检测到可识别代码；先从文档/资料清点开始",
+            "command": (
+                f'aiflow conductor start --profile "{pp}" --playbook project_onboarding_docs '
+                f'--intent onboard --vault-root "{vault}"'
+            ),
+        }
+
+    detected = {
+        "type": ptype,
+        "top_dirs": top_dirs,
+        "has_code": has_code,
+        "has_docs": has_docs,
+        "phase": phase,
+        "playbook": playbook_name,
+        "active_task": active_task,
+        "active_stage": active_stage,
+    }
+    lines = [
+        "# Conductor suggestion",
+        "",
+        f"- project: `{project_name}`",
+        f"- profile: `{pp}`",
+        f"- type: `{ptype}`; top_dirs: {', '.join(top_dirs) or '(none)'}",
+        f"- current: phase=`{phase}` playbook=`{playbook_name}` "
+        f"active_stage=`{active_stage}`",
+        "",
+        "## 推荐",
+        "",
+        f"- action: `{recommended['action']}`",
+        f"- playbook: `{recommended['playbook']}`",
+        f"- role: `{recommended['role']}`",
+        f"- reason: {recommended['reason']}",
+        f"- command: `{recommended['command']}`",
+        "",
+        "## 备选",
+        "",
+    ]
+    for alt in alternatives:
+        lines.append(
+            f"- `{alt['intent']}` → `{alt['playbook']}` / `{alt['role']}`：{alt['reason']}"
+        )
+    lines += [
+        "",
+        "## 注意",
+        "",
+        "- 这只是建议；运行 command 前先让用户确认。",
+        "- 不自动切换 stage/playbook，也不写 state。",
+    ]
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project_name,
+            "profile": str(pp),
+            "vault": str(vault),
+            "detected": detected,
+            "recommended": recommended,
+            "alternatives": alternatives,
+            "needs_user_confirmation": True,
+            "state_found": state is not None,
+            "markdown": "\n".join(lines) + "\n",
+        },
+    )
+
+
 def conductor_start(
     *,
     profile: str | None = None,
