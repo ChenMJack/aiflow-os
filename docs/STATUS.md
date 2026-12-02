@@ -92,6 +92,7 @@
 - **Phase B 一致性首块已修（2026-12-02）**：`state.project.active_stage` 与生命周期 `phase` 分离（architecture intent 不再把 phase 写成 requirement）；resume packet 按 handoff 完成度自动跳过已完成 stage 并标 ✅/← next；`conductor start/stage start` 同步 `PROJECT.md` 的 role/playbook；`stage finish` 同步 `task.md` 状态，resume 时修复旧 draft。5 条新增契约测试；全量 **1770 passed + 1 skipped**。
 - **Phase A Day 3 重跑（2026-12-02，修复后）**：新上下文只读子对话 25.5k tokens / 21 calls / 88.2s；正确恢复 active task、playbook、`active_stage=architecture`、scope 结论、下一 stage 和 5 个 unknown；0 次重问背景。原 4 项已收口：② PROJECT.md、③ resume packet 完全修复；① 旧项目 `phase=requirement` 保留但 packet 明确标注“生命周期/active_stage”，新项目为 `code_init`；④ `task.md` frontmatter 与正文都已同步，旧要求模板改为通用 playbook 提示。新发现（已修）：重复 `conductor_start` 事件、`roles_used` 含未开始的 reviewer、packet 未标 scope 确认缺失、`handoff check --next-stage` 不支持 architecture/risks/adr、PROJECT.md docs 路径与 `workspace.docs_paths` 不同步。
 - **Phase B 一致性第二批已修（2026-12-02）**：resume 不再重复写 `conductor_start`/`route`；`roles_used` 只记实际出现过的角色；packet 对需用户确认的 entry 加 ⚠️；`handoff check` 支持任意 playbook stage（architecture/risks/adr 按前序产物完整性判定）；`PROJECT.md` 与 `state.workspace.docs_paths` 同步 vault docs 目录。4 条新增测试；全量 **1774 passed + 1 skipped**。
+- **Phase A architecture_review 闭环实跑（2026-12-02）**：lab 上 `scope → architecture → risks → adr` 全部完成；产出 `architecture.md`/`interfaces.md`/`risks.md`/`adr.md`/`summary.md`，均 ready_for_review/approved；`task.md=done`，`state.active_stage` 清空；resume packet 4 个 stage 全部 ✅ 并提示“所有 stage 已完成”；工具调用 scope 3 + architecture 12 + risks 4 + adr 2。结论：修复后的 playbook 闭环在非修复场景下可用。
 
 ---
 
