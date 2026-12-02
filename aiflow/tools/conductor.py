@@ -167,6 +167,31 @@ def _append_event(project_dir: Path, row: dict) -> None:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def _roles_from_events(project_dir: Path) -> list[str]:
+    """Roles that actually appear in stage/conductor events (history, not plan)."""
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return []
+    roles: list[str] = []
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        if row.get("event") not in {"conductor_start", "stage_start", "stage_end"}:
+            continue
+        role = row.get("role")
+        if role in ROLES and role not in roles:
+            roles.append(role)
+    return roles
+
+
 def _load_playbook(name: str, vault: Path) -> tuple[dict | None, str | None]:
     if not _PLAYBOOK_RE.fullmatch(name or ""):
         return None, f"invalid playbook name: {name!r}"
@@ -293,7 +318,10 @@ def _render_packet(
     else:
         lines.append(f"- stage: `{next_stage.get('id')}`")
         lines.append(f"- role: `{next_stage.get('role')}`")
-        lines.append(f"- entry: {next_stage.get('entry')}")
+        entry_text = str(next_stage.get("entry") or "")
+        lines.append(f"- entry: {entry_text}")
+        if "confirm" in entry_text.lower() or "确认" in entry_text:
+            lines.append("- ⚠️ 该 entry 需要用户确认；vault 未记录确认事件时，先问用户再开始。")
         lines.append(f"- outputs: {', '.join(str(x) for x in (next_stage.get('outputs') or []))}")
         lines.append(
             f"- 角色契约：`aiflow role show {next_stage.get('role')} --vault-root {vault}`"
@@ -592,10 +620,14 @@ def conductor_stage_start(
         created.append(str(path))
 
     role_arg = role if role in ROLES else None
+    current_roles = list((state.get("project") or {}).get("roles_used") or [])
+    if role_arg and role_arg not in current_roles:
+        current_roles.append(role_arg)
     sr = set_state(
         project,
         role=role_arg,
         active_stage=stage_id,
+        roles_used=current_roles if role_arg else None,
         vault_root=vault,
         dry_run=dry_run,
     )
@@ -1236,6 +1268,8 @@ def conductor_start(
 
     project_state = (state or {}).get("project") or {}
     old_phase = str(project_state.get("phase") or "")
+    active_task_before = str(project_state.get("active_task") or "").strip()
+    playbook_before = str(project_state.get("playbook") or "").strip()
 
     # 4) playbook：显式 > 显式 intent 映射 > 已有 playbook（仅默认 onboard 时续跑）
     if playbook:
@@ -1250,7 +1284,7 @@ def conductor_start(
     if err:
         return _failure(err, actions=["run `aiflow playbook list --vault-root <vault>`"])
     assert pb is not None
-    first_role, roles_used = _roles_from_playbook(pb)
+    first_role, planned_roles = _roles_from_playbook(pb)
 
     # 5) task / handoff
     task_id = (task or "").strip()
@@ -1266,6 +1300,19 @@ def conductor_start(
                 errors=[{"type": "env", "message": hr.errors[0].message if hr.errors else "handoff init failed"}],
                 next_actions=hr.next_actions,
             )
+
+    # 5b) roles history: only roles that actually ran, not the whole playbook plan
+    task_changed = task_id != active_task_before
+    playbook_changed = playbook_name != playbook_before
+    event_roles = _roles_from_events(project_dir)
+    if event_roles:
+        history_roles = event_roles
+    elif task_changed:
+        history_roles = [first_role]
+    else:
+        history_roles = list(project_state.get("roles_used") or [])
+        if first_role not in history_roles:
+            history_roles.append(first_role)
 
     # 6) state
     next_stage = _next_stage(pb, project_dir, task_id)
@@ -1284,6 +1331,14 @@ def conductor_start(
             warnings.append(
                 f"phase {old_phase!r} not auto-changed to {target_phase!r}; use `aiflow state set` explicitly"
             )
+    docs_paths_for_state: list[str] | None = None
+    if state is not None:
+        workspace = state.setdefault("workspace", {})
+        docs_paths_for_state = list(workspace.get("docs_paths") or [])
+        vault_docs = str(project_dir / "docs")
+        if vault_docs not in docs_paths_for_state:
+            docs_paths_for_state.append(vault_docs)
+            workspace["docs_paths"] = docs_paths_for_state
     if dry_run and not state_path.is_file():
         # 新项目的 dry-run：没有 state.yaml 可更新，只回显计划。
         changed = {
@@ -1292,7 +1347,7 @@ def conductor_start(
             "playbook": {"from": None, "to": playbook_name},
             "active_task": {"from": None, "to": task_id},
             "active_stage": {"from": None, "to": active_stage_id},
-            "roles_used": {"from": [], "to": roles_used},
+            "roles_used": {"from": [], "to": history_roles},
         }
     else:
         sr = set_state(
@@ -1305,7 +1360,8 @@ def conductor_start(
             playbook=playbook_name,
             active_task=task_id,
             active_stage=active_stage_id,
-            roles_used=roles_used,
+            roles_used=history_roles,
+            docs_paths=docs_paths_for_state,
             vault_root=vault,
             dry_run=dry_run,
         )
@@ -1317,8 +1373,9 @@ def conductor_start(
             )
         changed = (sr.data or {}).get("changed", {})
 
-    # 7) events
-    if not dry_run:
+    # 7) events: only on a real start/switch; pure resume should not add noise
+    emit_start = task_changed or playbook_changed or bool(phase_arg)
+    if not dry_run and emit_start:
         effective_phase = phase_arg or old_phase
         _append_event(project_dir, {
             "ts": _now(),
@@ -1348,7 +1405,7 @@ def conductor_start(
         p["playbook"] = playbook_name
         p["active_task"] = task_id
         p["active_stage"] = active_stage_id
-        p["roles_used"] = roles_used
+        p["roles_used"] = history_roles
         state["role"] = first_role
         update_project_md(project_name, state, vault_root=vault, dry_run=dry_run)
 
@@ -1382,7 +1439,8 @@ def conductor_start(
             "role": first_role,
             "active_stage": active_stage_id,
             "next_stage": (next_stage or {}).get("id"),
-            "roles_used": roles_used,
+            "roles_used": history_roles,
+            "playbook_roles": planned_roles,
             "packet_path": str(packet_path),
             "packet": packet,
             "brief": brief_data or {},

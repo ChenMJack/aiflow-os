@@ -18,7 +18,12 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.core.handoff_gate import check_gate, read_frontmatter
+from aiflow.core.handoff_gate import (
+    NEXT_STAGES,
+    check_gate,
+    read_frontmatter,
+    validate_frontmatter,
+)
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -113,6 +118,59 @@ def init_handoff(
     )
 
 
+def _playbook_gate(
+    project: str,
+    task: str,
+    next_stage: str,
+    handoff_dir: Path,
+    vault_root: str | Path | None,
+) -> list[str] | None:
+    """Generic gate for any playbook stage: all predecessor outputs must be complete.
+
+    Returns None when the project has no playbook / the stage is not in it, so the
+    caller can surface an explicit "unknown next_stage" error.
+    """
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+    state_path = vault / "projects" / project / "state.yaml"
+    try:
+        state = yaml.safe_load(state_path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    playbook_name = str(((state.get("project") or {}) if isinstance(state, dict) else {}).get("playbook") or "")
+    if not playbook_name:
+        return None
+    playbook_path = vault / "playbooks" / f"{playbook_name}.yaml"
+    try:
+        playbook = yaml.safe_load(playbook_path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
+    ids = [str(s.get("id") or "") for s in stages]
+    if next_stage not in ids:
+        return None
+    idx = ids.index(next_stage)
+    errors: list[str] = []
+    incomplete = {"draft", "needs_user_answers", "changes_requested", "blocked"}
+    for stage in stages[:idx]:
+        for raw in stage.get("outputs") or []:
+            name = Path(str(raw).replace("<task>", task)).name
+            path = handoff_dir / name
+            if not path.is_file():
+                errors.append(f"missing {name}")
+                continue
+            if path.suffix.lower() != ".md":
+                continue
+            fm = read_frontmatter(path)
+            if fm is None:
+                errors.append(f"{name}: missing or invalid frontmatter")
+                continue
+            errors.extend(f"{name}: {e}" for e in validate_frontmatter(fm))
+            status = fm.get("status")
+            if status in incomplete:
+                errors.append(f"{name}: status {status!r} is not complete")
+    return errors
+
+
 def check_handoff(
     project: str,
     task: str,
@@ -130,7 +188,14 @@ def check_handoff(
             f"handoff not found: {path}",
             actions=[f"run `aiflow handoff init --project {project} --task {task}`"],
         )
-    errors = check_gate(path, next_stage)
+    if next_stage in NEXT_STAGES:
+        errors = check_gate(path, next_stage)
+    else:
+        playbook_errors = _playbook_gate(project, task, next_stage, path, vault_root)
+        if playbook_errors is None:
+            errors = [f"unknown next_stage {next_stage!r} for project {project!r}"]
+        else:
+            errors = playbook_errors
     if errors:
         return _failure(
             f"handoff is not ready for {next_stage}",

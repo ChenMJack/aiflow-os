@@ -128,9 +128,24 @@ def _project_md(
     industry: str,
     role: str = "project-analyst",
     playbook: str = "",
+    vault_docs_display: str | None = None,
 ) -> str:
-    docs_lines = [f"  - {p}（读原路径）" for p in docs_paths]
-    docs_lines.append(f"  - {project_dir_display}/docs（你手动放置的文档）")
+    docs_lines: list[str] = []
+    seen_vault_docs = False
+    for p in docs_paths:
+        is_vault_docs = False
+        if vault_docs_display:
+            try:
+                is_vault_docs = Path(p).resolve() == Path(vault_docs_display).resolve()
+            except (OSError, ValueError):
+                is_vault_docs = False
+        if is_vault_docs:
+            seen_vault_docs = True
+            docs_lines.append(f"  - {p}（你手动放置的文档）")
+        else:
+            docs_lines.append(f"  - {p}（读原路径）")
+    if vault_docs_display and not seen_vault_docs:
+        docs_lines.append(f"  - {vault_docs_display}（你手动放置的文档）")
     return "\n".join([
         f"# PROJECT: {name}",
         "",
@@ -178,6 +193,7 @@ def update_project_md(
         industry=str(state.get("industry") or "linux"),
         role=str(role or state.get("role") or "project-analyst"),
         playbook=str(playbook if playbook is not None else (project.get("playbook") or "")),
+        vault_docs_display=f"{_display_path(project_dir)}/docs",
     )
     path = project_dir / "PROJECT.md"
     if not dry_run:
@@ -239,6 +255,9 @@ def attach_project(
     )
     profile_display = _display_path(profile_path)
     project_dir_display = _display_path(project_dir)
+    vault_docs = str(project_dir / "docs")
+    if vault_docs not in docs:
+        docs.append(vault_docs)
 
     index, err = _load_index(index_path)
     if err:
@@ -295,6 +314,7 @@ def attach_project(
         docs_paths=docs,
         mode=mode,
         industry=industry,
+        vault_docs_display=f"{project_dir_display}/docs",
     )
 
     state_action = "kept" if state_path.exists() else "created"

@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from aiflow.core.handoff_gate import read_frontmatter
+from aiflow.core.vault_seed import seed_vault
 from aiflow.tools.handoff import check_handoff, init_handoff, list_handoffs
 from aiflow.tools.project import attach_project
 
@@ -54,6 +55,17 @@ def _write(directory: Path, name: str, fm: dict, body: str = "body\n") -> None:
     )
 
 
+def _set_playbook(vault: Path, name: str = "proj", playbook: str = "architecture_review") -> None:
+    seed_vault(vault)
+    state_path = vault / "projects" / name / "state.yaml"
+    state = yaml.safe_load(state_path.read_text(encoding="utf-8"))
+    state["project"]["playbook"] = playbook
+    state_path.write_text(
+        yaml.safe_dump(state, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+
+
 def test_init_creates_task_and_is_idempotent(tmp_path):
     vault, base = _setup(tmp_path)
     r = init_handoff("proj", TASK, vault_root=vault)
@@ -77,6 +89,39 @@ def test_check_missing_handoff_fails(tmp_path):
     r = check_handoff("proj", TASK, "development", vault_root=vault)
     assert not r.ok
     assert "not found" in r.errors[0].message
+
+
+def test_playbook_gate_architecture_requires_complete_scope(tmp_path):
+    vault, base = _setup(tmp_path)
+    _set_playbook(vault)
+    task_dir = base / TASK
+    task_dir.mkdir(parents=True)
+
+    r = check_handoff("proj", TASK, "architecture", vault_root=vault)
+    assert not r.ok
+    assert any("missing architecture-scope.md" in e for e in r.data["errors"])
+
+    _write(task_dir, "architecture-scope.md", _fm(role="architect", status="ready_for_review"))
+    r = check_handoff("proj", TASK, "architecture", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+
+def test_playbook_gate_risks_requires_architecture_outputs(tmp_path):
+    vault, base = _setup(tmp_path)
+    _set_playbook(vault)
+    task_dir = base / TASK
+    task_dir.mkdir(parents=True)
+    _write(task_dir, "architecture-scope.md", _fm(role="architect", status="ready_for_review"))
+    _write(task_dir, "architecture.md", _fm(role="architect", status="ready_for_review"))
+    _write(task_dir, "interfaces.md", _fm(role="architect", status="ready_for_review"))
+
+    r = check_handoff("proj", TASK, "risks", vault_root=vault)
+    assert r.ok, r.to_dict()
+
+    (task_dir / "interfaces.md").unlink()
+    r = check_handoff("proj", TASK, "risks", vault_root=vault)
+    assert not r.ok
+    assert any("missing interfaces.md" in e for e in r.data["errors"])
 
 
 def test_development_gate_requires_requirement_and_summary(tmp_path):

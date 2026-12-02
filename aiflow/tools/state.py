@@ -95,6 +95,7 @@ def set_state(
     active_task: str | None = None,
     active_stage: str | None = None,
     roles_used: list[str] | None = None,
+    docs_paths: list[str] | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
@@ -113,6 +114,11 @@ def set_state(
         return _failure("active_task must be non-empty")
     if active_stage is not None and not isinstance(active_stage, str):
         return _failure("active_stage must be a string")
+    if docs_paths is not None and (
+        not isinstance(docs_paths, list)
+        or any(not isinstance(p, str) or not p.strip() for p in docs_paths)
+    ):
+        return _failure("docs_paths must be a list of non-empty strings")
     if roles_used is not None:
         bad = [r for r in roles_used if r not in ROLES]
         if bad:
@@ -181,6 +187,14 @@ def set_state(
             "to": active_stage,
         }
         data["project"]["active_stage"] = active_stage
+    if docs_paths is not None:
+        workspace = data.setdefault("workspace", {})
+        if workspace.get("docs_paths") != list(docs_paths):
+            changed["docs_paths"] = {
+                "from": workspace.get("docs_paths"),
+                "to": list(docs_paths),
+            }
+            workspace["docs_paths"] = list(docs_paths)
     if roles_used is not None and data["project"].get("roles_used") != list(roles_used):
         changed["roles_used"] = {
             "from": data["project"].get("roles_used"),

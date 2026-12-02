@@ -131,7 +131,7 @@ def test_architecture_intent_selects_playbook_and_phase(tmp_path):
     assert st["playbook"] == "architecture_review"
     assert st["phase"] == "code_init"       # 生命周期 phase 不被剧本 stage 覆盖
     assert st["active_stage"] == "scope"
-    assert st["roles_used"] == ["architect", "reviewer"]
+    assert st["roles_used"] == ["architect"]  # 只记实际用过的角色，不含尚未开始的 reviewer
 
 
 def test_packet_shows_updated_state(tmp_path):
@@ -293,8 +293,36 @@ def test_resume_packet_skips_completed_stage(tmp_path):
     packet = resumed.data["packet"]
     assert "✅" in packet
     assert "← next" in packet
+    assert "需要用户确认" in packet
     assert "conductor stage start --project demo --stage architecture" in packet
     assert "conductor stage start --project demo --stage scope" not in packet
+
+
+def test_resume_does_not_duplicate_conductor_start(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    events_path = vault / "projects" / "demo" / "events.jsonl"
+
+    def starts() -> int:
+        rows = [json.loads(x) for x in events_path.read_text(encoding="utf-8").splitlines()]
+        return sum(1 for row in rows if row.get("event") == "conductor_start")
+
+    assert starts() == 1
+    resumed = _start(profile, data, vault)
+    assert resumed.ok, resumed.to_dict()
+    assert starts() == 1
+
+
+def test_docs_paths_include_vault_docs(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+
+    docs = _state(vault)["workspace"]["docs_paths"]
+    assert any(p.endswith("/projects/demo/docs") for p in docs)
+    md = (vault / "projects" / "demo" / "PROJECT.md").read_text(encoding="utf-8")
+    assert md.count("（你手动放置的文档）") == 1
 
 
 def test_resume_repairs_stale_task_status(tmp_path):

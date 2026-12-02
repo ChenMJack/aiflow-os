@@ -411,7 +411,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_check = handoff_sub.add_parser("check", help="check the quality gate for next stage")
     sp_h_check.add_argument("--project", required=True)
     sp_h_check.add_argument("--task", required=True)
-    sp_h_check.add_argument("--next-stage", required=True, choices=list(_NEXT_STAGES))
+    sp_h_check.add_argument(
+        "--next-stage", required=True,
+        help="legacy gate (development/review/test/git) or any playbook stage id (architecture/risks/adr/...)",
+    )
     sp_h_check.add_argument("--vault-root", default=None)
     sp_h_list = handoff_sub.add_parser("list", help="list tasks and handoff statuses")
     sp_h_list.add_argument("--project", required=True)
