@@ -208,3 +208,36 @@ def test_build_from_runtime_end_to_end_without_network(tmp_path):
     assert archive.is_file()
     assert Path(str(archive) + ".sha256").is_file()
     assert "aiflow 0.1.0" in result["manifest"]["smoke"]
+
+
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="fake python is a POSIX shebang script",
+)
+def test_build_skip_deps_reuses_pylib_without_pip(tmp_path, monkeypatch):
+    import aiflow.tools.portable_runtime as pr
+
+    repo = tmp_path / "repo"
+    (repo / "aiflow").mkdir(parents=True)
+    (repo / "aiflow" / "cli.py").write_text("print('x')\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('version = "0.1.0"\n', encoding="utf-8")
+
+    runtime = tmp_path / "runtime"
+    python_bin = runtime / "python" / "bin" / "python3"
+    python_bin.parent.mkdir(parents=True)
+    python_bin.write_text("#!/usr/bin/env bash\necho 'aiflow 0.1.0'\nexit 0\n", encoding="utf-8")
+    python_bin.chmod(0o755)
+
+    calls: list[object] = []
+    monkeypatch.setattr(pr, "install_deps", lambda *a, **k: calls.append(a) or "installed")
+
+    result = build(
+        repo_root=repo,
+        out_dir=tmp_path / "dist",
+        from_runtime=runtime,
+        skip_deps=True,
+        skip_smoke=True,
+    )
+    assert calls == [], "skip_deps must not invoke pip"
+    assert result["pip_log_tail"] == "skipped (--skip-deps)"
+    assert result["skip_deps"] is True

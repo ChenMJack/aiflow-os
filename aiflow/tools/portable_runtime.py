@@ -297,6 +297,7 @@ def build(
     dry_run: bool = False,
     release: dict[str, Any] | None = None,
     skip_smoke: bool = False,
+    skip_deps: bool = False,
     keep_work: bool = False,
 ) -> dict[str, Any]:
     root = Path(repo_root).resolve()
@@ -326,6 +327,7 @@ def build(
         "repo_root": str(root),
         "out_dir": str(out),
         "dry_run": dry_run,
+        "skip_deps": skip_deps,
     }
     if dry_run:
         return plan
@@ -355,7 +357,11 @@ def build(
         python_bin = runtime_dir / ("python/python.exe" if os_name == "windows" else "python/bin/python3")
         if not python_bin.is_file():
             raise ValueError(f"runtime python not found: {python_bin}")
-        pip_log = install_deps(python_bin, pylib_dir)
+        if skip_deps:
+            # 复用已有 runtime 时，pylib 已包含 core 依赖；离线环境不再访问 index。
+            pip_log = "skipped (--skip-deps)"
+        else:
+            pip_log = install_deps(python_bin, pylib_dir)
         launcher = write_launcher(runtime_dir, os_name=os_name)
         manifest = {
             "schema": "aiflow-runtime/v1",
@@ -404,6 +410,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release-url", default=RELEASE_API)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--skip-smoke", action="store_true")
+    parser.add_argument(
+        "--skip-deps", action="store_true",
+        help="reuse the runtime's existing pylib instead of pip install (offline rebuilds)",
+    )
     parser.add_argument("--keep-work", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -419,6 +429,7 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
             release=release,
             skip_smoke=args.skip_smoke,
+            skip_deps=args.skip_deps,
             keep_work=args.keep_work,
         )
     except Exception as exc:

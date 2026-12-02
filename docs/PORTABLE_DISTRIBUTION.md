@@ -34,6 +34,7 @@
 ### B. 内嵌 Python（Linux 已实现，极致）
 - 组件：python-build-standalone 3.11（Linux）+ app 源码 + core 依赖 + 启动脚本。
 - 构建：`scripts/bundle_runtime.sh --out dist`（联网）；慢网/离线用 `--asset-file <install_only_stripped.tar.gz>`。
+- **完全离线重建**：已有解压 runtime 时用 `--from-runtime <dir> --skip-deps`（复用其 pylib，不访问 PyPI）；只刷新 app 并重打包。
 - 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB，解压 154MB）+ `.sha256`。
 - 使用：解压后 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
 - 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
