@@ -177,6 +177,9 @@ projects:
 - industry: mcu
 - role: developer
 - playbook: feature_development
+- phase: code_init
+- active_task: T-20261127-001
+- active_stage: requirement
 - last_updated: 2026-11-27
 ```
 
@@ -214,6 +217,8 @@ confidence: verified
 ```
 
 没有 frontmatter 不算交接；下一角色可以拒绝读取。
+
+`task.md` 的任务级 status：playbook 进行中保持 `draft`；所有 stage 完成才 `done`。单个 stage 的完成状态写在对应产物（如 `architecture.md`）的 frontmatter。
 
 ### 3.3 质量门
 

@@ -318,6 +318,10 @@ def _render_packet(
     else:
         lines.append(f"- stage: `{next_stage.get('id')}`")
         lines.append(f"- role: `{next_stage.get('role')}`")
+        if str(next_stage.get("role") or "") == "conductor":
+            lines.append(
+                "- note: `role=conductor` 表示主 CC 执行；state.role 保留上一个 worker 角色。"
+            )
         entry_text = str(next_stage.get("entry") or "")
         lines.append(f"- entry: {entry_text}")
         if "confirm" in entry_text.lower() or "确认" in entry_text:
@@ -531,12 +535,14 @@ def _sync_stale_task_status(project_dir: Path, task: str, pb: dict) -> Path | No
     except OSError:
         return None
     status = str(fm.get("status") or "draft")
-    if status == "draft":
-        stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
-        completed = [s for s in stages if _stage_complete(project_dir, task, s)]
-        if not completed:
-            return None
-        status = "done" if len(completed) == len(stages) else "ready_for_review"
+    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+    completed = [s for s in stages if _stage_complete(project_dir, task, s)]
+    all_done = bool(stages) and len(completed) == len(stages)
+    if status in {"ready_for_review", "verified", "approved"} and not all_done:
+        # Task-level status should be draft while stages remain.
+        status = "draft"
+    elif status == "draft" and all_done:
+        status = "done"
     return _update_task_md_status(project_dir, task, status)
 
 
@@ -1047,7 +1053,13 @@ def conductor_stage_finish(
 
     next_stage_obj = _next_stage(pb, project_dir, task_id)
     next_stage = str((next_stage_obj or {}).get("id") or "") or None
-    task_status = "done" if next_stage is None and status in _REVIEW_STATUSES else status
+    if next_stage is None and status in _REVIEW_STATUSES:
+        task_status = "done"
+    elif status in {"blocked", "changes_requested", "needs_user_answers"}:
+        task_status = status
+    else:
+        # Task-level status stays draft while the playbook is still in progress.
+        task_status = "draft"
     if not dry_run:
         _update_task_md_status(project_dir, task_id, task_status)
         ssr = set_state(

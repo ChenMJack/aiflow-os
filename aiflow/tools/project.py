@@ -128,6 +128,9 @@ def _project_md(
     industry: str,
     role: str = "project-analyst",
     playbook: str = "",
+    phase: str = "",
+    active_task: str = "",
+    active_stage: str = "",
     vault_docs_display: str | None = None,
 ) -> str:
     docs_lines: list[str] = []
@@ -158,6 +161,9 @@ def _project_md(
         f"- industry: {industry}",
         f"- role: {role}",
         f"- playbook: {playbook}",
+        f"- phase: {phase}",
+        f"- active_task: {active_task}",
+        f"- active_stage: {active_stage}",
         f"- last_updated: {date.today().isoformat()}",
         "",
         "> 本文件由 `aiflow project attach` / `aiflow conductor` 维护；公司代码不在本目录。",
@@ -193,6 +199,9 @@ def update_project_md(
         industry=str(state.get("industry") or "linux"),
         role=str(role or state.get("role") or "project-analyst"),
         playbook=str(playbook if playbook is not None else (project.get("playbook") or "")),
+        phase=str(project.get("phase") or ""),
+        active_task=str(project.get("active_task") or ""),
+        active_stage=str(project.get("active_stage") or ""),
         vault_docs_display=f"{_display_path(project_dir)}/docs",
     )
     path = project_dir / "PROJECT.md"
@@ -314,6 +323,9 @@ def attach_project(
         docs_paths=docs,
         mode=mode,
         industry=industry,
+        phase="code_init",
+        active_task="",
+        active_stage="",
         vault_docs_display=f"{project_dir_display}/docs",
     )
 

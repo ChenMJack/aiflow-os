@@ -111,6 +111,8 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "不要再手工跑 brief/doctor/analyze" in packet
     assert "conductor stage start" in packet
     assert "conductor stage finish" in packet
+    assert "role=conductor" in packet
+    assert "state.role 保留上一个 worker 角色" in packet
     # packet 里的命令要自带 vault-root，避免新会话漏掉环境变量时找不到 state
     assert f'--vault-root "{vault}"' in packet
     # retrieve 是位置参数（profile query），不是 --profile
@@ -230,6 +232,9 @@ def test_project_md_updates_after_start(tmp_path):
     md = (vault / "projects" / "demo" / "PROJECT.md").read_text(encoding="utf-8")
     assert "- role: architect" in md
     assert "- playbook: architecture_review" in md
+    assert "- phase: code_init" in md
+    assert f"- active_task: {r.data['task']}" in md
+    assert "- active_stage: scope" in md
 
 
 def test_active_stage_advances_after_finish(tmp_path):
@@ -268,9 +273,9 @@ def test_task_md_status_updates_after_finish(tmp_path):
     ).ok
 
     fm = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
-    assert fm["status"] == "ready_for_review"
+    assert fm["status"] == "draft"  # 任务级仍是进行中，stage 完成不等于 task 完成
     body = task_md.read_text(encoding="utf-8").split("---\n", 2)[2]
-    assert "Status: ready_for_review." in body
+    assert "Status: draft." in body
     assert "Fill `requirement.md`" not in body
     assert "Follow the active playbook stages" in body
 
@@ -372,11 +377,41 @@ def test_resume_repairs_stale_task_status(tmp_path):
     resumed = _start(profile, data, vault)
     assert resumed.ok, resumed.to_dict()
     fm2 = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
-    assert fm2["status"] == "ready_for_review"
+    assert fm2["status"] == "draft"
     body2 = task_md.read_text(encoding="utf-8").split("---\n", 2)[2]
-    assert "Status: ready_for_review." in body2
+    assert "Status: draft." in body2
     assert "Fill `requirement.md`" not in body2
     assert "Follow the active playbook stages" in body2
+
+
+def test_task_md_done_when_all_stages_complete(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    (vault / "playbooks" / "one_stage.yaml").write_text(
+        "name: one_stage\n"
+        "version: 1\n"
+        "stages:\n"
+        "  - id: only\n"
+        "    role: project-analyst\n"
+        "    entry: start\n"
+        "    outputs:\n"
+        "      - vault/projects/<p>/handoffs/<task>/only.md\n",
+        encoding="utf-8",
+    )
+    r = _start(profile, data, vault, intent="onboard", playbook="one_stage")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    assert conductor_stage_start(project="demo", stage_id="only", vault_root=str(vault)).ok
+    only = vault / "projects" / "demo" / "handoffs" / task / "only.md"
+    _fill_template(only)
+    f = conductor_stage_finish(
+        project="demo", stage_id="only", status="ready_for_review",
+        tool_calls=1, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["next_stage"] is None
+    task_md = vault / "projects" / "demo" / "handoffs" / task / "task.md"
+    fm = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["status"] == "done"
 
 
 def test_stage_start_json_output_is_valid_json(tmp_path):
