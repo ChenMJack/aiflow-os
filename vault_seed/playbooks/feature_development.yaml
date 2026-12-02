@@ -1,0 +1,39 @@
+name: feature_development
+version: 1
+description: 日常功能开发：需求→开发→编译运行→复审→git→记忆
+# 可选评审（ADR-063，默认关）：requirement_review (product) / user_review (user)
+# 需要时使用 vault/playbooks/feature_development_reviewed.yaml
+stages:
+  - id: requirement
+    role: requirement
+    entry: 'phase == "requirement"'
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/requirement.md
+      - vault/projects/<p>/handoffs/<task>/summary.md
+  - id: development
+    role: developer
+    entry: requirement status approved
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/impact.md
+      - vault/projects/<p>/handoffs/<task>/diff.patch
+      - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - id: verify
+    role: conductor
+    entry: development status ready_for_review
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/authoritative.diff
+      - vault/projects/<p>/handoffs/<task>/verify.md
+  - id: review
+    role: reviewer
+    entry: verify.build_ok == true
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/review.md
+  - id: git
+    role: conductor
+    entry: review status approved
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

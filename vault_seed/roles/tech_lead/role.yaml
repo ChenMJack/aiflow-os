@@ -1,0 +1,41 @@
+name: tech_lead
+version: 1
+purpose: 架构决策、技术评审、风险与少量代码把关
+stages: [architecture, review]
+model: strong
+inputs:
+  - vault/projects/<p>/state.yaml
+  - vault/projects/<p>/knowledge/decisions.md
+  - vault/projects/<p>/knowledge/code-map.md
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - 有界代码/文档清单
+  - vault/personal/thinking-profile.md
+outputs:
+  - vault/projects/<p>/handoffs/<task>/tech-lead-notes.md
+  - vault/projects/<p>/knowledge/decisions.md
+  - vault/projects/<p>/handoffs/<task>/review.md
+  - vault/projects/<p>/handoffs/<task>/summary.md
+read_first:
+  - state.yaml
+  - decisions.md
+  - code-map.md
+  - standards/
+  - thinking-profile.md
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 与本任务无关的代码
+recommended_tools: [brief, analyze, retrieve, knowledge, reference]
+forbidden_actions: [write_project_directly, deploy, flash, commit, push]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 30
+  max_wall_minutes: 40
+handoff:
+  to: [developer, reviewer]
+  files: [tech-lead-notes.md, decisions.md]
+eval:
+  scenarios: [TL1, TL2, TL3, TL4, TL5]

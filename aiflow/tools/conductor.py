@@ -25,6 +25,7 @@ from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.schema_lite import validate as validate_schema
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
+from aiflow.core.vault_seed import ensure_vault_seeded
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.brief import brief
 from aiflow.tools.handoff import init_handoff
@@ -439,6 +440,12 @@ def conductor_stage_start(
 ):
     """创建当前 stage 的 handoff 骨架，更新 state.role，追加 stage_start。"""
     vault = _vault_root(vault_root)
+    seed_result = ensure_vault_seeded(vault, dry_run=dry_run)
+    if not seed_result.get("ok"):
+        return _failure(
+            str(seed_result.get("error") or "vault seed failed"),
+            actions=["run `aiflow setup --seed-vault --vault-root <vault>`"],
+        )
     state, err = _load_state_or_fail(project, vault)
     if err:
         return err
@@ -584,6 +591,12 @@ def conductor_stage_finish(
     if status not in allowed:
         return _failure(f"invalid status: {status!r}", actions=[f"choose from {sorted(allowed)}"])
     vault = _vault_root(vault_root)
+    seed_result = ensure_vault_seeded(vault, dry_run=dry_run)
+    if not seed_result.get("ok"):
+        return _failure(
+            str(seed_result.get("error") or "vault seed failed"),
+            actions=["run `aiflow setup --seed-vault --vault-root <vault>`"],
+        )
     state, err = _load_state_or_fail(project, vault)
     if err:
         return err
@@ -1025,6 +1038,16 @@ def conductor_start(
 
     # 3) project / vault
     vault = _vault_root(vault_root)
+    seed_result = ensure_vault_seeded(vault, dry_run=dry_run)
+    if not seed_result.get("ok"):
+        return _failure(
+            str(seed_result.get("error") or "vault seed failed"),
+            actions=[
+                "run `aiflow setup --seed-vault --vault-root <vault>`",
+                "or copy your personal vault/roles and vault/playbooks into the target vault",
+            ],
+        )
+    seed_warnings = [str(x) for x in (seed_result.get("warnings") or [])]
     attached = _project_for_root(vault, prof.root)
     project_name = (project or attached or prof.name or Path(prof.root).name or "").strip()
     if not project_name or not PROJECT_NAME_RE.fullmatch(project_name):
@@ -1122,7 +1145,7 @@ def conductor_start(
     # 6) state
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
-    warnings: list[str] = []
+    warnings: list[str] = list(seed_warnings)
     if target_phase and old_phase != target_phase:
         if old_phase == "code_init" and target_phase == "requirement":
             phase_arg = target_phase
@@ -1232,6 +1255,7 @@ def conductor_start(
             "analyze": analyze_data or {},
             "changed": changed,
             "warnings": warnings,
+            "seed": seed_result,
             "dry_run": dry_run,
         },
     )

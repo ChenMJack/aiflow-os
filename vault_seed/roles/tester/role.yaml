@@ -1,0 +1,37 @@
+name: tester
+version: 1
+purpose: 设计可执行测试计划与脚本，运行并记录证据
+stages: [test]
+model: default
+inputs:
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - vault/projects/<p>/handoffs/<task>/review.md
+  - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - vault/projects/<p>/standards/
+  - 有界代码/构建产物
+outputs:
+  - vault/projects/<p>/handoffs/<task>/test-plan.md
+  - vault/projects/<p>/handoffs/<task>/test-script.py
+  - vault/projects/<p>/handoffs/<task>/test-run.json
+read_first:
+  - requirement.md
+  - review.md
+  - standards/
+  - code-notes.md
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 与本任务无关的代码
+recommended_tools: [read, grep]
+forbidden_actions: [modify_code, write_project, deploy, flash, commit, push]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 20
+  max_wall_minutes: 30
+handoff:
+  to: [conductor, developer]
+  files: [test-plan.md, test-run.json]
+eval:
+  scenarios: [TST1, TST2, TST3, TST4, TST5]

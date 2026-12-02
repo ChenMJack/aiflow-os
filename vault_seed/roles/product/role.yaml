@@ -1,0 +1,39 @@
+name: product
+version: 1
+purpose: 需求评审：伪需求、场景覆盖、验收标准与边界
+stages: [requirement_review]
+model: strong
+inputs:
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - vault/projects/<p>/state.yaml
+  - vault/projects/<p>/knowledge/decisions.md
+  - vault/projects/<p>/knowledge/glossary.md
+  - vault/projects/<p>/standards/
+  - vault/personal/thinking-profile.md
+outputs:
+  - vault/projects/<p>/handoffs/<task>/requirement-review.md
+  - vault/projects/<p>/handoffs/<task>/summary.md
+read_first:
+  - requirement.md
+  - state.yaml
+  - decisions.md
+  - glossary.md
+  - thinking-profile.md
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 与本需求无关的代码
+recommended_tools: [knowledge, reference]
+forbidden_actions: [write_project, implement_code, deploy, commit, push]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 15
+  max_wall_minutes: 20
+handoff:
+  to: [requirement, conductor]
+  files: [requirement-review.md, summary.md]
+eval:
+  scenarios: [PR1, PR2, PR3, PR4, PR5]

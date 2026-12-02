@@ -1,0 +1,39 @@
+name: reviewer
+version: 1
+purpose: 只读复审权威 diff，独立判断是否符合需求、边界与规范
+stages: [review]
+model: fast
+inputs:
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - vault/projects/<p>/handoffs/<task>/authoritative.diff
+  - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - vault/projects/<p>/standards/
+  - vault/projects/<p>/knowledge/decisions.md
+outputs:
+  - vault/projects/<p>/handoffs/<task>/review.md
+read_first:
+  - requirement.md
+  - authoritative.diff
+  - standards/
+  - decisions.md
+  - code-notes.md
+do_not_read:
+  - 开发角色的聊天/口头描述
+  - diff 上下文之外的代码
+  - .env / 凭据 / 私钥
+tools: [read, grep]
+recommended_tools: [read, grep]
+forbidden_actions: [modify_code, apply_patch, write_project, deploy, commit, push]
+read_only: true
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 15
+  max_wall_minutes: 20
+handoff:
+  to: [conductor]
+  files: [review.md]
+eval:
+  scenarios: [RV1, RV2, RV3, RV4, RV5]

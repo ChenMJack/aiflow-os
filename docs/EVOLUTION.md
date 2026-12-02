@@ -100,6 +100,10 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 真实项目零写入；
 - 不需要靠聊天上下文恢复。
 
+**Day 1 演练发现（2026-12-02）**
+- 空 vault 缺 roles/playbooks → 已修：`vault_seed/` + `aiflow setup --seed-vault` + `conductor start/stage` 自动补齐。
+- `architecture_review` 的 `state.phase` 仍记为 `requirement`（状态机无 architecture 相位）；待评估，不阻塞 Phase A。
+
 **不做**：新角色、新剧本、新 pack、UI 增强。
 
 ### Phase B（验证通过后，2–4 周）：闭环自动化

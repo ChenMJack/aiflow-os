@@ -1,0 +1,53 @@
+name: existing_code_onboarding
+version: 1
+description: 有代码无需求时的接管：brief/doctor→结构/栈→profile→teach-back→记忆
+stages:
+  - id: brief_doctor
+    role: conductor
+    entry: 'phase == "code_init"'
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/brief.md
+      - vault/projects/<p>/handoffs/<task>/doctor.json
+  - id: code_structure
+    role: project-analyst
+    entry: brief/doctor recorded
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/project-analysis.md
+      - vault/projects/<p>/handoffs/<task>/architecture.md
+      - vault/projects/<p>/handoffs/<task>/glossary.md
+  - id: profile
+    role: conductor
+    entry: project type and toolchain identified
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/profile-notes.md
+  - id: teach_back
+    role: conductor
+    entry: project analysis ready
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/my-understanding.md
+  - id: memory
+    role: conductor
+    entry: profile Ready and user confirms understanding
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3
+# 接管完成后的路由建议（ADR-084）。只是建议：主 CC 必须先向用户确认
+# 目标 playbook + phase + 首个产物，再 `aiflow state set`。
+next:
+  default: "留在 code_init；没有具体需求就不进入 requirement/feature_development（不编需求）"
+  routes:
+    - intent: change
+      playbook: feature_development
+      phase: requirement
+      note: "用户给出具体改造/新功能：先写 requirement.md，确认后 code_init → requirement"
+    - intent: architecture
+      playbook: architecture_review
+      phase: requirement
+      note: "用户要评估现有架构：先只读评审；结论转改造时再走 feature_development"
+    - intent: bug
+      playbook: debug_crash
+      phase: requirement
+      note: "用户报崩溃/故障：先 collect + 证据链；修复若改变需求再回 feature_development"

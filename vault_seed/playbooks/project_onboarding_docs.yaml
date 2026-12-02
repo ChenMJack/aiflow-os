@@ -1,0 +1,34 @@
+name: project_onboarding_docs
+version: 1
+description: 只有文档时的项目接管：清点→产品/架构分析→术语→teach-back→记忆（Phase 1-2 固化）
+stages:
+  - id: inventory
+    role: project-analyst
+    entry: 'phase == "docs_only"'
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/doc-inventory.md
+  - id: product_architecture
+    role: project-analyst
+    entry: inventory complete
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/architecture.md
+      - vault/projects/<p>/handoffs/<task>/glossary.md
+  - id: open_questions
+    role: project-analyst
+    entry: architecture draft ready
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/open-questions.md
+  - id: teach_back
+    role: conductor
+    entry: open questions answered or deferred
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/my-understanding.md
+  - id: memory
+    role: conductor
+    entry: user confirms teach-back
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

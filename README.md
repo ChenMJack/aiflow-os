@@ -45,6 +45,7 @@ aiflow **不调用任何 LLM/API**；不需要 API key。RAG 可选，不默认�
 
 ```bash
 aiflow setup                 # 写 ~/.claude.json 的 MCP 条目
+aiflow setup --seed-vault    # 空 vault 时补齐 roles/playbooks（conductor start 也会自动补）
 aiflow serve --check         # 10 tools + stale
 ```
 

@@ -1,0 +1,38 @@
+name: mentor
+version: 1
+purpose: 找出理解盲点，设计练习与学习计划，推动复盘
+stages: [learning]
+model: strong
+inputs:
+  - vault/personal/thinking-profile.md
+  - vault/personal/career/competency-map.md
+  - vault/personal/career/learning-plan.md
+  - vault/personal/career/reflections/
+  - 任务 handoff / 代码 / 决策
+outputs:
+  - vault/personal/career/quiz.md
+  - vault/personal/career/feedback.md
+  - vault/personal/career/learning-plan.md
+read_first:
+  - thinking-profile.md
+  - competency-map.md
+  - learning-plan.md
+  - reflections/
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 与本任务无关的代码
+recommended_tools: [knowledge, reference]
+forbidden_actions: [write_project, modify_code, deploy, commit, push, grade_without_evidence]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 20
+  max_wall_minutes: 30
+handoff:
+  to: [conductor]
+  files: [feedback.md, learning-plan.md]
+eval:
+  scenarios: [MT1, MT2, MT3, MT4, MT5]

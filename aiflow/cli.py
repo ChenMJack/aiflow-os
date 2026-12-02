@@ -860,7 +860,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_setup.add_argument(
         "--force", action="store_true",
-        help="replace/remove conflicting skills",
+        help="replace/remove conflicting skills, or overwrite seed files",
+    )
+    sp_setup.add_argument(
+        "--seed-vault", action="store_true",
+        help="copy default roles/playbooks into the vault (missing only; --force overwrites)",
+    )
+    sp_setup.add_argument(
+        "--vault-root", default=None,
+        help="vault root for --seed-vault (default: AIFLOW_VAULT_ROOT or tool vault/)",
     )
     sp_setup.add_argument(
         "--status", action="store_true",
@@ -868,7 +876,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_setup.add_argument(
         "--json", action="store_true",
-        help="with --status: print JSON instead of text",
+        help="with --status/--seed-vault: print JSON instead of text",
     )
     sp_setup.add_argument(
         "--strict", action="store_true",
@@ -1628,9 +1636,40 @@ def _cmd_setup(
     status: bool = False,
     json_out: bool = False,
     strict: bool = False,
+    seed_vault: bool = False,
+    vault_root: str | None = None,
 ) -> int:
     """注册全局 MCP；可选安装/卸载全局 CC skills；可单独移除 MCP 条目。"""
     from aiflow.tools import cc_skills
+
+    if seed_vault and (status or install_cc_skills or uninstall_cc_skills or uninstall_mcp):
+        print(
+            "error: --seed-vault cannot be combined with --status/--install/--uninstall flags",
+            file=sys.stderr,
+        )
+        return 2
+
+    if seed_vault:
+        from aiflow.core.paths import default_vault_root
+        from aiflow.core.vault_seed import seed_vault as do_seed
+
+        target = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+        result = do_seed(target, force=force, dry_run=dry_run)
+        if json_out:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            state = "planned" if result.get("dry_run") else "done"
+            print(f"vault seed {state}: {result.get('vault')}")
+            print(f"  source: {result.get('source')}")
+            for item in result.get("seeded") or []:
+                print(f"  seeded {item.get('name')}: {item.get('files')} file(s)")
+            for item in result.get("skipped") or []:
+                print(f"  skipped {item.get('name')}: {item.get('reason')}")
+            for warning in result.get("warnings") or []:
+                print(f"  warning: {warning}")
+            if not result.get("ok"):
+                print(f"  error: {result.get('error')}", file=sys.stderr)
+        return 0 if result.get("ok") else 1
 
     if status and (install_cc_skills or uninstall_cc_skills or uninstall_mcp):
         print("error: --status cannot be combined with install/uninstall flags", file=sys.stderr)
@@ -2895,6 +2934,7 @@ def main(argv: list[str] | None = None) -> int:
             args.uninstall_mcp, args.dry_run, args.force,
             getattr(args, "status", False), getattr(args, "json", False),
             getattr(args, "strict", False),
+            getattr(args, "seed_vault", False), getattr(args, "vault_root", None),
         )
     if args.cmd == "hooks":
         return _cmd_hooks(args)

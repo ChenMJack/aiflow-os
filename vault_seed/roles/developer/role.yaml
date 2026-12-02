@@ -1,0 +1,40 @@
+name: developer
+version: 1
+purpose: 在证据与需求上做最小改动，返回可复审的 patch 与代码笔记
+stages: [development, debug]
+model: strong
+inputs:
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - vault/projects/<p>/knowledge/code-map.md
+  - vault/projects/<p>/knowledge/decisions.md
+  - 有界源文件清单
+  - vault/personal/thinking-profile.md
+outputs:
+  - vault/projects/<p>/handoffs/<task>/impact.md
+  - vault/projects/<p>/handoffs/<task>/diff.patch
+  - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - vault/projects/<p>/handoffs/<task>/debug-notes.md
+read_first:
+  - standards/
+  - requirement.md
+  - decisions.md
+  - thinking-profile.md
+  - 相关源文件
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 未授权的公司代码
+recommended_tools: [retrieve, brief, analyze]
+forbidden_actions: [write_project_directly, commit, push, deploy, flash, skip_build_run]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 30
+  max_wall_minutes: 40
+handoff:
+  to: [reviewer, conductor]
+  files: [impact.md, diff.patch, code-notes.md]
+eval:
+  scenarios: [DV1, DV2, DV3, DV4, DV5]

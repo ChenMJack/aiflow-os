@@ -1,0 +1,35 @@
+name: new_project_architecture
+version: 1
+description: 从零新项目：产品→架构→选型→scaffold→文档/git（Phase 3；scaffold 需显式授权）
+stages:
+  - id: product
+    role: project-analyst
+    entry: user authorizes new project
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/product-brief.md
+  - id: architecture
+    role: project-analyst
+    entry: product scope confirmed
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/architecture.md
+      - vault/projects/<p>/handoffs/<task>/adr.md
+  - id: selection
+    role: project-analyst
+    entry: architecture draft ready
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/selection.md
+  - id: scaffold
+    role: conductor
+    entry: user explicitly authorizes scaffold (dry-run + manifest)
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/scaffold-manifest.md
+  - id: docs_git
+    role: conductor
+    entry: scaffold applied and verified
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/docs-plan.md
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

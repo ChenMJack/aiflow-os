@@ -1,0 +1,48 @@
+name: debug_crash
+version: 1
+description: 排错：澄清→证据→假设→修复→build/run→复审→case（Phase 1-2）
+stages:
+  - id: clarify
+    role: requirement
+    entry: symptom reported
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/debug-requirement.md
+  - id: evidence
+    role: conductor
+    entry: reproduction info available
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/evidence.md
+      - vault/projects/<p>/handoffs/<task>/collect-bundle.json
+  - id: hypothesis
+    role: developer
+    entry: evidence collected
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/debug-notes.md
+  - id: fix
+    role: developer
+    entry: hypothesis confirmed
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/impact.md
+      - vault/projects/<p>/handoffs/<task>/diff.patch
+      - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - id: verify
+    role: conductor
+    entry: fix status ready_for_review
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/authoritative.diff
+      - vault/projects/<p>/handoffs/<task>/verify.md
+  - id: review
+    role: reviewer
+    entry: verify.build_ok == true
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/review.md
+  - id: case
+    role: conductor
+    entry: review status approved
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/case.md
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

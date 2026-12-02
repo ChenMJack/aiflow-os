@@ -1,0 +1,30 @@
+name: architecture_review
+version: 1
+description: 现有系统架构评审：边界/接口/数据流/权衡/风险/选项（Phase 1-2；architect 帽子）
+stages:
+  - id: scope
+    role: architect
+    entry: user requests an architecture review
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/architecture-scope.md
+  - id: architecture
+    role: architect
+    entry: scope confirmed by user
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/architecture.md
+      - vault/projects/<p>/handoffs/<task>/interfaces.md
+  - id: risks
+    role: reviewer
+    entry: architecture draft ready
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/risks.md
+  - id: adr
+    role: conductor
+    entry: risks reviewed
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/adr.md
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

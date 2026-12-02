@@ -1,0 +1,39 @@
+name: manager
+version: 1
+purpose: 轻量 People Manager：需求、计划、风险、干系人与沟通
+stages: [management]
+model: strong
+inputs:
+  - vault/projects/<p>/state.yaml
+  - vault/projects/<p>/knowledge/decisions.md
+  - vault/projects/<p>/handoffs/<task>/requirement.md
+  - vault/personal/thinking-profile.md
+  - vault/personal/career/management/
+outputs:
+  - vault/projects/<p>/handoffs/<task>/management-plan.md
+  - vault/projects/<p>/handoffs/<task>/risk-register.md
+  - vault/projects/<p>/handoffs/<task>/stakeholder-map.md
+  - vault/projects/<p>/handoffs/<task>/decision.md
+read_first:
+  - state.yaml
+  - decisions.md
+  - requirement.md
+  - thinking-profile.md
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 与本计划无关的代码
+recommended_tools: [knowledge, reference]
+forbidden_actions: [write_project, modify_code, deploy, commit, hr_actions, performance_review]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 15
+  max_wall_minutes: 20
+handoff:
+  to: [conductor, requirement]
+  files: [management-plan.md, risk-register.md]
+eval:
+  scenarios: [MGR1, MGR2, MGR3, MGR4, MGR5]

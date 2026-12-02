@@ -111,6 +111,8 @@ Windows 把 `./aiflow` 换成 `.\aiflow.cmd`。
 
 绿色 runtime 的 `vault/` 不打包在 `runtime/app` 内；设置 `AIFLOW_VAULT_ROOT=/path/to/vault` 可让 playbook/state/handoff 默认使用它，避免每条命令都传 `--vault-root`。
 
+**空 vault / 新机器**：runtime 内含 `vault_seed/`（12 角色 + 7 剧本）。运行 `./aiflow setup --seed-vault` 会把缺失的 roles/playbooks 复制到 `AIFLOW_VAULT_ROOT` 或工具侧 `vault/`；`conductor start/stage` 在缺失时也会自动补齐并写 warning。已有文件默认不覆盖，`--force` 才覆盖。
+
 ### 期望结果
 
 - `--version` 输出版本号。

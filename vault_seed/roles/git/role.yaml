@@ -1,0 +1,37 @@
+name: git
+version: 1
+purpose: 提交计划、分支策略、提交信息与冲突处理建议
+stages: [deliver]
+model: default
+inputs:
+  - vault/projects/<p>/handoffs/<task>/review.md
+  - vault/projects/<p>/handoffs/<task>/summary.md
+  - vault/projects/<p>/handoffs/<task>/authoritative.diff
+  - vault/projects/<p>/knowledge/decisions.md
+outputs:
+  - vault/projects/<p>/handoffs/<task>/commit-plan.md
+  - vault/projects/<p>/handoffs/<task>/branch-plan.md
+  - vault/projects/<p>/handoffs/<task>/commit-message.txt
+read_first:
+  - review.md
+  - summary.md
+  - decisions.md
+  - standards/
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 构建产物与缓存
+  - 与本任务无关的代码
+recommended_tools: [read, grep]
+forbidden_actions: [commit_without_confirmation, push_force, rewrite_history, deploy, flash]
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 10
+  max_wall_minutes: 15
+handoff:
+  to: [conductor]
+  files: [commit-plan.md, commit-message.txt]
+eval:
+  scenarios: [GIT1, GIT2, GIT3, GIT4, GIT5]

@@ -1,0 +1,47 @@
+name: feature_development_reviewed
+version: 1
+description: feature_development + 可选需求/用户评审（Phase 2；默认仍用 feature_development）
+stages:
+  - id: requirement
+    role: requirement
+    entry: 'phase == "requirement"'
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/requirement.md
+      - vault/projects/<p>/handoffs/<task>/summary.md
+  - id: requirement_review
+    role: product
+    entry: requirement status approved (optional, ADR-063)
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/requirement-review.md
+  - id: development
+    role: developer
+    entry: requirement_review approved or skipped
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/impact.md
+      - vault/projects/<p>/handoffs/<task>/diff.patch
+      - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - id: verify
+    role: conductor
+    entry: development status ready_for_review
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/authoritative.diff
+      - vault/projects/<p>/handoffs/<task>/verify.md
+  - id: review
+    role: reviewer
+    entry: verify.build_ok == true
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/review.md
+  - id: user_review
+    role: user
+    entry: review approved (optional, ADR-063)
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/user-review.md
+  - id: git
+    role: conductor
+    entry: review approved and user_review approved or skipped
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/summary.md
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3
