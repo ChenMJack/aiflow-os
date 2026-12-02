@@ -355,6 +355,64 @@ def _render_packet(
     return "\n".join(lines) + "\n"
 
 
+def _refresh_packet(
+    *,
+    project_dir: Path,
+    project_name: str,
+    task: str,
+    playbook_name: str,
+    playbook: dict,
+    state: dict,
+    vault: Path,
+) -> Path | None:
+    """Update packet.md's state/stages/next-action after a stage transition.
+
+    The project snapshot section from the original `conductor start` is preserved;
+    only the state line, notes, stage markers and next action are refreshed.
+    """
+    path = project_dir / "handoffs" / task / "packet.md"
+    if not path.is_file():
+        return None
+    execution = ((state.get("project") or {}).get("execution") or {})
+    profile_path = Path(str(execution.get("profile") or ""))
+    new = _render_packet(
+        prof=None,
+        profile_path=profile_path,
+        project_name=project_name,
+        task=task,
+        playbook_name=playbook_name,
+        playbook=playbook,
+        state=state,
+        intent="resume",
+        brief_data=None,
+        doctor_data=None,
+        analyze_data=None,
+        vault=vault,
+    )
+    try:
+        old = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    marker = "\n## 剧本阶段"
+    if marker not in old or marker not in new:
+        return None
+    old_head = old.split(marker, 1)[0]
+    new_head = new.split(marker, 1)[0]
+    new_tail = "## 剧本阶段" + new.split(marker, 1)[1]
+    state_line = next((ln for ln in new_head.splitlines() if ln.startswith("- state: ")), None)
+    if state_line:
+        old_head = re.sub(r"(?m)^- state: .*$", state_line, old_head, count=1)
+    old_head = re.sub(r"(?m)^- note: .*\n?", "", old_head)
+    notes = [ln for ln in new_head.splitlines() if ln.startswith("- note: ")]
+    if state_line and notes:
+        old_head = old_head.replace(state_line, state_line + "\n" + "\n".join(notes), 1)
+    try:
+        path.write_text(old_head + "\n" + new_tail, encoding="utf-8")
+    except OSError:
+        return None
+    return path
+
+
 def _project_dir(vault: Path, project: str) -> Path:
     return vault / "projects" / project
 
@@ -644,6 +702,20 @@ def conductor_stage_start(
         role=role_arg or state.get("role"),
         dry_run=dry_run,
     )
+    state.setdefault("project", {})["active_stage"] = stage_id
+    state["project"]["playbook"] = pb_name
+    if role_arg:
+        state["role"] = role_arg
+    if not dry_run:
+        _refresh_packet(
+            project_dir=project_dir,
+            project_name=project,
+            task=task_id,
+            playbook_name=pb_name,
+            playbook=pb,
+            state=state,
+            vault=vault,
+        )
 
     budget = _role_budget(vault, role)
     if not dry_run:
@@ -988,6 +1060,19 @@ def conductor_stage_finish(
             warnings.append(
                 f"could not update active_stage: {ssr.errors[0].message if ssr.errors else 'unknown error'}"
             )
+        state.setdefault("project", {})["active_stage"] = next_stage or ""
+        state["project"]["playbook"] = pb_name
+        if role in ROLES:
+            state["role"] = role
+        _refresh_packet(
+            project_dir=project_dir,
+            project_name=project,
+            task=task_id,
+            playbook_name=pb_name,
+            playbook=pb,
+            state=state,
+            vault=vault,
+        )
     lines = [
         f"# Stage `{stage_id}` finished",
         "",
@@ -1294,6 +1379,7 @@ def conductor_suggest(
 
     detected = {
         "type": ptype,
+        "profile_name": getattr(prof, "name", ""),
         "top_dirs": top_dirs,
         "has_code": has_code,
         "has_docs": has_docs,
@@ -1325,6 +1411,11 @@ def conductor_suggest(
     for alt in alternatives:
         lines.append(
             f"- `{alt['intent']}` → `{alt['playbook']}` / `{alt['role']}`：{alt['reason']}"
+        )
+    if getattr(prof, "name", "") and prof.name != project_name:
+        lines.append(
+            f"- note: project name `{project_name}` 与 profile.name `{prof.name}` 不一致；"
+            "state/index 使用 project name。"
         )
     lines += [
         "",
@@ -1541,6 +1632,11 @@ def conductor_start(
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
+    if project_name != prof.name:
+        warnings.append(
+            f"project name {project_name!r} differs from profile.name {prof.name!r}; "
+            "state/index use the project name"
+        )
     if target_phase and old_phase != target_phase:
         if old_phase == "code_init" and target_phase == "requirement":
             phase_arg = target_phase

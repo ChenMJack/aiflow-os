@@ -288,6 +288,14 @@ def test_resume_packet_skips_completed_stage(tmp_path):
         tool_calls=5, vault_root=str(vault),
     ).ok
 
+    # stage finish 应把磁盘上的 packet.md 一并刷新，不只在 resume 时更新
+    disk_packet = (
+        vault / "projects" / "demo" / "handoffs" / task / "packet.md"
+    ).read_text(encoding="utf-8")
+    assert "active_stage=`architecture`" in disk_packet
+    assert "conductor stage start --project demo --stage architecture" in disk_packet
+    assert "conductor stage start --project demo --stage scope" not in disk_packet
+
     resumed = _start(profile, data, vault)  # intent 默认 onboard → 复用 state.playbook
     assert resumed.ok, resumed.to_dict()
     packet = resumed.data["packet"]
@@ -296,6 +304,13 @@ def test_resume_packet_skips_completed_stage(tmp_path):
     assert "需要用户确认" in packet
     assert "conductor stage start --project demo --stage architecture" in packet
     assert "conductor stage start --project demo --stage scope" not in packet
+
+
+def test_project_name_differs_from_profile_warns(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, project="other", intent="onboard")
+    assert r.ok, r.to_dict()
+    assert any("differs from profile.name" in w for w in r.data["warnings"])
 
 
 def test_resume_does_not_duplicate_conductor_start(tmp_path):

@@ -112,7 +112,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 结论：Phase B 第一块“阶段推进 + 派生视图一致性”完成（含第二批 5 项）。自动建议角色/路线、记忆候选、项目工作台均已实现（`conductor suggest`、`project candidates`、`dashboard --project`，2026-12-02）。下一步：真实项目验证，或进入 Phase C 测试/调试。
 - **architecture_review 闭环实跑（2026-12-02）**：lab 上 scope→architecture→risks→adr 全部完成；4 个 stage ✅、task done、active_stage 清空；说明修复后的流程在非修复场景下可用。
 - **真实项目 Day 1（2026-12-02）**：从 `/opt/D8007/D8007/V023b` 复制到 lab；init 0.11s、conductor start 2.51s、brief_doctor + code_structure 完成（project-analysis/architecture/glossary）、候选 pending=2；零写入 manifest 前后一致；真实副本仍存在 ODR/`--allow-multiple-definition`。下一步：profile（需物理事实）或 Day 3 恢复。
-- **真实项目 Day 3 模拟（2026-12-02）**：新上下文子对话 53.7k tokens/30 calls/155s；恢复正确、0 次重问背景 → 连续性通过；发现 packet.md 过期、profile 名称不一致、InstallFont 证据行号已更正（337→255）。下一步：修 packet 刷新/派生视图，或继续 profile。
+- **真实项目 Day 3 模拟（2026-12-02）**：新上下文子对话 53.7k tokens/30 calls/155s；恢复正确、0 次重问背景 → 连续性通过；发现 packet.md 过期、profile 名称不一致、InstallFont 证据行号已更正（337→255）。packet 刷新已修（stage start/finish 同步，resume 不重复事件）；下一步：继续 profile 或确认候选。
 
 **不做**：新角色、新剧本、新 pack、UI 增强。
 
