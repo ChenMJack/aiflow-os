@@ -11,7 +11,7 @@
 ## 接手第一步（不许跳）
 
 1. 读 `docs/BLUEPRINT.md`（L0：为什么、要什么、不做什么）。
-2. 读 `docs/STATUS.md`（当前断点、Phase -1、下一步）。
+2. 读 `docs/STATUS.md`（当前断点、下一步）。
 3. 读 `ARCHITECTURE.md`（分层/红线/关键契约）。
 4. 读 `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`（按任务）。
 5. 读 `CONVERSATION_RULES.md` §零/§一/§二/§三/§八。
@@ -25,18 +25,18 @@
 
 **读完一句话总结“读懂了什么”，再动手。**
 
-> **v4 文档分层**：`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 默认是 **Target**；先读 `docs/STATUS.md` §0，不要把 Target 当 Current 执行。
+> **v4 文档分层**：`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、conductor skill 均已落地；先读 `docs/STATUS.md` §0，残留 Target 以该表为准。
 
 ## 文档地图
 
 | 文档 | 读什么 |
 |---|---|
 | `docs/BLUEPRINT.md` | 产品形态、运行模型、原则、路线 |
-| `docs/STATUS.md` | 当前断点、Phase -1、测试基线、已知缺口 |
+| `docs/STATUS.md` | 当前断点、测试基线、已知缺口 |
 | `ARCHITECTURE.md` | 五层架构、职责边界、红线、设计原则 |
 | `docs/CONDUCTOR.md` | 主 CC 怎么指挥、状态机、回退、预算、事件 |
 | `docs/ROLES.md` | 角色契约、提问协议、角色清单、评估 |
-| `docs/PLAYBOOKS.md` | 5 条默认剧本、阶段、失败回退、路线变更 |
+| `docs/PLAYBOOKS.md` | 7 条剧本、阶段、失败回退、路线变更 |
 | `docs/VAULT.md` | vault/state/handoff/memory schema、导出、合规 |
 | `CONVERSATION_RULES.md` | 工作规则、边界、文档纪律、停止规则 |
 | `docs/PROFILES.md` | 执行层 Profile v2 |
@@ -46,6 +46,7 @@
 | `docs/extending.md` | 加角色/剧本/工具/adapter |
 | `docs/DECISIONS.md` | 活跃 ADR |
 | `docs/FUTURE_BACKLOG.md` | 后置/待评估 |
+| `docs/EVOLUTION.md` | 理想与现实、进化路线、Phase A–D 与 gate |
 | `docs/environment.md` / `docs/PORTABLE_DISTRIBUTION.md` / `docs/WINDOWS_ACCEPTANCE.md` | 环境/便携/Windows 验收（按任务） |
 
 **归档**：`docs/archive/` 是历史，不读全文；按编号/关键词检索。
@@ -149,7 +150,7 @@ cd E:\aiflow\aiflow-git; .venv\Scripts\activate
 ## 无痕（硬约束）
 
 - 不写公司项目；不建 `.mcp.json`/`.aiflow/`/项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
-- profile/DB/artifacts/case 在工具侧 `data/`；角色/剧本/项目记忆在 `vault/`（Target；当前记忆在 data）。
+- profile/DB/artifacts/case 在工具侧 `data/`；角色/剧本/项目记忆在 `vault/`（已落地）。
 - 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.claude.json`、可选 `~/.claude/skills/`、可选 `~/.aiflow/policy.global.yaml`。
 - 不复制公司代码；profile/`code_root` 指向原路径；文档读原路径或你放 `docs/`，aiflow 不自动复制。
 - 发现需要写项目 → 停下，先问用户授权。

@@ -85,7 +85,7 @@
 - **A/B 第三轮（2026-12-02）**：累计预算/placeholder 修复后重跑（pre-fix `cfe0a5b`，runtime sha `45e86462…`）。A 92,988 tokens / 25 calls / 193.6s；B 66,515 / 22 / 123.7s。评分 **7/10 vs 9/10**：H1 本轮未成立（B 精确命中 `COMMON→app` 反向依赖与 `PrgProcess()` GUI 主循环），H2 仍不成立（1.56×）。新摩擦：多产物 stage 覆盖 `interfaces.md` 丢 frontmatter，`architecture` stage 未 finish、handoff 不一致。见 `docs/analysis/AB_ACCEPTANCE_ROUND3_2026-12-02.md`。
 - **多产物 frontmatter 修复（2026-12-02）**：`stage finish --repair-frontmatter` 在 Markdown 产物丢失 frontmatter 时补默认元数据并继续，写 warning/event（`frontmatter_repaired: true`）；packet 明确“`--report` 只写第一个产物，其余须保留 frontmatter”。1 条契约测试。
 - **下一步**：P4-10 已收口；F5/F6 已修；lab ODR/板子回归完成；A/B 第一轮 → P0 已做 conductor 默认路径 + 一次定位 + 角色预算硬约束 + doctor Ready 退出码 + MCP stale 检测 + handoff 报告落盘；P0 可用性尾项已清；已清理 4 个 runtime 运行副本（`/tmp/aiflow-runtime-test`、`/tmp/aiflow-runtime-dist`、`~/aiflow-ab/green-final2`、`~/aiflow-ab/dist-final`，约 405MB），`/tmp/aiflow-*` 历史 scratch 与 repo `dist/`、`data/workspaces/` 保留；新 attach 项目后 `aiflow hooks refresh-policy --yes`。
-  - **路线待定（三轮 A/B 后）**：冷启动单次评审无稳定质量优势（4/4、6/3、7/9，A 成本高 40–60%），但跨会话恢复/多角色覆盖/换项目复用尚未验证。建议停止冷评审实验，转真实项目按“隔天恢复时间/重复解释/handoff 复用/零写入”验证；或做 warm-resume A/B（第 1 天评审 → 第 3 天新会话问旧结论）。待指挥官定。
+  - **路线已定（2026-12-02）**：冷启动单次评审无稳定质量优势（4/4、6/3、7/9，A 成本高 40–60%），但跨会话恢复/多角色覆盖/换项目复用尚未验证。决定：停止冷评审扩样，先做 **Phase A 真实项目按天验证**（隔天恢复时间/重复解释/handoff 复用/零写入）；warm-resume 作为对照。路线、gate、不做清单见 [docs/EVOLUTION.md](EVOLUTION.md)。
 
 ---
 

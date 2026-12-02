@@ -82,10 +82,12 @@ aiflow doctor                # can_run/missing/unknown
 | `project_onboarding_docs` | 只有文档：产品/架构/术语/teach-back/记忆 |
 | `existing_code_onboarding` | 有代码无需求：brief/doctor→代码分析→profile→记忆 |
 | `feature_development` | 需求→开发→build/run→复审→git→记忆 |
+| `feature_development_reviewed` | 开发 + 可选需求/用户评审 |
 | `debug_crash` | 澄清→证据→假设→修复→验证→复审→case |
 | `new_project_architecture` | 产品→架构→选型→scaffold→文档/git |
+| `architecture_review` | 现有系统架构评审：边界/接口/数据流/风险/选项 |
 
-后期：`review_only`、`test_campaign`、`user_review`。
+`career_learning` 由 Career CLI 承载，暂无独立剧本文件。
 
 ---
 
@@ -165,6 +167,7 @@ aiflow clean --purge --global-cache --yes
 |---|---|
 | `docs/BLUEPRINT.md` | 为什么、要什么、不做什么 |
 | `docs/STATUS.md` | 现在做到哪、下一步 |
+| `docs/EVOLUTION.md` | 理想与现实、进化路线、Phase A–D 与 gate |
 | `ARCHITECTURE.md` | 分层、边界、红线 |
 | `docs/CONDUCTOR.md` | 主 CC 怎么指挥 |
 | `docs/ROLES.md` | 角色契约/清单/评估 |
@@ -191,7 +194,7 @@ aiflow clean --purge --global-cache --yes
 
 ## 9. 当前阶段
 
-Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证与可用性收口阶段。三轮 A/B 结论与下一步见 `docs/STATUS.md` §1 与 `docs/analysis/`。
+Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证阶段。三轮 A/B 结论与下一步见 `docs/STATUS.md` §1 与 `docs/EVOLUTION.md`。
 
 详见 `docs/STATUS.md`。
 

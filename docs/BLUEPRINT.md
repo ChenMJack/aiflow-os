@@ -175,10 +175,11 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 |---|---|---|
 | `BLUEPRINT.md` | 为什么、要什么、不做什么 | **第一个读** |
 | `STATUS.md` | 现在做到哪、下一步、已知缺口 | 接手时读 |
+| `EVOLUTION.md` | 理想与现实、当前进化路线、Phase A–D 与 gate | 战略复盘/路线变更时读 |
 | `ARCHITECTURE.md` | 分层、边界、红线、关键契约 | 设计/改代码前读 |
 | `CONDUCTOR.md` | 主 CC 怎么指挥、状态机、回退、预算 | 做流程/角色调度时读 |
 | `ROLES.md` | 角色契约、提问协议、角色清单、评估 | 加/改角色时读 |
-| `PLAYBOOKS.md` | 5 条默认剧本、阶段、失败回退、路线变更 | 做流程/剧本时读 |
+| `PLAYBOOKS.md` | 7 条剧本、阶段、失败回退、路线变更 | 做流程/剧本时读 |
 | `VAULT.md` | vault/state/handoff/memory schema、导出、合规 | 做记忆/交接/存储时读 |
 | `../CONVERSATION_RULES.md` | CC 在本仓库的工作规则、边界、文档纪律 | 接手/提交前读 |
 | `PROFILES.md` | 执行层 Profile v2 | 接新项目/加 adapter 时读 |
@@ -200,6 +201,8 @@ L0  Substrate（aiflow 执行层）：build/run/deploy/serial/debug/logs/collect
 ---
 
 ## 6. 路线摘要
+
+> 当前执行优先级与 gate 见 `docs/EVOLUTION.md`；本节保留 v4 蓝图阶段定义。
 
 - **Phase -1**（3-5 天）：可行性验证；Go/No-Go。
 - **Phase 0**（第 1 周）：纸面协议（vault/role/state/handoff/conductor skill/4 roles/5 playbooks = ADR-052 第一批五条；`packs/linux/` 目录 + `pack.yaml` 纸面契约；schema 放 `docs/schema/{state,role,playbook,handoff,pack}.schema.yaml`）。
@@ -229,8 +232,8 @@ AI 可以起草，但你必须改写/批准。记录在 `DECISIONS.md`，带日�
 
 **你要的不是“更复杂的 aiflow”，而是一个“以你的思维为中心、有记忆、有角色、有交接、有状态、能带走”的个人项目操作系统。**
 
-**下一步不是写正式代码，而是 Phase -1：验证主 CC 能否开角色子对话、角色能否读记忆/提问/产出、主 CC 能否应用 patch/生成 diff、state 能否恢复、看板能否工作。**
+**下一步不是继续加功能，而是按 `docs/EVOLUTION.md` Phase A：用真实项目按天验证“第二次进入是否更省力”（隔天恢复/重复解释/handoff 复用/零写入）。**
 
 ---
 
-_最后更新：2026-11-27｜v4.2 最终蓝图（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；详细版归档在 `docs/archive/PERSONAL_VISION_AND_GAP_v4.md`；Current/Target 见 `docs/STATUS.md` §0。_
+_最后更新：2026-12-02｜v4.2 蓝图（嵌入式范围 + Linux 优先 + 行业包×角色包 + Career 层）；当前执行路线见 `docs/EVOLUTION.md`；Current/Target 见 `docs/STATUS.md` §0。_
