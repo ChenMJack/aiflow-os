@@ -21,8 +21,8 @@
 
 | 剧本 | 用途 | 主要阶段 | 状态 |
 |---|---|---|---|
-| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → 术语 → teach-back → 记忆 | ✅ 已落地 |
-| `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → profile → 记忆 → teach-back | ✅ 已落地 |
+| `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → rules → 术语 → teach-back → 记忆 | ✅ 已落地 |
+| `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → rules → profile → 记忆 → teach-back | ✅ 已落地 |
 | `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | ✅ 已落地 |
 | `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | ✅ 已落地 |
 | `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | ✅ 已落地 |
@@ -226,11 +226,11 @@ next:
 
 1. **文档放哪读哪**：原路径，或你手动放 `vault/projects/<p>/docs/`；aiflow 不自动复制。文档清点 + 索引（大 PDF 用 RAG）。
 2. project-analyst 分析产品/架构/术语/入口/开放问题。
-3. 批量提问。
-4. teach-back：你用自己的话回答 5 个问题；写 `my-understanding.md`。
-5. 差异进 `open_questions.md`。
-6. 记忆归档。
-7. 项目目录零写入。
+3. **rules stage**：docs-first，把规范/限制/权限/流程提取到 `rules.md`；无文档则显式“用个人默认 + 行业包”。用户确认后主 CC 写 `standards/`，角色不直接写公司项目。
+4. 批量提问。
+5. teach-back：你用自己的话回答 5 个问题；写 `my-understanding.md`。
+6. 差异进 `open_questions.md`。
+7. 记忆归档；项目目录零写入。
 
 ---
 
@@ -238,11 +238,12 @@ next:
 
 1. **代码不动**：代码在 git 克隆处；VS Code + CC + aiflow 在原目录打开；aiflow 可放任意位置。
 2. `brief`/`doctor`/`init`/`analyze`/`retrieve`；目录/技术栈/入口/关键模块。
-3. 生成 profile 草稿；标未知；一次性问你物理事实（IP/串口/探针/目标目录/规范）；`doctor` 到 Ready。
-4. **项目指示**：`PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
-5. **文档**：默认读原路径（`references/index.json`）；你也可以放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
-6. teach-back；写 `my-understanding.md`。
-7. 记忆归档；项目目录零写入。
+3. **rules stage**：docs-first，项目有文档就读文档，提取规范/限制/权限/流程到 `rules.md`；无文档显式“用个人默认 + 行业包”。用户确认后主 CC 写 `standards/`，角色不直接写公司项目。
+4. 生成 profile 草稿；标未知；一次性问你物理事实（IP/串口/探针/目标目录/规范）；`doctor` 到 Ready。
+5. **项目指示**：`PROJECT.md` + `state.yaml` + `vault/projects/index.yaml`；`workspace.code_root` 指向原代码，**不复制**；profile 留 `data/workspaces`。
+6. **文档**：默认读原路径（`references/index.json`）；你也可以放 `vault/projects/<p>/docs/`；aiflow 不自动复制。
+7. teach-back；写 `my-understanding.md`。
+8. 记忆归档；项目目录零写入。
 8. **接管后路由（ADR-084）**：memory 完成后读本剧本 `next`，按用户真实意图提 `change→feature_development` / `architecture→architecture_review` / `bug→debug_crash`；没有具体需求按 `default` 留在 `code_init`。路由只是建议，确认后才 `state set --phase requirement`。
 
 ---

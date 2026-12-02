@@ -1,6 +1,6 @@
 name: existing_code_onboarding
-version: 1
-description: 有代码无需求时的接管：brief/doctor→结构/栈→profile→teach-back→记忆
+version: 2
+description: 有代码无需求时的接管：brief/doctor→结构/栈→rules→profile→teach-back→记忆
 stages:
   - id: brief_doctor
     role: conductor
@@ -15,6 +15,11 @@ stages:
       - vault/projects/<p>/handoffs/<task>/project-analysis.md
       - vault/projects/<p>/handoffs/<task>/architecture.md
       - vault/projects/<p>/handoffs/<task>/glossary.md
+  - id: rules
+    role: project-analyst
+    entry: docs/code structure analyzed; extract company rules if docs exist
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/rules.md
   - id: profile
     role: conductor
     entry: project type and toolchain identified

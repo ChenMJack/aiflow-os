@@ -186,8 +186,8 @@ eval:
 
 ### 10.1 `project-analyst`
 
-- 读：state、`vault/personal/thinking-profile.md`、docs、brief/analyze/retrieve；
-- 写：architecture/glossary/open_questions/my-understanding/summary；公司规范明显时提取到 `standards/`；
+- 读：state、`vault/personal/thinking-profile.md`、docs/standards、brief/analyze/retrieve；
+- 写：architecture/glossary/open_questions/rules/my-understanding/summary；`rules` stage 做 docs-first 规则提取（standards/limits/permissions/workflow），主 CC 在用户确认后写 `standards/`；
 - 问：产品/用户/模块/职责/风险/先深入哪块；
 - 禁止：写项目、部署。
 

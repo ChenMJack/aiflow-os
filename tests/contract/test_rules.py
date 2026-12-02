@@ -96,3 +96,83 @@ def test_cli_rules_show_json(tmp_path, capsys):
     assert rc == 0
     assert out["ok"] is True
     assert out["data"]["project"] == "proj"
+
+
+def test_company_init_dry_run_and_write(tmp_path):
+    from aiflow.tools.company import init_company
+
+    vault = tmp_path / "vault"
+    dry = init_company("Acme", vault_root=vault, dry_run=True)
+    assert dry.ok
+    assert not (vault / "companies" / "Acme").exists()
+
+    wet = init_company("Acme", vault_root=vault)
+    assert wet.ok
+    base = vault / "companies" / "Acme"
+    assert (base / "RULES.md").is_file()
+    assert (base / "rules" / "README.md").is_file()
+    assert (base / "knowledge" / "README.md").is_file()
+
+    again = init_company("Acme", vault_root=vault)
+    assert again.ok
+    assert not (again.data or {}).get("created")
+    assert again.data["skipped"]
+
+
+def test_company_init_rejects_invalid_name(tmp_path):
+    from aiflow.tools.company import init_company
+    r = init_company("../evil", vault_root=tmp_path / "vault")
+    assert not r.ok
+
+
+def test_onboarding_playbooks_include_rules_stage():
+    for name in ("existing_code_onboarding", "project_onboarding_docs"):
+        data = yaml.safe_load(
+            (ROOT / "vault_seed" / "playbooks" / f"{name}.yaml").read_text(encoding="utf-8")
+        )
+        stages = {s["id"]: s for s in data["stages"]}
+        assert "rules" in stages, name
+        assert stages["rules"]["role"] == "project-analyst"
+        assert any("rules.md" in out for out in stages["rules"]["outputs"])
+    role = yaml.safe_load(
+        (ROOT / "vault_seed" / "roles" / "project-analyst" / "role.yaml").read_text(encoding="utf-8")
+    )
+    assert "rules" in role["stages"]
+    assert any("rules.md" in out for out in role["outputs"])
+
+
+def test_conductor_stage_start_creates_rules_handoff(tmp_path):
+    import shutil
+    from aiflow.tools.conductor import conductor_stage_start
+
+    vault = tmp_path / "vault"
+    shutil.copytree(ROOT / "vault_seed" / "playbooks", vault / "playbooks")
+    shutil.copytree(ROOT / "vault_seed" / "roles", vault / "roles")
+    project_dir = vault / "projects" / "proj"
+    project_dir.mkdir(parents=True)
+    state = {
+        "version": 1,
+        "project": {
+            "name": "proj", "company": "acme", "root": str(tmp_path / "code"),
+            "phase": "code_init", "goals": [], "stack": [], "constraints": [],
+            "open_questions": [], "active_task": "T-1", "active_stage": "rules",
+            "roles_used": [], "playbook": "existing_code_onboarding",
+            "route_overrides": [], "git_profile": "default", "model_policy": "default",
+            "execution": {"profile": str(tmp_path / "profile.yaml")},
+            "updated_at": "2026-12-02",
+        },
+        "workspace": {
+            "code_root": str(tmp_path / "code"), "docs_mode": "readonly",
+            "docs_paths": [], "copy_policy": "never_auto",
+        },
+        "mode": "standard", "industry": "linux", "role": "project-analyst",
+    }
+    (project_dir / "state.yaml").write_text(
+        yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8",
+    )
+    r = conductor_stage_start(project="proj", stage_id="rules", vault_root=vault)
+    assert r.ok, r.to_dict()
+    path = project_dir / "handoffs" / "T-1" / "rules.md"
+    assert path.is_file()
+    fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["author_role"] == "project-analyst"

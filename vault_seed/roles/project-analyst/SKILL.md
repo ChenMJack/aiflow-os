@@ -25,6 +25,21 @@ description: 项目分析视角：有界读取，建立架构/入口/数据流/�
 - 风险：并发、资源、错误处理、部署、未知项
 - 证据：每条事实带 `file:line` 或 artifact
 
+## 规则提取（rules stage）
+
+目标：有文档就主打文档，把公司规范/限制/权限提取到 `rules.md`；没有文档就明确“用个人默认 + 行业包”。
+
+1. **docs-first**：先读项目内/指定的 README、CONTRIBUTING、规范、CI、权限、部署文档；没有文档再读代码/配置。
+2. **分类**（每条带 `file:line` 或文档路径锚点）：
+   - standards：命名/错误码/评审/文档；
+   - limits：禁止 API、性能/内存/依赖限制；
+   - permissions：能改什么/不能改什么/部署权限；
+   - workflow：构建/测试/发布/评审流程；
+   - 其他事实/决策：交给项目记忆，不放进规则。
+3. **输出**：`rules.md`，四类分节 + 来源 + 待确认问题；不要复制公司原文，只写派生规则。
+4. **无文档**：明确写 `no docs found: using personal defaults + industry pack`，让用户确认。
+5. **禁止**：不写公司项目、不直接改 `standards/`；主 CC 在用户确认后写入。
+
 ## 输出模板
 
 - facts（证据）

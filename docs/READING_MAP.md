@@ -47,7 +47,7 @@
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
-| 公司规则/公司记忆/rules stage/个人默认/rules show | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
+| 公司规则/公司记忆/rules stage/个人默认/rules show/company init | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
 | 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`TESTING.md` |
 | 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |

@@ -190,6 +190,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_company_purge.add_argument("--yes", action="store_true")
     sp_company_purge.add_argument("--confirm", default=None, help="repeat the company name to confirm deletion")
     sp_company_purge.add_argument("--json", action="store_true")
+    sp_company_init = company_sub.add_parser(
+        "init", help="create vault/companies/<name>/{RULES.md,rules/,knowledge/}",
+    )
+    sp_company_init.add_argument("name")
+    sp_company_init.add_argument("--vault-root", default=None)
+    sp_company_init.add_argument("--dry-run", action="store_true")
+    sp_company_init.add_argument("--json", action="store_true")
 
     sp_case = sub.add_parser("case", help="case file save/list/show/search")
     case_sub = sp_case.add_subparsers(dest="case_cmd", metavar="<subcommand>")
@@ -1572,11 +1579,17 @@ def _cmd_reference(args) -> int:
 
 
 def _cmd_company(args) -> int:
-    from aiflow.tools.company import company_info, purge_company_data
+    from aiflow.tools.company import company_info, init_company, purge_company_data
 
     t0 = time.monotonic()
     cmd = getattr(args, "company_cmd", None)
-    if cmd == "show":
+    if cmd == "init":
+        r = init_company(
+            args.name, vault_root=args.vault_root, dry_run=args.dry_run,
+        )
+        _record_cli("company", r, t0, action="init")
+        print(r.to_json())
+    elif cmd == "show":
         r = company_info(args.profile)
         _record_cli("company", r, t0, profile=args.profile, action="show")
         if args.json or not r.ok:
@@ -1596,7 +1609,7 @@ def _cmd_company(args) -> int:
         _record_cli("company", r, t0, action="purge")
         print(r.to_json())
     else:
-        print("error: company subcommand required (show/purge)", file=sys.stderr)
+        print("error: company subcommand required (init/show/purge)", file=sys.stderr)
         return 2
     return 0 if r.ok else 1
 

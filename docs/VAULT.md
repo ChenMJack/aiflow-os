@@ -358,6 +358,7 @@ review_at: 2027-02-26
 - 默认只存**派生规则 + 路径引用**，不复制公司原文。
 - 需要复制时显式 `--copy`。
 - 每条记忆带 `company` / `confidentiality`。
+- `aiflow company init <name>` 创建 `vault/companies/<name>/{RULES.md,rules/,knowledge/}`（默认不覆盖已有文件；`--dry-run`）。
 - `aiflow company purge` 同时清 `<data_root>/workspaces` 与 `vault/projects/<company>`（已实现）。默认不云同步。
 - 导出按 `confidentiality` 脱敏。
 

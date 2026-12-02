@@ -1,7 +1,7 @@
 name: project-analyst
 version: 1
 purpose: 建立可用的项目心智模型：范围、入口、结构、栈、风险、未知项
-stages: [docs_only, code_init]
+stages: [docs_only, code_init, rules]
 model: default
 inputs:
   - vault/projects/<p>/state.yaml
@@ -13,12 +13,14 @@ outputs:
   - vault/projects/<p>/handoffs/<task>/architecture.md
   - vault/projects/<p>/handoffs/<task>/glossary.md
   - vault/projects/<p>/handoffs/<task>/open-questions.md
+  - vault/projects/<p>/handoffs/<task>/rules.md
   - vault/projects/<p>/handoffs/<task>/summary.md
 read_first:
   - state.yaml
   - thinking-profile.md
   - references/index.json
   - my-understanding.md
+  - standards/
 do_not_read:
   - .env / 凭据 / 私钥
   - 构建产物与缓存

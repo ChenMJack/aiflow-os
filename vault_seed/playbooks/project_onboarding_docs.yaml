@@ -1,6 +1,6 @@
 name: project_onboarding_docs
-version: 1
-description: 只有文档时的项目接管：清点→产品/架构分析→术语→teach-back→记忆（Phase 1-2 固化）
+version: 2
+description: 只有文档时的项目接管：清点→产品/架构分析→rules→术语→teach-back→记忆
 stages:
   - id: inventory
     role: project-analyst
@@ -13,6 +13,11 @@ stages:
     outputs:
       - vault/projects/<p>/handoffs/<task>/architecture.md
       - vault/projects/<p>/handoffs/<task>/glossary.md
+  - id: rules
+    role: project-analyst
+    entry: docs analyzed; extract standards/limits/permissions from docs
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/rules.md
   - id: open_questions
     role: project-analyst
     entry: architecture draft ready

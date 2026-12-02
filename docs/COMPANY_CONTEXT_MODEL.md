@@ -1,6 +1,6 @@
 # 公司项目的规则、记忆与角色 Skill 模型（草案）
 
-> 层级：L2 计划｜状态：🚧 P0/P1 已实现（2026-12-02）；P2 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
+> 层级：L2 计划｜状态：🚧 P0/P1/P2 已实现（2026-12-02）；P3/P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
 > 目的：回答两件事：
 > 1. 为什么开发 aiflow 时，新对话经常不按 CLAUDE.md/对话规则走？
 > 2. 去一个新公司用 aiflow 时，公司规则、项目记忆、角色 skill、个人默认偏好该怎么分层和落地？
@@ -207,11 +207,13 @@ defaults:
 - 测试：`tests/contract/test_rules.py` 5 条 + packet 断言。
 - 未做：`state.constraints` 自动记录生效规则（目前只展示）；语义合并自然语言规则（设计上不做）。
 
-### P2：公司级规则 + rules stage
+### P2：公司级规则 + rules stage ✅ 2026-12-02
 
-- `vault/companies/<company>/` 布局；`company attach`/`company rules` CLI（可选）。
-- 在 `existing_code_onboarding` / `project_onboarding_docs` 增加 `rules` stage 与 skill；gate：规则或显式“无文档”。
-- 验收：真实公司项目第二次使用，能从文档提取 standards/limits/permissions，用户确认后写入 vault；零源码写入。
+- `aiflow company init <name>` 创建 `vault/companies/<name>/{RULES.md,rules/,knowledge/}`（不覆盖已有文件；`--dry-run`）。
+- `existing_code_onboarding` / `project_onboarding_docs` 增加 `rules` stage（role=`project-analyst`，输出 `rules.md`）；project-analyst 的 role.yaml/SKILL.md 增加规则提取检查表（docs-first，分类 standards/limits/permissions/workflow，无文档显式用个人默认+行业包）。
+- `aiflow rules show` 已能读公司级 `rules/`。
+- 测试：company init（dry-run/写入/幂等/非法名）、playbook rules stage、role 契约、rules stage handoff。
+- 未做：真实公司项目的完整 rules 提取演练；`company attach` 独立命令（`project attach --company` 已可用）。
 
 ### P3：角色 skill 组合
 
@@ -249,4 +251,4 @@ defaults:
 
 ---
 
-_最后更新：2026-12-02｜草案；用于和指挥官继续完善，不作为已批准实现。_
+_最后更新：2026-12-02｜P0/P1/P2 已实现；P3（角色 skill 组合）/P4（UI 规则检查器）待做。_

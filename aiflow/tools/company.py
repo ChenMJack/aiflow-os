@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -213,5 +214,73 @@ def purge_company_data(
             "vault_root": str(_vault_root(vault_root)),
             "vault_deleted": vault_names,
             "confirmed": bool(company and confirm == company),
+        },
+    )
+
+_COMPANY_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+_RULES_TEMPLATE = """# {name} 公司规则
+
+> 只存派生规则 + 路径引用，不复制公司原文。
+> 优先级：项目规则 > 公司规则 > 个人默认；安全红线最高。
+
+## 规则文件
+
+- `rules/standards.md`：命名/错误码/评审/文档
+- `rules/limits.md`：禁止 API/性能/内存/依赖限制
+- `rules/permissions.md`：能改什么/不能改什么/部署权限
+- `rules/workflow.md`：构建/测试/发布/评审流程
+
+## 来源
+
+- 公司文档路径：
+- 联系人/负责人：
+- 最后确认日期：
+"""
+
+_RULES_README = """# rules/
+
+把公司规范拆成 standards/limits/permissions/workflow 四类；每条带来源锚点。
+由 onboarding `rules` stage 提取，用户确认后写入；不要复制公司原文。
+"""
+
+_KNOWLEDGE_README = """# knowledge/
+
+公司级事实/术语/组织/工具链；与项目记忆分开。
+"""
+
+
+def init_company(name: str, *, vault_root: str | Path | None = None, dry_run: bool = False):
+    """创建 vault/companies/<name>/{RULES.md,rules/,knowledge/}；不覆盖已有文件。"""
+    raw = (name or "").strip()
+    if not _COMPANY_NAME_RE.fullmatch(raw) or raw in {".", ".."}:
+        return make_failure(
+            "company",
+            errors=[{"type": "env", "message": f"invalid company name: {name!r}"}],
+            next_actions=["use letters/digits/._- and no path separators"],
+        )
+    vault = _vault_root(vault_root)
+    base = vault / "companies" / raw
+    planned = [
+        (base / "RULES.md", _RULES_TEMPLATE.format(name=raw)),
+        (base / "rules" / "README.md", _RULES_README),
+        (base / "knowledge" / "README.md", _KNOWLEDGE_README),
+    ]
+    created, skipped = [], []
+    for path, content in planned:
+        if path.exists():
+            skipped.append(str(path))
+            continue
+        created.append(str(path))
+        if not dry_run:
+            _atomic_write_text(path, content)
+    return make_success(
+        "company",
+        data={
+            "company": raw,
+            "vault": str(vault),
+            "dry_run": dry_run,
+            "created": created,
+            "skipped": skipped,
         },
     )
