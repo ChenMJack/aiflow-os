@@ -3,6 +3,7 @@ version: 1
 purpose: 现有系统架构评审：边界、接口、数据流、选型、权衡、风险与演进
 stages: [architecture, review]
 model: strong
+skills: [docs-first]
 inputs:
   - vault/projects/<p>/state.yaml
   - vault/projects/<p>/knowledge/code-map.md

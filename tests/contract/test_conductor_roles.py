@@ -16,6 +16,7 @@ def _setup(tmp_path: Path):
     vault = tmp_path / "vault"
     shutil.copytree(ROOT / "vault_seed" / "playbooks", vault / "playbooks")
     shutil.copytree(ROOT / "vault_seed" / "roles", vault / "roles")
+    shutil.copytree(ROOT / "vault_seed" / "skills", vault / "skills")
     project_dir = vault / "projects" / "proj"
     project_dir.mkdir(parents=True)
     state = {
@@ -69,6 +70,8 @@ def test_role_start_and_end_write_events(tmp_path):
         project="proj", stage_id="scope", role="architect", vault_root=vault,
     )
     assert start.ok, start.to_dict()
+    assert start.data["skills"] == ["docs-first"]
+    assert start.data["skill_paths"][0].endswith("docs-first/SKILL.md")
     end = conductor_role_end(
         project="proj", stage_id="scope", role="architect",
         status="done", tool_calls=9,
@@ -81,6 +84,7 @@ def test_role_start_and_end_write_events(tmp_path):
     events = _events(project_dir)
     assert [e["event"] for e in events] == ["role_start", "role_end"]
     assert events[0]["role"] == "architect" and events[0]["stage"] == "scope"
+    assert events[0]["skills"] == ["docs-first"]
     assert events[1]["status"] == "done"
     assert events[1]["tool_calls"] == 9
     assert events[1]["artifacts"] == ["handoffs/T-1/architecture-scope.md"]

@@ -17,6 +17,7 @@ stages:
       - vault/projects/<p>/handoffs/<task>/glossary.md
   - id: rules
     role: project-analyst
+    skills: [rules-extraction]
     entry: docs/code structure analyzed; extract company rules if docs exist
     outputs:
       - vault/projects/<p>/handoffs/<task>/rules.md

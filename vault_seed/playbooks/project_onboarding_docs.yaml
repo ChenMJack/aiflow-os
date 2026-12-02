@@ -15,6 +15,7 @@ stages:
       - vault/projects/<p>/handoffs/<task>/glossary.md
   - id: rules
     role: project-analyst
+    skills: [rules-extraction]
     entry: docs analyzed; extract standards/limits/permissions from docs
     outputs:
       - vault/projects/<p>/handoffs/<task>/rules.md

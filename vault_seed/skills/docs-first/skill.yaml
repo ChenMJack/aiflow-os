@@ -1,0 +1,5 @@
+name: docs-first
+version: 1
+description: 有文档先读文档，再读代码；证据带路径/行号。
+applies_to:
+  roles: [project-analyst, architect, requirement, reviewer]

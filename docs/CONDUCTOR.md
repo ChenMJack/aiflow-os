@@ -187,6 +187,7 @@ done/maintenance → requirement（新需求/回归）
 收报告后
 `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`。
 `aiflow dashboard` 据此显示当前角色、role 时间线、下一个 stage/角色与产物；不要手写 `events.jsonl`。
+`role start` 返回 `skills` 名单/路径（`role.yaml.skills` + stage `skills`），主 CC 把它们和规则来源一起传给子 agent。
 
 ### 7.3 提问中转
 

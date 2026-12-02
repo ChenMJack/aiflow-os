@@ -31,6 +31,7 @@
 | 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
 | 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`docs/ARCHITECTURE.md` §4 |
 | 查规则来源/优先级 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` | `aiflow rules show --project <p>` |
+| 查/加角色 skill | `docs/ROLES.md` §1.1、`docs/COMPANY_CONTEXT_MODEL.md` | `aiflow skills list/resolve` |
 | 查历史/证据 | `docs/archive/README.md` | 对应 phase/acceptance 报告 |
 
 ### 1.1 关键词 → 文档
@@ -42,7 +43,7 @@
 | RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
 | 安装/绿色运行时/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
-| 角色/role.yaml/SKILL/工具白名单 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
+| 角色/role.yaml/SKILL/工具白名单/skill 组合 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
 | role_start/role_end/角色时间线/dashboard | `docs/CONDUCTOR.md` §11、`docs/UI_WORKBENCH.md` |
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |

@@ -1202,12 +1202,27 @@ def conductor_role_start(
     )
     if err:
         return _failure(err)
+    vault = _vault_root(vault_root)
     warnings: list[str] = []
     if str((stage or {}).get("role") or "") != role:
         warnings.append(
             f"role {role!r} differs from stage {stage_id!r} role "
             f"{stage.get('role')!r}; recorded as an explicit hat"
         )
+    from aiflow.tools.skills import resolve_skills
+
+    company = industry = ""
+    sr = load_state(project, vault_root=vault)
+    if sr.ok:
+        st = sr.data["state"]
+        company = str((st.get("project") or {}).get("company") or "")
+        industry = str(st.get("industry") or "")
+    skill_r = resolve_skills(
+        role=role, stage=stage_id, playbook=pb_name,
+        company=company, industry=industry, vault_root=vault,
+    )
+    skill_names = [s["name"] for s in (skill_r.data.get("skills") or [])]
+    warnings.extend(skill_r.warnings)
     row = {
         "ts": _now(),
         "task_id": task_id,
@@ -1215,6 +1230,7 @@ def conductor_role_start(
         "role": role,
         "event": "role_start",
         "playbook": pb_name,
+        "skills": skill_names,
     }
     if not dry_run:
         _append_event(project_dir, row)
@@ -1227,6 +1243,8 @@ def conductor_role_start(
             "stage": stage_id,
             "role": role,
             "playbook": pb_name,
+            "skills": skill_names,
+            "skill_paths": [s["skill_md"] for s in (skill_r.data.get("skills") or [])],
             "path": str(project_dir / "events.jsonl"),
             "dry_run": dry_run,
         },

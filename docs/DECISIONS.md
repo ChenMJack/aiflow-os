@@ -659,4 +659,18 @@
 
 ---
 
-_最后更新：2026-12-02｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-087：角色 skill 组合用 vault/skills + role/stage 声明
+
+- **背景**：同一角色在不同公司/项目需要不同的“怎么做”检查表；为每个公司复制角色会导致漂移，把检查表写进 Python 又违反知识外置。
+- **选择**：
+  1. `vault/skills/<name>/SKILL.md` 是检查表；可选 `skill.yaml` 用 `applies_to.roles/companies/industries` 限定范围。
+  2. 组合来源：`role.yaml.skills`（角色默认）+ playbook stage `skills`（本 stage 额外）；同名去重，记录 `role`/`stage`/`role+stage`。
+  3. `aiflow skills list/resolve` 只读解析；`conductor role start` 把 skill 名单/路径写进 `role_start` 事件与返回数据。
+  4. 主 CC 派角色时把 skill 路径 + 规则来源一起传给子 agent；不自动注入模型。
+- **否决**：按公司复制角色；把 skill 文本写进 Python；自动把 SKILL.md 合并成 prompt。
+- **后果**：角色保持稳定契约，skill 可按公司/行业/阶段组合；需要主 CC 显式传路径；skill 是 Markdown 检查表，不是硬门禁。
+- **复评**：真实公司项目 2+ 次后，看 `applies_to` 粒度是否够，是否需要项目级 skill override。
+
+---
+
+_最后更新：2026-12-02｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

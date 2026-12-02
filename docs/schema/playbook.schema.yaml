@@ -40,6 +40,12 @@ properties:
           type: string
           minLength: 1
           description: Human-readable entry condition; not executed by aiflow.
+        skills:
+          type: array
+          description: Optional extra skill packs for this stage (in addition to role skills).
+          items:
+            type: string
+            pattern: "^[a-z][a-z0-9_-]*$"
         outputs:
           type: array
           minItems: 1

@@ -1,0 +1,6 @@
+name: rules-extraction
+version: 1
+description: 从公司文档提取 standards/limits/permissions/workflow。
+applies_to:
+  roles: [project-analyst]
+  industries: [linux, mcu, automotive, manufacturing, consumer, industrial]

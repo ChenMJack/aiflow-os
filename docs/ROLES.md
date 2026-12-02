@@ -17,6 +17,7 @@ name: requirement
 version: 1
 purpose: 把用户的口语需求变成可开发、可验收的需求
 stages: [requirement]
+skills: [docs-first]          # 可选：vault/skills/ 下的 skill 包
 model: strong                 # strong | default | fast
 inputs:
   - state.yaml
@@ -47,6 +48,14 @@ eval:
 ```
 
 `SKILL.md` 放视角、检查表、提问方式、输出模板；`role.yaml` 放机器可校验的契约。
+
+### 1.1 Skill 组合（P3）
+
+- `vault/skills/<name>/SKILL.md`：跨角色“怎么做”的检查表；可选 `skill.yaml` 用 `applies_to.roles/companies/industries` 限定范围。
+- 组合来源：`role.yaml.skills`（角色默认）+ playbook stage `skills`（本 stage 额外）；同名去重，来源记为 `role`/`stage`/`role+stage`。
+- 解析：`aiflow skills list`；`aiflow skills resolve --role <role> [--stage <id> --playbook <name>] [--project <p>]`。
+- 派角色：`conductor role start` 把解析出的 skill 名单/路径写进 `role_start` 事件与返回数据；主 CC 把这些路径和规则来源一起传给子 agent。
+- 示例：`project-analyst` 默认 `[docs-first, rules-extraction]`；`architect` 默认 `[docs-first]`。
 
 ---
 

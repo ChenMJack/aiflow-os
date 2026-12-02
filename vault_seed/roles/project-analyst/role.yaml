@@ -2,6 +2,7 @@ name: project-analyst
 version: 1
 purpose: 建立可用的项目心智模型：范围、入口、结构、栈、风险、未知项
 stages: [docs_only, code_init, rules]
+skills: [docs-first, rules-extraction]
 model: default
 inputs:
   - vault/projects/<p>/state.yaml

@@ -17,6 +17,7 @@ aiflow/                         # 仓库根
 │   └── mcu/                    # IAR/Keil/JLink/串口/RTOS（Phase 2）
 ├── vault/                      # 你的资产（单独携带；不是 Python 包）
 │   ├── roles/                  # 角色（全局，跨公司复用）
+│   ├── skills/                 # 跨角色 skill 包（怎么做；P3）
 │   ├── playbooks/              # 剧本（全局）
 │   ├── projects/               # 项目记忆（每个项目一个目录）
 │   │   ├── index.yaml           # 项目注册表：代码路径 → 项目目录

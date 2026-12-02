@@ -438,6 +438,23 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rules_show.add_argument("--vault-root", default=None)
     sp_rules_show.add_argument("--json", action="store_true")
 
+    sp_skills = sub.add_parser("skills", help="role skill packs (list/resolve)")
+    skills_sub = sp_skills.add_subparsers(dest="skills_cmd", metavar="<subcommand>", required=True)
+    sp_skills_list = skills_sub.add_parser("list", help="list vault/skills/*/SKILL.md")
+    sp_skills_list.add_argument("--vault-root", default=None)
+    sp_skills_list.add_argument("--json", action="store_true")
+    sp_skills_resolve = skills_sub.add_parser(
+        "resolve", help="resolve role + stage skills for a company/industry",
+    )
+    sp_skills_resolve.add_argument("--role", required=True)
+    sp_skills_resolve.add_argument("--stage", default=None)
+    sp_skills_resolve.add_argument("--playbook", default=None)
+    sp_skills_resolve.add_argument("--project", default=None)
+    sp_skills_resolve.add_argument("--company", default="")
+    sp_skills_resolve.add_argument("--industry", default="")
+    sp_skills_resolve.add_argument("--vault-root", default=None)
+    sp_skills_resolve.add_argument("--json", action="store_true")
+
     from aiflow.core.handoff_gate import NEXT_STAGES as _NEXT_STAGES
     sp_handoff = sub.add_parser("handoff", help="task handoffs (frontmatter + quality gate)")
     handoff_sub = sp_handoff.add_subparsers(dest="handoff_cmd", metavar="<subcommand>", required=True)
@@ -3086,6 +3103,42 @@ def main(argv: list[str] | None = None) -> int:
             print(r.data.get("markdown") or r.to_json())
         else:
             print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
+    if args.cmd == "skills":
+        from aiflow.tools.skills import list_skills, render_text as render_skills, resolve_skills
+        if args.skills_cmd == "list":
+            r = list_skills(vault_root=args.vault_root)
+            if args.json:
+                print(r.to_json())
+            else:
+                for skill in r.data.get("skills") or []:
+                    print(f"{skill['name']}: {skill['skill_md']}  {skill.get('description') or ''}")
+                for warning in r.warnings:
+                    print(f"WARNING: {warning}", file=sys.stderr)
+        elif args.skills_cmd == "resolve":
+            company, industry, playbook = args.company, args.industry, args.playbook
+            if args.project:
+                from aiflow.tools.state import load_state
+                sr = load_state(args.project, vault_root=args.vault_root)
+                if sr.ok:
+                    st = sr.data["state"]
+                    p = st.get("project") or {}
+                    company = company or str(p.get("company") or "")
+                    industry = industry or str(st.get("industry") or "")
+                    playbook = playbook or str(p.get("playbook") or "")
+            r = resolve_skills(
+                role=args.role, stage=args.stage, playbook=playbook,
+                company=company, industry=industry, vault_root=args.vault_root,
+            )
+            if args.json:
+                print(r.to_json())
+            elif r.ok:
+                print(render_skills(r.data))
+            else:
+                print(r.to_json(), file=sys.stderr)
+        else:
+            print("error: skills <subcommand> required (list/resolve)", file=sys.stderr)
+            return 2
         return 0 if r.ok else 1
     if args.cmd == "handoff":
         return _cmd_handoff(args)

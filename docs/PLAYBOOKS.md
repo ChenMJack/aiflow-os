@@ -69,6 +69,7 @@ stages:
   #   outputs: [handoffs/<task>/requirement-review.md]
   - id: development
     role: developer
+    skills: [docs-first]   # 可选：本 stage 额外 skill（role.yaml.skills 之外）
     entry: requirement.status == "approved"
     outputs: [handoffs/<task>/impact.md, handoffs/<task>/diff.patch, handoffs/<task>/code-notes.md]
   - id: verify

@@ -1,6 +1,6 @@
 # 公司项目的规则、记忆与角色 Skill 模型（草案）
 
-> 层级：L2 计划｜状态：🚧 P0/P1/P2 已实现（2026-12-02）；P3/P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
+> 层级：L2 计划｜状态：🚧 P0/P1/P2/P3 已实现（2026-12-02）；P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
 > 目的：回答两件事：
 > 1. 为什么开发 aiflow 时，新对话经常不按 CLAUDE.md/对话规则走？
 > 2. 去一个新公司用 aiflow 时，公司规则、项目记忆、角色 skill、个人默认偏好该怎么分层和落地？
@@ -215,10 +215,13 @@ defaults:
 - 测试：company init（dry-run/写入/幂等/非法名）、playbook rules stage、role 契约、rules stage handoff。
 - 未做：真实公司项目的完整 rules 提取演练；`company attach` 独立命令（`project attach --company` 已可用）。
 
-### P3：角色 skill 组合
+### P3：角色 skill 组合 ✅ 2026-12-02
 
-- `vault/skills/` + role/stage `skills` 声明；主 CC 派角色时传 skill 包。
-- 验收：同一角色在不同公司/项目加载不同 skill；handoff 记录使用了哪些 skill。
+- `vault/skills/<name>/SKILL.md` + 可选 `skill.yaml`（`applies_to.roles/companies/industries`）；role.yaml `skills` + playbook stage `skills` 组合去重。
+- `aiflow skills list` / `aiflow skills resolve --role ... [--stage --playbook --project]`；`conductor role start` 把 skill 名单/路径写进 `role_start` 事件与返回数据。
+- 种子：`docs-first` + `rules-extraction`；`project-analyst` 默认两者，`architect` 默认 docs-first。
+- 测试：list/resolve、applies_to 过滤、缺失 skill warning、CLI JSON、role_start 事件 skills；全量通过。
+- 验收：同一角色不同 company 通过 `applies_to` 过滤；handoff 记录 skills。
 
 ### P4：UI 规则检查器
 
@@ -251,4 +254,4 @@ defaults:
 
 ---
 
-_最后更新：2026-12-02｜P0/P1/P2 已实现；P3（角色 skill 组合）/P4（UI 规则检查器）待做。_
+_最后更新：2026-12-02｜P0/P1/P2/P3 已实现；P4（UI 规则检查器）待做。_
