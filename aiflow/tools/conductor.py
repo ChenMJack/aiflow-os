@@ -29,7 +29,7 @@ from aiflow.core.vault_seed import ensure_vault_seeded
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.brief import brief
 from aiflow.tools.handoff import init_handoff
-from aiflow.tools.project import attach_project
+from aiflow.tools.project import attach_project, update_project_md
 from aiflow.tools.state import load_state, set_state
 
 TOOL_NAME = "conductor"
@@ -44,7 +44,9 @@ _PLAYBOOK_BY_INTENT = {
 }
 _PHASE_BY_INTENT = {
     "onboard": None,
-    "architecture": "requirement",
+    # architecture_review 是任务/剧本，不是项目生命周期 phase；
+    # 用 state.active_stage 记录 scope/architecture/...，避免把 phase 误写成 requirement。
+    "architecture": None,
     "change": "requirement",
     "bug": "requirement",
 }
@@ -229,7 +231,8 @@ def _render_packet(
         p = state.get("project") or {}
         lines.append(
             f"- state: phase=`{p.get('phase')}` role=`{state.get('role')}` "
-            f"active_task=`{p.get('active_task')}`"
+            f"active_task=`{p.get('active_task')}` "
+            f"active_stage=`{p.get('active_stage') or ''}`"
         )
     lines += ["", "## 项目快照（已由 brief/doctor/analyze 生成，不要重复跑）", ""]
     if brief_data:
@@ -259,34 +262,43 @@ def _render_packet(
             )
 
     lines += ["", "## 剧本阶段", ""]
-    for stage in playbook.get("stages") or []:
-        if not isinstance(stage, dict):
-            continue
+    project_dir = vault / "projects" / project_name
+    stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
+    next_stage = _next_stage(playbook, project_dir, task)
+    for stage in stages:
         outs = ", ".join(str(x) for x in (stage.get("outputs") or []))
+        if _stage_complete(project_dir, task, stage):
+            mark = " ✅"
+        elif next_stage is not None and stage.get("id") == next_stage.get("id"):
+            mark = " ← next"
+        else:
+            mark = ""
         lines.append(
             f"- `{stage.get('id')}` role=`{stage.get('role')}` "
-            f"entry={stage.get('entry')} → {outs}"
+            f"entry={stage.get('entry')} → {outs}{mark}"
         )
 
-    stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
-    first = stages[0] if stages else {}
-    lines += ["", "## 第一个动作（主 CC 直接执行）", ""]
-    lines.append(f"- stage: `{first.get('id')}`")
-    lines.append(f"- role: `{first.get('role')}`")
-    lines.append(f"- entry: {first.get('entry')}")
-    lines.append(f"- outputs: {', '.join(str(x) for x in (first.get('outputs') or []))}")
-    lines.append(
-        f"- 角色契约：`aiflow role show {first.get('role')} --vault-root {vault}`"
-    )
-    lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
-    lines.append(
-        f"- 开始 stage：`aiflow conductor stage start --project {project_name} "
-        f"--stage {first.get('id')} --vault-root \"{vault}\"`"
-    )
-    lines.append(
-        f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
-        f"--stage {first.get('id')} --status ready_for_review --vault-root \"{vault}\"`"
-    )
+    lines += ["", "## 下一个动作（自动跳过已完成 stage）", ""]
+    if next_stage is None:
+        lines.append("- 所有 stage 已完成；汇总结果并更新记忆/state。")
+        lines.append(f"- 查看产物：`aiflow handoff list --project {project_name} --vault-root \"{vault}\"`")
+    else:
+        lines.append(f"- stage: `{next_stage.get('id')}`")
+        lines.append(f"- role: `{next_stage.get('role')}`")
+        lines.append(f"- entry: {next_stage.get('entry')}")
+        lines.append(f"- outputs: {', '.join(str(x) for x in (next_stage.get('outputs') or []))}")
+        lines.append(
+            f"- 角色契约：`aiflow role show {next_stage.get('role')} --vault-root {vault}`"
+        )
+        lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
+        lines.append(
+            f"- 开始 stage：`aiflow conductor stage start --project {project_name} "
+            f"--stage {next_stage.get('id')} --vault-root \"{vault}\"`"
+        )
+        lines.append(
+            f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
+            f"--stage {next_stage.get('id')} --status ready_for_review --vault-root \"{vault}\"`"
+        )
     lines.append(
         f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
     )
@@ -352,6 +364,69 @@ def _stage_output_paths(project_dir: Path, task: str, stage: dict) -> list[Path]
         else:
             paths.append(project_dir / "handoffs" / task / Path(s).name)
     return paths
+
+
+def _stage_complete(project_dir: Path, task: str, stage: dict) -> bool:
+    """A stage is complete when all outputs exist and no Markdown is still draft."""
+    files = _stage_output_paths(project_dir, task, stage)
+    if not files:
+        return False
+    for path in files:
+        if not path.is_file():
+            return False
+        if path.suffix.lower() == ".md":
+            try:
+                fm, _body = _frontmatter(path.read_text(encoding="utf-8"))
+            except OSError:
+                return False
+            if fm.get("status") in {"draft", "needs_user_answers", "changes_requested", "blocked"}:
+                return False
+    return True
+
+
+def _next_stage(pb: dict, project_dir: Path, task: str) -> dict | None:
+    """First not-yet-complete stage in playbook order (None when all done)."""
+    for stage in pb.get("stages") or []:
+        if not isinstance(stage, dict):
+            continue
+        if not _stage_complete(project_dir, task, stage):
+            return stage
+    return None
+
+
+def _update_task_md_status(project_dir: Path, task: str, status: str) -> Path | None:
+    """Keep task.md frontmatter in sync with the latest stage status."""
+    path = project_dir / "handoffs" / task / "task.md"
+    if not path.is_file():
+        return None
+    try:
+        fm, body = _frontmatter(path.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if not fm:
+        return None
+    fm["status"] = status
+    _write_handoff(path, fm, body)
+    return path
+
+
+def _sync_stale_task_status(project_dir: Path, task: str, pb: dict) -> Path | None:
+    """Repair a pre-fix task.md stuck at draft when stages are already complete."""
+    path = project_dir / "handoffs" / task / "task.md"
+    if not path.is_file():
+        return None
+    try:
+        fm, _body = _frontmatter(path.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if fm.get("status") != "draft":
+        return None
+    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+    completed = [s for s in stages if _stage_complete(project_dir, task, s)]
+    if not completed:
+        return None
+    status = "done" if len(completed) == len(stages) else "ready_for_review"
+    return _update_task_md_status(project_dir, task, status)
 
 
 def _read_report_text(report: str) -> tuple[str | None, str | None]:
@@ -492,13 +567,26 @@ def conductor_stage_start(
         created.append(str(path))
 
     role_arg = role if role in ROLES else None
-    sr = set_state(project, role=role_arg, vault_root=vault, dry_run=dry_run)
+    sr = set_state(
+        project,
+        role=role_arg,
+        active_stage=stage_id,
+        vault_root=vault,
+        dry_run=dry_run,
+    )
     if not sr.ok:
         return make_failure(
             TOOL_NAME,
             errors=[{"type": "env", "message": sr.errors[0].message if sr.errors else "state update failed"}],
             next_actions=sr.next_actions,
         )
+    update_project_md(
+        project,
+        state,
+        vault_root=vault,
+        role=role_arg or state.get("role"),
+        dry_run=dry_run,
+    )
 
     budget = _role_budget(vault, role)
     if not dry_run:
@@ -811,9 +899,21 @@ def conductor_stage_finish(
             "budget_warning": warnings[0] if warnings else None,
         })
 
-    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
-    ids = [s.get("id") for s in stages]
-    next_stage = ids[ids.index(stage_id) + 1] if stage_id in ids and ids.index(stage_id) + 1 < len(ids) else None
+    next_stage_obj = _next_stage(pb, project_dir, task_id)
+    next_stage = str((next_stage_obj or {}).get("id") or "") or None
+    task_status = "done" if next_stage is None and status in _REVIEW_STATUSES else status
+    if not dry_run:
+        _update_task_md_status(project_dir, task_id, task_status)
+        ssr = set_state(
+            project,
+            active_stage=next_stage or "",
+            vault_root=vault,
+            dry_run=False,
+        )
+        if not ssr.ok:
+            warnings.append(
+                f"could not update active_stage: {ssr.errors[0].message if ssr.errors else 'unknown error'}"
+            )
     lines = [
         f"# Stage `{stage_id}` finished",
         "",
@@ -1143,6 +1243,10 @@ def conductor_start(
             )
 
     # 6) state
+    next_stage = _next_stage(pb, project_dir, task_id)
+    if not dry_run:
+        _sync_stale_task_status(project_dir, task_id, pb)
+    active_stage_id = str((next_stage or {}).get("id") or "")
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
@@ -1162,6 +1266,7 @@ def conductor_start(
             "role": {"from": None, "to": first_role},
             "playbook": {"from": None, "to": playbook_name},
             "active_task": {"from": None, "to": task_id},
+            "active_stage": {"from": None, "to": active_stage_id},
             "roles_used": {"from": [], "to": roles_used},
         }
     else:
@@ -1174,6 +1279,7 @@ def conductor_start(
             industry=explicit_industry,
             playbook=playbook_name,
             active_task=task_id,
+            active_stage=active_stage_id,
             roles_used=roles_used,
             vault_root=vault,
             dry_run=dry_run,
@@ -1216,8 +1322,10 @@ def conductor_start(
             p["phase"] = phase_arg
         p["playbook"] = playbook_name
         p["active_task"] = task_id
+        p["active_stage"] = active_stage_id
         p["roles_used"] = roles_used
         state["role"] = first_role
+        update_project_md(project_name, state, vault_root=vault, dry_run=dry_run)
 
     packet = _render_packet(
         prof=prof,
@@ -1247,6 +1355,8 @@ def conductor_start(
             "playbook": playbook_name,
             "phase": phase_arg or old_phase,
             "role": first_role,
+            "active_stage": active_stage_id,
+            "next_stage": (next_stage or {}).get("id"),
             "roles_used": roles_used,
             "packet_path": str(packet_path),
             "packet": packet,

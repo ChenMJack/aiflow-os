@@ -93,6 +93,7 @@ def set_state(
     industry: str | None = None,
     playbook: str | None = None,
     active_task: str | None = None,
+    active_stage: str | None = None,
     roles_used: list[str] | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
@@ -110,6 +111,8 @@ def set_state(
                         actions=[f"choose from {INDUSTRIES}"])
     if active_task is not None and not str(active_task).strip():
         return _failure("active_task must be non-empty")
+    if active_stage is not None and not isinstance(active_stage, str):
+        return _failure("active_stage must be a string")
     if roles_used is not None:
         bad = [r for r in roles_used if r not in ROLES]
         if bad:
@@ -172,6 +175,12 @@ def set_state(
             "to": active_task,
         }
         data["project"]["active_task"] = active_task
+    if active_stage is not None and data["project"].get("active_stage") != active_stage:
+        changed["active_stage"] = {
+            "from": data["project"].get("active_stage"),
+            "to": active_stage,
+        }
+        data["project"]["active_stage"] = active_stage
     if roles_used is not None and data["project"].get("roles_used") != list(roles_used):
         changed["roles_used"] = {
             "from": data["project"].get("roles_used"),

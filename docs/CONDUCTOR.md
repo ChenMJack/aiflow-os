@@ -107,6 +107,8 @@ done/maintenance → requirement（新需求/回归）
 
 阶段显式；`brief` 只给建议，不自动切换。接管剧本（`existing_code_onboarding`）在 `memory` 后读取 playbook 的 `next` 提路由建议（ADR-084）；仍需用户确认后才 `aiflow state set`。
 
+**phase vs stage**：`state.project.phase` 只表示项目生命周期（docs_only/code_init/requirement/development/review/test/done）；playbook 的当前 stage 用 `state.project.active_stage` 记录。`architecture_review` 等任务型剧本不会把 phase 改写成 requirement。
+
 ---
 
 ## 6. 路线协商

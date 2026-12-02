@@ -107,7 +107,8 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 **Day 3 模拟（2026-12-02，模拟 12-05）**
 - 新上下文子对话仅凭 state/handoff/events 恢复：active task、scope 结论、下一 stage、unknown 均正确；0 次重复背景提问。连续性假设**有条件通过**。
 - 发现 4 个状态/视图不一致：`state.phase=requirement`、`PROJECT.md` 旧快照、resume packet 仍指向已完成的 scope、`task.md` 仍 draft。
-- 结论：进入 Phase B 前，先修“阶段推进 + 派生视图一致性”；否则不谨慎的 CC 可能重做已完成 stage。
+- **已修（2026-12-02）**：`active_stage` 与 `phase` 分离；resume packet 自动跳过已完成 stage（✅/← next）；`PROJECT.md` 随 conductor 同步；`task.md` 随 stage finish 同步，resume 修复旧 draft。
+- 结论：Phase B 第一块“阶段推进 + 派生视图一致性”完成；后续 Phase B 仍包括自动建议角色/路线、记忆候选、项目工作台。
 
 **不做**：新角色、新剧本、新 pack、UI 增强。
 

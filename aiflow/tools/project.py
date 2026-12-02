@@ -95,6 +95,7 @@ def _state_dict(
             "constraints": ["no-trace"],
             "open_questions": [],
             "active_task": "",
+            "active_stage": "",
             "roles_used": [],
             "playbook": "",
             "route_overrides": [],
@@ -125,6 +126,8 @@ def _project_md(
     docs_paths: list[str],
     mode: str,
     industry: str,
+    role: str = "project-analyst",
+    playbook: str = "",
 ) -> str:
     docs_lines = [f"  - {p}（读原路径）" for p in docs_paths]
     docs_lines.append(f"  - {project_dir_display}/docs（你手动放置的文档）")
@@ -138,13 +141,48 @@ def _project_md(
         f"- profile: {profile_display}",
         f"- mode: {mode}",
         f"- industry: {industry}",
-        "- role: project-analyst",
-        "- playbook:",
+        f"- role: {role}",
+        f"- playbook: {playbook}",
         f"- last_updated: {date.today().isoformat()}",
         "",
-        "> 本文件由 `aiflow project attach` 生成；公司代码不在本目录。",
+        "> 本文件由 `aiflow project attach` / `aiflow conductor` 维护；公司代码不在本目录。",
         "",
     ])
+
+
+def update_project_md(
+    project_name: str,
+    state: dict[str, Any],
+    *,
+    vault_root: str | Path | None = None,
+    role: str | None = None,
+    playbook: str | None = None,
+    dry_run: bool = False,
+) -> Path | None:
+    """Refresh PROJECT.md from the current state (attach snapshot gets stale)."""
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+    project_dir = vault / "projects" / project_name
+    project = state.get("project") or {}
+    workspace = state.get("workspace") or {}
+    if not project.get("root"):
+        return None
+    execution = project.get("execution") or {}
+    text = _project_md(
+        name=project_name,
+        company=str(project.get("company") or "personal"),
+        code_root=Path(str(project["root"])),
+        project_dir_display=_display_path(project_dir),
+        profile_display=str(execution.get("profile") or ""),
+        docs_paths=[str(p) for p in (workspace.get("docs_paths") or [])],
+        mode=str(state.get("mode") or "standard"),
+        industry=str(state.get("industry") or "linux"),
+        role=str(role or state.get("role") or "project-analyst"),
+        playbook=str(playbook if playbook is not None else (project.get("playbook") or "")),
+    )
+    path = project_dir / "PROJECT.md"
+    if not dry_run:
+        _atomic_write_text(path, text)
+    return path
 
 
 def attach_project(

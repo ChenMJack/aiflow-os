@@ -94,6 +94,7 @@ project:
       owner: human
       status: open
   active_task: T-20261127-001
+  active_stage: requirement      # playbook 当前 stage；phase 只表示生命周期
   roles_used: [project-analyst]
   playbook: feature_development
   route_overrides: []

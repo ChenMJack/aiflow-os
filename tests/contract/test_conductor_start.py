@@ -107,7 +107,7 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert (task_dir / "task.md").is_file()
     packet = (task_dir / "packet.md").read_text(encoding="utf-8")
     assert "existing_code_onboarding" in packet
-    assert "第一个动作" in packet
+    assert "下一个动作" in packet
     assert "不要再手工跑 brief/doctor/analyze" in packet
     assert "conductor stage start" in packet
     assert "conductor stage finish" in packet
@@ -129,7 +129,8 @@ def test_architecture_intent_selects_playbook_and_phase(tmp_path):
     assert r.ok, r.to_dict()
     st = _state(vault)["project"]
     assert st["playbook"] == "architecture_review"
-    assert st["phase"] == "requirement"
+    assert st["phase"] == "code_init"       # 生命周期 phase 不被剧本 stage 覆盖
+    assert st["active_stage"] == "scope"
     assert st["roles_used"] == ["architect", "reviewer"]
 
 
@@ -138,7 +139,8 @@ def test_packet_shows_updated_state(tmp_path):
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
     packet = r.data["packet"]
-    assert "phase=`requirement`" in packet
+    assert "phase=`code_init`" in packet
+    assert "active_stage=`scope`" in packet
     assert f"active_task=`{r.data['task']}`" in packet
 
 
@@ -217,6 +219,106 @@ def test_stage_finish_updates_status_and_next_stage(tmp_path):
         vault / "projects" / "demo" / "events.jsonl"
     ).read_text(encoding="utf-8").splitlines()]
     assert any(e["event"] == "stage_end" and e["stage"] == "scope" for e in events)
+
+
+def test_project_md_updates_after_start(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+
+    md = (vault / "projects" / "demo" / "PROJECT.md").read_text(encoding="utf-8")
+    assert "- role: architect" in md
+    assert "- playbook: architecture_review" in md
+
+
+def test_active_stage_advances_after_finish(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert _state(vault)["project"]["active_stage"] == "scope"
+
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(scope)
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        tool_calls=5, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["next_stage"] == "architecture"
+    assert _state(vault)["project"]["active_stage"] == "architecture"
+
+
+def test_task_md_status_updates_after_finish(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    task_md = vault / "projects" / "demo" / "handoffs" / task / "task.md"
+    assert yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])["status"] == "draft"
+
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(scope)
+    assert conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        tool_calls=5, vault_root=str(vault),
+    ).ok
+
+    fm = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm["status"] == "ready_for_review"
+
+
+def test_resume_packet_skips_completed_stage(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(scope)
+    assert conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        tool_calls=5, vault_root=str(vault),
+    ).ok
+
+    resumed = _start(profile, data, vault)  # intent 默认 onboard → 复用 state.playbook
+    assert resumed.ok, resumed.to_dict()
+    packet = resumed.data["packet"]
+    assert "✅" in packet
+    assert "← next" in packet
+    assert "conductor stage start --project demo --stage architecture" in packet
+    assert "conductor stage start --project demo --stage scope" not in packet
+
+
+def test_resume_repairs_stale_task_status(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(scope)
+    assert conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        tool_calls=5, vault_root=str(vault),
+    ).ok
+
+    # 模拟修复前留下的旧 task.md：stage 已完成，但 task 仍是 draft。
+    task_md = vault / "projects" / "demo" / "handoffs" / task / "task.md"
+    fm, body = task_md.read_text(encoding="utf-8").split("---\n", 2)[1:]
+    data_fm = yaml.safe_load(fm)
+    data_fm["status"] = "draft"
+    task_md.write_text(
+        "---\n" + yaml.safe_dump(data_fm, allow_unicode=True, sort_keys=False) + "---\n" + body,
+        encoding="utf-8",
+    )
+
+    resumed = _start(profile, data, vault)
+    assert resumed.ok, resumed.to_dict()
+    fm2 = yaml.safe_load(task_md.read_text(encoding="utf-8").split("---\n", 2)[1])
+    assert fm2["status"] == "ready_for_review"
 
 
 def test_stage_start_json_output_is_valid_json(tmp_path):

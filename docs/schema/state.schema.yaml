@@ -92,6 +92,9 @@ properties:
       active_task:
         type: string
         description: Optional; empty when no task is active.
+      active_stage:
+        type: string
+        description: Current playbook stage id; empty when none. Coarse project.phase stays lifecycle-only.
       roles_used:
         type: array
         items:
