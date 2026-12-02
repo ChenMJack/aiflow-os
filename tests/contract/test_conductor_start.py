@@ -460,6 +460,44 @@ def test_stage_finish_without_tool_calls_warns(tmp_path):
     assert last["placeholder_accepted"] is False
 
 
+def test_stage_finish_repairs_missing_frontmatter(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    assert conductor_stage_start(
+        project="demo", stage_id="architecture", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task
+    _fill_template(hdir / "architecture.md")
+    (hdir / "interfaces.md").write_text(
+        "# Interfaces\n\n- real body, no frontmatter\n", encoding="utf-8"
+    )
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="architecture", vault_root=str(vault),
+    )
+    assert not f.ok
+    assert any("missing frontmatter" in e.message for e in f.errors)
+
+    ok = conductor_stage_finish(
+        project="demo", stage_id="architecture",
+        repair_frontmatter=True, vault_root=str(vault),
+    )
+    assert ok.ok, ok.to_dict()
+    text = (hdir / "interfaces.md").read_text(encoding="utf-8")
+    assert text.startswith("---\n")
+    assert "task_id:" in text and "status: ready_for_review" in text
+    assert "real body, no frontmatter" in text
+    assert ok.data["frontmatter_repaired"] is True
+    assert any("repaired" in w for w in ok.data["warnings"])
+    last = json.loads(
+        (vault / "projects" / "demo" / "events.jsonl")
+        .read_text(encoding="utf-8").splitlines()[-1]
+    )
+    assert last["frontmatter_repaired"] is True
+
+
 def test_stage_within_budget_passes(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")

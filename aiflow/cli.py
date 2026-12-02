@@ -563,6 +563,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--report", default=None,
         help="role report file to write into the stage's first Markdown output ('-' = stdin)",
     )
+    sp_s_finish.add_argument(
+        "--repair-frontmatter", action="store_true",
+        help="re-add default frontmatter when a Markdown output lost it (writes warning/event)",
+    )
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
 
@@ -2236,6 +2240,7 @@ def _cmd_conductor(args) -> int:
                 allow_placeholder=getattr(args, "allow_placeholder", False),
                 allow_budget=getattr(args, "allow_budget", False),
                 report=args.report,
+                repair_frontmatter=getattr(args, "repair_frontmatter", False),
             )
         if args.json:
             print(r.to_json())

@@ -529,6 +529,7 @@ def conductor_stage_start(
         f"--status ready_for_review --tool-calls <n> --report <file> "
         f"--vault-root \"{vault}\"`",
         "- 必须上报本 stage 工具调用数（`--tool-calls`）；不给则角色预算无法累计校验。",
+        "- 多产物 stage：`--report` 只写第一个 Markdown；其余产物必须保留 stage start 的 frontmatter，丢失时用 `--repair-frontmatter`。",
     ]
     text = "\n".join(lines) + "\n"
     return make_success(
@@ -569,11 +570,14 @@ def conductor_stage_finish(
     allow_placeholder: bool = False,
     allow_budget: bool = False,
     report: str | None = None,
+    repair_frontmatter: bool = False,
 ):
     """校验 stage 产物 frontmatter，更新状态，追加 stage_end。
 
     report：角色报告文件路径（`-` 读 stdin）。给出时把报告正文写入该 stage
     第一个 Markdown 产物（保留 frontmatter/status/evidence），避免主 CC 手抄。
+    repair_frontmatter：Markdown 产物缺 frontmatter 时补默认 frontmatter 并继续，
+    写 warning/event（用于 agent 整文件覆盖、丢失元数据时）。
     """
     allowed = {"draft", "needs_user_answers", "ready_for_review", "verified", "approved",
                "changes_requested", "done", "blocked"}
@@ -624,12 +628,14 @@ def conductor_stage_finish(
             )
         report_target = md_outputs[0]
 
+    role = str(stage.get("role") or "conductor")
     schema = _handoff_schema()
     errors: list[str] = []
     updated: list[str] = []
     pending_writes: list[tuple[Path, dict, str | None]] = []
     notes: list[str] = []
     placeholder_accepted = False
+    frontmatter_repaired = False
     for path in files:
         text = path.read_text(encoding="utf-8")
         if path.suffix.lower() == ".json":
@@ -663,8 +669,23 @@ def conductor_stage_finish(
 
         fm, body = _frontmatter(text)
         if not fm:
-            errors.append(f"{path}: missing frontmatter")
-            continue
+            if not repair_frontmatter:
+                errors.append(
+                    f"{path}: missing frontmatter; keep the stage-start frontmatter "
+                    "or pass --repair-frontmatter"
+                )
+                continue
+            fm = {
+                "task_id": task_id,
+                "author_role": role if role in ROLES else "conductor",
+                "created_at": _now(),
+                "status": status,
+                "evidence_refs": ["frontmatter-repaired"],
+                "confidence": "unknown",
+            }
+            body = text
+            frontmatter_repaired = True
+            notes.append(f"{path.name}: frontmatter missing; repaired with defaults")
         if path == report_target:
             body = report_text if report_text is not None else body
         is_ph = status in _REVIEW_STATUSES and _is_placeholder(body)
@@ -697,7 +718,6 @@ def conductor_stage_finish(
             data={"stage": stage_id, "files": updated},
         )
 
-    role = str(stage.get("role") or "conductor")
     budget = _role_budget(vault, role)
     max_calls = budget.get("max_tool_calls")
     prior_calls = _prior_tool_calls(project_dir, task_id, role, stage_id)
@@ -774,6 +794,7 @@ def conductor_stage_finish(
             "tool_calls": tool_calls,
             "tool_calls_cumulative": cumulative_calls,
             "placeholder_accepted": placeholder_accepted,
+            "frontmatter_repaired": frontmatter_repaired,
             "budget_warning": warnings[0] if warnings else None,
         })
 
@@ -806,6 +827,7 @@ def conductor_stage_finish(
             "prior_tool_calls": prior_calls,
             "cumulative_tool_calls": cumulative_calls,
             "placeholder_accepted": placeholder_accepted,
+            "frontmatter_repaired": frontmatter_repaired,
             "warnings": warnings,
             "markdown": text,
             "dry_run": dry_run,
