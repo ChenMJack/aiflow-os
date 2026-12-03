@@ -507,3 +507,11 @@ def test_start_page_generates_request(live_server):
     assert "启动提示词" in body
     assert "conductor start" in body
     assert list((vault / ".ui" / "requests").glob("*.json"))
+
+
+def test_session_page_has_auto_refresh(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/session/proj")
+    assert status == 200
+    assert 'http-equiv="refresh"' in body
+    assert "Stage elapsed" in body

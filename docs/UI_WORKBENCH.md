@@ -267,8 +267,8 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - `aiflow ui ensure --open --project <p>`：启动/复用 daemon，打开 `/session/<p>`。
 - `/session/<p>`：只读显示 phase/playbook/task/stage/当前角色/下一 stage、角色时间线、最近事件、active handoff、pending candidates。
 - 验收：`test_edit_server.py` 会话页 + `test_ui_daemon.py` 打开 URL；全量通过。
-- 已做：`ui.autostart=true` 时 `conductor start` 自动 ensure + 打开 `/session/<p>`；会话页有“项目状态/角色/剧本”编辑入口，并在 stage 锁新鲜时提示“只读/pending”。
-- 未做：编辑表单直接嵌在同一页面（目前跳转到 `/projects`、`/roles`、`/playbooks`）；实时 token/耗时；VS Code 内嵌面板。
+- 已做：`ui.autostart=true` 时 `conductor start` 自动 ensure + 打开 `/session/<p>`；会话页有“项目状态/角色/剧本”编辑入口，并在 stage 锁新鲜时提示“只读/pending”；会话页每 2s 自动刷新，显示 stage 耗时与 stage 工具调用数。
+- 未做：编辑表单直接嵌在同一页面（目前跳转到 `/projects`、`/roles`、`/playbooks`）；模型 token（需 CC 上报）；VS Code 内嵌面板。
 
 ---
 

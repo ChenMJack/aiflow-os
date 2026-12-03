@@ -14,6 +14,7 @@ import html
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -67,6 +68,46 @@ def _read_events(project_dir: Path, limit: int = 20) -> list[dict]:
         if isinstance(row, dict):
             rows.append(row)
     return rows[-limit:]
+
+
+def _parse_ts(value: object) -> float | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def _stage_timing(
+    events: list[dict], task: object, stage: str,
+) -> tuple[str | None, int | None, int]:
+    """Return (started_at, elapsed_seconds, tool_calls) for the active stage."""
+    if not stage:
+        return None, None, 0
+    started_at: str | None = None
+    started_ts: float | None = None
+    ended_ts: float | None = None
+    tool_calls = 0
+    for row in events:
+        if row.get("task_id") != task or row.get("stage") != stage:
+            continue
+        event = row.get("event")
+        if event == "stage_start":
+            started_at = str(row.get("ts") or "") or None
+            started_ts = _parse_ts(row.get("ts"))
+            ended_ts = None
+        elif event == "role_end":
+            tool_calls += int(row.get("tool_calls") or 0)
+        elif event == "stage_end":
+            ended_ts = _parse_ts(row.get("ts"))
+    if started_ts is None:
+        return started_at, None, tool_calls
+    end = ended_ts if ended_ts is not None else datetime.now().timestamp()
+    return started_at, max(0, int(end - started_ts)), tool_calls
 
 
 def _read_handoffs(project_dir: Path) -> list[dict]:
@@ -335,6 +376,9 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         str(current_role_event.get("role") or "")
         if current_role_event else ((state or {}).get("role") if not task_done else None)
     )
+    stage_started_at, stage_elapsed_seconds, stage_tool_calls = _stage_timing(
+        all_events, active_task, active_stage,
+    )
     return {
         "project": project,
         "phase": proj.get("phase"),
@@ -350,6 +394,9 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "current_role_since": (current_role_event or {}).get("ts"),
         "next_stage": next_stage,
         "next_role": next_role,
+        "stage_started_at": stage_started_at,
+        "stage_elapsed_seconds": stage_elapsed_seconds,
+        "stage_tool_calls": stage_tool_calls,
         "role_events": role_events,
         "active_handoff": active_handoff,
         "task_done": task_done,
@@ -376,6 +423,8 @@ def render_text(data: dict) -> str:
         f"    Mode: {data.get('mode') or '-'}/{data.get('industry') or '-'}",
         f"Playbook:{data.get('playbook') or '-'}    Task: {data.get('active_task') or '-'}",
         f"Stage:   {data.get('active_stage') or '-'}",
+        f"Elapsed: {data.get('stage_elapsed_seconds') if data.get('stage_elapsed_seconds') is not None else '-'}s"
+        f"    tool calls: {data.get('stage_tool_calls', 0)}",
         f"Current role: {data.get('current_role') or '-'}"
         f"    Next: {data.get('next_stage') or '-'} / {data.get('next_role') or '-'}",
         f"Updated: {data.get('updated_at') or '-'}",

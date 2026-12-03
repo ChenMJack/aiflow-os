@@ -292,3 +292,22 @@ def test_next_stage_advances_after_stage_end(tmp_path):
     assert err is None
     assert data["active_stage_done"] is True
     assert data["next_stage"] == "architecture"
+
+
+def test_stage_timing_uses_start_end_and_role_calls():
+    from aiflow.tools.dashboard import _stage_timing
+
+    events = [
+        {"task_id": "T-1", "stage": "scope", "event": "stage_start",
+         "ts": "2026-11-27T10:00:00+08:00"},
+        {"task_id": "T-1", "stage": "scope", "event": "role_end",
+         "ts": "2026-11-27T10:01:00+08:00", "tool_calls": 3},
+        {"task_id": "T-1", "stage": "scope", "event": "role_end",
+         "ts": "2026-11-27T10:01:30+08:00", "tool_calls": 4},
+        {"task_id": "T-1", "stage": "scope", "event": "stage_end",
+         "ts": "2026-11-27T10:02:00+08:00"},
+    ]
+    started, elapsed, calls = _stage_timing(events, "T-1", "scope")
+    assert started == "2026-11-27T10:00:00+08:00"
+    assert elapsed == 120
+    assert calls == 7
