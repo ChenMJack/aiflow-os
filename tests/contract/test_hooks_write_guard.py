@@ -630,3 +630,54 @@ def test_cli_hooks_install_defaults_to_dry_run(tmp_path, capsys):
     assert payload["data"]["dry_run"] is True
     assert settings_path.read_bytes() == before
     assert not (tmp_path / "home" / ".aiflow" / "hooks" / "write_guard.py").exists()
+
+def test_guard_bypass_same_path_denied_and_logged(tmp_path):
+    roots = _make_roots(tmp_path)
+    policy = _policy(tmp_path)
+    policy_path = _write_policy(tmp_path, policy)
+    target = roots["company"] / "x.c"
+    payload = _payload(
+        tmp_path, "Write", file_path=target, subagent=True, cwd=roots["company"],
+    )
+
+    first = _run_guard(tmp_path, payload, policy_path)
+    assert first.returncode == 0
+    assert "permissionDecision" in first.stdout and "deny" in first.stdout
+
+    second = _run_guard(tmp_path, payload, policy_path)
+    assert second.returncode == 0
+    result = json.loads(second.stdout)
+    reason = result["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "guard_bypass" in reason
+
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "logs" / "write-guard.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert any(row.get("bypass") is True and row["decision"] == "deny" for row in rows)
+
+
+def test_guard_bypass_audits_allowed_write_after_denial(tmp_path):
+    roots = _make_roots(tmp_path)
+    policy = _policy(tmp_path)
+    policy_path = _write_policy(tmp_path, policy)
+    denied = _payload(
+        tmp_path, "Write", file_path=roots["company"] / "x.c",
+        subagent=True, cwd=roots["company"],
+    )
+    first = _run_guard(tmp_path, denied, policy_path)
+    assert "deny" in first.stdout
+
+    allowed = _payload(
+        tmp_path, "Write", file_path=roots["vault"] / "note.md",
+        subagent=True, cwd=roots["company"],
+    )
+    second = _run_guard(tmp_path, allowed, policy_path)
+    assert second.returncode == 0
+    assert second.stdout.strip() == ""
+
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "logs" / "write-guard.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert any(row.get("bypass") is True and row["decision"] == "allow" for row in rows)

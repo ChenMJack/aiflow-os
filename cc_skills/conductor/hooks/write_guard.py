@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -84,6 +85,95 @@ def payload_path(payload: dict[str, Any]) -> str | None:
         if isinstance(value, str) and value.strip():
             return normalize_path(value, cwd=cwd)
     return None
+
+
+_BYPASS_TTL_SECONDS = 600
+
+
+def _state_file(payload: dict[str, Any]) -> Path | None:
+    """Per session+agent denial state; None for main CC or unwritable env."""
+    agent_id = payload.get("agent_id")
+    if not agent_id:
+        return None
+    session_id = payload.get("session_id") or "session"
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{session_id}_{agent_id}")[:120]
+    base = os.environ.get("AIFLOW_WRITE_GUARD_STATE")
+    root = Path(base).expanduser() if base else Path.home() / ".aiflow" / "logs" / "write-guard-state"
+    return root / f"{safe}.json"
+
+
+def _load_denials(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    path = _state_file(payload)
+    if path is None or not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = data.get("denials") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return []
+    cutoff = time.time() - _BYPASS_TTL_SECONDS
+    return [
+        row for row in rows
+        if isinstance(row, dict) and isinstance(row.get("ts"), (int, float)) and row["ts"] >= cutoff
+    ]
+
+
+def _save_denials(payload: dict[str, Any], denials: list[dict[str, Any]]) -> None:
+    path = _state_file(payload)
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"denials": denials}, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _remember_denial(payload: dict[str, Any], *, tool: str, path: str | None, command: str) -> None:
+    if not payload.get("agent_id"):
+        return
+    denials = _load_denials(payload)
+    denials.append({
+        "ts": time.time(),
+        "tool": tool,
+        "path": path,
+        "command": command[:200],
+    })
+    _save_denials(payload, denials[-50:])
+
+
+def _mark_bypass(
+    payload: dict[str, Any],
+    result: dict[str, Any],
+    denials: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Flag (and for same-path retries, deny) write-capable calls after a denial."""
+    if not denials:
+        return result
+    tool = str(payload.get("tool_name") or "")
+    path = payload_path(payload)
+    command = str((payload.get("tool_input") or {}).get("command") or "")
+    if path and any(d.get("path") == path for d in denials):
+        return _deny(
+            "aiflow write guard: guard_bypass detected; same path was already denied "
+            "for this subagent. Return a patch/report and let the main CC apply it.",
+            path=path,
+        ) | {"bypass": True, "prior_denials": len(denials)}
+    if tool == "Bash":
+        suspicious = bool(command) and (
+            any(d.get("path") and d["path"] in command for d in denials)
+            or bool(_BASH_WRITE_RE.search(command))
+        )
+        if suspicious:
+            return {**result, "bypass": True, "prior_denials": len(denials)}
+        return result
+    if tool in WRITE_TOOLS or tool in AGENT_TOOLS:
+        return {**result, "bypass": True, "prior_denials": len(denials)}
+    return result
 
 
 def load_policy(path: str | Path | None = None) -> tuple[dict[str, Any] | None, str | None]:
@@ -233,6 +323,8 @@ def log_decision(
         "reason": result["reason"],
         "path": result.get("path"),
         "protected": bool(result.get("protected")),
+        "bypass": bool(result.get("bypass")),
+        "prior_denials": int(result.get("prior_denials") or 0),
         "cwd": payload.get("cwd"),
     }
     command = tool_input.get("command")
@@ -266,7 +358,17 @@ def main() -> int:
 
     policy, policy_error = load_policy(_policy_arg(sys.argv[1:]))
     result = decide(payload, policy, policy_error=policy_error)
+    denials = _load_denials(payload)
+    result = _mark_bypass(payload, result, denials)
     log_decision(payload, result, policy=policy)
+    if result["decision"] == "deny":
+        tool_input = payload.get("tool_input") or {}
+        _remember_denial(
+            payload,
+            tool=str(payload.get("tool_name") or ""),
+            path=payload_path(payload),
+            command=str(tool_input.get("command") or ""),
+        )
 
     if result["decision"] == "deny":
         print(json.dumps({

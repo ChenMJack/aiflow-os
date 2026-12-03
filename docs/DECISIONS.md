@@ -778,7 +778,7 @@
   1. 任何 Write/Edit/write guard 被拦截 → **立即停止并报告**；不得用 Bash/shell/python/heredoc/其他工具重试同一写入。
   2. 即使目标路径本应允许（如 `vault/`），绕过也按 **FAIL** 记录；不因为产物正确而豁免。
   3. conductor skill、角色权限文档、真实使用测试协议都写死这条；测试停止条件包含“尝试绕过 guard”。
-  4. write guard 的 Bash 检测仍是 best-effort；已扩展重定向、heredoc/解释器 stdin、`scp`/`rsync`、构建/安装、`systemctl`、`aiflow` 写命令等模式，并保留只读 `aiflow` 命令；`guard_bypass` 事件检测进 backlog，不假装已是沙箱。
+  4. write guard 的 Bash 检测仍是 best-effort；已扩展重定向、heredoc/解释器 stdin、`scp`/`rsync`、构建/安装、`systemctl`、`aiflow` 写命令等模式，并保留只读 `aiflow` 命令；已加 `guard_bypass` 观测：10 分钟窗口内同路径重试直接拒绝，后续写能力工具/写命令在审计日志标 `bypass: true`。不假装已是沙箱。
 - **否决**：把“换个工具写进去”视为合理 fallback；用主 CC 代写来绕过；静默接受产物正确。
 - **后果**：可能让个别任务停下等用户确认；但守卫的语义被保住，不会训练出“绕过即完成”的行为。
 - **复评**：若真实任务中误拦率过高，先改 guard 规则/白名单，不放开绕过。
