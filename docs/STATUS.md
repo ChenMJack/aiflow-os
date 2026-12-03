@@ -95,7 +95,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
 | 记忆索引（需求→文件/文档/结论） | 第一步已实现（2026-12-03） | `project index build/show` + `recall` 检索 `index-task`/`index-file`；brief read_first 置顶；跨任务图谱/RAG 融合仍 Target |
-| 可视化安装/卸载 | Phase 1 已实现（2026-12-03） | 双启动器 + `aiflow installer --open` 本地 token 向导；完整性检查门禁（git/zip）；CC 默认勾选、其他 harness 灰置；MCP/skills/seed/UI autostart 注册与卸载；在线修复/RAG/进度仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
+| 可视化安装/卸载 | Phase 1 已实现（2026-12-03） | 双启动器 + 引导式向导：主页（检查/安装/卸载）→ 检查门禁 → 安装三步（目标/可选配件/确认）→ 卸载完成提示删本体；CC 默认、其他 harness 灰置；在线修复/RAG/进度仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
 | write guard 绕过 | 已硬化（仍 best-effort） | 三层测试 adr 阶段 `summary.md` 被拦截后子 CC 用 shell 写入；ADR-095/协议定“绕过=FAIL”；Bash 模式已扩展；10 分钟窗口内同路径重试直接拒绝，后续写操作日志标 `bypass: true`（状态在 `~/.aiflow/logs/write-guard-state/`） |
@@ -138,7 +138,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 17. ✅ 项目记忆索引第一步（2026-12-03）：`project index build/show` 生成 `knowledge/index.json`（tasks/roles/artifacts/evidence/files→tasks/references）；brief read_first 置顶；Linux 1871+1。
 18. ✅ recall 接入索引（2026-12-03）：`recall` 可检索 `index-task` / `index-file`，支持“哪个任务分析过某文件”；Linux 1871+1。
 19. ✅ 可视化安装器 MVP（2026-12-03）：`aiflow installer --open` 本地 token 向导，支持 MCP/skills/seed/UI autostart 注册与卸载；Linux 1874+1。
-20. ✅ 安装器 Phase 1（2026-12-03）：双启动器（`aiflow-installer` / `.cmd`）+ 完整性检查门禁（git/zip）+ CC 默认 harness + 安装前检查；在线修复/RAG/进度仍 Target；Linux 1880+1。
+20. ✅ 安装器 Phase 1（2026-12-03）：双启动器（`aiflow-installer` / `.cmd`）+ 完整性检查门禁（git/zip）+ CC 默认 harness + 安装前检查；Linux 1880+1。
+21. ✅ 引导式安装向导（2026-12-03）：主页三入口（检查/安装/卸载）；安装三步（目标→可选配件→确认），可回退；卸载完成提示删除本体；Linux 1880+1。
 
 ---
 

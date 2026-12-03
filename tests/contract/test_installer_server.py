@@ -1,4 +1,4 @@
-"""体验层 MVP：本地安装/卸载向导。"""
+"""体验层：引导式本地安装/卸载向导。"""
 from __future__ import annotations
 
 import json
@@ -35,7 +35,7 @@ def _post(port: int, path: str, data: dict):
 
 
 @pytest.fixture
-def installer(tmp_path):
+def installer(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     root = tmp_path / "pkg"
@@ -43,6 +43,7 @@ def installer(tmp_path):
     (root / "cc_skills").mkdir()
     (root / "cc_skills" / "manifest.yaml").write_text("version: 1\nskills: []\n", encoding="utf-8")
     (root / "pyproject.toml").write_text('[project]\nname = "aiflow"\nversion = "0.1.0"\n', encoding="utf-8")
+    monkeypatch.setenv("AIFLOW_VAULT_ROOT", str(tmp_path / "vault"))
     server, token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
     assert err is None and server is not None
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
@@ -54,47 +55,55 @@ def installer(tmp_path):
         server.server_close()
 
 
-def test_installer_page_and_health(installer):
+def test_menu_and_health(installer):
     port, _home = installer
     status, body = _get(port, "/")
     assert status == 200
-    assert "aiflow 安装向导" in body
-    assert "检查完整性" in body
-    assert "目标 harness" in body
-    assert "当前状态" in body
+    assert "完整性检查" in body
+    assert "进入安装" not in body or "请先完成完整性检查" in body
+    assert "进入卸载" in body
     status, body = _get(port, "/healthz")
     assert status == 200 and "ok" in body
 
 
-def test_installer_requires_token_and_known_action(installer):
+def test_check_requires_token_and_unlocks_install(installer):
     port, _home = installer
-    status, _ = _post(port, "/action", {"action": "register-mcp"})
+    status, body = _post(port, "/check", {"token": ""})
     assert status == 403
-    status, _ = _post(port, "/action", {"token": TOKEN, "action": "rm-rf"})
-    assert status == 400
+    status, body = _post(port, "/check", {"token": TOKEN})
+    assert status == 200 and "通过" in body
+    status, body = _get(port, "/")
+    assert "进入安装" in body
 
 
-def test_installer_blocks_install_until_check(installer):
+def test_install_blocked_before_check(installer):
     port, _home = installer
-    status, body = _post(port, "/action", {"token": TOKEN, "action": "register-mcp"})
+    status, body = _get(port, "/install/step1")
+    assert status == 200 and "先通过完整性检查" in body
+    status, body = _post(port, "/install/step1", {"token": TOKEN})
     assert status == 409
-    assert "完整性" in body
 
 
-def test_installer_register_mcp_and_skills(installer):
+def test_guided_install_and_uninstall(installer):
     port, home = installer
-    status, body = _post(port, "/action", {"token": TOKEN, "action": "check-integrity"})
+    status, _ = _post(port, "/check", {"token": TOKEN})
     assert status == 200
-    assert "通过" in body
-    status, body = _post(port, "/action", {"token": TOKEN, "action": "register-mcp"})
-    assert status == 200
-    assert "ok" in body.lower()
+    status, body = _post(port, "/install/step1", {"token": TOKEN})
+    assert status == 200 and "可选配件" in body
+    status, body = _post(port, "/install/step2", {"token": TOKEN})
+    assert status == 200 and "确认安装" in body
+    status, body = _post(port, "/install/step3", {"token": TOKEN})
+    assert status == 200 and "安装完成" in body
+
     config = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
     assert "aiflow" in config["mcpServers"]
-
-    status, body = _post(port, "/action", {"token": TOKEN, "action": "install-skills"})
-    assert status == 200
     assert (home / ".claude" / "skills").is_dir()
+
+    status, body = _post(port, "/uninstall", {"token": TOKEN})
+    assert status == 200 and "卸载完成" in body
+    assert "手动删除 aiflow 本体文件夹" in body
+    config = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+    assert "aiflow" not in config.get("mcpServers", {})
 
 
 def test_repo_installer_launchers_exist():
