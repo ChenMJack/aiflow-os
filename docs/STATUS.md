@@ -93,7 +93,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
-| 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；`ui.autostart=true` 时 conductor 自动 ensure/open；会话页有编辑入口 + stage 锁提示；内嵌编辑/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
+| 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
 | 记忆索引（需求→文件/文档/结论） | Target | 现有 knowledge/references/handoff evidence；跨需求记忆图谱未做 |
 | 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
@@ -134,6 +134,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 13. ✅ conductor 自动 ensure（2026-12-03）：`ui.autostart=true` 时 `conductor start` 自动 ensure/open `/session/<p>`；UI 失败只 warning；Linux 1865+1。
 14. ✅ 会话页编辑入口（2026-12-03）：`/session/<p>` 加项目状态/角色/剧本入口；stage 锁新鲜时提示只读/pending；Linux 1866+1。
 15. ✅ 会话页实时刷新（2026-12-03）：每 2s 刷新，显示 stage 耗时与工具调用数；dashboard 文本/JSON 也带 `stage_elapsed_seconds`/`stage_tool_calls`；Linux 1868+1。
+16. ✅ 同页内嵌编辑（2026-12-03）：会话页用同源 iframe 嵌入项目状态/角色/剧本编辑页（`frame-src 'self'`）；stage 锁提示保留；Linux 1868+1。
 
 ---
 

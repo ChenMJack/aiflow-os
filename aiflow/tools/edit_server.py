@@ -1368,7 +1368,16 @@ def _session_page(assets: dict, vault: Path, project: str) -> str:
 <p>{_esc(edit_state)}</p>
 <p><a class="btn" href="/projects/{_esc(project)}">项目状态</a>
 <a class="btn" href="/roles">角色</a>
-<a class="btn" href="/playbooks">剧本</a></p></div>
+<a class="btn" href="/playbooks">剧本</a></p>
+<details><summary>内嵌：项目状态</summary>
+<iframe src="/projects/{_esc(project)}" title="编辑项目状态" style="width:100%;height:760px;border:0;background:#fff"></iframe>
+</details>
+<details><summary>内嵌：角色</summary>
+<iframe src="/roles" title="编辑角色" style="width:100%;height:760px;border:0;background:#fff"></iframe>
+</details>
+<details><summary>内嵌：剧本</summary>
+<iframe src="/playbooks" title="编辑剧本" style="width:100%;height:760px;border:0;background:#fff"></iframe>
+</details></div>
 <div class="card">
 <p><b>Phase</b> {_esc(data.get('phase') or '-')}　<b>Playbook</b> {_esc(data.get('playbook') or '-')}　<b>Task</b> {_esc(data.get('active_task') or '-')}</p>
 <p><b>Stage</b> {_esc(data.get('active_stage') or '-')}　<b>Current role</b> {_esc(data.get('current_role') or '-')}　<b>Next</b> {_esc(data.get('next_stage') or '-')} / {_esc(data.get('next_role') or '-')}</p>
@@ -1403,7 +1412,7 @@ def _handler_factory(vault: Path, token: str):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self'",
             )
             self.end_headers()
             self.wfile.write(payload)

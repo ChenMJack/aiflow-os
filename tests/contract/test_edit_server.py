@@ -300,6 +300,9 @@ def test_session_page_shows_live_state(live_server):
     assert "Recent events" in body
     assert "Active handoff" in body
     assert 'href="/projects/proj"' in body
+    assert 'iframe src="/projects/proj"' in body
+    assert 'iframe src="/roles"' in body
+    assert 'iframe src="/playbooks"' in body
     assert "没有运行中的 stage" in body
 
 
