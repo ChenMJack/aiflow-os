@@ -1108,6 +1108,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_installer.add_argument("--host", default="127.0.0.1")
     sp_installer.add_argument("--port", type=int, default=8768)
     sp_installer.add_argument("--token", default=None, help="fixed token (default: random)")
+    sp_installer.add_argument("--root", default=None, help="aiflow repo/runtime root (default: auto-detect)")
     sp_installer.add_argument("--open", action="store_true", help="open the wizard in a browser")
 
     sp_hooks = sub.add_parser("hooks", help="opt-in Claude Code write guard (P4-6)")
@@ -3380,7 +3381,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "installer":
         from aiflow.tools.installer_server import serve_installer
         _url, err = serve_installer(
-            host=args.host, port=args.port, token=args.token, open_browser=args.open,
+            host=args.host, port=args.port, token=args.token,
+            root=args.root, open_browser=args.open,
         )
         if err:
             print(json.dumps({"ok": False, "error": err}, ensure_ascii=False))

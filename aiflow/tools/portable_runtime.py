@@ -253,6 +253,31 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
     return path
 
 
+def write_installer_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
+    """Write the OS-specific installer launcher at the runtime root."""
+    root = Path(runtime_dir)
+    if os_name == "windows":
+        path = root / "aiflow-installer.cmd"
+        path.write_text(
+            "@echo off\r\n"
+            "setlocal\r\n"
+            "set \"ROOT=%~dp0\"\r\n"
+            "call \"%ROOT%aiflow.cmd\" installer --root \"%ROOT%\" --open %*\r\n",
+            encoding="utf-8",
+        )
+        return path
+    path = root / "aiflow-installer"
+    path.write_text(
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
+        'exec "$ROOT/aiflow" installer --root "$ROOT" --open "$@"\n',
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+    return path
+
+
 def write_manifest(runtime_dir: str | Path, data: dict[str, Any]) -> Path:
     path = Path(runtime_dir) / "RUNTIME.json"
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -363,6 +388,7 @@ def build(
         else:
             pip_log = install_deps(python_bin, pylib_dir)
         launcher = write_launcher(runtime_dir, os_name=os_name)
+        installer_launcher = write_installer_launcher(runtime_dir, os_name=os_name)
         manifest = {
             "schema": "aiflow-runtime/v1",
             "created_at": _now(),
@@ -376,6 +402,7 @@ def build(
             "copied_files": copied,
             "requirements": list(CORE_REQUIREMENTS),
             "launcher": launcher.name,
+            "installer_launcher": installer_launcher.name,
         }
         write_manifest(runtime_dir, manifest)
 

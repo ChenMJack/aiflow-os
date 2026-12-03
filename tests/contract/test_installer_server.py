@@ -38,7 +38,12 @@ def _post(port: int, path: str, data: dict):
 def installer(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
-    server, token, err = create_installer_server(home=home, port=0, token=TOKEN)
+    root = tmp_path / "pkg"
+    (root / "aiflow").mkdir(parents=True)
+    (root / "cc_skills").mkdir()
+    (root / "cc_skills" / "manifest.yaml").write_text("version: 1\nskills: []\n", encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nname = "aiflow"\nversion = "0.1.0"\n', encoding="utf-8")
+    server, token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
     assert err is None and server is not None
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
     thread.start()
@@ -54,7 +59,8 @@ def test_installer_page_and_health(installer):
     status, body = _get(port, "/")
     assert status == 200
     assert "aiflow 安装向导" in body
-    assert "注册 MCP" in body
+    assert "检查完整性" in body
+    assert "目标 harness" in body
     assert "当前状态" in body
     status, body = _get(port, "/healthz")
     assert status == 200 and "ok" in body
@@ -68,8 +74,18 @@ def test_installer_requires_token_and_known_action(installer):
     assert status == 400
 
 
+def test_installer_blocks_install_until_check(installer):
+    port, _home = installer
+    status, body = _post(port, "/action", {"token": TOKEN, "action": "register-mcp"})
+    assert status == 409
+    assert "完整性" in body
+
+
 def test_installer_register_mcp_and_skills(installer):
     port, home = installer
+    status, body = _post(port, "/action", {"token": TOKEN, "action": "check-integrity"})
+    assert status == 200
+    assert "通过" in body
     status, body = _post(port, "/action", {"token": TOKEN, "action": "register-mcp"})
     assert status == 200
     assert "ok" in body.lower()
@@ -79,3 +95,11 @@ def test_installer_register_mcp_and_skills(installer):
     status, body = _post(port, "/action", {"token": TOKEN, "action": "install-skills"})
     assert status == 200
     assert (home / ".claude" / "skills").is_dir()
+
+
+def test_repo_installer_launchers_exist():
+    root = Path(__file__).resolve().parents[2]
+    posix = root / "aiflow-installer"
+    windows = root / "aiflow-installer.cmd"
+    assert posix.is_file() and "installer --root" in posix.read_text(encoding="utf-8")
+    assert windows.is_file() and "installer --root" in windows.read_text(encoding="utf-8")

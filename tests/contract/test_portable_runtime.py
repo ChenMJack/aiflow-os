@@ -25,6 +25,7 @@ from aiflow.tools.portable_runtime import (
     copy_app,
     safe_extract,
     select_asset,
+    write_installer_launcher,
     write_launcher,
     write_manifest,
 )
@@ -161,6 +162,19 @@ def test_windows_launcher_has_pywin32_paths(tmp_path):
     assert "pywin32_system32" in body
     assert "-P" in body and "-m aiflow.cli" in body
     assert "cd /d" not in body
+
+
+def test_installer_launchers(tmp_path):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    linux = write_installer_launcher(runtime)
+    assert linux.name == "aiflow-installer"
+    assert os.access(linux, os.X_OK)
+    assert "installer --root" in linux.read_text(encoding="utf-8")
+
+    windows = write_installer_launcher(runtime, os_name="windows")
+    assert windows.name == "aiflow-installer.cmd"
+    assert "installer --root" in windows.read_text(encoding="utf-8")
 
 
 def test_build_dry_run_does_not_download(tmp_path):

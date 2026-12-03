@@ -236,11 +236,14 @@ dist/
 - CC 的 skills/conductor 是 CC 专属指令层；Codex/Workbuddy/DeepSeek harness 需要各自的等价指令包或最小提示词，不能假设零成本兼容。
 - 安装器可多选“注册到哪些 harness”；未验证的 harness 标 experimental，不阻塞 CC。
 
-**当前 MVP（2026-12-03）**
+**当前 MVP（2026-12-03，Phase 1）**
 
+- 两个启动器：Linux/macOS `aiflow-installer`、Windows `aiflow-installer.cmd`；绿色运行时包根目录也会生成对应启动器。
 - `aiflow installer --open`：本地 `127.0.0.1:8768` 向导页；POST 需要 token，action 白名单。
-- 已覆盖：注册/卸载 MCP、安装/卸载 CC skills、补齐 vault seed、开启/关闭 UI autostart。
-- 未做：在线下载 core/RAG、离线包解压进度、模型选择、真正的卸载清单/清理、多 harness 勾选。
+- 完整性检查：repo 用 `git fsck` + 缺失跟踪文件；runtime/zip 用 `RUNTIME.json`/`aiflow`/`cc_skills`/`SHA256SUMS`；检查未通过时安装/配置按钮禁用。
+- 目标 harness：CC 默认勾选；DeepSeek harness/Codex/Cursor/Workbuddy/Codebuddy 灰置“后续适配”。
+- 已覆盖：注册/卸载 MCP、安装/卸载 CC skills、补齐 vault seed、开启/关闭 UI autostart；卸载不需要完整性检查。
+- 未做：在线 git 修复/重克隆、在线下载 core/RAG、离线包解压进度、模型选择、真正完整的卸载清单/清理、多 harness 配置。
 - RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
 
 **不做**

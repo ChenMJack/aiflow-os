@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# aiflow 安装向导启动器（Linux/macOS）
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -x "$ROOT/aiflow" ]]; then
+  exec "$ROOT/aiflow" installer --root "$ROOT" --open "$@"
+fi
+if [[ -x "$ROOT/runtime/aiflow" ]]; then
+  exec "$ROOT/runtime/aiflow" installer --root "$ROOT" --open "$@"
+fi
+if [[ -x "$ROOT/.venv/bin/aiflow" ]]; then
+  exec "$ROOT/.venv/bin/aiflow" installer --root "$ROOT" --open "$@"
+fi
+echo "aiflow launcher not found; unzip the package first." >&2
+exit 1
