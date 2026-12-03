@@ -67,7 +67,7 @@ aiflow hooks uninstall --yes
 
 ## 残余风险（必须知道）
 
-1. **Bash 不是沙箱**：只做写命令模式匹配；`aiflow`/`rg`/`git status` 等只读命令放行。真正的隔离需要 P4-3/P4-4。
+1. **Bash 不是沙箱**：只做写命令模式匹配；已覆盖重定向、heredoc/解释器 stdin、`scp`/`rsync`、构建/安装、`systemctl`、`aiflow` 写命令等；`rg`/`git status`/`aiflow brief|doctor|list` 等只读命令放行。真正的隔离需要 P4-3/P4-4。
 2. **主 CC 被信任**：主 CC 写公司根放行（这是应用 patch 的路径）；只记审计。
 3. **策略是静态快照**：新 attach 项目后要 `aiflow hooks refresh-policy --yes`，否则新 code_root 不在审计列表（子 agent 仍因不在 allowed_roots 而被拦）。
 4. **settings 合并会规范化 JSON 缩进**：语义不变，原始字节在备份里。

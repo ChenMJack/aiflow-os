@@ -297,14 +297,29 @@ def test_missing_policy_is_fail_closed_for_subagent_writes(tmp_path, guard):
 def test_subagent_bash_write_patterns(tmp_path, guard):
     roots = _make_roots(tmp_path)
     policy = _policy(tmp_path)
-    for command in ("echo x > out.txt", "cp a b", "rm -rf build", "git apply p.diff",
-                    "sed -i s/a/b/ f.c", "python3 -c \"open('x','w')\"", "bash -c 'touch x'"):
+    for command in (
+        "echo x > out.txt", "cp a b", "rm -rf build", "git apply p.diff",
+        "sed -i s/a/b/ f.c", "python3 -c \"open('x','w')\"", "bash -c 'touch x'",
+        "python3 - <<'PY'\nopen('x','w').write('y')\nPY",
+        "node - <<'JS'\nrequire('fs').writeFileSync('x','y')\nJS",
+        "scp a host:/tmp/x", "make -j4", "pip install foo",
+        "systemctl restart main_application", "aiflow deploy --profile p",
+        "aiflow project remember --project p --type decision --title x --summary y",
+        "aiflow project candidates discard --project p --file f.yaml --yes",
+        "tar -xzf x.tgz", "ln -s a b", "awk -i inplace '{print}' f",
+    ):
         result = guard.decide(
             _payload(tmp_path, "Bash", command=command, subagent=True, cwd=roots["company"]),
             policy,
         )
         assert result["decision"] == "deny", command
-    for command in ("rg TODO vault/", "grep -R x data/", "git status", "git diff --stat", "ls -la"):
+    for command in (
+        "rg TODO vault/", "grep -R x data/", "git status", "git diff --stat", "ls -la",
+        "aiflow brief", "aiflow doctor", "aiflow playbook list",
+        "aiflow recall --project p --query x",
+        "aiflow project candidates list --project p",
+        "rg make src/",
+    ):
         result = guard.decide(
             _payload(tmp_path, "Bash", command=command, subagent=True, cwd=roots["company"]),
             policy,

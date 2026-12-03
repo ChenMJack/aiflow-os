@@ -33,14 +33,28 @@ AGENT_TOOLS = frozenset({"Agent", "Task"})
 
 # Bash 写模式（best-effort；真正的沙箱不在本 hook 范围内）。
 _BASH_WRITE_RE = re.compile(
-    r"(?:^|\s)(?:tee|cp|mv|rm|rmdir|mkdir|touch|chmod|chown|dd|truncate|install|patch)\b"
+    r"(?:^|[;&|]\s*)(?:tee|cp|mv|rm|rmdir|mkdir|touch|chmod|chown|dd|truncate|install|patch)\b"
     r"|(?<![0-9])>{1,2}(?!&)"
     r"|\bsed\b[^\n]*\s-i"
     r"|\bperl\b[^\n]*\s-i"
     r"|\bgit\s+(?:apply|checkout|reset|clean|stash|commit|merge|rebase|pull|push|cherry-pick|revert)\b"
     r"|\b(?:python[0-9.]*|node)\s+(?:-c|-e)\b"
     r"|\b(?:bash|sh|zsh)\s+-c\b"
-    r"|\b(?:curl|wget)\b[^\n]*(?:\s-o|\s-O)\b",
+    r"|\b(?:curl|wget)\b[^\n]*(?:\s-o|\s-O)\b"
+    # 解释器从 stdin / heredoc 执行脚本（例如 python3 - <<'PY'）
+    r"|(?:^|[;&|]\s*)(?:python[0-9.]*|node)\s+(?:-|<<)"
+    r"|(?:^|[;&|]\s*)(?:python[0-9.]*|node)\s+[^\n]*<<"
+    # 构建/安装/远端写入
+    r"|(?:^|[;&|]\s*)(?:scp|rsync|sftp|make|cmake|qmake|ninja|gcc|g\+\+|clang|cc)\b"
+    r"|(?:^|[;&|]\s*)(?:pip|pip3|npm|yarn|pnpm)\s+(?:install|uninstall|add|remove)\b"
+    # 系统/服务/进程操作
+    r"|(?:^|[;&|]\s*)(?:systemctl|service|reboot|shutdown|poweroff|mount|umount|crontab|kill|pkill|killall)\b"
+    # aiflow 自身的有副作用子命令（读命令仍放行）
+    r"|(?:^|[;&|]\s*)aiflow\s+(?:build|run|deploy|clean|setup|edit|scaffold|import|company|runtime|rag|daemon|hooks|policy|state\s+set|handoff|knowledge\s+add|reference\s+add|case\s+(?:save|delete)|docs\s+(?:new|generate)|project\s+(?:remember|candidates\s+(?:confirm|discard)|migrate|rollback|sync-profile)|conductor\s+(?:start|stage|role))\b"
+    # 解包/链接/属性/awk inplace
+    r"|(?:^|[;&|]\s*)(?:tar|unzip|7z)\b[^\n]*(?:\s-x|\s-e|\sextract)"
+    r"|(?:^|[;&|]\s*)(?:ln|mkfifo|mknod|setfacl|chattr)\b"
+    r"|\bawk\b[^\n]*-i\s*inplace",
     re.IGNORECASE,
 )
 
