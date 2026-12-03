@@ -94,7 +94,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
-| 记忆索引（需求→文件/文档/结论） | 第一步已实现（2026-12-03） | `project index build/show` 生成 `knowledge/index.json`（tasks/stages/roles/artifacts/evidence/files→tasks/references）；brief read_first 置顶；跨任务图谱/RAG 融合仍 Target |
+| 记忆索引（需求→文件/文档/结论） | 第一步已实现（2026-12-03） | `project index build/show` + `recall` 检索 `index-task`/`index-file`；brief read_first 置顶；跨任务图谱/RAG 融合仍 Target |
 | 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
@@ -136,6 +136,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 15. ✅ 会话页实时刷新（2026-12-03）：每 2s 刷新，显示 stage 耗时与工具调用数；dashboard 文本/JSON 也带 `stage_elapsed_seconds`/`stage_tool_calls`；Linux 1868+1。
 16. ✅ 同页内嵌编辑（2026-12-03）：会话页用同源 iframe 嵌入项目状态/角色/剧本编辑页（`frame-src 'self'`）；stage 锁提示保留；Linux 1868+1。
 17. ✅ 项目记忆索引第一步（2026-12-03）：`project index build/show` 生成 `knowledge/index.json`（tasks/roles/artifacts/evidence/files→tasks/references）；brief read_first 置顶；Linux 1871+1。
+18. ✅ recall 接入索引（2026-12-03）：`recall` 可检索 `index-task` / `index-file`，支持“哪个任务分析过某文件”；Linux 1871+1。
 
 ---
 

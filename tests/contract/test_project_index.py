@@ -66,6 +66,21 @@ def test_build_index_tasks_files_and_evidence(tmp_path):
     s = show_index("proj", vault_root=vault)
     assert s.ok and s.data["index"]["counts"]["tasks"] == 1
 
+    from aiflow.tools.recall import recall
+
+    by_file = recall("proj", "main.c", vault_root=vault, data_root=tmp_path / "data")
+    assert by_file.ok
+    assert any(
+        r["kind"] == "index-file" and "main.c" in r["title"]
+        for r in by_file.data["results"]
+    )
+    by_task = recall("proj", "T-1", vault_root=vault, data_root=tmp_path / "data")
+    assert by_task.ok
+    assert any(
+        r["kind"] == "index-task" and r["title"] == "T-1"
+        for r in by_task.data["results"]
+    )
+
 
 def test_show_index_missing(tmp_path):
     _code, vault, _project_dir = _setup(tmp_path)

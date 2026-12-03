@@ -210,6 +210,45 @@ def _iter_docs(vault_project: Path, workspace: Path | None) -> tuple[list[dict],
                 "text": text,
                 "anchors": [],
             })
+
+    index_path = vault_project / "knowledge" / "index.json"
+    if index_path.is_file():
+        try:
+            data = json.loads(index_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            warnings.append(f"{index_path}: {exc}")
+            data = {}
+        tasks = data.get("tasks") if isinstance(data, dict) else None
+        if isinstance(tasks, dict):
+            for task, item in sorted(tasks.items()):
+                if not isinstance(item, dict):
+                    continue
+                parts = [task]
+                for key in ("stages", "roles", "artifacts", "evidence_refs"):
+                    parts.extend(str(x) for x in (item.get(key) or []))
+                docs.append({
+                    "kind": "index-task",
+                    "path": str(index_path),
+                    "line": 0,
+                    "title": task,
+                    "text": " ".join(parts),
+                    "anchors": [task.lower(), *(
+                        str(x).lower() for x in (item.get("stages") or [])
+                    )],
+                })
+        files = data.get("files") if isinstance(data, dict) else None
+        if isinstance(files, dict):
+            for file_ref, task_list in sorted(files.items()):
+                docs.append({
+                    "kind": "index-file",
+                    "path": str(index_path),
+                    "line": 0,
+                    "title": str(file_ref),
+                    "text": " ".join(str(x) for x in (task_list or [])),
+                    "anchors": [str(file_ref).lower(), *(
+                        str(x).lower() for x in (task_list or [])
+                    )],
+                })
     return docs, warnings
 
 

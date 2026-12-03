@@ -345,6 +345,7 @@ review_at: 2027-02-26
 - `aiflow project index build --project <p>`：扫描 `handoffs/`、`events.jsonl`、`references/index.json`，写 `knowledge/index.json`（只写 vault，不读/写源码）。
 - 索引内容：每个 task 的 stages/roles/artifacts/statuses/evidence_refs，以及 `files → tasks`、references。
 - `aiflow project index show --project <p>`：只读查看。
+- `aiflow recall --project <p> --query "<file|task|keyword>"` 会同时检索索引里的 `index-task`（任务/阶段/角色/证据）和 `index-file`（文件→任务），可直接问“哪个任务分析过 xTreeView.c”。
 - `brief` 的 vault `read_first` 若发现 `knowledge/index.json`，会把它置顶；CC 先看索引，再按需读具体 handoff。
 - 边界：索引只做机械汇总，不做语义判断；不自动写 decisions/sessions。
 
