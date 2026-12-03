@@ -142,6 +142,10 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="explicit local artifact override (adapters that don't support it fail clearly)",
     )
+    sp_deploy.add_argument(
+        "--preflight", action="store_true",
+        help="read-only: SSH/dir/service/remote sha/backup/policy checks; no upload",
+    )
 
     sp_measure = sub.add_parser(
         "measurement",
@@ -1320,11 +1324,12 @@ def _cmd_run(
 
 
 def _cmd_deploy(
-    profile: str, rebuild: bool, timeout: int, artifact: str | None = None
+    profile: str, rebuild: bool, timeout: int, artifact: str | None = None,
+    preflight: bool = False,
 ) -> int:
     from aiflow.tools.deploy import deploy
     t0 = time.monotonic()
-    r = deploy(profile, rebuild=rebuild, timeout=timeout, artifact=artifact)
+    r = deploy(profile, rebuild=rebuild, timeout=timeout, artifact=artifact, preflight=preflight)
     _record_cli("deploy", r, t0, profile=profile)
     print(r.to_json())
     return 0 if r.ok else 1
@@ -3168,7 +3173,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.cmd == "deploy":
         return _cmd_deploy(
-            args.profile, not args.no_rebuild, args.timeout, args.artifact
+            args.profile, not args.no_rebuild, args.timeout, args.artifact,
+            preflight=getattr(args, "preflight", False),
         )
     if args.cmd == "measurement":
         return _cmd_measurement(

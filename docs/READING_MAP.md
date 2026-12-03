@@ -26,6 +26,7 @@
 | 新公司/新项目接入 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` | `docs/PROFILES.md`、`docs/environment.md` |
 | 改 UI/看板/工作台 | `docs/UI_WORKBENCH.md` | `docs/archive/phases/PHASE4_P4-2_REPORT.md`（归档后按需） |
 | 构建/部署/调试/RAG | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md` | `docs/environment.md`、`docs/WINDOWS.md` |
+| 部署前预检/policy/半部署 | `docs/DEPLOY_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/DECISIONS.md` ADR-092 |
 | 路线/优先级/后置项 | `docs/EVOLUTION.md`、`docs/FUTURE_BACKLOG.md` | `docs/DECISIONS.md`、`docs/STATUS.md` §7 |
 | 安装/绿色运行时/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
 | 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
@@ -39,7 +40,7 @@
 | 关键词 | 文档 |
 |---|---|
 | 编译/build/qmake/交叉编译/工具链 | `docs/PROFILES.md`、`docs/environment.md` |
-| 部署/烧写/SSH/重启服务 | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md`、`docs/WINDOWS.md` |
+| 部署/烧写/SSH/重启服务/preflight | `docs/PROFILES.md`、`docs/DEPLOY_PREFLIGHT.md`、`docs/WINDOWS.md` |
 | RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
 | 安装/绿色运行时/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |

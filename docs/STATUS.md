@@ -12,7 +12,7 @@
 
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
-| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`rules show`、`company init`、`skills list/resolve`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色运行时已 PASS（2026-11-28）；P4-10 RAG 运行时外挂包 Linux 真实构建/验收 PASS（2026-11-30）；P4-10 Windows 实机验收 PASS（2026-11-30；修复 F1/F2 后文档路径 + 功能链路均通过） | Windows RAG 其它实机场景（按需） |
+| 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`rules show`、`company init`、`skills list/resolve`、`deploy --preflight`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色运行时已 PASS（2026-11-28）；P4-10 RAG 运行时外挂包 Linux 真实构建/验收 PASS（2026-11-30）；P4-10 Windows 实机验收 PASS（2026-11-30；修复 F1/F2 后文档路径 + 功能链路均通过） | Windows RAG 其它实机场景（按需） |
 | 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线 | 长期使用后的索引/清理收敛（按需） |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 剧本；onboarding 两个剧本含 `rules` stage；`vault/skills/*` + role/stage `skills` 组合已实现；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
@@ -43,9 +43,9 @@
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
-- **测试基线**：以 §3 为准（当前 1836 passed + 1 skipped）。
-- **下一步**：先补 Windows 全量测试（UI P0-P4 已闭环）。
-- **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；下一步 deploy preflight / Windows / UX 收口。
+- **测试基线**：以 §3 为准（当前 1839 passed + 1 skipped）。
+- **下一步**：先补 Windows 全量测试（Linux 1839 基线）；之后 UX 收口（conductor status/case profile/RAG 提示）。
+- **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
 
 ---
@@ -58,7 +58,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1836 passed + 1 skipped**（2026-12-03；快速套件 **1589 passed + 170 deselected，约 23s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1839 passed + 1 skipped**（2026-12-03；快速套件 **1589 passed + 170 deselected，约 23s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 10 + lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1（Windows skip）条后未在 Windows 复跑（预计 1707 passed + 52 skipped）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
@@ -83,7 +83,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 公司规则/记忆分层 | ✅ P0-P4 已实现 | `rules show` + personal defaults + `company init` + `rules` stage + `skills` 组合 + dashboard Rules 段（`docs/COMPANY_CONTEXT_MODEL.md`） |
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
-| deploy preflight | 未做 | ssh deploy 先上传后 restart；policy 未授权会半部署；需上传前检查 policy/备份/二进制一致性 |
+| deploy preflight | ✅ 已实现 | `deploy --preflight` 只读检查；policy ask/deny 已移到上传前，避免半部署 |
 | Windows 全量测试 | 待补 | 自 P5-1/P0/defaults 后未复跑；默认双平台写法已要求 |
 | 角色工具白名单 | 未强制 | `role.yaml.tools` 仍 Target；`role guard` 未接入 conductor 派发 |
 | 循环/重试门禁 | 未强制 | `max_review_loops` 只是字段；`changes_requested` 手动重跑 |
@@ -103,10 +103,9 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 7. 下一轮操作
 
-1. deploy preflight：上传前检查 policy/备份/二进制一致性，避免半部署。
-2. 补 Windows 全量测试（Linux 1836 基线在 Windows 复跑；在此之前不宣称 Windows 完成）。
-3. 零散 UX：`conductor status` alias、`case` 自动解析 profile、RAG 模型提示统一。
+1. 补 Windows 全量测试（Linux 1839 基线在 Windows 复跑；在此之前不宣称 Windows 完成）。
+2. 零散 UX：`conductor status` alias、`case` 自动解析 profile、RAG 模型提示统一。
 
 ---
 
-_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1836 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；deploy preflight 已实现；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1839 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_

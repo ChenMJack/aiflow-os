@@ -12,6 +12,7 @@ rollback_cmd 本版不调：失败回滚策略（scp 失败还是 restart 失败
 """
 from __future__ import annotations
 
+import hashlib
 import importlib
 import re
 import shlex
@@ -118,6 +119,143 @@ def _journal(
     return (p.stdout or p.stderr or "").strip()
 
 
+def _local_sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _remote_sha(remote: str, port: int, path: str, timeout: int = 15) -> str | None:
+    cmd = f"sha256sum {shlex.quote(path)} 2>/dev/null || true"
+    try:
+        p = run_capture(["ssh", "-p", str(port), remote, cmd], capture_output=True, timeout=timeout)
+    except Exception:
+        return None
+    out = (p.stdout or "").strip()
+    return out.split()[0] if out else None
+
+
+def _remote_backup(remote: str, port: int, target_dir: str, name: str, timeout: int = 15) -> str | None:
+    cmd = (
+        f"ls -1t {shlex.quote(target_dir.rstrip('/') + '/' + name)}.bak-* "
+        "2>/dev/null | head -n 1 || true"
+    )
+    try:
+        p = run_capture(["ssh", "-p", str(port), remote, cmd], capture_output=True, timeout=timeout)
+    except Exception:
+        return None
+    out = (p.stdout or "").strip().splitlines()
+    return out[0] if out else None
+
+
+def preflight_ssh(profile: Any, *, artifact: str | None = None, timeout: int = 30):
+    """只读部署预检：可达性/目录/服务/远端 sha/备份/policy；不写远端。"""
+    t0 = time.monotonic()
+    tool_name = "deploy_preflight"
+    d_raw = (getattr(profile, "raw", {}) or {}).get("deploy", {}) or {}
+    host = (profile.deploy.host or "").strip()
+    user = (profile.deploy.user or "").strip()
+    target_dir = (profile.deploy.target_dir or "").strip()
+    service = (profile.deploy.service or "").strip()
+    port = int(profile.deploy.port or d_raw.get("port", 22) or 22)
+    restart_cmd = (profile.deploy.restart_cmd or "").strip()
+    if service and not restart_cmd:
+        restart_cmd = f"systemctl restart {service}"
+    if not host or not target_dir:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": "profile.deploy.host/target_dir missing"}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+    artifact_cfg = artifact or str(d_raw.get("local_artifact") or profile.deploy.artifact or "")
+    if not artifact_cfg:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": "no artifact: pass --artifact or set profile.deploy.local_artifact"}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+    local_artifact = Path(artifact_cfg) if Path(artifact_cfg).is_absolute() else _resolve_artifact(profile, artifact_cfg)
+    if not local_artifact.is_file():
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": f"artifact not found: {local_artifact}"}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+    remote = f"{user}@{host}" if user else host
+    warnings: list[str] = []
+    next_actions: list[str] = []
+
+    # reachability + target dir
+    try:
+        p = run_capture(
+            ["ssh", "-p", str(port), remote, f"test -d {shlex.quote(target_dir)}"],
+            capture_output=True, timeout=timeout,
+        )
+    except Exception as e:
+        return make_failure(tool_name, errors=[{"type": "network", "message": f"ssh preflight failed: {e}"}],
+                            duration_ms=int((time.monotonic() - t0) * 1000))
+    if p.returncode != 0:
+        return make_failure(
+            tool_name,
+            errors=[{"type": "network", "message": f"target_dir not found/unreachable: {target_dir}"}],
+            next_actions=["check host/SSH key/target_dir in profile"],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    local_sha = _local_sha(local_artifact)
+    remote_path = f"{target_dir.rstrip('/')}/{local_artifact.name}"
+    remote_sha = _remote_sha(remote, port, remote_path)
+    same_binary = bool(remote_sha and remote_sha == local_sha)
+    if same_binary:
+        warnings.append("remote binary already matches the local artifact; deploy would only restart the service")
+        next_actions.append("if the goal is only to confirm the running build, use `aiflow dashboard` / read-only health checks")
+
+    backup = _remote_backup(remote, port, target_dir, local_artifact.name)
+    if not backup:
+        warnings.append("no .bak-* backup found next to the remote binary; back it up before deploy")
+        next_actions.append("backup: ssh <host> 'cp -p <target_dir>/<artifact> <target_dir>/<artifact>.bak-<timestamp>'")
+
+    service_active = None
+    if service:
+        service_active, _raw = _service_active(remote, port, service)
+        if not service_active:
+            warnings.append(f"service {service} is not active before deploy")
+
+    policy_blocked = False
+    if restart_cmd:
+        decision = policy.check(policy.ActionContext(
+            action="ssh_run", command=restart_cmd, project_root=Path(profile.root),
+        ))
+        if decision.action in ("deny", "ask"):
+            policy_blocked = True
+            warnings.append(f"restart would be blocked by policy: {decision.reason}")
+            next_actions.append("approve restart first: aiflow policy approve ssh_run --scope global")
+
+    return make_success(
+        tool_name,
+        data={
+            "host": host,
+            "user": user,
+            "target_dir": target_dir,
+            "service": service or None,
+            "service_active": service_active,
+            "artifact": str(local_artifact),
+            "local_sha256": local_sha,
+            "remote_sha256": remote_sha,
+            "same_binary": same_binary,
+            "backup": backup,
+            "policy_blocked": policy_blocked,
+            "restart_cmd": restart_cmd or None,
+            "warnings": warnings,
+            "next_actions": next_actions,
+        },
+        warnings=warnings,
+        duration_ms=int((time.monotonic() - t0) * 1000),
+    )
+
+
 @registry.register_adapter(
     "deploy", "ssh",
     description="SSH deploy: scp artifact to host:target_dir + optional restart_cmd",
@@ -205,6 +343,27 @@ class SshDeployAdapter(DeployAdapter):
                                 errors=[{"type": "env", "message": f"artifact not found: {local_artifact}"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
 
+        # 1.5) restart policy 预检：必须在 mkdir/scp 之前，避免“文件已换、进程未重启”的半部署
+        decision = None
+        if restart_cmd:
+            decision = policy.check(policy.ActionContext(
+                action="ssh_run", command=restart_cmd, project_root=Path(profile.root),
+            ))
+            if decision.action in ("deny", "ask"):
+                return make_failure(
+                    tool_name,
+                    errors=[{
+                        "type": "policy_denied",
+                        "message": (
+                            f"restart_cmd requires confirmation: {decision.reason}. "
+                            "Nothing was uploaded (preflight policy check). "
+                            "Approve with: aiflow policy approve ssh_run --scope global"
+                        ),
+                    }],
+                    next_actions=["aiflow policy approve ssh_run --scope global"],
+                    duration_ms=int((time.monotonic() - t0) * 1000),
+                )
+
         # 2) ssh mkdir -p target_dir（P0-11：shlex.quote 防远程命令注入）
         mkdir_argv = ["ssh", "-p", str(port), remote, f"mkdir -p {shlex.quote(target_dir)}"]
         try:
@@ -261,29 +420,9 @@ class SshDeployAdapter(DeployAdapter):
         # 板子本地时间：restart 前取，作为 journalctl --since（本次启动）
         started_at = _board_now(remote, port) if service else None
 
-        # 5) restart_cmd（过 policy）
+        # 5) restart_cmd（policy 已在 1.5 预检通过）
         restart_ran = False
         if restart_cmd:
-            ctx = policy.ActionContext(
-                action="ssh_run",
-                command=restart_cmd,
-                project_root=Path(profile.root),
-            )
-            decision = policy.check(ctx)
-            if decision.action in ("deny", "ask"):
-                # P0-10：ask 也必须阻断。文件已上传，但重启不执行，避免未确认的命令落地。
-                return make_failure(
-                    tool_name,
-                    errors=[{
-                        "type": "policy_denied",
-                        "message": (
-                            f"restart_cmd requires confirmation: {decision.reason}. "
-                            "File uploaded, restart NOT executed. "
-                            "Approve with: aiflow policy approve ssh_run --scope global"
-                        ),
-                    }],
-                    duration_ms=int((time.monotonic() - t0) * 1000),
-                )
             try:
                 p = run_capture(["ssh", "-p", str(port), remote, restart_cmd],
                                    capture_output=True, timeout=timeout)

@@ -728,4 +728,18 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-092：SSH deploy 上传前 preflight + policy 前置
+
+- **背景**：真实使用测试 C 发现 `aiflow deploy` 先 scp+mv、再检查 restart policy；`ask` 时文件已换但服务未重启，形成半部署。部署前也没有统一的远端 md5/备份/服务检查。
+- **选择**：
+  1. `aiflow deploy --preflight` 只读检查：SSH/`target_dir`、服务、远端 sha256 vs 本地、`*.bak-*`、restart policy；不上传、不重启。
+  2. 正常 deploy 把 restart policy 检查移到 mkdir/scp **之前**；`deny/ask` 直接失败并写 `Nothing was uploaded`。
+  3. 远端二进制一致时给 warning + “只做健康验收”建议；没有备份时给 `cp -p` 命令。
+  4. 仅 SSH adapter 支持 preflight；其它 adapter 明确失败。
+- **否决**：默认自动备份/自动重启；把 policy ask 当 allow；在 preflight 里写远端。
+- **后果**：policy 未授权不再半部署；preflight 只读、可脚本化；备份仍需用户/主 CC 执行（后续可加 `--backup`）。
+- **复评**：真实部署 2-3 次后，看是否把备份做成 `--backup` 默认/缺失即拒绝。
+
+---
+
+_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

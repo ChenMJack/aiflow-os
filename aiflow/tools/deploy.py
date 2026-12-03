@@ -101,6 +101,7 @@ def deploy(
     rebuild: bool = True,
     timeout: int = 600,
     artifact: str | None = None,
+    preflight: bool = False,
 ) -> ToolResult:
     """根据 profile.deploy.adapter 派发到对应 adapter。
 
@@ -141,6 +142,19 @@ def deploy(
         return make_failure(
             tool_name,
             errors=[{"type": "env", "message": str(e)}],
+            duration_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    if preflight:
+        if adapter_name == "ssh":
+            from aiflow.tools.deploy_ssh import preflight_ssh
+            result = preflight_ssh(prof, artifact=artifact, timeout=min(timeout, 60))
+            result.duration_ms = int((time.monotonic() - t0) * 1000)
+            return result
+        return make_failure(
+            tool_name,
+            errors=[{"type": "env", "message": f"preflight is not supported by adapter {adapter_name!r}"}],
+            next_actions=["use the adapter's own validate/detect, or run deploy without --preflight"],
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 
