@@ -161,6 +161,123 @@ def _next_stage_role(playbook: dict | None, active_stage: str) -> tuple[str | No
     return str(nxt.get("id") or "") or None, str(nxt.get("role") or "") or None
 
 
+def _role_budget(vault: Path, role: str) -> int | None:
+    path = vault / "roles" / role / "role.yaml"
+    if not path.is_file():
+        return None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    raw = (data.get("stop_rules") or {}).get("max_tool_calls")
+    try:
+        return int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _session_review(
+    project_dir: Path,
+    state: dict | None,
+    handoffs: list[dict],
+    vault: Path,
+) -> dict:
+    """Summarize the active/last task: stages, roles, tool calls, artifacts, blockers, suggestions."""
+    proj = (state or {}).get("project") or {}
+    task = str(proj.get("active_task") or "")
+    if not task and handoffs:
+        task = str(handoffs[-1].get("task") or "")
+    events = _read_events(project_dir, limit=1000)
+    if task:
+        events = [e for e in events if not e.get("task_id") or e.get("task_id") == task]
+    stages: dict[str, dict] = {}
+    role_events = 0
+    for e in events:
+        event = e.get("event")
+        if event not in {"stage_start", "stage_end", "role_start", "role_end", "question", "role_question"}:
+            continue
+        stage = str(e.get("stage") or "")
+        if not stage:
+            continue
+        item = stages.setdefault(stage, {
+            "stage": stage, "roles": [], "tool_calls": 0, "questions": 0,
+            "status": "", "started_at": None, "ended_at": None,
+        })
+        if event == "stage_start":
+            item["started_at"] = e.get("ts")
+        elif event == "stage_end":
+            item["ended_at"] = e.get("ts")
+            item["status"] = str(e.get("status") or "")
+        elif event == "role_start":
+            role_events += 1
+            role = str(e.get("role") or "")
+            if role and role not in item["roles"]:
+                item["roles"].append(role)
+            item["started_at"] = item["started_at"] or e.get("ts")
+        elif event == "role_end":
+            role_events += 1
+            role = str(e.get("role") or "")
+            if role and role not in item["roles"]:
+                item["roles"].append(role)
+            item["tool_calls"] += int(e.get("tool_calls") or 0)
+            item["ended_at"] = e.get("ts")
+        elif event in {"question", "role_question"}:
+            item["questions"] += int(e.get("count") or 1)
+
+    handoff = next((h for h in handoffs if h.get("task") == task), None)
+    artifacts = list((handoff or {}).get("files") or [])
+    statuses = dict((handoff or {}).get("statuses") or {})
+    task_status = statuses.get("task.md") or ""
+    blockers: list[str] = []
+    for stage, item in stages.items():
+        if item["status"] in {"blocked", "changes_requested"}:
+            blockers.append(f"stage {stage} is {item['status']}")
+        if not item["status"]:
+            blockers.append(f"stage {stage} has no stage_end (in progress or abandoned)")
+    for name, status in statuses.items():
+        if status in {"blocked", "changes_requested", "open"}:
+            blockers.append(f"{name} status={status}")
+
+    suggestions: list[str] = []
+    if not role_events:
+        suggestions.append(
+            "尚未记录 role_start/role_end；派角色前后用 `aiflow conductor role start|end`，"
+            "dashboard 才能显示当前角色与工具调用。"
+        )
+    for stage, item in stages.items():
+        for role in item["roles"]:
+            budget = _role_budget(vault, role)
+            if budget is not None and item["tool_calls"] > budget:
+                suggestions.append(
+                    f"{stage}/{role} 用了 {item['tool_calls']} 次工具调用（预算 {budget}）；"
+                    "考虑拆 stage、减少 bounded 文件或提高预算。"
+                )
+        if item["questions"] > 8:
+            suggestions.append(
+                f"{stage} 记录了 {item['questions']} 个问题；先批量问 blocking，或补需求/文档。"
+            )
+        if item["status"] == "changes_requested":
+            suggestions.append(f"{stage} 需要复审返工；把 reviewer 的 findings 转成下一轮输入。")
+        if item["status"] == "blocked":
+            suggestions.append(f"{stage} 被阻塞；先收集新证据或找用户确认，不要重试同一动作。")
+    if task and task_status and task_status != "done" and not proj.get("active_stage"):
+        suggestions.append("任务未完成但 active_stage 为空；检查 task.md/state 是否需要收口。")
+    if not suggestions:
+        suggestions.append("本轮没有明显摩擦；如需优化，可在会话回顾后编辑角色/剧本预算或输入。")
+
+    return {
+        "task": task,
+        "task_status": task_status,
+        "status": "done" if task_status == "done" else (str(proj.get("active_stage") or "") or "idle"),
+        "stages": list(stages.values()),
+        "artifacts": artifacts,
+        "statuses": statuses,
+        "blockers": blockers,
+        "suggestions": suggestions,
+        "role_events": role_events,
+    }
+
+
 def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> tuple[dict | None, str | None]:
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return None, f"invalid project name: {project!r}"
@@ -213,6 +330,7 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "task_done": task_done,
         "rules": rules_data,
         "rules_error": rules_err,
+        "review": _session_review(project_dir, state, handoffs, vault),
         "updated_at": proj.get("updated_at"),
         "code_root": workspace.get("code_root") or proj.get("root"),
         "docs_paths": workspace.get("docs_paths") or [],
@@ -281,6 +399,22 @@ def render_text(data: dict) -> str:
         )
     else:
         lines.append(f"  (unavailable: {data.get('rules_error') or 'unknown'})")
+    review = data.get("review") or {}
+    lines.append("")
+    lines.append("Session review:")
+    lines.append(
+        f"  task: {review.get('task') or '-'}  status: {review.get('status') or '-'}"
+    )
+    for stage in review.get("stages") or []:
+        roles = ", ".join(stage.get("roles") or []) or "-"
+        lines.append(
+            f"  {stage['stage']}: roles={roles} tool_calls={stage.get('tool_calls', 0)} "
+            f"questions={stage.get('questions', 0)} status={stage.get('status') or '-'}"
+        )
+    for blocker in review.get("blockers") or []:
+        lines.append(f"  blocker: {blocker}")
+    for suggestion in review.get("suggestions") or []:
+        lines.append(f"  suggestion: {suggestion}")
     lines.append("")
     lines.append("Recent events:")
     if data["events"]:
@@ -362,6 +496,15 @@ def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
         )
     else:
         rules_block = f"<p class='bad'>Rules unavailable: {esc(data.get('rules_error') or 'unknown')}</p>"
+    review = data.get("review") or {}
+    review_rows = "\n".join(
+        f"<tr><td>{esc(s.get('stage'))}</td><td>{esc(', '.join(s.get('roles') or []) or '-')}</td>"
+        f"<td>{esc(s.get('tool_calls', 0))}</td><td>{esc(s.get('questions', 0))}</td>"
+        f"<td>{esc(s.get('status') or '-')}</td></tr>"
+        for s in (review.get("stages") or [])
+    ) or "<tr><td colspan='5'>(none)</td></tr>"
+    blockers_html = "".join(f"<li>{esc(b)}</li>" for b in (review.get("blockers") or [])) or "<li>(none)</li>"
+    suggestions_html = "".join(f"<li>{esc(x)}</li>" for x in (review.get("suggestions") or [])) or "<li>(none)</li>"
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">{refresh}<title>aiflow dashboard - {esc(data['project'])}</title>
 <style>body{{font-family:sans-serif;margin:2em}}table{{border-collapse:collapse}}
@@ -384,6 +527,12 @@ Candidates pending: {esc(data.get('pending_candidates', 0))}</p>
 {role_rows}</table>
 <h2>Rules</h2>
 {rules_block}
+<h2>Session review</h2>
+<p>Task: <b>{esc(review.get('task') or '-')}</b> | Status: {esc(review.get('status') or '-')}</p>
+<table><tr><th>stage</th><th>roles</th><th>tool_calls</th><th>questions</th><th>status</th></tr>
+{review_rows}</table>
+<h3>Blockers</h3><ul>{blockers_html}</ul>
+<h3>Suggestions</h3><ul>{suggestions_html}</ul>
 <h2>Recent events</h2>
 <table><tr><th>ts</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr>
 {rows}</table>

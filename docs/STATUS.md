@@ -19,7 +19,7 @@
 | 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI | 任务级预算统计（角色预算硬门禁已实现） |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4）+ P5-1 due/mentor 会话/季度复评（2026-11-30） | 长期季度使用后的提醒/看板（按需） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/按模式预算（未做） |
-| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3） | 看板/编辑增强按需 |
+| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3）；Session review/建议改动（P4） | 看板/编辑增强按需 |
 
 **规则**：本表是 Current/Target 的唯一判定处；出现在 Current 列即按已实现使用，只有仍在 Target 列且未标注“已实现”的才算未落地。`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export/scaffold/import`、`aiflow rules show`、conductor skill 均已在 Current 列。
 
@@ -43,8 +43,8 @@
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
-- **测试基线**：以 §3 为准（当前 1833 passed + 1 skipped）。
-- **下一步**：先补 Windows 全量测试；之后 UI P4（会话回顾）。UI P0-P3 已实现。
+- **测试基线**：以 §3 为准（当前 1834 passed + 1 skipped）。
+- **下一步**：先补 Windows 全量测试（UI P0-P4 已闭环）。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
 
 ---
@@ -57,7 +57,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1833 passed + 1 skipped**（2026-12-03；快速套件 **1589 passed + 170 deselected，约 23s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Linux）**：`pytest -q` → **1834 passed + 1 skipped**（2026-12-03；快速套件 **1589 passed + 170 deselected，约 23s**；含 Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
 - **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 10 + lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1（Windows skip）条后未在 Windows 复跑（预计 1707 passed + 52 skipped）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
@@ -78,7 +78,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 项 | 状态 | 处理 |
 |---|---|---|
 | 文档收敛 | ✅ Phase 0-4 已提交；Phase 5 演练通过 | 工作区干净 |
-| UI 工作台 | 🚧 P0-P3 已实现；P4 计划 | role 事件/时间线 + 锁/pending/daemon + 资产生命周期 + 请求文件 bridge；P4 做会话回顾（`docs/UI_WORKBENCH.md`） |
+| UI 工作台 | ✅ P0-P4 已实现 | role 事件/时间线 + 锁/pending/daemon + 资产生命周期 + 请求文件 bridge + 会话回顾（`docs/UI_WORKBENCH.md`） |
 | 公司规则/记忆分层 | ✅ P0-P4 已实现 | `rules show` + personal defaults + `company init` + `rules` stage + `skills` 组合 + dashboard Rules 段（`docs/COMPANY_CONTEXT_MODEL.md`） |
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
@@ -101,9 +101,9 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 7. 下一轮操作
 
-1. 先补 Windows 全量测试（Linux 1833 基线在 Windows 复跑；在此之前不宣称 Windows 完成）。
-2. 之后 UI P4：会话回顾页 + 建议改动。
+1. 先补 Windows 全量测试（Linux 1834 基线在 Windows 复跑；在此之前不宣称 Windows 完成）。
+2. UI 路线 P0-P4 已闭环；之后按真实使用再迭代。
 
 ---
 
-_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；UI 工作台 P0-P3（role 事件/时间线/锁/pending/daemon/资产生命周期/请求 bridge）已实现；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1833 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；UI 工作台 P0-P4（role 事件/时间线/锁/pending/daemon/资产生命周期/请求 bridge/会话回顾）已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1834 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_

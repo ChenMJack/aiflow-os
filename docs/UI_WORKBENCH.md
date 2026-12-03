@@ -1,6 +1,6 @@
 # UI 工作台与角色工作流可视化（草案）
 
-> 层级：L2 计划｜状态：🚧 P0-P3 已实现（2026-12-03）；P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 计划｜状态：✅ P0-P4 已实现（2026-12-03）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 > 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
@@ -244,11 +244,12 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 验收：`test_ui_bridge.py` + `test_edit_server.py`（/start）；全量通过。
 - 未做：VS Code 扩展/深链（当前由用户复制提示词或主 CC 调 accept）。
 
-### P4：会话回顾与优化
+### P4：会话回顾与优化 ✅ 2026-12-03
 
-- 会话回顾页：stage/role/tool-calls/questions/artifacts/阻塞点。
-- 给“建议改动”（不自动应用）；用户确认后编辑角色/剧本。
-- 验收：真实任务后能据此改一次角色/剧本，并在下一次任务中复用。
+- `aiflow dashboard`（文本/JSON/HTML/`--serve`）新增 Session review：task/status、每 stage 的 roles/tool_calls/questions/status、artifacts、blockers。
+- 建议改动（启发式，不自动应用）：无 role 事件、超预算、提问过多、changes_requested/blocked、任务未收口。
+- 验收：`test_dashboard.py` 覆盖 roles/tool_calls/blockers/suggestions；全量通过。
+- 未做：一键应用建议（仍需用户/主 CC 编辑角色/剧本）。
 
 ---
 
@@ -304,4 +305,4 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ---
 
-_最后更新：2026-12-03｜P0-P3 已实现（role 事件/时间线/锁/pending/daemon/资产生命周期/最小 bridge）；P4 待做。_
+_最后更新：2026-12-03｜P0-P4 已实现（时间线/锁/pending/daemon/资产生命周期/请求 bridge/会话回顾）。_

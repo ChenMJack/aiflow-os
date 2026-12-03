@@ -234,3 +234,38 @@ def test_rules_inspector_text_and_html(tmp_path):
     assert "<h2>Rules</h2>" in page
     assert "Precedence:" in page
     assert "personal" in page
+
+
+def test_session_review_roles_tools_blockers_suggestions(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    assert set_state(
+        "proj", active_task=TASK, active_stage="scope", vault_root=vault,
+    ).ok
+    with (project_dir / "events.jsonl").open("a", encoding="utf-8") as f:
+        rows = [
+            {"ts": "2026-12-03T10:00:00+08:00", "task_id": TASK, "stage": "scope",
+             "role": "architect", "event": "role_start"},
+            {"ts": "2026-12-03T10:01:00+08:00", "task_id": TASK, "stage": "scope",
+             "role": "architect", "event": "role_end", "status": "done", "tool_calls": 99},
+            {"ts": "2026-12-03T10:02:00+08:00", "task_id": TASK, "stage": "scope",
+             "event": "stage_end", "status": "changes_requested"},
+        ]
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
+
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    review = data["review"]
+    assert review["task"] == TASK
+    scope = next(s for s in review["stages"] if s["stage"] == "scope")
+    assert scope["tool_calls"] == 99
+    assert review["blockers"]
+    assert any("预算" in s or "复审" in s for s in review["suggestions"])
+
+    text = render_text(data)
+    assert "Session review:" in text
+    assert "suggestion:" in text
+
+    page = render_html(data)
+    assert "<h2>Session review</h2>" in page
+    assert "Suggestions" in page

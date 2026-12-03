@@ -715,4 +715,17 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-091：会话回顾用确定性启发式，不自动改资产
+
+- **背景**：任务结束后需要知道“哪里摩擦、下次改什么”；但自动改角色/剧本会绕过用户判断。
+- **选择**：
+  1. `dashboard` 的 Session review 从 events/handoffs/state 汇总 task、每 stage 的 roles/tool_calls/questions/status、artifacts、blockers。
+  2. 建议改动用确定性启发式：无 role 事件、超角色预算、提问过多、changes_requested/blocked、任务未收口。
+  3. 只展示建议，不自动应用；用户/主 CC 用 `edit`/UI 修改角色或剧本。
+- **否决**：自动改 playbook 预算/顺序；让 LLM 生成建议并直接执行；把聊天全文写进记忆。
+- **后果**：建议可解释、可测试；不覆盖所有摩擦；后续可按真实任务补规则。
+- **复评**：2-3 个真实任务复盘后，看建议命中率，再决定是否增加规则或做“一键生成 diff”。
+
+---
+
+_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
