@@ -172,7 +172,7 @@ def test_rag_offline_path_install(installer, tmp_path, monkeypatch):
     assert _post(port, "/check", {"token": TOKEN})[0] == 200
     assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
     status, body = _post(port, "/install/step2", {
-        "token": TOKEN, "rag_addon": str(addon), "rag_model": str(model),
+        "token": TOKEN, "rag_enabled": "1", "rag_addon": str(addon), "rag_model": str(model),
     })
     assert status == 200 and "RAG 离线包" in body
     status, body = _post(port, "/install/step3", {"token": TOKEN})
@@ -187,6 +187,31 @@ def test_rag_offline_missing_path_rejected(installer):
     assert _post(port, "/check", {"token": TOKEN})[0] == 200
     assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
     status, _body = _post(port, "/install/step2", {
-        "token": TOKEN, "rag_addon": "/no/such/addon.tar.gz",
+        "token": TOKEN, "rag_enabled": "1", "rag_addon": "/no/such/addon.tar.gz",
     })
     assert status == 400
+
+
+def test_browse_endpoint(installer, monkeypatch):
+    port, _home, _root = installer
+    monkeypatch.setattr(
+        "aiflow.tools.installer_server._browse_dialog",
+        lambda kind: ("/tmp/selected.tar.gz", None),
+    )
+    status, body = _post(port, "/browse", {"token": TOKEN, "kind": "addon"})
+    assert status == 200
+    payload = json.loads(body)
+    assert payload["ok"] is True and payload["path"] == "/tmp/selected.tar.gz"
+
+
+def test_rag_unchecked_skips_even_with_path(installer, tmp_path):
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    addon = tmp_path / "addon.tar.gz"
+    addon.write_text("x", encoding="utf-8")
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step2", {
+        "token": TOKEN, "rag_addon": str(addon),
+    })
+    assert status == 200 and "未选择 RAG 配件包" in body

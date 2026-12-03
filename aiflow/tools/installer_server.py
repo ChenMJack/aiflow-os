@@ -7,7 +7,11 @@ RAG addon 仍提示用 `aiflow runtime add-rag`；不在这里下载大包。
 from __future__ import annotations
 
 import json
+import os
 import secrets
+import shutil
+import subprocess
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -50,6 +54,51 @@ def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
         "errors": [e.message for e in r.errors],
         "warnings": list(r.warnings or []),
     }
+
+
+def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
+    title = "选择 RAG addon 压缩包" if kind == "addon" else "选择 bge-m3 模型包"
+    if os.name == "nt":
+        script = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d=New-Object System.Windows.Forms.OpenFileDialog; "
+            f"$d.Title='{title}'; "
+            "$d.Filter='Archives|*.tar.gz;*.tgz;*.zip|All files|*.*'; "
+            "if($d.ShowDialog() -eq 'OK'){Write-Output $d.FileName}"
+        )
+        try:
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-STA", "-Command", script],
+                capture_output=True, text=True, timeout=300, check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return None, str(exc)
+        path = (proc.stdout or "").strip()
+        return (path, None) if path else (None, "未选择文件")
+    if sys.platform == "darwin":
+        script = f'POSIX path of (choose file with prompt "{title}")'
+        try:
+            proc = subprocess.run(
+                ["osascript", "-e", script],
+                capture_output=True, text=True, timeout=300, check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return None, str(exc)
+        path = (proc.stdout or "").strip()
+        return (path, None) if path else (None, "未选择文件")
+    for cmd in (
+        ["zenity", "--file-selection", "--title", title],
+        ["kdialog", "--getopenfilename", str(Path.home()), "*.tar.gz *.tgz *.zip"],
+    ):
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return None, str(exc)
+        path = (proc.stdout or "").strip()
+        return (path, None) if path else (None, "未选择文件")
+    return None, "系统没有可用的文件选择器（zenity/kdialog）；请手动输入路径"
 
 
 def _esc(value: object) -> str:
@@ -192,11 +241,28 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
     elif step == 2:
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
-<p class="small">可跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。在线下载为 Phase 2。</p>
+{('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
+<p class="small">不勾选则跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。在线下载为 Phase 2。</p>
 <form method="post" action="/install/step2"><input type="hidden" name="token" value="{_esc(token)}">
-<p><label>离线 RAG addon 压缩包路径<br><input type="text" name="rag_addon" style="width:100%;padding:8px" placeholder="例如 E:\aiflow\addons\aiflow-...-rag-cpu.tar.gz"></label></p>
-<p><label>bge-m3 模型包路径（可选）<br><input type="text" name="rag_model" style="width:100%;padding:8px" placeholder="例如 E:\aiflow\addons\aiflow-...-models-bge-m3.tar.gz"></label></p>
-<div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button type="submit" name="skip" value="1">跳过并继续 →</button><button class="primary" type="submit">下一步（安装所选）→</button></div></form></div>
+<p><label><input type="checkbox" name="rag_enabled" value="1" id="rag_enabled" onchange="toggleRag()"> 安装离线 RAG 配件包</label></p>
+<div id="rag_paths" style="display:none">
+  <p><label>RAG addon 压缩包<br><input type="text" name="rag_addon" id="rag_addon" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
+  <button type="button" onclick="browseFile('addon')">浏览…</button></label></p>
+  <p><label>bge-m3 模型包（可选）<br><input type="text" name="rag_model" id="rag_model" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
+  <button type="button" onclick="browseFile('model')">浏览…</button></label></p>
+</div>
+<div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button type="submit" name="skip" value="1">跳过并继续 →</button><button class="primary" type="submit">下一步（安装所选）→</button></div></form>
+<script>
+function toggleRag(){{document.getElementById('rag_paths').style.display=document.getElementById('rag_enabled').checked?'block':'none';}}
+async function browseFile(kind){{
+  const token=document.querySelector('input[name=token]').value;
+  const body='token='+encodeURIComponent(token)+'&kind='+encodeURIComponent(kind);
+  const r=await fetch('/browse',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body}});
+  const j=await r.json();
+  if(j.ok){{document.getElementById(kind==='addon'?'rag_addon':'rag_model').value=j.path;}}
+  else{{alert(j.error||'无法打开文件选择器');}}
+}}
+</script></div>
 """
     elif step == 3:
         body = f"""
@@ -260,6 +326,15 @@ def create_installer_server(
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
+
+        def _send_json(self, status: int, data: dict) -> None:
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
 
         def _redirect(self, path: str) -> None:
             self.send_response(303)
@@ -327,6 +402,15 @@ def create_installer_server(
                 self._forbidden()
                 return
 
+            if path == "/browse":
+                kind = str(form.get("kind") or "")
+                if kind not in {"addon", "model"}:
+                    self._send_json(400, {"ok": False, "error": "invalid kind"})
+                    return
+                selected, error = _browse_dialog(kind)
+                self._send_json(200, {"ok": bool(selected), "path": selected or "", "error": error or ""})
+                return
+
             if path == "/check":
                 state["checked"] = check_integrity(root_path)
                 self._redirect("/check")
@@ -345,24 +429,33 @@ def create_installer_server(
                     self._redirect("/install/step2")
                     return
                 if path == "/install/step2":
-                    if str(form.get("skip") or "") == "1":
+                    if str(form.get("skip") or "") == "1" or str(form.get("rag_enabled") or "") != "1":
                         state["rag"] = None
                         self._redirect("/install/step3")
                         return
                     addon = str(form.get("rag_addon") or "").strip()
                     model = str(form.get("rag_model") or "").strip()
-                    if addon:
-                        addon_path = Path(addon).expanduser()
-                        model_path = Path(model).expanduser() if model else None
-                        if not addon_path.is_file():
-                            self._send(400, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
-                            return
-                        if model_path is not None and not model_path.is_file():
-                            self._send(400, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
-                            return
-                        state["rag"] = {"addon": str(addon_path), "model": str(model_path) if model_path else ""}
-                    else:
-                        state["rag"] = None
+                    if not addon:
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": "已勾选 RAG，请先选择 addon 压缩包"},
+                        ))
+                        return
+                    addon_path = Path(addon).expanduser()
+                    model_path = Path(model).expanduser() if model else None
+                    if not addon_path.is_file():
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": f"addon 文件不存在: {addon_path}"},
+                        ))
+                        return
+                    if model_path is not None and not model_path.is_file():
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": f"模型文件不存在: {model_path}"},
+                        ))
+                        return
+                    state["rag"] = {"addon": str(addon_path), "model": str(model_path) if model_path else ""}
                     self._redirect("/install/step3")
                     return
                 results = []
