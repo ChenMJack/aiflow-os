@@ -112,3 +112,41 @@ def test_repo_installer_launchers_exist():
     windows = root / "aiflow-installer.cmd"
     assert posix.is_file() and "installer --root" in posix.read_text(encoding="utf-8")
     assert windows.is_file() and "installer --root" in windows.read_text(encoding="utf-8")
+
+
+def test_online_repair_route(tmp_path, monkeypatch):
+    import shutil
+    import subprocess
+
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    root = tmp_path / "pkg"
+    (root / "aiflow").mkdir(parents=True)
+    (root / "cc_skills").mkdir()
+    (root / "cc_skills" / "manifest.yaml").write_text("version: 1\nskills: []\n", encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nname = "aiflow"\nversion = "0.1.0"\n', encoding="utf-8")
+    (root / "aiflow" / "x.py").write_text("VALUE = 1\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=root, check=True)
+    (root / "aiflow" / "x.py").unlink()
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("AIFLOW_VAULT_ROOT", str(tmp_path / "vault"))
+    server, _token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
+    assert err is None and server is not None
+    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
+    thread.start()
+    port = server.server_address[1]
+    try:
+        status, body = _post(port, "/check", {"token": TOKEN})
+        assert status == 200 and "在线修复" in body
+        status, body = _post(port, "/repair", {"token": TOKEN})
+        assert status == 200 and "✅ 通过" in body
+        assert (root / "aiflow" / "x.py").is_file()
+    finally:
+        server.shutdown()
+        server.server_close()

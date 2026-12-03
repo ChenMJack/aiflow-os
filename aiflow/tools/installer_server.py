@@ -16,7 +16,7 @@ from aiflow.core.defaults import set_ui_autostart
 from aiflow.core.paths import default_vault_root
 from aiflow.core.vault_seed import seed_vault
 from aiflow.tools import cc_skills
-from aiflow.tools.installer_integrity import check_integrity, tool_root
+from aiflow.tools.installer_integrity import check_integrity, repair_integrity, tool_root
 
 TOOL_NAME = "installer"
 _MAX_BODY = 64 * 1024
@@ -133,6 +133,8 @@ def _check_page(integrity: dict | None, token: str, root: Path) -> str:
 <div class="center"><form method="post" action="/check"><input type="hidden" name="token" value="{_esc(token)}"><button class="primary" type="submit">开始检查</button></form></div>
 <p class="center">{'<b class="ok">✅ 通过</b>' if ok else '<b class="bad">未通过/未检查</b>'}</p>
 <table><thead><tr><th></th><th>项</th><th>详情</th></tr></thead><tbody>{_check_rows(integrity)}</tbody></table>
+{('<form method="post" action="/repair" class="center"><input type="hidden" name="token" value="' + _esc(token) + '"><button type="submit">在线修复（git fetch + 补缺失文件）</button></form>') if (not ok and (integrity or {}).get('can_online_repair')) else ''}
+{'' if ok or (integrity or {}).get('can_online_repair') else '<p class="small center">离线包/无 git：请重新下载压缩包并解压。</p>'}
 {next_link}<p class="center"><a href="/">← 返回主页</a></p></div>
 """
     return _layout("完整性检查", body, step="第 1 步 / 检查")
@@ -299,6 +301,11 @@ def create_installer_server(
 
             if path == "/check":
                 state["checked"] = check_integrity(root_path)
+                self._redirect("/check")
+                return
+
+            if path == "/repair":
+                state["checked"] = repair_integrity(root_path)
                 self._redirect("/check")
                 return
 

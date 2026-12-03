@@ -22,30 +22,30 @@ def _check(name: str, ok: bool, detail: str = "") -> dict:
     return {"name": name, "ok": bool(ok), "detail": detail}
 
 
-def _git(root: Path) -> tuple[bool, str]:
+def _git(root: Path) -> tuple[bool, str, list[str]]:
     git = shutil.which("git")
     if not git:
-        return False, "git not found"
+        return False, "git not found", []
     try:
         proc = subprocess.run(
             [git, "fsck", "--no-progress"], cwd=str(root),
             capture_output=True, text=True, timeout=30, check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return False, str(exc)
+        return False, str(exc), []
     if proc.returncode != 0:
-        return False, (proc.stderr or proc.stdout or "git fsck failed")[-500:]
+        return False, (proc.stderr or proc.stdout or "git fsck failed")[-500:], []
     try:
         deleted = subprocess.run(
             [git, "ls-files", "--deleted"], cwd=str(root),
             capture_output=True, text=True, timeout=15, check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return False, str(exc)
+        return False, str(exc), []
     missing = [line for line in deleted.stdout.splitlines() if line.strip()]
     if missing:
-        return False, "missing tracked files: " + ", ".join(missing[:10])
-    return True, "git fsck ok"
+        return False, "missing tracked files: " + ", ".join(missing[:10]), missing
+    return True, "git fsck ok", []
 
 
 def _verify_sums(root: Path) -> tuple[bool, str]:
@@ -87,10 +87,11 @@ def check_integrity(root: str | Path | None = None) -> dict:
 
     kind = "runtime" if runtime else ("git-repo" if (base / ".git").is_dir() else "directory")
     can_online_repair = False
+    missing_files: list[str] = []
     if (base / ".git").is_dir():
-        ok, detail = _git(base)
+        ok, detail, missing_files = _git(base)
         checks.append(_check("git-fsck", ok, detail))
-        can_online_repair = ok and shutil.which("git") is not None
+        can_online_repair = shutil.which("git") is not None
     else:
         ok, detail = _verify_sums(base)
         checks.append(_check("checksums", ok, detail))
@@ -127,9 +128,62 @@ def check_integrity(root: str | Path | None = None) -> dict:
         "version": version,
         "checks": checks,
         "missing": [c["detail"] for c in checks if not c["ok"]],
+        "missing_files": missing_files,
         "can_online_repair": can_online_repair,
         "next_actions": [] if ok else (
-            ["在线：git fetch/clone 修复（后续实现）"] if can_online_repair
+            ["在线：git fetch + 补回缺失文件"] if can_online_repair
             else ["离线：重新下载压缩包并解压，再打开启动器"]
         ),
     }
+
+
+def repair_integrity(root: str | Path | None = None) -> dict:
+    """在线修复 git 包：fetch 后只补回缺失的跟踪文件，不改用户改动。"""
+    base = Path(root).expanduser().resolve() if root else tool_root()
+    if not (base / ".git").is_dir():
+        return {
+            "ok": False,
+            "error": "not a git repository; offline re-extract is required",
+            "root": str(base),
+        }
+    git = shutil.which("git")
+    if not git:
+        return {"ok": False, "error": "git not found", "root": str(base)}
+    actions: list[str] = []
+    try:
+        fetch = subprocess.run(
+            [git, "fetch", "--all", "--prune"], cwd=str(base),
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"ok": False, "error": str(exc), "root": str(base)}
+    actions.append("git fetch --all --prune")
+    if fetch.returncode != 0:
+        return {
+            "ok": False,
+            "error": (fetch.stderr or fetch.stdout or "git fetch failed")[-500:],
+            "root": str(base),
+            "actions": actions,
+        }
+    check = check_integrity(base)
+    missing = list(check.get("missing_files") or [])
+    if missing:
+        try:
+            checkout = subprocess.run(
+                [git, "checkout", "--", *missing], cwd=str(base),
+                capture_output=True, text=True, timeout=30, check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return {"ok": False, "error": str(exc), "root": str(base), "actions": actions}
+        actions.append(f"git checkout -- {len(missing)} missing file(s)")
+        if checkout.returncode != 0:
+            return {
+                "ok": False,
+                "error": (checkout.stderr or checkout.stdout or "git checkout failed")[-500:],
+                "root": str(base),
+                "actions": actions,
+            }
+    result = check_integrity(base)
+    result["repaired"] = bool(result.get("ok"))
+    result["actions"] = actions
+    return result

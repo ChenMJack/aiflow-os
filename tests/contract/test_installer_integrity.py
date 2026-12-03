@@ -38,3 +38,33 @@ def test_integrity_reports_missing_skills(tmp_path):
 def test_tool_root_finds_package_marker(tmp_path):
     root = _pkg(tmp_path)
     assert tool_root(root / "aiflow" / "x.py") == root
+
+
+def test_repair_restores_missing_tracked_file(tmp_path):
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    root = _pkg(tmp_path)
+    (root / "aiflow" / "x.py").write_text("VALUE = 1\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=root, check=True)
+
+    (root / "aiflow" / "x.py").unlink()
+    broken = check_integrity(root)
+    assert not broken["ok"]
+    assert "aiflow/x.py" in broken["missing_files"]
+    assert broken["can_online_repair"] is True
+
+    from aiflow.tools.installer_integrity import repair_integrity
+
+    repaired = repair_integrity(root)
+    assert repaired["ok"], repaired
+    assert repaired["repaired"] is True
+    assert (root / "aiflow" / "x.py").read_text(encoding="utf-8") == "VALUE = 1\n"
