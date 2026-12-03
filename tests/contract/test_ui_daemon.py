@@ -40,3 +40,14 @@ def test_ensure_status_stop(tmp_path, monkeypatch):
         assert status_ui(port=port)["alive"] is False
     finally:
         stop_ui()
+
+
+def test_maybe_open_project_url(monkeypatch):
+    from aiflow.tools.ui_daemon import _maybe_open
+
+    calls = []
+    monkeypatch.setattr("webbrowser.open", lambda url: calls.append(url) or True)
+    target = _maybe_open("http://127.0.0.1:8766/", "proj", True)
+    assert target == "http://127.0.0.1:8766/session/proj"
+    assert calls == [target]
+    assert _maybe_open("http://127.0.0.1:8766/", "../bad", True) == "http://127.0.0.1:8766/"

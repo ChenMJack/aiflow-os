@@ -291,6 +291,16 @@ def test_projects_page(live_server):
     assert "phase-bar" in body
 
 
+def test_session_page_shows_live_state(live_server):
+    port, _vault = live_server
+    status, body = _get(port, "/session/proj")
+    assert status == 200
+    assert "会话：proj" in body
+    assert "Role timeline" in body
+    assert "Recent events" in body
+    assert "Active handoff" in body
+
+
 def test_project_state_form_page(live_server):
     port, _vault = live_server
     status, body = _get(port, "/projects/proj")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import signal
 import socket
@@ -80,11 +81,37 @@ def status_ui(port: int | None = None) -> dict:
     }
 
 
-def ensure_ui(*, vault_root=None, port: int = 8766, wait_seconds: float = 5.0) -> tuple[dict | None, str | None]:
+def _open_url(url: str, project: str | None) -> str:
+    if project and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", project):
+        url = url.rstrip("/") + f"/session/{project}"
+    return url
+
+
+def _maybe_open(url: str, project: str | None, open_browser: bool) -> str:
+    target = _open_url(url, project)
+    if open_browser:
+        try:
+            import webbrowser
+
+            webbrowser.open(target)
+        except Exception:  # noqa: BLE001 - opening a browser must not fail the daemon
+            pass
+    return target
+
+
+def ensure_ui(
+    *,
+    vault_root=None,
+    port: int = 8766,
+    wait_seconds: float = 5.0,
+    open_browser: bool = False,
+    project: str | None = None,
+) -> tuple[dict | None, str | None]:
     pid_path, token_path, log_path = _paths()
     current = status_ui(port=port)
     if current["healthy"] and current["port"] == port:
-        return current, None
+        target = _maybe_open(current["url"] or "", project, open_browser)
+        return {**current, "open_url": target}, None
     if current["alive"] and not current["healthy"]:
         return None, (
             f"ui process {current['pid']} is alive but not healthy on port {current['port']}; "
@@ -120,9 +147,11 @@ def ensure_ui(*, vault_root=None, port: int = 8766, wait_seconds: float = 5.0) -
     deadline = time.time() + max(0.5, wait_seconds)
     while time.time() < deadline:
         if _healthz(port):
+            url = f"http://127.0.0.1:{port}/"
+            target = _maybe_open(url, project, open_browser)
             return {
                 "pid": proc.pid, "alive": True, "healthy": True,
-                "port": port, "url": f"http://127.0.0.1:{port}/",
+                "port": port, "url": url, "open_url": target,
                 "token": token, "token_file": str(token_path),
                 "pid_file": str(pid_path), "log": str(log_path),
             }, None

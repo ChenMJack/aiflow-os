@@ -1323,6 +1323,50 @@ def _guide_page(assets: dict) -> str:
     return _layout("使用指南", body, assets, active="guide")
 
 
+def _session_page(assets: dict, vault: Path, project: str) -> str:
+    from aiflow.tools.dashboard import build_dashboard
+
+    data, err = build_dashboard(project, vault_root=vault)
+    if err or data is None:
+        return _layout("未找到", f"<p>{_esc(err or '项目不存在')}</p>", assets)
+    role_rows = "".join(
+        f"<tr><td>{_esc(r.get('ts'))}</td><td>{_esc(r.get('stage'))}</td>"
+        f"<td>{_esc(r.get('role'))}</td><td>{_esc(r.get('event'))}</td>"
+        f"<td>{_esc(r.get('status') or '')}</td></tr>"
+        for r in (data.get("role_events") or [])[-12:]
+    ) or "<tr><td colspan='5'>（暂无角色事件）</td></tr>"
+    event_rows = "".join(
+        f"<tr><td>{_esc(e.get('ts'))}</td><td>{_esc(e.get('stage') or '')}</td>"
+        f"<td>{_esc(e.get('role') or '')}</td><td>{_esc(e.get('event'))}</td>"
+        f"<td>{_esc(e.get('status') or '')}</td></tr>"
+        for e in (data.get("events") or [])[-12:]
+    ) or "<tr><td colspan='5'>（暂无事件）</td></tr>"
+    handoffs = data.get("active_handoff") or {}
+    files = handoffs.get("files") or []
+    file_rows = "".join(
+        f"<li>{_esc(name)}: {_esc(status)}</li>"
+        for name, status in sorted((handoffs.get("statuses") or {}).items())
+    ) or "<li>（无 active task handoff）</li>"
+    body = f"""
+<div class="page-head"><div><h1>会话：{_esc(project)}</h1>
+<p class="sub">当前剧本/阶段/角色与产物；只读。</p></div>
+<div class="actions"><a class="btn" href="/projects">项目列表</a></div></div>
+<div class="card">
+<p><b>Phase</b> {_esc(data.get('phase') or '-')}　<b>Playbook</b> {_esc(data.get('playbook') or '-')}　<b>Task</b> {_esc(data.get('active_task') or '-')}</p>
+<p><b>Stage</b> {_esc(data.get('active_stage') or '-')}　<b>Current role</b> {_esc(data.get('current_role') or '-')}　<b>Next</b> {_esc(data.get('next_stage') or '-')} / {_esc(data.get('next_role') or '-')}</p>
+<p><b>Code root</b> {_esc(data.get('code_root') or '-')}　<b>Pending candidates</b> {_esc(data.get('pending_candidates', 0))}</p>
+</div>
+<div class="card"><h2>Role timeline</h2>
+<table><thead><tr><th>time</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr></thead><tbody>{role_rows}</tbody></table></div>
+<div class="card"><h2>Recent events</h2>
+<table><thead><tr><th>time</th><th>stage</th><th>role</th><th>event</th><th>status</th></tr></thead><tbody>{event_rows}</tbody></table></div>
+<div class="card"><h2>Active handoff</h2>
+<ul>{file_rows}</ul>
+<p class="sub">files: {len(files)}</p></div>
+"""
+    return _layout(f"会话 {project}", body, assets)
+
+
 def _handler_factory(vault: Path, token: str):
     class Handler(BaseHTTPRequestHandler):
         server_version = "aiflow-edit/2.0"
@@ -1471,6 +1515,11 @@ def _handler_factory(vault: Path, token: str):
             if path == "/projects":
                 self._send(200, _projects_page(assets, vault))
                 return
+            if path.startswith("/session/"):
+                parts = path[len("/session/"):].split("/")
+                if len(parts) == 1 and parts[0]:
+                    self._send(200, _session_page(assets, vault, parts[0]))
+                    return
             if path.startswith("/projects/"):
                 parts = path[len("/projects/"):].split("/")
                 if len(parts) == 1 and parts[0]:

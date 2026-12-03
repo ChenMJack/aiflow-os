@@ -763,6 +763,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_ui_ensure = ui_sub.add_parser("ensure", help="start the local UI if not running")
     sp_ui_ensure.add_argument("--vault-root", default=None)
     sp_ui_ensure.add_argument("--port", type=int, default=8766)
+    sp_ui_ensure.add_argument("--project", default=None, help="open /session/<project> after ensure")
+    sp_ui_ensure.add_argument("--open", action="store_true", help="open the browser after ensure")
     sp_ui_ensure.add_argument("--json", action="store_true")
     sp_ui_status = ui_sub.add_parser("status", help="show UI pid/health/url")
     sp_ui_status.add_argument("--port", type=int, default=8766)
@@ -3351,7 +3353,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ui":
         from aiflow.tools.ui_daemon import ensure_ui, status_ui, stop_ui
         if args.ui_cmd == "ensure":
-            data, err = ensure_ui(vault_root=args.vault_root, port=args.port)
+            data, err = ensure_ui(
+                vault_root=args.vault_root,
+                port=args.port,
+                open_browser=args.open,
+                project=args.project,
+            )
             if err:
                 print(json.dumps({"ok": False, "error": err}, ensure_ascii=False))
                 return 1
