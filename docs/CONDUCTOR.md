@@ -242,7 +242,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 缺失 → 要求补/重跑；不通过不进入下一 stage。
 
-`stage finish` 还会生成 `knowledge/candidates/<task>-<stage>.yaml`（pending）；主 CC 用 `aiflow project candidates list/confirm` 让你确认，默认 dry-run，`--yes` 才写入 sessions/decisions——不自动写记忆。
+`stage finish` 还会生成 `knowledge/candidates/<task>-<stage>.yaml`（pending）；主 CC 用 `aiflow project candidates list/confirm` 让你确认，默认 dry-run，`--yes` 才写入 sessions/decisions；偏薄/已被最终候选替代的条目用 `aiflow project candidates discard --file <f> --yes` 标记丢弃——不自动写记忆。
 
 `stage start/finish` 会刷新 `packet.md` 的 state/✅/next/下一动作，保留 `conductor start` 时的项目快照；resume 不会重复写 `conductor_start` 事件。
 

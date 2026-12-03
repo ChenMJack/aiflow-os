@@ -406,6 +406,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_cand_confirm.add_argument("--id", default=None, help="confirm only one candidate id")
     sp_cand_confirm.add_argument("--vault-root", default=None)
     sp_cand_confirm.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+    sp_cand_discard = cands_sub.add_parser(
+        "discard", help="mark pending candidates discarded (default dry-run)",
+    )
+    sp_cand_discard.add_argument("--project", required=True)
+    sp_cand_discard.add_argument("--file", required=True, help="file name from `candidates list`")
+    sp_cand_discard.add_argument("--id", default=None, help="discard only one candidate id")
+    sp_cand_discard.add_argument("--reason", default="", help="optional discard reason")
+    sp_cand_discard.add_argument("--vault-root", default=None)
+    sp_cand_discard.add_argument("--yes", action="store_true", help="actually write; default dry-run")
     sp_sync_profile = project_sub.add_parser(
         "sync-profile",
         help="align profile.project.name with the vault project name (default dry-run)",
@@ -2187,7 +2196,11 @@ def _cmd_project(args) -> int:
         print(r.to_json())
         return 0 if r.ok else 1
     if args.project_cmd == "candidates":
-        from aiflow.tools.memory_candidates import confirm_candidates, list_candidates
+        from aiflow.tools.memory_candidates import (
+            confirm_candidates,
+            discard_candidates,
+            list_candidates,
+        )
 
         if args.candidates_cmd == "list":
             r = list_candidates(args.project, vault_root=args.vault_root)
@@ -2198,8 +2211,16 @@ def _cmd_project(args) -> int:
                 vault_root=args.vault_root,
                 yes=args.yes,
             )
+        elif args.candidates_cmd == "discard":
+            r = discard_candidates(
+                args.project, args.file,
+                candidate_id=args.id,
+                reason=args.reason,
+                vault_root=args.vault_root,
+                yes=args.yes,
+            )
         else:
-            print("error: project candidates <subcommand> required (list/confirm)", file=sys.stderr)
+            print("error: project candidates <subcommand> required (list/confirm/discard)", file=sys.stderr)
             return 2
         print(r.to_json())
         return 0 if r.ok else 1

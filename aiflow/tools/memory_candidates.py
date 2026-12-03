@@ -320,3 +320,59 @@ def confirm_candidates(
             "results": results,
         },
     )
+
+def discard_candidates(
+    project: str,
+    file_name: str,
+    *,
+    candidate_id: str | None = None,
+    reason: str = "",
+    vault_root: str | Path | None = None,
+    yes: bool = False,
+):
+    """Mark pending candidates discarded without writing memory (default dry-run)."""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    if not file_name or Path(file_name).name != file_name or not file_name.endswith(".yaml"):
+        return _failure(f"invalid candidate file: {file_name!r}", actions=["pass a file name from `candidates list`"])
+    path = project_dir / "knowledge" / "candidates" / file_name
+    if not path.is_file():
+        return _failure(f"candidate file not found: {path}")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as e:
+        return _failure(f"cannot read {path}: {e}")
+
+    candidates = [c for c in (data.get("candidates") or []) if isinstance(c, dict)]
+    selected = [
+        c for c in candidates
+        if c.get("status", "pending") == "pending"
+        and (candidate_id is None or c.get("id") == candidate_id)
+    ]
+    if not selected:
+        return _failure(
+            "no pending candidates found",
+            actions=["run `aiflow project candidates list --project <p>`"],
+        )
+
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    for c in selected:
+        c["status"] = "discarded"
+        c["discarded_at"] = now
+        if reason:
+            c["discard_reason"] = reason
+
+    if yes:
+        _atomic_write_text(path, yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "file": file_name,
+            "candidate_id": candidate_id,
+            "dry_run": not yes,
+            "discarded": [c.get("id") for c in selected],
+            "reason": reason or None,
+        },
+    )

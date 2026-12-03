@@ -1,6 +1,7 @@
 """Phase B: stage finish → memory candidates → user confirm."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
@@ -11,7 +12,11 @@ from aiflow.tools.conductor import (
     conductor_stage_start,
     conductor_start,
 )
-from aiflow.tools.memory_candidates import confirm_candidates, list_candidates
+from aiflow.tools.memory_candidates import (
+    confirm_candidates,
+    discard_candidates,
+    list_candidates,
+)
 
 
 def _setup(tmp_path: Path):
@@ -129,3 +134,49 @@ def test_truncate_details_stops_at_line_boundary():
     assert marker
     assert prefix.splitlines()[-1].startswith("line ")
     assert len(prefix) <= 200
+
+
+def test_discard_candidates_dry_run_and_yes(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    task, _f = _finish_scope(profile, data, vault)
+    file_name = f"{task}-scope.yaml"
+
+    dry = discard_candidates("demo", file_name, reason="superseded", vault_root=vault)
+    assert dry.ok, dry.to_dict()
+    assert dry.data["dry_run"] is True
+    listed = list_candidates("demo", vault_root=vault)
+    assert listed.data["items"][0]["pending"] == 1
+
+    done = discard_candidates(
+        "demo", file_name, reason="superseded", vault_root=vault, yes=True,
+    )
+    assert done.ok, done.to_dict()
+    assert done.data["dry_run"] is False
+    listed = list_candidates("demo", vault_root=vault)
+    assert listed.data["items"][0]["pending"] == 0
+
+    payload = yaml.safe_load(
+        (vault / "projects" / "demo" / "knowledge" / "candidates" / file_name)
+        .read_text(encoding="utf-8")
+    )
+    candidate = payload["candidates"][0]
+    assert candidate["status"] == "discarded"
+    assert candidate["discard_reason"] == "superseded"
+    assert candidate["discarded_at"]
+
+
+def test_cli_discard_candidates(tmp_path, capsys):
+    from aiflow.cli import main
+
+    _root, data, profile, vault = _setup(tmp_path)
+    task, _f = _finish_scope(profile, data, vault)
+    file_name = f"{task}-scope.yaml"
+    rc = main([
+        "project", "candidates", "discard",
+        "--project", "demo", "--file", file_name,
+        "--reason", "superseded", "--vault-root", str(vault), "--yes",
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["ok"] is True
+    assert payload["data"]["discarded"]
+    assert payload["data"]["dry_run"] is False
