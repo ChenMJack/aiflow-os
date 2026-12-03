@@ -228,6 +228,18 @@ def _task_id(intent: str) -> str:
     return f"T-{intent.upper()}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
 
+def _unique_task_id(intent: str, project_dir: Path) -> str:
+    """同秒新建 task 时追加 -2/-3，避免 handoff 目录冲突。"""
+    base = _task_id(intent)
+    candidate = base
+    index = 2
+    handoffs = project_dir / "handoffs"
+    while (handoffs / candidate).exists():
+        candidate = f"{base}-{index}"
+        index += 1
+    return candidate
+
+
 def _render_packet(
     *,
     prof: object,
@@ -513,6 +525,12 @@ def _next_stage(pb: dict, project_dir: Path, task: str) -> dict | None:
         if not _stage_complete(project_dir, task, stage):
             return stage
     return None
+
+
+def _task_done(project_dir: Path, task: str, pb: dict) -> bool:
+    """All playbook stages complete; used to avoid reusing a finished task."""
+    stages = [s for s in (pb.get("stages") or []) if isinstance(s, dict)]
+    return bool(stages) and all(_stage_complete(project_dir, task, s) for s in stages)
 
 
 def _normalize_task_body(body: str, status: str) -> str:
@@ -2045,7 +2063,14 @@ def conductor_start(
     if not task_id:
         active = str(project_state.get("active_task") or "").strip()
         same_playbook = str(project_state.get("playbook") or "").strip() == playbook_name
-        task_id = active if (active and same_playbook) else _task_id(intent)
+        active_done = bool(
+            active and same_playbook and project_dir.is_dir()
+            and _task_done(project_dir, active, pb)
+        )
+        task_id = (
+            active if (active and same_playbook and not active_done)
+            else _unique_task_id(intent, project_dir)
+        )
     if not dry_run:
         hr = init_handoff(project_name, task_id, vault_root=vault)
         if not hr.ok:

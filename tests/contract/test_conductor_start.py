@@ -181,6 +181,37 @@ def test_resume_reuses_active_task(tmp_path):
     assert second.data["changed"] == {}
 
 
+def test_done_task_is_not_reused(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    (vault / "playbooks" / "one_stage.yaml").write_text(
+        "name: one_stage\n"
+        "version: 1\n"
+        "description: test one-stage playbook\n"
+        "stages:\n"
+        "  - id: s1\n"
+        "    role: conductor\n"
+        "    entry: always\n"
+        "    outputs:\n"
+        "      - vault/projects/<p>/handoffs/<task>/one-stage.md\n"
+        "budgets:\n"
+        "  max_review_loops: 3\n"
+        "  max_questions_per_role: 8\n",
+        encoding="utf-8",
+    )
+    first = _start(profile, data, vault, playbook="one_stage", intent="onboard")
+    assert first.ok, first.to_dict()
+    task = first.data["task"]
+    assert conductor_stage_start(project="demo", stage_id="s1", vault_root=str(vault)).ok
+    out = vault / "projects" / "demo" / "handoffs" / task / "one-stage.md"
+    _fill_template(out)
+    finished = conductor_stage_finish(project="demo", stage_id="s1", vault_root=str(vault))
+    assert finished.ok, finished.to_dict()
+
+    second = _start(profile, data, vault, playbook="one_stage", intent="onboard")
+    assert second.ok, second.to_dict()
+    assert second.data["task"] != task
+
+
 def test_stage_start_creates_handoff_and_role(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")
