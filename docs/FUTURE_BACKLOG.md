@@ -59,7 +59,7 @@
 
 | 项 | 状态 | 触发/说明 |
 |---|---|---|
-| 剧本/角色紧凑索引（description/stages/purpose） | 待评估 | `playbook list`/`role list` 补 description；新增 `--brief`；避免每次读全部 YAML |
+| 剧本/角色紧凑索引（description/stages/purpose） | ✅ 已实现（2026-12-03） | `playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only；`conductor suggest` 带 description |
 | 自然语言意图 → 剧本选择 | 待评估 | 先规则/关键词 + `conductor suggest`；有真实误选样本再考虑分类器 |
 | 可视化自动拉起 + 实时页面 | 待评估 | `ui ensure` 已有；加 `--open`、conduct 自动 ensure、stage 耗时/角色产物；Web 优先 |
 | 记忆索引（需求→文件/文档/结论） | 待评估 | 先结构化 evidence_refs + knowledge/index + recall；图谱后置 |

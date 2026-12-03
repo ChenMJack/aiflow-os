@@ -54,6 +54,8 @@ def test_suggest_code_project_recommends_onboarding(tmp_path):
     assert rec["action"] == "start"
     assert rec["playbook"] == "existing_code_onboarding"
     assert rec["role"] == "project-analyst"
+    assert rec["description"]
+    assert all(alt["description"] for alt in r.data["alternatives"])
     assert r.data["needs_user_confirmation"] is True
     # 只读：不应创建 state
     assert not (vault / "projects" / "proj" / "state.yaml").exists()

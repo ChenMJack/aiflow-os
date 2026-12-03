@@ -108,11 +108,18 @@ def list_playbooks(*, vault_root: str | Path | None = None):
     items = []
     for path in sorted(base.glob("*.yaml")):
         pb, err = _load_playbook(path)
+        stages = [s for s in ((pb or {}).get("stages") or []) if isinstance(s, dict)]
         items.append({
             "name": path.stem,
             "path": str(path),
             "version": (pb or {}).get("version"),
-            "stages": len((pb or {}).get("stages") or []),
+            "description": (pb or {}).get("description") or "",
+            "stages": len(stages),
+            "stage_ids": [str(s.get("id")) for s in stages if s.get("id")],
+            "roles": sorted({
+                str(s.get("role")) for s in stages
+                if s.get("role") and str(s.get("role")) != "conductor"
+            }),
             "error": err,
         })
     warnings = []

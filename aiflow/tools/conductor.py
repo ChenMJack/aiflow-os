@@ -1674,6 +1674,13 @@ def _suggest_playbook(
     return first, ""
 
 
+def _playbook_description(name: str, vault: Path) -> str:
+    pb, err = _load_playbook(name, vault)
+    if err or pb is None:
+        return ""
+    return str(pb.get("description") or "")
+
+
 def conductor_suggest(
     *,
     profile: str | None = None,
@@ -1742,6 +1749,7 @@ def conductor_suggest(
             "action": "start",
             "intent": intent,
             "playbook": pb_name,
+            "description": _playbook_description(pb_name, vault),
             "role": role,
             "reason": reason,
             "command": (
@@ -1766,6 +1774,7 @@ def conductor_suggest(
             "action": "resume",
             "intent": None,
             "playbook": playbook_name,
+            "description": _playbook_description(playbook_name, vault),
             "role": role,
             "reason": f"state 有未完成 stage {active_stage!r}；resume 会复用 active_task",
             "command": f'aiflow conductor start --profile "{pp}" --vault-root "{vault}"',
@@ -1775,6 +1784,7 @@ def conductor_suggest(
             "action": "resume",
             "intent": None,
             "playbook": playbook_name,
+            "description": _playbook_description(playbook_name, vault),
             "role": str(state.get("role") or ""),
             "reason": "当前 playbook 没有未完成 stage；可 resume 汇总，或选择新路线",
             "command": f'aiflow conductor start --profile "{pp}" --vault-root "{vault}"',
@@ -1785,6 +1795,7 @@ def conductor_suggest(
             "action": "start",
             "intent": "onboard",
             "playbook": "existing_code_onboarding",
+            "description": _playbook_description("existing_code_onboarding", vault),
             "role": role,
             "reason": "检测到代码与项目类型；先做代码接管/初分析",
             "command": (
@@ -1798,6 +1809,7 @@ def conductor_suggest(
             "action": "start",
             "intent": "onboard",
             "playbook": "project_onboarding_docs",
+            "description": _playbook_description("project_onboarding_docs", vault),
             "role": role,
             "reason": "未检测到可识别代码；先从文档/资料清点开始",
             "command": (
@@ -1830,6 +1842,7 @@ def conductor_suggest(
         "",
         f"- action: `{recommended['action']}`",
         f"- playbook: `{recommended['playbook']}`",
+        f"- description: {recommended.get('description') or '(none)'}",
         f"- role: `{recommended['role']}`",
         f"- reason: {recommended['reason']}",
         f"- command: `{recommended['command']}`",
@@ -1840,6 +1853,7 @@ def conductor_suggest(
     for alt in alternatives:
         lines.append(
             f"- `{alt['intent']}` → `{alt['playbook']}` / `{alt['role']}`：{alt['reason']}"
+            f"（{alt.get('description') or 'no description'}）"
         )
     if getattr(prof, "name", "") and prof.name != project_name:
         lines.append(

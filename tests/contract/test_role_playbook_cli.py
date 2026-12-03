@@ -82,6 +82,11 @@ def test_list_and_show_role(tmp_path):
     r = list_roles(vault_root=vault)
     assert r.ok
     assert [x["name"] for x in r.data["roles"]] == ["demo"]
+    item = r.data["roles"][0]
+    assert item["purpose"] == "demo role"
+    assert item["stages"] == ["requirement"]
+    assert item["model"] == "default"
+    assert item["read_only"] is False
 
     s = show_role("demo", vault_root=vault)
     assert s.ok
@@ -143,6 +148,21 @@ def test_list_and_show_playbook(tmp_path):
     r = list_playbooks(vault_root=vault)
     assert r.ok
     assert [x["name"] for x in r.data["playbooks"]] == ["demo_pb"]
+    item = r.data["playbooks"][0]
+    assert item["description"] == "demo playbook"
+    assert item["stage_ids"] == ["s1"]
+    assert item["roles"] == ["demo"]
+
+    # conductor 是主 CC，不是可派发角色；索引里不列
+    with_conductor = _playbook("with_conductor")
+    with_conductor["stages"].append(
+        {"id": "s2", "role": "conductor", "outputs": ["handoffs/<task>/y.md"]}
+    )
+    _write(vault / "playbooks" / "with_conductor.yaml", with_conductor)
+    r = list_playbooks(vault_root=vault)
+    entry = next(x for x in r.data["playbooks"] if x["name"] == "with_conductor")
+    assert entry["stage_ids"] == ["s1", "s2"]
+    assert entry["roles"] == ["demo"]
     s = show_playbook("demo_pb", vault_root=vault)
     assert s.ok
     assert s.data["schema_errors"] == []
@@ -296,6 +316,7 @@ def test_cli_role_and_playbook(tmp_path, capsys):
     rc = main(["role", "list", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["roles"][0]["name"] == "demo"
+    assert payload["data"]["roles"][0]["purpose"] == "demo role"
 
     rc = main(["role", "validate", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())

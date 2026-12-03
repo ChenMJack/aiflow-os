@@ -62,7 +62,7 @@ eval:
 
 - **角色由剧本 stage 决定**，不是用户点名；用户只说目标。主 CC 进入 stage 后读该 stage 的 `role`，再加载对应 `role.yaml` / `SKILL.md`。
 - **不要为了选角色扫描整个 `vault/roles/`**。先看紧凑索引（角色名、`purpose`、适用 stage、`model`、工具边界），选中后再读全文。
-- 当前 `aiflow role list` 只输出 name/version/model；计划补 `purpose`/`stages`，作为索引数据源（见 `docs/FUTURE_BACKLOG.md`）。
+- `aiflow role list` 已输出 `purpose/stages/model/read_only`，可直接作为索引数据源；不要为了选角色读全部 `role.yaml`。
 - 跨角色“戴帽子”必须显式：`conductor role start --allow-hat` 并记录原因；默认拒绝 stage 角色不一致。
 - 修改角色 yaml/SKILL 后不需要重启 MCP；改 CC skills 需要重装并开新会话；改 Python 代码需要 Reload Window/重启。
 - 开发 aiflow 时：`vault_seed/roles/*` 是发行默认，需同步到 live `vault/`（`setup --seed-vault --force` 或手动复制）才生效；live `vault/` 立即生效。

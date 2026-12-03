@@ -69,7 +69,10 @@ def list_roles(*, vault_root: str | Path | None = None):
             "name": directory.name,
             "path": str(path),
             "version": (role or {}).get("version"),
+            "purpose": (role or {}).get("purpose"),
+            "stages": (role or {}).get("stages") or [],
             "model": (role or {}).get("model"),
+            "read_only": bool((role or {}).get("read_only")),
             "error": err,
         })
     return make_success(TOOL_NAME, data={"path": str(base), "roles": roles})

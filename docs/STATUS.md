@@ -91,7 +91,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | Windows 全量测试 | 待补 | 2026-12-03 基线 1794+54 为上一 HEAD；本轮新增 6 条角色/复审门禁测试未在 Windows 复跑 |
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
-| 自然语言路由/紧凑索引 | 部分 | `conductor suggest` 有启发式；`playbook/role list` 缺 description；选择规则见 `PLAYBOOKS.md` §2.1、`ROLES.md` §1.2 |
+| 自然语言路由/紧凑索引 | 部分 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；`conductor suggest` 带 description。自然语言分类仍是规则/启发式（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | Target | `ui ensure` daemon 已有；自动打开、实时页面、stage 耗时/角色产物未做；模型 token 需 CC 上报（`UI_WORKBENCH.md` §9.1） |
 | 记忆索引（需求→文件/文档/结论） | Target | 现有 knowledge/references/handoff evidence；跨需求记忆图谱未做 |
 | 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
@@ -115,6 +115,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；当时 Linux 1847+1，硬门禁后为 1853+1。
 2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。
 3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引/自然语言路由 → 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
+4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only；`conductor suggest` 带 description。
 
 ---
 
