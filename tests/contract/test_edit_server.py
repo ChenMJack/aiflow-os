@@ -438,3 +438,32 @@ def test_apply_blocked_by_stage_lock_saves_pending(live_server):
     r = apply_pending("role", "test-role", vault_root=vault, yes=True)
     assert r.ok, r.to_dict()
     assert "blocked change" in path.read_text(encoding="utf-8")
+
+
+def test_new_role_page_create_and_delete(live_server):
+    port, vault = live_server
+    status, body = _get(port, "/new/role")
+    assert status == 200 and "新建角色" in body and TOKEN in body
+
+    status, _body = _post(port, "/new/role/apply", {"token": TOKEN, "name": "ui-role"})
+    assert status == 200
+    role_path = vault / "roles" / "ui-role" / "role.yaml"
+    assert role_path.is_file()
+
+    status, _body = _post(port, "/roles/ui-role/delete", {"token": TOKEN})
+    assert status == 200
+    assert not (vault / "roles" / "ui-role").exists()
+
+
+def test_new_playbook_page_create_and_delete(live_server):
+    port, vault = live_server
+    status, body = _get(port, "/new/playbook")
+    assert status == 200 and "新建剧本" in body
+
+    status, _body = _post(port, "/new/playbook/apply", {"token": TOKEN, "name": "ui_playbook"})
+    assert status == 200
+    assert (vault / "playbooks" / "ui_playbook.yaml").is_file()
+
+    status, _body = _post(port, "/playbooks/ui_playbook/delete", {"token": TOKEN})
+    assert status == 200
+    assert not (vault / "playbooks" / "ui_playbook.yaml").exists()

@@ -26,7 +26,9 @@ from aiflow.core import session_lock
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.state_machine import PHASES, allowed_targets
 from aiflow.core.vault_schema import INDUSTRIES, MODES, ROLES
-from aiflow.tools.asset_edit import KINDS, _asset_path, _vault_root, history, rollback
+from aiflow.tools.asset_edit import (
+    KINDS, _asset_path, _vault_root, create_asset, delete_asset, history, rollback,
+)
 
 TOOL_NAME = "edit_serve"
 
@@ -773,7 +775,10 @@ def _playbook_form(assets: dict, name: str, playbook: dict, token: str, result=N
 <p class="sub">{_esc(playbook.get("description") or "按阶段编排角色与产物。")}</p></div>
 <div class="actions"><a class="btn" href="/playbooks">← 剧本列表</a>
 <a class="btn" href="/edit/playbook/{_esc(name)}">YAML 高级模式</a>
-<a class="btn" href="/history/playbook/{_esc(name)}">历史版本</a></div></div>
+<a class="btn" href="/history/playbook/{_esc(name)}">历史版本</a>
+<form method="post" action="/playbooks/{_esc(name)}/delete" data-confirm="确认删除该剧本？会移到 .history/trash，可回滚。">
+<input type="hidden" name="token" value="{_esc(token)}">
+<button class="btn btn-danger" type="submit">删除剧本</button></form></div></div>
 {_result_panel(result)}
 <div class="callout"><b>先看流程：</b>点角色卡片进入角色编辑；拖动卡片或用 ↑/↓ 调整顺序；
 <b>阶段细节、预算和保存</b>在下方滚动区域。</div>
@@ -947,7 +952,10 @@ def _role_form(assets: dict, name: str, role: dict, token: str, result=None) -> 
 <div class="page-head"><div><h1>角色：{_esc(name)}</h1>
 <p class="sub">这里是角色的“工作契约”：它读什么、交什么、不许做什么。改完先预览，再保存。</p></div>
 <div class="actions"><a class="btn" href="/roles">← 角色列表</a>
-<a class="btn" href="/history/role/{_esc(name)}">历史版本</a></div></div>
+<a class="btn" href="/history/role/{_esc(name)}">历史版本</a>
+<form method="post" action="/roles/{_esc(name)}/delete" data-confirm="确认删除该角色？会移到 .history/trash，可回滚。">
+<input type="hidden" name="token" value="{_esc(token)}">
+<button class="btn btn-danger" type="submit">删除角色</button></form></div></div>
 {_result_panel(result)}
 <form method="post" data-dirty class="card">
 <input type="hidden" name="token" value="{_esc(token)}">
@@ -1019,7 +1027,8 @@ def _roles_page(assets: dict, vault: Path) -> str:
         )
     body = (
         '<div class="page-head"><div><h1>角色</h1>'
-        '<p class="sub">角色 = 一类工作的契约。先写清“读什么/交什么/禁止什么”，再让主 CC 派工。</p></div></div>'
+        '<p class="sub">角色 = 一类工作的契约。先写清“读什么/交什么/禁止什么”，再让主 CC 派工。</p></div>'
+        '<div class="actions"><a class="btn btn-primary" href="/new/role">新建角色</a></div></div>'
         '<div class="grid">' + ("".join(cards) or '<div class="card">（暂无角色）</div>') + '</div>'
     )
     return _layout("角色", body, assets, active="roles")
@@ -1088,10 +1097,35 @@ def _playbooks_page(assets: dict) -> str:
         )
     body = (
         '<div class="page-head"><div><h1>剧本</h1>'
-        '<p class="sub">剧本 = 阶段顺序 + 每阶段用哪个角色 + 产物。第二批会做拖拽卡片。</p></div></div>'
+        '<p class="sub">剧本 = 阶段顺序 + 每阶段用哪个角色 + 产物。第二批会做拖拽卡片。</p></div>'
+        '<div class="actions"><a class="btn btn-primary" href="/new/playbook">新建剧本</a></div></div>'
         '<div class="grid">' + ("".join(cards) or '<div class="card">（暂无剧本）</div>') + '</div>'
     )
     return _layout("剧本", body, assets, active="playbooks")
+
+
+def _new_asset_form(assets: dict, kind: str, token: str, result=None) -> str:
+    is_role = kind == "role"
+    label = "角色" if is_role else "剧本"
+    back = "/roles" if is_role else "/playbooks"
+    pattern = r"[a-z][a-z0-9_-]*" if is_role else r"[a-z][a-z0-9_]*"
+    body = f"""
+<div class="page-head"><div><h1>新建{label}</h1>
+<p class="sub">先创建最小可用{label}；创建后再进编辑页补职责、阶段、工具与禁止项。</p></div>
+<div class="actions"><a class="btn" href="{back}">← {label}列表</a></div></div>
+{_result_panel(result)}
+<form method="post" action="/new/{kind}/apply" class="card">
+<input type="hidden" name="token" value="{_esc(token)}">
+<div class="form-grid">
+  <div class="field"><label>名称</label>
+    <input type="text" name="name" required pattern="{pattern}" placeholder="例如 {'reviewer' if is_role else 'feature_flow'}">
+    <div class="help">小写字母开头；{'可含 - _' if is_role else '只含小写/数字/_'}；创建后改名需删掉重建。</div>
+  </div>
+</div>
+<p class="actions"><button class="btn btn-primary" type="submit" data-confirm="确认创建？">创建{label}</button></p>
+</form>
+"""
+    return _layout(f"新建{label}", body, assets, active="roles" if is_role else "playbooks")
 
 
 def _projects_page(assets: dict, vault: Path) -> str:
@@ -1269,6 +1303,12 @@ def _handler_factory(vault: Path, token: str):
             self.end_headers()
             self.wfile.write(payload)
 
+        def _redirect(self, path: str) -> None:
+            self.send_response(303)
+            self.send_header("Location", path)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
         def _assets(self) -> dict:
             return _asset_list(vault)
 
@@ -1352,6 +1392,12 @@ def _handler_factory(vault: Path, token: str):
                 return
             if path == "/guide":
                 self._send(200, _guide_page(assets))
+                return
+            if path == "/new/role":
+                self._send(200, _new_asset_form(assets, "role", token))
+                return
+            if path == "/new/playbook":
+                self._send(200, _new_asset_form(assets, "playbook", token))
                 return
             if path == "/roles":
                 self._send(200, _roles_page(assets, vault))
@@ -1472,6 +1518,50 @@ def _handler_factory(vault: Path, token: str):
         def do_POST(self):  # noqa: N802
             path = urlsplit(self.path).path
             assets = self._assets()
+            if path in ("/new/role/apply", "/new/playbook/apply"):
+                form = self._form()
+                if form is None:
+                    self._send(413, _layout("请求过大", "<p class='bad'>请求体无效或过大。</p>", assets))
+                    return
+                if not self._check_token(form):
+                    self._forbidden()
+                    return
+                kind = "role" if path == "/new/role/apply" else "playbook"
+                name = str(form.get("name") or "").strip()
+                result = create_asset(kind, name, vault_root=vault, yes=True)
+                if result.ok:
+                    self._redirect(f"/roles/{name}" if kind == "role" else f"/playbooks/{name}")
+                else:
+                    self._send(200, _new_asset_form(assets, kind, token, result=result))
+                return
+            if path.startswith("/roles/") and path.endswith("/delete"):
+                parts = path[len("/roles/"):].split("/")
+                if len(parts) == 2 and parts[0]:
+                    form = self._form()
+                    if form is None or not self._check_token(form):
+                        self._forbidden()
+                        return
+                    result = delete_asset("role", parts[0], vault_root=vault, yes=True)
+                    if result.ok:
+                        self._redirect("/roles")
+                    else:
+                        role = _load_role(vault, parts[0]) or {}
+                        self._send(200, _role_form(assets, parts[0], role, token, result=result))
+                    return
+            if path.startswith("/playbooks/") and path.endswith("/delete"):
+                parts = path[len("/playbooks/"):].split("/")
+                if len(parts) == 2 and parts[0]:
+                    form = self._form()
+                    if form is None or not self._check_token(form):
+                        self._forbidden()
+                        return
+                    result = delete_asset("playbook", parts[0], vault_root=vault, yes=True)
+                    if result.ok:
+                        self._redirect("/playbooks")
+                    else:
+                        playbook = _load_playbook(vault, parts[0]) or {}
+                        self._send(200, _playbook_form(assets, parts[0], playbook, token, result=result, vault=vault))
+                    return
             if path.startswith("/projects/") and path.endswith(("/preview", "/apply")):
                 parts = path[len("/projects/"):].split("/")
                 if len(parts) == 2 and parts[0]:

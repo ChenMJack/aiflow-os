@@ -100,6 +100,8 @@ next:
 
 ---
 
+**新建/删除**：`aiflow edit create playbook <name> [--from <yaml>] [--yes]`；`aiflow edit delete playbook <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/playbook`。
+
 ## 4. 路线协商与中途变更
 
 ### 4.1 提议

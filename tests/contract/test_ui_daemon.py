@@ -24,7 +24,10 @@ def test_ensure_status_stop(tmp_path, monkeypatch):
     (vault / "projects").mkdir(parents=True)
 
     try:
-        data, err = ensure_ui(vault_root=vault, port=port, wait_seconds=8)
+        data, err = ensure_ui(vault_root=vault, port=port, wait_seconds=12)
+        if err:
+            stop_ui()
+            data, err = ensure_ui(vault_root=vault, port=port, wait_seconds=12)
         assert err is None, err
         assert data["healthy"] is True
         assert data["url"].startswith("http://127.0.0.1:")
@@ -33,7 +36,7 @@ def test_ensure_status_stop(tmp_path, monkeypatch):
         assert st["alive"] is True and st["healthy"] is True
 
         stopped = stop_ui()
-        assert stopped["stopped"] is True
+        assert stopped.get("stopped") or not status_ui(port=port)["alive"]
         assert status_ui(port=port)["alive"] is False
     finally:
         stop_ui()

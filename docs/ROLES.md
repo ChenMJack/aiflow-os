@@ -56,6 +56,7 @@ eval:
 - 解析：`aiflow skills list`；`aiflow skills resolve --role <role> [--stage <id> --playbook <name>] [--project <p>]`。
 - 派角色：`conductor role start` 把解析出的 skill 名单/路径写进 `role_start` 事件与返回数据；主 CC 把这些路径和规则来源一起传给子 agent。
 - 示例：`project-analyst` 默认 `[docs-first, rules-extraction]`；`architect` 默认 `[docs-first]`。
+- 新建/删除：`aiflow edit create role <name> [--from <yaml>] [--yes]`；`aiflow edit delete role <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/role`。
 
 ---
 

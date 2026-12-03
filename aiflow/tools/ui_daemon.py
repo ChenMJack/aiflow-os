@@ -129,6 +129,14 @@ def ensure_ui(*, vault_root=None, port: int = 8766, wait_seconds: float = 5.0) -
         if proc.poll() is not None:
             break
         time.sleep(0.1)
+    try:
+        proc.terminate()
+    except OSError:
+        pass
+    try:
+        pid_path.unlink()
+    except OSError:
+        pass
     return None, f"ui did not become healthy on 127.0.0.1:{port}; see {log_path}"
 
 

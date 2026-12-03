@@ -1,6 +1,6 @@
 # UI 工作台与角色工作流可视化（草案）
 
-> 层级：L2 计划｜状态：🚧 P0/P1 已实现（2026-12-02）；P2 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 计划｜状态：🚧 P0/P1/P2 已实现（2026-12-03）；P3/P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 > 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
@@ -228,10 +228,14 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 验收：`test_session_lock.py`、`test_edit_server.py`（409+pending+apply）、`test_ui_daemon.py`、`test_defaults.py`（autostart）。
 - 未做：UI pending 列表页（当前 CLI）；conductor 自动拉起 daemon（仅配置，由 VS Code task/用户调用）。
 
-### P2：资产生命周期
+### P2：资产生命周期 ✅ 2026-12-03
 
-- 新建/删除角色与剧本（UI + CLI），模板 + schema + history/trash。
-- 验收：UI 新建角色/剧本 → 被 conductor 识别；删除可回滚；非法输入零写入。
+- CLI：`aiflow edit create role|playbook <name> [--from <yaml>] [--yes] [--force]`；`aiflow edit delete role|playbook <name> [--yes]`。
+- 模板：role 写 `role.yaml` + 最小 `SKILL.md`；playbook 写 conductor 起点的最小流程；schema 校验失败零写入。
+- 删除：移到 `vault/.history/trash/<kind>/<name>/<ts>/`；stage 锁新鲜时拒绝；默认 dry-run。
+- UI：`/new/role`、`/new/playbook` 表单；角色/剧本页“删除”按钮（token + confirm）。
+- 验收：`test_asset_lifecycle.py` + `test_edit_server.py`（create/delete）；全量通过。
+- 未做：重命名；UI pending 列表页。
 
 ### P3：对话 bridge
 
@@ -298,4 +302,4 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ---
 
-_最后更新：2026-12-02｜P0/P1 已实现（role 事件/时间线/stage 锁/pending/daemon）；P2（资产生命周期）待做。_
+_最后更新：2026-12-03｜P0/P1/P2 已实现（role 事件/时间线/锁/pending/daemon/资产新建删除）；P3/P4 待做。_

@@ -16,6 +16,7 @@ from __future__ import annotations
 import difflib
 import os
 import re
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -324,3 +325,188 @@ def rollback(
     except OSError as exc:
         return _failure(f"rollback write failed: {exc}", data=data)
     return make_success(TOOL_NAME, data={**data, "dry_run": False, "backup": str(backup)})
+
+def _role_template(name: str) -> dict:
+    return {
+        "name": name,
+        "version": 1,
+        "purpose": "TODO: 一句话职责",
+        "stages": ["development"],
+        "model": "default",
+        "inputs": ["state.yaml"],
+        "outputs": ["handoffs/<task>/summary.md"],
+        "read_first": ["state.yaml"],
+        "do_not_read": [".env / 凭据 / 私钥"],
+        "recommended_tools": ["brief", "retrieve"],
+        "forbidden_actions": ["write_project", "deploy", "flash", "commit", "push"],
+        "question_protocol": {"batch": True, "max_rounds": 3, "max_questions_per_round": 8},
+        "stop_rules": {"max_tool_calls": 20, "max_wall_minutes": 30},
+        "handoff": {"to": ["reviewer"], "files": ["summary.md"]},
+        "eval": {"scenarios": ["C1"]},
+    }
+
+
+def _role_skill_template(name: str) -> str:
+    return f"""---
+name: {name}
+description: TODO: 角色视角与检查表
+---
+
+# {name}
+
+## 视角
+
+TODO：这个角色回答什么问题。
+
+## 检查表
+
+- TODO
+
+## 禁止
+
+- 不写项目、不部署、不提交
+"""
+
+
+def _playbook_template(name: str) -> dict:
+    return {
+        "name": name,
+        "version": 1,
+        "description": "TODO: 一句话流程",
+        "stages": [{
+            "id": "start",
+            "role": "conductor",
+            "entry": "user starts this playbook",
+            "outputs": ["vault/projects/<p>/handoffs/<task>/summary.md"],
+        }],
+        "budgets": {
+            "max_review_loops": 3,
+            "max_questions_per_role": 8,
+            "max_question_rounds": 3,
+        },
+    }
+
+
+def create_asset(
+    kind: str,
+    name: str,
+    *,
+    from_file: str | Path | None = None,
+    vault_root=None,
+    yes: bool = False,
+    force: bool = False,
+):
+    """创建一个新的 role/playbook（默认 dry-run）；role 同时写最小 SKILL.md。"""
+    if kind not in ("role", "playbook"):
+        return _failure(f"create supports role/playbook, not {kind!r}")
+    regex = _name_re(kind)
+    if not regex.fullmatch(name or "") or name in {".", ".."}:
+        return _failure(f"invalid {kind} name: {name!r}")
+    vault = _vault_root(vault_root)
+    path = _asset_path(kind, name, vault)
+    if path.exists() and not force:
+        return _failure(
+            f"{kind} already exists: {path}",
+            actions=["use `aiflow edit ...` to modify it, or pass --force"],
+        )
+    if path.exists() and force and from_file is None:
+        return _failure(
+            f"{kind} already exists: {path}",
+            actions=["pass --from <yaml> to overwrite with history, or delete it first"],
+        )
+
+    if from_file is not None:
+        source = Path(from_file).expanduser()
+        if not source.is_file():
+            return _failure(f"source YAML not found: {source}")
+        try:
+            text = source.read_text(encoding="utf-8")
+        except OSError as exc:
+            return _failure(f"cannot read {source}: {exc}")
+        data, err = _load_yaml_text(text)
+        if err:
+            return _failure(f"{source}: {err}")
+        source_display = str(source)
+    else:
+        data = _role_template(name) if kind == "role" else _playbook_template(name)
+        text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+        source_display = "(built-in template)"
+
+    errors = _validate(kind, data or {}, name, vault, None, force=False)
+    result = {
+        "kind": kind,
+        "name": name,
+        "path": str(path),
+        "source": source_display,
+        "validation_errors": errors,
+        "dry_run": not yes,
+        "created": False,
+    }
+    if errors:
+        return _failure(
+            f"{kind} validation failed ({len(errors)} error(s))",
+            actions=["fix the YAML and re-run; nothing was written"],
+            data=result,
+        )
+    if not yes:
+        return make_success(TOOL_NAME, data=result)
+
+    if path.exists() and force and from_file is not None:
+        return edit(kind, name, from_file=from_file, vault_root=vault, yes=True, force=False)
+    try:
+        _atomic_write(path, text)
+        if kind == "role":
+            skill_path = vault / "roles" / name / "SKILL.md"
+            if not skill_path.exists():
+                _atomic_write(skill_path, _role_skill_template(name))
+        result["created"] = True
+    except OSError as exc:
+        return _failure(f"write failed: {exc}", data=result)
+    return make_success(TOOL_NAME, data={**result, "dry_run": False})
+
+
+def delete_asset(kind: str, name: str, *, vault_root=None, yes: bool = False):
+    """把 role/playbook 移到 vault/.history/trash/（默认 dry-run）。"""
+    if kind not in ("role", "playbook"):
+        return _failure(f"delete supports role/playbook, not {kind!r}")
+    regex = _name_re(kind)
+    if not regex.fullmatch(name or "") or name in {".", ".."}:
+        return _failure(f"invalid {kind} name: {name!r}")
+    vault = _vault_root(vault_root)
+    path = _asset_path(kind, name, vault)
+    if not path.exists():
+        return _failure(f"{kind} not found: {path}")
+    from aiflow.core import session_lock
+
+    locks = session_lock.active_locks(vault)
+    if locks:
+        lock = locks[0]
+        return _failure(
+            f"stage {lock.get('stage')!r} (project {lock.get('project')!r}) is running; "
+            "finish it before deleting assets"
+        )
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    target_dir = vault / ".history" / "trash" / kind / name / stamp
+    result = {
+        "kind": kind,
+        "name": name,
+        "path": str(path),
+        "trash": str(target_dir),
+        "dry_run": not yes,
+        "deleted": False,
+    }
+    if not yes:
+        return make_success(TOOL_NAME, data=result)
+    try:
+        target_dir.parent.mkdir(parents=True, exist_ok=True)
+        source = path if kind == "playbook" else path.parent
+        if kind == "playbook":
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target = target_dir / path.name
+        else:
+            target = target_dir
+        shutil.move(str(source), str(target))
+        result["deleted"] = True
+    except OSError as exc:
+        return _failure(f"move to trash failed: {exc}", data=result)
+    return make_success(TOOL_NAME, data={**result, "dry_run": False})

@@ -698,6 +698,22 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_pending_apply.add_argument("name")
     sp_pending_apply.add_argument("--vault-root", default=None)
     sp_pending_apply.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+    sp_edit_create = edit_sub.add_parser("create", help="create a new role/playbook (default dry-run)")
+    create_sub = sp_edit_create.add_subparsers(dest="create_kind", metavar="<kind>", required=True)
+    for _kind in ("role", "playbook"):
+        _p = create_sub.add_parser(_kind, help=f"create a new {_kind}")
+        _p.add_argument("name")
+        _p.add_argument("--from", dest="from_file", default=None)
+        _p.add_argument("--vault-root", default=None)
+        _p.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+        _p.add_argument("--force", action="store_true", help="overwrite existing (requires --from)")
+    sp_edit_delete = edit_sub.add_parser("delete", help="move role/playbook to trash (default dry-run)")
+    delete_sub = sp_edit_delete.add_subparsers(dest="delete_kind", metavar="<kind>", required=True)
+    for _kind in ("role", "playbook"):
+        _p = delete_sub.add_parser(_kind, help=f"delete a {_kind}")
+        _p.add_argument("name")
+        _p.add_argument("--vault-root", default=None)
+        _p.add_argument("--yes", action="store_true", help="actually move to trash; default dry-run")
     sp_edit_serve = edit_sub.add_parser("serve", help="local YAML edit UI (loopback + token)")
     sp_edit_serve.add_argument("--host", default="127.0.0.1")
     sp_edit_serve.add_argument("--port", type=int, default=8766)
@@ -2447,7 +2463,9 @@ def _cmd_role(args) -> int:
 
 
 def _cmd_edit(args) -> int:
-    from aiflow.tools.asset_edit import KINDS, edit, history, rollback
+    from aiflow.tools.asset_edit import (
+        KINDS, create_asset, delete_asset, edit, history, rollback,
+    )
 
     cmd = args.edit_cmd
     if cmd == "serve":
@@ -2458,7 +2476,18 @@ def _cmd_edit(args) -> int:
         )
         print(result.to_json())
         return 0 if result.ok else 1
-    if cmd == "pending":
+    if cmd == "create":
+        result = create_asset(
+            args.create_kind, args.name,
+            from_file=args.from_file, vault_root=args.vault_root,
+            yes=args.yes, force=args.force,
+        )
+    elif cmd == "delete":
+        result = delete_asset(
+            args.delete_kind, args.name,
+            vault_root=args.vault_root, yes=args.yes,
+        )
+    elif cmd == "pending":
         from aiflow.tools.pending import apply_pending, list_pending
         if args.pending_cmd == "list":
             result = list_pending(vault_root=args.vault_root)
