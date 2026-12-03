@@ -123,6 +123,8 @@ done/maintenance → requirement（新需求/回归）
 
 它**不写 state、不自动切换 stage/playbook**。主 CC 先展示建议，用户确认后再 `conductor start`。
 
+`aiflow conductor status [--project <p>] [--profile <p>] [--vault-root <v>]` 是只读状态摘要（与 `aiflow dashboard` 同源）：当前 phase/playbook/task/stage/角色/下一个 stage；不写 state。省略 `--project` 时按 profile/cwd 自动解析已 attach 的项目，解析不到会给出下一步命令。
+
 ### 6.1 提议
 
 **主 CC 选的是剧本/路线，不是单个工具；工具由角色按契约使用。** 主 CC 读意图 + state + playbook，提 1-2 条路线：

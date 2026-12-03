@@ -205,7 +205,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case = sub.add_parser("case", help="case file save/list/show/search")
     case_sub = sp_case.add_subparsers(dest="case_cmd", metavar="<subcommand>")
     sp_case_save = case_sub.add_parser("save", help="save a redacted case file (tool-side)")
-    sp_case_save.add_argument("--profile", required=True)
+    sp_case_save.add_argument("--profile", default=None, help="optional; resolved from cwd when omitted")
     sp_case_save.add_argument("--title", required=True)
     sp_case_save.add_argument("--symptom", required=True, help="the user's original words")
     sp_case_save.add_argument("--board", default="")
@@ -220,17 +220,17 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case_save.add_argument("--tag", action="append", dest="tags", default=[])
 
     sp_case_list = case_sub.add_parser("list", help="list saved cases (newest first)")
-    sp_case_list.add_argument("--profile", required=True)
+    sp_case_list.add_argument("--profile", default=None, help="optional; resolved from cwd when omitted")
     sp_case_list.add_argument("--limit", type=int, default=50)
     sp_case_list.add_argument("--json", action="store_true")
 
     sp_case_show = case_sub.add_parser("show", help="show one case file")
-    sp_case_show.add_argument("--profile", required=True)
+    sp_case_show.add_argument("--profile", default=None, help="optional; resolved from cwd when omitted")
     sp_case_show.add_argument("case_id")
     sp_case_show.add_argument("--json", action="store_true")
 
     sp_case_search = case_sub.add_parser("search", help="keyword search saved cases")
-    sp_case_search.add_argument("--profile", required=True)
+    sp_case_search.add_argument("--profile", default=None, help="optional; resolved from cwd when omitted")
     sp_case_search.add_argument("query")
     sp_case_search.add_argument("--limit", type=int, default=20)
     sp_case_search.add_argument("--json", action="store_true")
@@ -595,6 +595,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_suggest.add_argument("--vault-root", default=None)
     sp_c_suggest.add_argument("--data-root", default=None)
     sp_c_suggest.add_argument("--json", action="store_true")
+    sp_c_status = cond_sub.add_parser(
+        "status",
+        help="read-only project status (phase/stage/role/next; same source as dashboard)",
+    )
+    sp_c_status.add_argument("--profile", default=None)
+    sp_c_status.add_argument("--project", default=None)
+    sp_c_status.add_argument("--vault-root", default=None)
+    sp_c_status.add_argument("--data-root", default=None)
+    sp_c_status.add_argument("--json", action="store_true")
     sp_c_ctx = cond_sub.add_parser(
         "context",
         help="one call: modules + symbol/file hits for a query",
@@ -1486,10 +1495,17 @@ def _cmd_case(args) -> int:
     from aiflow.tools.casefile import list_cases, save_case, search_cases, show_case
 
     t0 = time.monotonic()
+    profile = _profile_or_resolve(getattr(args, "profile", None))
+    if not profile:
+        print(
+            "error: no profile found; pass --profile <path> or run aiflow init",
+            file=sys.stderr,
+        )
+        return 2
     cmd = getattr(args, "case_cmd", None)
     if cmd == "search":
-        r = search_cases(args.profile, args.query, limit=args.limit)
-        _record_cli("case", r, t0, profile=args.profile, action="search")
+        r = search_cases(profile, args.query, limit=args.limit)
+        _record_cli("case", r, t0, profile=profile, action="search")
         if args.json or not r.ok:
             print(r.to_json())
         elif not r.data["matches"]:
@@ -1501,8 +1517,8 @@ def _cmd_case(args) -> int:
                     print(f"  {match['snippet']}")
         return 0 if r.ok else 1
     if cmd == "list":
-        r = list_cases(args.profile, limit=args.limit)
-        _record_cli("case", r, t0, profile=args.profile, action="list")
+        r = list_cases(profile, limit=args.limit)
+        _record_cli("case", r, t0, profile=profile, action="list")
         if args.json or not r.ok:
             print(r.to_json())
         elif not r.data["cases"]:
@@ -1512,8 +1528,8 @@ def _cmd_case(args) -> int:
                 print(f"{case['id']}  {case['created_at']}  {case['title']}")
         return 0 if r.ok else 1
     if cmd == "show":
-        r = show_case(args.profile, args.case_id)
-        _record_cli("case", r, t0, profile=args.profile, action="show")
+        r = show_case(profile, args.case_id)
+        _record_cli("case", r, t0, profile=profile, action="show")
         if args.json or not r.ok:
             print(r.to_json())
         else:
@@ -1523,7 +1539,7 @@ def _cmd_case(args) -> int:
         return 0 if r.ok else 1
     if cmd == "save":
         r = save_case(
-            args.profile,
+            profile,
             title=args.title,
             symptom=args.symptom,
             board=args.board,
@@ -1537,7 +1553,7 @@ def _cmd_case(args) -> int:
             unknown=args.unknown,
             tags=args.tags,
         )
-        _record_cli("case", r, t0, profile=args.profile, action="save")
+        _record_cli("case", r, t0, profile=profile, action="save")
         print(r.to_json())
         return 0 if r.ok else 1
     print("error: case subcommand required (save|list|show|search)", file=sys.stderr)
@@ -2580,8 +2596,23 @@ def _cmd_conductor(args) -> int:
         conductor_stage_finish,
         conductor_stage_start,
         conductor_start,
+        conductor_status,
         conductor_suggest,
     )
+    if args.conductor_cmd == "status":
+        r = conductor_status(
+            profile=args.profile,
+            project=args.project,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+        )
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("text") or r.to_json())
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.conductor_cmd == "suggest":
         r = conductor_suggest(
             profile=args.profile,

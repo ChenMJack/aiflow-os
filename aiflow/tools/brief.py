@@ -18,6 +18,7 @@ from typing import Any
 
 from aiflow.core import registry
 from aiflow.core.profile import load_profile, validate_profile
+from aiflow.core.rag_env import rag_environment
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.workflow_engine import select_workflow
 from aiflow.tools.adapters import load_adapters
@@ -236,6 +237,9 @@ def render_brief(data: dict[str, Any]) -> str:
         ])
         if knowledge.get("error"):
             lines.append(f"- error: {knowledge['error']}")
+    rag = data.get("rag") or {}
+    if rag:
+        lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])
     return "\n".join(lines)
 
 
@@ -349,6 +353,8 @@ def brief(
         "validation": validation.to_dict() if validation is not None else None,
         "gaps": list(scan.gaps),
         "project_docs": _project_docs(root),
+        # 与 doctor 共用同一事实/措辞；RAG 可选，缺失不改变 brief 的 ok。
+        "rag": rag_environment(),
     }
 
     if prof is not None:

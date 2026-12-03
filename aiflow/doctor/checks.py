@@ -27,6 +27,7 @@ from typing import Any
 
 from aiflow.core.proc import run_capture
 from aiflow.core.profile import load_profile
+from aiflow.core.rag_env import rag_environment
 
 
 @dataclass
@@ -88,30 +89,6 @@ class DoctorReport:
 # 本机检查
 # ---------------------------------------------------------------------------
 
-def _find_rag_model() -> Path | None:
-    """按 embedder 的真实顺序定位 bge-m3：工具侧 data/models 优先，旧 ~/.aiflow 回退。"""
-    from aiflow.core.paths import MODELS_DIR
-
-    candidates = [
-        Path(MODELS_DIR) / "bge-m3",
-        Path.home() / ".aiflow" / "models" / "bge-m3",
-    ]
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    return None
-
-
-def _module_available(name: str) -> bool:
-    """模块是否可导入；优先 sys.modules（测试会注入 fake），否则 find_spec。"""
-    if name in sys.modules:
-        return sys.modules[name] is not None
-    try:
-        return importlib.util.find_spec(name) is not None
-    except (ImportError, ValueError):
-        return False
-
-
 _WIN_GIT_SSH_CACHE: dict[str, tuple[bool, str]] = {}
 
 
@@ -144,34 +121,19 @@ def check_local(report: DoctorReport) -> None:
     else:
         report.add("git", "warn", "git not found (workspace.vcs needs it)")
 
-    # ==== RAG 环境自检与一键安装（阶段 13）====
+    # ==== RAG 环境自检（阶段 13；ADR-056 可选）====
     # 只做可用性探测，不 import lancedb/sentence-transformers；后者会连带
     # 加载 torch（数秒），doctor 无权为“检查”付这个成本。
-    if _module_available("lancedb") and _module_available("sentence_transformers"):
+    # RAG 可选：缺失记 info，不参与 ok / 退出码；提示与 brief 共用 rag_env。
+    env = rag_environment()
+    if env["deps_available"]:
         report.add("rag_deps", "ok", "RAG 依赖已安装")
-        model_path = _find_rag_model()
-        if model_path is not None:
-            report.add("rag_model", "ok", f"RAG 模型已就位: {model_path}")
+        if env["model_path"]:
+            report.add("rag_model", "ok", f"RAG 模型已就位: {env['model_path']}")
         else:
-            report.add("rag_model", "warn", "缺少 bge-m3 模型；请用 runtime add-rag 或放入 data/models/bge-m3")
+            report.add("rag_model", "info", env["message"])
     else:
-        try:
-            from aiflow.tools.rag_addon import detect_runtime_root
-
-            in_runtime = detect_runtime_root() is not None
-        except Exception:
-            in_runtime = False
-        hint = (
-            "如需启用，请运行: aiflow runtime add-rag --from <addon.tar.gz> "
-            "[--model-from <models.tar.gz>] --yes"
-            if in_runtime
-            else "如需启用，请手动执行: pip install -e \".[rag]\""
-        )
-        report.add(
-            "rag_deps",
-            "warn",
-            f"未安装 RAG 依赖 (lancedb, sentence-transformers)。{hint}",
-        )
+        report.add("rag_deps", "info", env["message"])
 
     # ==== Windows 专项检查（阶段 11.5）====
     if platform.system() == "Windows":

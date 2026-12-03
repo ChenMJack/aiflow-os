@@ -1466,6 +1466,69 @@ def conductor_context(
     )
 
 
+def conductor_status(
+    *,
+    profile: str | None = None,
+    project: str | None = None,
+    vault_root: str | Path | None = None,
+    data_root: str | Path | None = None,
+):
+    """只读状态：解析当前项目并返回 dashboard 摘要（阶段/角色/下一步）。
+
+    与 `aiflow dashboard` 同源，但允许从 cwd/profile 自动解析项目名；
+    不写 state/events，不推进 stage。
+    """
+    from aiflow.tools.dashboard import build_dashboard, render_text
+
+    vault = _vault_root(vault_root)
+    name = (project or "").strip()
+    resolved_from = "project" if name else ""
+
+    if not name:
+        pp: Path | None = None
+        if profile:
+            pp = Path(profile).expanduser()
+            if not pp.is_absolute():
+                pp = (Path.cwd() / pp).resolve()
+        else:
+            found = resolve_profile_path(Path.cwd())
+            pp = Path(found) if found else _profile_in_data_root(data_root, Path.cwd())
+
+        if pp is not None and pp.is_file():
+            try:
+                prof = load_profile(pp)
+            except Exception as e:  # noqa: BLE001 - 坏 profile 直接报给用户
+                return _failure(f"cannot load profile {pp}: {e}")
+            name = _project_for_root(vault, prof.root) or (prof.name or "").strip()
+            resolved_from = "profile" if name else ""
+
+        if not name:
+            name = _project_for_root(vault, Path.cwd()) or ""
+            resolved_from = "cwd" if name else ""
+
+    if not name:
+        return _failure(
+            "cannot resolve a vault project (no --project and no attached profile for cwd)",
+            actions=[
+                "pass --project <name>",
+                "run `aiflow conductor start ...` to attach/record a project first",
+                "list projects with `aiflow dashboard`",
+            ],
+        )
+
+    data, err = build_dashboard(name, vault_root=vault)
+    if err:
+        return _failure(
+            err,
+            actions=["check the project name with `aiflow dashboard` or pass --project"],
+        )
+    assert data is not None
+    payload = dict(data)
+    payload["resolved_from"] = resolved_from or "project"
+    payload["text"] = render_text(data)
+    return make_success(TOOL_NAME, data=payload)
+
+
 def _suggest_playbook(
     name: str,
     vault: Path,
