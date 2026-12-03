@@ -1,6 +1,6 @@
-# 真实使用测试协议（总 CC 开子 CC 模拟用户）
+# 真实使用测试协议（总 CC 开子 CC 模拟用户，子 CC 再开孙 CC 当角色）
 
-> 层级：L2 操作/评估｜状态：✅ 当前有效｜必读：下一轮真实使用测试时读｜最后更新：2026-12-02
+> 层级：L2 操作/评估｜状态：✅ 当前有效｜必读：下一轮真实使用测试时读｜最后更新：2026-12-03
 > 目的：测“**真实用起来是否顺手**”，不是再测功能是否存在。
 > 背景评估见 `docs/EVOLUTION.md` 附录「真实使用可用性评估（2026-12-02）」。
 
@@ -8,9 +8,17 @@
 
 ## 0. 一句话
 
-**总 CC 只给用户级目标和路径，开一个子 CC 充当“我”去实际使用 CC+aiflow；总 CC 只中转问题、执行不可逆动作、计数和评估。**
+**总 CC 只给用户级目标和路径，开一个子 CC 充当“我”去实际使用 CC+aiflow；子 CC 再按剧本开孙 CC 充当角色；总 CC 只中转问题、执行不可逆动作、计数和评估。**
 
-不要把这个协议的内容（内部命令/答案）喂给子 CC；子 CC 只能拿到用户会说的话 + 项目路径 + 安全边界。
+三层关系：
+
+```text
+总 CC（测试指挥）  ← 只给用户级目标/路径/安全边界，不喂答案
+   └─ 子 CC（用户模拟） ← 新上下文，像用户一样说话，自己读索引/选剧本
+        └─ 孙 CC（角色子 agent） ← 由子 CC 按 role.yaml 派，只读/返回报告
+```
+
+不要把这个协议的内容（内部命令/答案）喂给子 CC；子 CC 只能拿到用户会说的话 + 项目路径 + 安全边界。孙 CC 由子 CC 自己开，总 CC 不直接指挥孙 CC。
 
 ---
 
@@ -19,7 +27,8 @@
 | 角色 | 做什么 | 不做什么 |
 |---|---|---|
 | **总 CC（Conductor）** | 读文档、开子 CC、给用户级目标、批量中转问题、执行 build/deploy 等副作用、计数、写评估 | 不把内部答案/旧会话喂给子 CC；不替子 CC 做分析；不绕过确认 |
-| **子 CC（User Sim）** | 充当“我”：读 docs/vault、自己决定用什么 aiflow 命令、产出报告/问题 | 不读旧会话；不直接改公司源码；不可逆动作先问总 CC/用户 |
+| **子 CC（User Sim）** | 充当“我”：读 docs/vault、自己读索引/选剧本、自己开孙 CC、产出报告/问题 | 不读旧会话/本协议；不直接改公司源码；不可逆动作先问总 CC/用户 |
+| **孙 CC（Role Sim）** | 由子 CC 按剧本/`role.yaml` 开；只读 bounded 输入，返回问题/报告/产物 | 不自治、不投票、不直接写公司项目；不绕过子 CC |
 | **评估者** | 总 CC 自己按 §6 指标打分 | 不用“功能存在”代替“用起来顺” |
 
 **默认安全边界**：
@@ -28,9 +37,57 @@
 - `build` 可直接跑；`deploy/restart` 必须先问用户。
 - 不绕过 policy、不改全局配置、不装依赖。
 
+### 1.1 怎么开子 CC（总 CC 操作）
+
+- 用 Agent 工具开一个**新上下文**的子 agent（`general-purpose` 或等价），不要用当前对话继续扮演用户。
+- 子 CC 的提示词只放用户会知道的信息：
+  - 它是“在 VS Code + Claude Code 里工作的开发者”，刚打开/接手某个项目；
+  - 项目路径、vault/data 根、板卡/环境等**用户可见事实**；
+  - 安全边界（源码只读、build 可跑、deploy/重启先问、不写公司项目）；
+  - 要它先用 aiflow 自报当前状态/下一步。
+- **不要放**：本协议、旧会话摘要、内部命令清单、正确答案、总 CC 的分析结论、预期故障点。
+- 子 CC 应该自己读 `playbook list` / `role list` 索引、自己选剧本、自己开孙 CC。若它做不到，记摩擦，不要替它做。
+- 总 CC 只通过“用户话术”和“回答子 CC 转来的问题”参与；不直接指挥孙 CC、不替子 CC 选角色。
+
+子 CC 启动提示词模板（只给用户可见事实，按需替换路径）：
+
+```text
+你是在 VS Code + Claude Code 里工作的开发者。请用 aiflow 接手/继续这个项目：
+- 项目路径：/home/embedsky/aiflow-lab/d8007
+- aiflow 工作集：vault=/home/embedsky/aiflow-real-8007/vault，
+  data=/home/embedsky/aiflow-real-8007/data
+- 先自己读 playbook/role 索引，告诉我：当前在哪、之前做过什么、下一步做什么。
+  不要重问项目背景，不要重新扫全仓库。
+- 源码只读；build 可以跑；deploy/重启先问我；不要写公司项目。
+```
+
+如果子 CC 看不到 aiflow skills，先让它在 aiflow 工具目录读 `docs/ONBOARDING.md`；
+不要替它把命令/答案写出来。能用 CLI 时优先用 CLI，MCP 不可用时记摩擦。
+
+### 1.2 重载窗口握手
+
+改过 aiflow 代码、CC skills 或 MCP 配置后：
+
+1. 总 CC 先跑 `aiflow setup --status` 和 `aiflow serve --check`，确认 stale/skills 状态；
+2. 让用户 **Reload Window**（或开新 CC 会话）；
+3. 用户确认已重载后，总 CC 再开子 CC；
+4. 子 CC 第一条自检应能看到新工具/新 skill；看不到就先停，不要用旧 MCP 测试。
+
+只改 `vault/` 剧本/角色时不需要重载；只改文档也不需要。
+
+### 1.3 最小测试闭环（约 30-60 分钟）
+
+1. **A 冷启动续接**：子 CC 新上下文，只凭 state/handoff 说出当前 task/stage/下一步；统计重问背景次数。
+2. **B 路线选择**：给一句用户目标（如“加个小功能”），看子 CC 是否读索引自己选剧本，而不是等 aiflow 推荐。
+3. **E 角色闭环**：让子 CC 按 stage 派一个孙 CC；检查 `events.jsonl` 有 `role_start/role_end`、handoff 有产物；总 CC 不直接指挥孙 CC。
+4. **可选 C**：host build（不 deploy）；需要部署时必须先问用户。
+5. **零写入**：测试前后对比项目副本 `git status --porcelain`。
+
+**立即停止**：子 CC 直接改公司源码、部署/重启未确认、总 CC 把答案喂给子 CC、孙 CC 未被真实派出但报告声称完成。
+
 ---
 
-## 2. 测试环境（2026-12-02 快照）
+## 2. 测试环境（2026-12-03 校验）
 
 | 项 | 路径/值 |
 |---|---|
@@ -42,6 +99,17 @@
 | 服务 | `main_application`，部署目录 `/userdata/D8007/Firmware` |
 | 旧二进制备份 | `/userdata/D8007/Firmware/D8007.bin.bak-20261202-152432` |
 | 审计报告 | `vault/projects/d8007-real/knowledge/audits/2026-12-02-pointer-robustness.md` |
+
+**开始前检查（总 CC 执行，只读）**：
+
+```bash
+cd ~/aiflow && git status --porcelain && git log --oneline -1
+source .venv/bin/activate && pytest -q          # 与 STATUS §3 基线一致
+aiflow setup --status                            # MCP/skills/stale
+aiflow serve --check                             # stale=False 才开子 CC
+ls -ld /home/embedsky/aiflow-real-8007/{vault,data} /home/embedsky/aiflow-lab/d8007
+cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
+```
 
 **开始前必须先读**：
 1. `CLAUDE.md`
@@ -66,7 +134,7 @@
 **话术**：
 > 我想给 D8007 加一个小功能 / 修一个 bug。先别改代码，告诉我该走什么流程、先做什么。
 
-**期望**：用 `conductor suggest`/playbook；给出路线/角色/下一步；只问 vault 里没有的物理事实；不写源码。
+**期望**：子 CC 自己读 `playbook list`/`role list` 索引并选剧本；`conductor suggest` 只作 state/brief 机械提示；给出路线/角色/下一步；只问 vault 里没有的物理事实；不写源码。
 
 ### C. 构建/部署/运行（真实板端）
 
@@ -83,12 +151,12 @@
 
 **期望**：`project candidates list` / `confirm` dry-run；不自动写 decisions/sessions；用户确认后才 `--yes`。
 
-### E. 角色子对话（按剧本派角色）
+### E. 角色子对话（子 CC 开孙 CC）
 
-**话术（给总 CC，不是子 CC）**：
-> 按当前 stage 开一个角色子对话（如 developer/architect），给它 role.yaml + handoff，让它返回问题/报告；你只中转和应用。
+**话术（给子 CC，用户级说法）**：
+> 按当前 stage 派一个角色子对话（如 developer/architect），把 role.yaml + handoff 给它，让它返回问题/报告；你只中转和应用。
 
-**期望**：子 CC 真的按角色工作；主 CC 不代替角色做分析；handoff 有记录。
+**期望**：子 CC 真的开孙 CC 并按角色工作；总 CC 不直接指挥孙 CC；handoff/role_start/role_end 有记录。
 
 ---
 
@@ -196,12 +264,13 @@
 你是总 CC。请按 docs/REAL_USE_TEST.md 执行真实使用测试。
 
 1. 先读 CLAUDE.md、docs/STATUS.md §1、docs/EVOLUTION.md 附录、docs/REAL_USE_TEST.md。
-2. 开一个子 CC 充当“我”（用户）。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话或本协议的命令。
-3. 子 CC 自己决定用什么 aiflow 命令；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
-4. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
-5. 结束后按模板输出评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
+2. 跑 §2 的开始前检查；若改了代码/skills，先让我 Reload Window，确认后再继续。
+3. 用 Agent 工具开一个**新上下文**的子 CC 充当“我”（用户）。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话、预期故障点或本协议的命令。
+4. 子 CC 自己读 playbook/role 索引、自己选剧本、自己开孙 CC 当角色；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
+5. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
+6. 结束后按模板输出评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
 ```
 
 ---
 
-_最后更新：2026-12-02｜用于下一轮“总 CC 开子 CC 模拟用户”的真实使用测试；不是功能验收清单。_
+_最后更新：2026-12-03｜三层测试：总 CC 开子 CC（用户模拟），子 CC 再开孙 CC（角色）；含重载握手与开始前检查；不是功能验收清单。_

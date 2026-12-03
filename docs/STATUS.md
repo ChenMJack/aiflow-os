@@ -116,6 +116,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。
 3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引（CC 选路）→ 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
 4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only。aiflow 只提供索引，不选路线。
+5. **下一轮真实使用测试**：按 `docs/REAL_USE_TEST.md` 三层协议（总 CC → 子 CC 用户模拟 → 孙 CC 角色），用 `/home/embedsky/aiflow-lab/d8007` + `/home/embedsky/aiflow-real-8007` 先跑 A/B/E 最小闭环；改代码/skills 后先 Reload Window 再开子 CC。
 
 ---
 
