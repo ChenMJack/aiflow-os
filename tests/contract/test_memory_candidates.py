@@ -118,3 +118,14 @@ def test_confirm_yes_writes_memory_and_marks_confirmed(tmp_path):
         .read_text(encoding="utf-8")
     )
     assert payload["candidates"][0]["status"] == "confirmed"
+
+
+def test_truncate_details_stops_at_line_boundary():
+    from aiflow.tools.memory_candidates import _truncate_details
+
+    body = "\n".join(f"line {i} " + "x" * 20 for i in range(200))
+    out = _truncate_details(body, "handoffs/x.md", limit=200)
+    prefix, marker, _ = out.partition("\n\n[truncated at 200 chars; full text: handoffs/x.md]")
+    assert marker
+    assert prefix.splitlines()[-1].startswith("line ")
+    assert len(prefix) <= 200

@@ -22,6 +22,7 @@ from aiflow.tools.memory import CONFIDENCE, TYPES, remember
 
 TOOL_NAME = "memory_candidates"
 _CONFIDENCE = set(CONFIDENCE)
+_DETAILS_LIMIT = 2000
 
 
 def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
@@ -65,6 +66,16 @@ def _strip_frontmatter(text: str) -> str:
         return text
     end = text.find("\n---\n", 4)
     return text[end + 5:] if end != -1 else text
+
+
+def _truncate_details(body: str, source: str, limit: int = _DETAILS_LIMIT) -> str:
+    """按行截断 details，避免从句中切断；标注完整来源。"""
+    if len(body) <= limit:
+        return body
+    cut = body.rfind("\n", 0, limit)
+    if cut < limit // 2:
+        cut = limit
+    return body[:cut].rstrip() + f"\n\n[truncated at {limit} chars; full text: {source}]"
 
 
 def _title_summary(text: str) -> tuple[str, str]:
@@ -150,7 +161,7 @@ def build_stage_candidates(
     fm = read_frontmatter(primary) or {}
     refs = [str(x) for x in (fm.get("evidence_refs") or []) if x]
     rel = primary.relative_to(project_dir).as_posix()
-    details = f"Source: {rel}\n\n{_strip_frontmatter(text).strip()[:2000]}"
+    details = f"Source: {rel}\n\n{_truncate_details(_strip_frontmatter(text).strip(), rel)}"
     anchors = [stage_id, task, *refs]
 
     candidates = [
