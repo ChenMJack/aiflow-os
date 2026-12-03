@@ -205,12 +205,13 @@ def test_role_timeline_and_next_stage(tmp_path):
     data, err = build_dashboard("proj", vault_root=vault)
     assert err is None
     assert data["current_role"] == "architect"
-    assert data["next_stage"] == "architecture"
+    assert data["active_stage_done"] is False
+    assert data["next_stage"] == "scope"
     assert data["next_role"] == "architect"
 
     text = render_text(data)
     assert "Current role: architect" in text
-    assert "Next: architecture / architect" in text
+    assert "Next: scope / architect" in text
     assert "Role timeline:" in text and "role_start" in text
 
     page = render_html(data)
@@ -269,3 +270,25 @@ def test_session_review_roles_tools_blockers_suggestions(tmp_path):
     page = render_html(data)
     assert "<h2>Session review</h2>" in page
     assert "Suggestions" in page
+
+
+def test_next_stage_advances_after_stage_end(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    (vault / "playbooks").mkdir(parents=True, exist_ok=True)
+    shutil.copy(
+        ROOT / "vault_seed" / "playbooks" / "architecture_review.yaml",
+        vault / "playbooks" / "architecture_review.yaml",
+    )
+    assert set_state(
+        "proj", playbook="architecture_review", active_task=TASK,
+        active_stage="scope", vault_root=vault,
+    ).ok
+    with (project_dir / "events.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({
+            "ts": "2026-12-03T10:02:00+08:00", "task_id": TASK,
+            "stage": "scope", "event": "stage_end", "status": "ready_for_review",
+        }) + "\n")
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data["active_stage_done"] is True
+    assert data["next_stage"] == "architecture"

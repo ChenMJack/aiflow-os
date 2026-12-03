@@ -90,3 +90,20 @@ def test_brief_without_profile_has_no_forced_knowledge(tmp_path):
     r = brief(project_dir=str(root))
     assert r.ok
     assert "knowledge" not in r.data
+
+def test_cmd_brief_auto_resolves_profile(tmp_path, monkeypatch):
+    import aiflow.cli as cli
+    from aiflow.core.result import make_success
+
+    called = {}
+    profile = tmp_path / "profile.yaml"
+
+    def fake_brief(*, project_dir=None, profile_path=None):
+        called["profile"] = profile_path
+        return make_success("brief", data={"project": {"name": "x"}})
+
+    monkeypatch.setattr("aiflow.tools.brief.brief", fake_brief)
+    monkeypatch.setattr("aiflow.core.profile.resolve_profile_path", lambda cwd=None: profile)
+    rc = cli._cmd_brief(None, None, True)
+    assert rc == 0
+    assert called["profile"] == str(profile)

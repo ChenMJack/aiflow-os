@@ -474,6 +474,9 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_list = handoff_sub.add_parser("list", help="list tasks and handoff statuses")
     sp_h_list.add_argument("--project", required=True)
     sp_h_list.add_argument("--vault-root", default=None)
+    sp_h_list.add_argument(
+        "--json", action="store_true", help="accepted for consistency (output is JSON by default)",
+    )
 
     sp_stage = sub.add_parser(
         "stage",
@@ -1713,6 +1716,11 @@ def _cmd_brief(
 ) -> int:
     from aiflow.tools.brief import brief, render_brief
 
+    if not profile:
+        # 与 doctor 一致：cwd/项目目录能解析到 profile 时自动使用，避免误报 deploy gaps。
+        from aiflow.core.profile import resolve_profile_path
+        found = resolve_profile_path(Path(project_dir) if project_dir else Path.cwd())
+        profile = str(found) if found else None
     t0 = time.monotonic()
     r = brief(project_dir=project_dir, profile_path=profile)
     _record_cli("brief", r, t0, profile=profile, project_dir=project_dir)

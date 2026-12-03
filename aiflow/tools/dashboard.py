@@ -147,7 +147,20 @@ def _role_timeline(project_dir: Path, active_stage: str) -> tuple[list[dict], di
     return role_events[-20:], current
 
 
-def _next_stage_role(playbook: dict | None, active_stage: str) -> tuple[str | None, str | None]:
+def _stage_done(events: list[dict], task: str, stage: str) -> bool:
+    latest = None
+    for e in events:
+        if e.get("event") != "stage_end" or e.get("stage") != stage:
+            continue
+        if task and e.get("task_id") and e.get("task_id") != task:
+            continue
+        latest = e
+    return bool(latest and latest.get("status") in {"ready_for_review", "verified", "approved", "done"})
+
+
+def _next_stage_role(
+    playbook: dict | None, active_stage: str, *, active_stage_done: bool = False,
+) -> tuple[str | None, str | None]:
     stages = [s for s in (playbook or {}).get("stages") or [] if isinstance(s, dict)]
     if not stages:
         return None, None
@@ -155,7 +168,12 @@ def _next_stage_role(playbook: dict | None, active_stage: str) -> tuple[str | No
         nxt = stages[0]
     else:
         idx = next((i for i, s in enumerate(stages) if s.get("id") == active_stage), None)
-        nxt = stages[idx + 1] if idx is not None and idx + 1 < len(stages) else None
+        if idx is None:
+            nxt = None
+        elif active_stage_done:
+            nxt = stages[idx + 1] if idx + 1 < len(stages) else None
+        else:
+            nxt = stages[idx]
     if not nxt:
         return None, None
     return str(nxt.get("id") or "") or None, str(nxt.get("role") or "") or None
@@ -296,7 +314,13 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
     active_stage = str(proj.get("active_stage") or "")
     playbook = _load_playbook(vault, str(proj.get("playbook") or ""))
     role_events, current_role_event = _role_timeline(project_dir, active_stage)
-    next_stage, next_role = _next_stage_role(playbook, active_stage)
+    all_events = _read_events(project_dir, limit=1000)
+    active_stage_done = _stage_done(
+        all_events, str(proj.get("active_task") or ""), active_stage,
+    ) if active_stage else False
+    next_stage, next_role = _next_stage_role(
+        playbook, active_stage, active_stage_done=active_stage_done,
+    )
     handoffs = _read_handoffs(project_dir)
     active_task = proj.get("active_task")
     active_handoff = next(
@@ -321,6 +345,7 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "playbook_loaded": bool(playbook),
         "active_task": active_task,
         "active_stage": active_stage,
+        "active_stage_done": active_stage_done,
         "current_role": current_role or None,
         "current_role_since": (current_role_event or {}).get("ts"),
         "next_stage": next_stage,

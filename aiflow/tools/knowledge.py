@@ -173,6 +173,10 @@ def add_knowledge(
             "redacted_hits": hits,
         },
         raw_tail=f"knowledge saved: {path}",
+        warnings=[
+            "knowledge add writes the tool-side workspace, not vault/projects; "
+            "for vault project memory use `aiflow project remember`",
+        ],
         duration_ms=_ms(t0),
     )
 
