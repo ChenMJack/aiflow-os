@@ -1,6 +1,6 @@
 # 阅读地图（唯一入口）
 
-> 层级：L1 入口｜状态：✅ 当前有效｜最后更新：2026-12-02
+> 层级：L1 入口｜状态：✅ 当前有效｜最后更新：2026-12-03
 > 作用：新对话只读这一页，就知道“先读什么、按任务读什么、不要读什么”。
 > 其他文档不再维护各自的“文档地图”；发现地图不一致，以本文为准并修掉别处。
 
@@ -57,6 +57,7 @@
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
 | 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`TESTING.md` |
 | 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |
+| 使用体验/自然语言路由/可视化/安装器/记忆索引/多 harness | `docs/EVOLUTION.md` §4.1、`docs/UI_WORKBENCH.md` §9.1、`docs/PORTABLE_DISTRIBUTION.md` §11 | `docs/PLAYBOOKS.md` §2.1、`docs/ROLES.md` §1.2、`docs/FUTURE_BACKLOG.md` §2.1 |
 | ADR/决策/被取代 | `docs/DECISIONS.md` |
 | 新公司/接管/文档分析 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` |
 | 扩展/adapter/行业包/pack | `docs/extending.md`、`packs/` |
@@ -109,4 +110,4 @@
 
 ---
 
-_最后更新：2026-12-02｜唯一文档地图；Phase 0 建立。_
+_最后更新：2026-12-03｜唯一文档地图；Phase 0 建立；补体验层/分发关键词。_

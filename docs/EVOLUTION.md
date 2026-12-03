@@ -1,6 +1,6 @@
-# aiflow 进化方向：理想与现实（2026-12-02）
+# aiflow 进化方向：理想与现实（2026-12-03）
 
-> 层级：L1 路线｜状态：✅ 当前有效｜必读：战略复盘/路线变更时读｜最后更新：2026-12-02
+> 层级：L1 路线｜状态：✅ 当前有效｜必读：战略复盘/路线变更时读｜最后更新：2026-12-03
 > 上位：`docs/BLUEPRINT.md`（为什么、要什么）、`docs/STATUS.md`（现在做到哪）
 > 本文回答：**aiflow 应该往哪走、为什么、先做什么、不做什么、怎么判断走对了。**
 > 本文不是分析稿，也不替代 ADR；重大决定仍写 `docs/DECISIONS.md`。
@@ -120,7 +120,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **真实项目 Day 3 模拟（2026-12-02）**：新上下文子对话 53.7k tokens/30 calls/155s；恢复正确、0 次重问背景 → 连续性通过；发现 packet.md 过期、profile 名称不一致、InstallFont 证据行号已更正（337→255）。packet 刷新已修（stage start/finish 同步，resume 不重复事件）；下一步：继续 profile 或确认候选。
 - **真实项目 Day 3 重跑（2026-12-02）**：42.1k tokens/23 calls/82s；packet 已一致（active_stage=profile、已完成 stage ✅、下一动作 profile）；派生视图已修（task.md draft/done、PROJECT.md 加进度字段、packet 说明 conductor）；open_questions/profile name 仍待评估。
 
-**不做**：新角色、新剧本、新 pack、UI 增强。
+**不做（Phase A 期间）**：新角色、新剧本、新 pack、UI 增强。UI/安装器/记忆索引属于体验层 §4.1，Phase A 有真实摩擦数据后再做。
 
 ### Phase B（验证通过后，2–4 周）：闭环自动化
 
@@ -160,6 +160,28 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - 换项目时主要成本是“读新项目”，不是“重新配置工具”；
 - 角色/记忆在新项目中可直接复用。
 
+### 4.1 体验层（2026-12-03 用户澄清，Target）
+
+> 定位：用户**说目标**，不背命令。主 CC 根据意图 + 剧本/角色索引选择路线；aiflow 负责状态、工具、记忆和展示。
+> 这一层不改变“主 CC 指挥、角色只读、无痕”的硬边界；只是把已有能力做得更顺手。
+
+**四块目标**
+
+1. **自然语言路由 + 紧凑索引**：用户说“帮我分析这个项目/设计架构/遇到这个 bug”，主 CC 先匹配剧本，再加载选中的 `playbook.yaml` / `role.yaml`；不要每次读全部 YAML。索引至少包含：名称、何时用、stage 链、角色、产物、不适用场景。
+2. **可视化工作台**：正式会话可自动拉起后台 daemon 和前台页面；实时显示当前 playbook/stage/角色、角色中间产物、事件、工具调用、耗时；stage 运行中只读，结束后可切换编辑角色/剧本。Web 优先；PyQt/Tauri 作为后续可选壳。
+3. **记忆索引**：记录“哪个需求/任务分析过哪些文件/文档/代码行、得出什么结论”，供下次按需召回；RAG 是其中一层，不是全部。目标是减少新会话重复扫描，而不是自动捕获 CC 的所有读取。
+4. **分发体验**：绿色运行时 + 可视化安装/卸载；RAG 作为 mod 式可选包（在线/离线、镜像、进度）；同一套 aiflow 可通过 MCP/CLI 服务 CC 之外的 harness（Codex/Workbuddy/DeepSeek harness 等），skills 层需按 harness 适配。
+
+**实现原则**
+
+- **索引优先、按需加载、缓存复用**：新增文档/索引不能增加每轮 token；否则宁可不做。
+- **Web 优先**：跨平台、无额外运行时；桌面壳后置。
+- **能力边界要诚实**：aiflow 能记录工具调用/耗时/产物/事件；模型 token 数不在 aiflow 侧，需 CC 上报或只展示 CC 侧统计。
+- **多 harness 不是零成本**：MCP + CLI 是公共面；CC skills/conductor 是 CC 专属，迁到其他 harness 需要等价指令包，不承诺“完全一样”。
+- **热更新规则**：改 `vault/` 的剧本/角色不需要重启 MCP（每次调用重新读取）；改 skills 需重装并开新会话；改 aiflow Python 代码需 Reload Window/重启 MCP。
+
+**建议顺序**：先用真实项目日更 1-2 周（Phase A 延续）→ 补紧凑索引/自然语言路由 → 再做可视化自动拉起与安装器。不要在没有真实摩擦数据前同时铺开四块。
+
 ---
 
 ## 5. 每条路线服务谁（R-Meta-1）
@@ -170,18 +192,28 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 | Phase B | 接管/需求/开发 | conductor、project-analyst、requirement、developer；onboarding/feature |
 | Phase C | 调试/测试/架构 | developer(debug)、tester、architect；debug_crash/architecture_review |
 | Phase D | 长期/学习 | mentor、tech_lead、manager；career_learning / 季度复盘 |
+| 体验层 4.1 | 全部（横向） | 主 CC + conductor/UI/记忆/安装器；不新增角色 |
 
 ---
 
 ## 6. 不做清单（防跑偏）
 
+> **分层**：硬红线（永远不做）以 `docs/WHAT_IT_IS.md`/`ARCHITECTURE.md` 为准；本节其余是**阶段性不做**，有真实证据和复评条件后可以解禁。不要拿阶段性清单当永久禁令。
+
+**硬红线（不因体验层改变）**
+- 未授权写公司项目；未经确认部署/烧写/重启/推送。
+- 复制公司代码/机密进 vault 或 packs；绕过 policy/无痕。
+- 把角色做成内部 LLM 节点、自治多 Agent 投票/协商。
+- 无证据宣称成功。
+
+**阶段性不做（当前）**
 - 在 Phase A 验证前继续加角色/剧本/行业包。
-- 把 conductor 改成重 workflow 引擎 / 自治多 Agent 蜂群。
+- 把 conductor 改成重 workflow 引擎。
 - 全自动写代码、全自动测试、全自动提交（关键决定仍要你确认）。
-- RAG 默认化 / 大包默认安装。
+- RAG 默认安装（改为 mod 式可选包；体验层见 §4.1）。
 - 继续冷启动 A/B 扩样。
-- 复制公司代码进 vault；为“项目文件夹”破坏无痕。
 - 为了功能完整把测试角色做成通用测试平台。
+- 在真实日更摩擦数据出来前，同时铺开可视化/安装器/记忆图谱四块。
 
 ---
 

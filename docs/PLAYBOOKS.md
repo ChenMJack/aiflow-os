@@ -1,6 +1,6 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-03
 > **`vault/playbooks/` 已有 7 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
@@ -47,6 +47,36 @@
 | `personal` | 全量（可按需组合） | Phase 1-2 |
 
 后期：`review_only`、`test_campaign`、`user_review`。
+
+### 2.1 用户怎么说 → 选哪个剧本（自然语言优先）
+
+> 用户**不需要**说“用 aiflow 的 conductor start --intent change”。主 CC 从目标/现象判断路线，最多问一句澄清，然后加载选中的剧本。
+
+| 用户说法 | 首选剧本 | 备注 |
+|---|---|---|
+| “帮我接管这个项目 / 先看看这个代码” | `existing_code_onboarding` | 有代码无需求 |
+| “公司只给了文档，先帮我建立产品理解” | `project_onboarding_docs` | 文档为主 |
+| “加个功能 / 改造这里 / 按这个需求做” | `feature_development` | 需要需求确认 |
+| “这里有个 bug / 崩溃 / 串口没输出 / 服务起不来” | `debug_crash` | 先证据，后假设 |
+| “评估一下现有架构 / 设计一个方案” | `architecture_review` | 只读评审 |
+| “从零做一个新项目 / 选型” | `new_project_architecture` | 新产品 |
+| 需求/用户评审也要走 | `feature_development_reviewed` | 可选 |
+| 没有具体需求 | 留在 onboarding / `code_init` | 不编需求 |
+
+**索引/懒加载规则**：
+
+- 先读紧凑索引（名称、何时用、stage 链、角色、产物、不适用），**不要每次读全部 `playbook.yaml`**。
+- 选中后再读该剧本全文 + 当前 stage 的 `role.yaml` / `SKILL.md`。
+- 不应为了“了解有哪些剧本”而扫描整个 `vault/playbooks/` 或 `vault/roles/`。
+- 当前 `aiflow playbook list` / `role list` 只输出 name/version/stages，**缺少 description**；计划补上，作为紧凑索引的数据源（见 `docs/FUTURE_BACKLOG.md`）。
+
+**修改后是否重启**：
+
+- 改 `vault/playbooks/*.yaml`、`vault/roles/*`：**不需要**重启 MCP/CC；CLI 每次调用重新读取。
+- 改 CC skills（`~/.claude/skills/aiflow-*`）：需要重新 `aiflow setup --install-cc-skills --force`，并开新 CC 会话。
+- 改 aiflow Python 代码：需要 Reload Window/新会话/重启 MCP（`serve --check` 会显示 stale）。
+- 改文档：不需要重启。
+- **开发 aiflow 时**：改 `vault_seed/playbooks/*` 是“发行默认”，要同步到 live `vault/`（`aiflow setup --seed-vault --force` 或手动复制）才生效；改 live `vault/` 立即生效。提交/推送仍按用户确认。
 
 ---
 

@@ -19,7 +19,7 @@
 | 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI | 任务级预算统计（角色预算硬门禁已实现） |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4）+ P5-1 due/mentor 会话/季度复评（2026-11-30） | 长期季度使用后的提醒/看板（按需） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI | 模式自动建议/按模式预算（未做） |
-| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3）；Session review/建议改动（P4） | 看板/编辑增强按需 |
+| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3）；Session review/建议改动（P4） | 自动拉起/实时页面/阶段耗时/可视化安装器/多 harness（EVOLUTION §4.1；Token 需 CC 上报） |
 
 **规则**：本表是 Current/Target 的唯一判定处；出现在 Current 列即按已实现使用，只有仍在 Target 列且未标注“已实现”的才算未落地。`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export/scaffold/import`、`aiflow rules show`、conductor skill 均已在 Current 列。
 
@@ -44,9 +44,10 @@
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
 - **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `ed61190`；远端清理后仅剩 `master`；已删除本地合并分支 `feat/defaults-persistent-workspace` 与旧分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
-- **测试基线**：以 §3 为准（Linux 1847 passed + 1 skipped；Windows 1794 passed + 54 skipped, 0 failed）。
+- **测试基线**：以 §3 为准（Linux 1853 passed + 1 skipped；Windows 1794 passed + 54 skipped 为上一 HEAD，本轮 6 条未复跑）。
 - **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
 - **Phase B 硬约束收尾（2026-12-03）**：`conductor role start` 接入 role guard（role.yaml 存在 / stage 角色一致 / `--tool` 白名单，`--allow-hat` 显式例外）；`conductor stage finish --status changes_requested` 接入 `max_review_loops` 门禁（`--allow-loop` 例外）；新增 6 条测试，Linux 基线 1853+1。
+- **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 按剧本索引选路线，不要求用户背命令；体验层（自然语言路由/紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）写入 `docs/EVOLUTION.md` §4.1，均为 Target。硬红线（未授权写项目/不可逆确认/无证据不宣称成功）不变；原“不做清单”改为“硬红线 + 阶段性不做”。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
@@ -87,9 +88,14 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
 | deploy preflight | ✅ 已实现 | `deploy --preflight` 只读检查；policy ask/deny 已移到上传前，避免半部署 |
-| Windows 全量测试 | 待补 | 自 P5-1/P0/defaults 后未复跑；默认双平台写法已要求 |
+| Windows 全量测试 | 待补 | 2026-12-03 基线 1794+54 为上一 HEAD；本轮新增 6 条角色/复审门禁测试未在 Windows 复跑 |
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
+| 自然语言路由/紧凑索引 | 部分 | `conductor suggest` 有启发式；`playbook/role list` 缺 description；选择规则见 `PLAYBOOKS.md` §2.1、`ROLES.md` §1.2 |
+| 可视化自动拉起/实时指标 | Target | `ui ensure` daemon 已有；自动打开、实时页面、stage 耗时/角色产物未做；模型 token 需 CC 上报（`UI_WORKBENCH.md` §9.1） |
+| 记忆索引（需求→文件/文档/结论） | Target | 现有 knowledge/references/handoff evidence；跨需求记忆图谱未做 |
+| 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
+| 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `manager`（People Manager） | Target | 先轻做 |
 | 个人 thinking-profile | 模板 | `vault/personal/thinking-profile.md` 待用户逐项确认 |
 
@@ -106,8 +112,9 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 7. 下一轮操作
 
-1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；Linux 1847+1 基线未变。
-2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。后续路线待定，按 `docs/EVOLUTION.md` 或用户指定。
+1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；当时 Linux 1847+1，硬门禁后为 1853+1。
+2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。
+3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引/自然语言路由 → 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
 
 ---
 

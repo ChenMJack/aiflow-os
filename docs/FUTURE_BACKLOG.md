@@ -1,6 +1,6 @@
 # FUTURE_BACKLOG：后置/待评估（v4）
 
-> 层级：L2 状态｜状态：🚧 待评估｜最后更新：2026-12-02
+> 层级：L2 状态｜状态：🚧 待评估｜最后更新：2026-12-03
 > **当前进化优先级见 [`docs/EVOLUTION.md`](EVOLUTION.md)；本文只记后置/待评估项。**
 > 规则：不在对话里凭感觉开工；到触发条件时先读本文，再结合真实项目证据问用户。
 
@@ -54,6 +54,21 @@
 | **中文语义检索/RAG 代码索引** | 待评估 | retrieve 仍是词法；中文问法难命中英文注释 |
 | **完全不 pip/零安装** | ✅ 已实现 | P4-4 绿色运行时 |
 | **Python 3.14 tarfile.extract filter** | 待评估 | 仅 7 条 DeprecationWarning；warning 变 error 时处理 |
+
+### 2.1 体验层/分发（2026-12-03 用户提出，待评估）
+
+| 项 | 状态 | 触发/说明 |
+|---|---|---|
+| 剧本/角色紧凑索引（description/stages/purpose） | 待评估 | `playbook list`/`role list` 补 description；新增 `--brief`；避免每次读全部 YAML |
+| 自然语言意图 → 剧本选择 | 待评估 | 先规则/关键词 + `conductor suggest`；有真实误选样本再考虑分类器 |
+| 可视化自动拉起 + 实时页面 | 待评估 | `ui ensure` 已有；加 `--open`、conduct 自动 ensure、stage 耗时/角色产物；Web 优先 |
+| 记忆索引（需求→文件/文档/结论） | 待评估 | 先结构化 evidence_refs + knowledge/index + recall；图谱后置 |
+| 可视化安装/卸载器 | 待评估 | 绿色运行时/离线包已有；GUI 向导后置（`PORTABLE_DISTRIBUTION.md` §11） |
+| 多 harness（Codex/Workbuddy/DeepSeek） | 待评估 | 先保证 MCP+CLI；skills/conductor 逐 harness 适配 |
+| GitHub 开源项目语料测试 | 待评估 | 先 MCU/Linux 代表项目；隔离 lab、零写入、记录摩擦 |
+| 纯 Makefile build adapter | 待评估 | 当前 generic-make 只识别不构建；真实项目重复触发时补 |
+
+> 原则：这些项目不得让 CC 每轮多读文档/多跑分析；索引、缓存、懒加载优先。没有真实摩擦证据时不批量实现。
 
 ---
 

@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）｜最后更新：2026-12-02
+> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）；可视化安装器为 Target（§11）｜最后更新：2026-12-03
 > **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
 > 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/ONBOARDING.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
@@ -210,3 +210,34 @@ dist/
 | 内嵌 Python（零 pip） | ✅ Linux + Windows 已实现/验收（P4-4；Linux 48MB，Windows 67MB） | 公司电脑无 Python / venv 被策略禁止时 |
 
 > Windows core+wheels+RAG 均已验收；RAG 配件包不阻塞 C5 或真实项目。
+
+---
+
+## 11. 可视化安装/卸载（Target，2026-12-03 用户澄清）
+
+> 现状：CLI 脚本 + 绿色运行时已可用；**可视化安装器尚未实现**。本节只定目标与边界，不是 Current。
+
+**目标形态**
+
+- 每个平台一个可执行入口（Windows `.exe`/`.cmd`、Linux AppImage/脚本），双击/运行后打开本地安装页面（Web 优先，避免再引入 PyQt 依赖）。
+- 安装向导：
+  1. 选择安装目录（默认用户目录，不写公司项目）；
+  2. core 本体包校验；
+  3. 可选 RAG mod 包：在线（镜像源、进度条）或离线（提示把压缩包放到指定目录，再解包校验）；
+  4. 注册 MCP / skills（可勾选 CC 及其他 harness）；
+  5. 自检 `serve --check` + `setup --status`，失败给可读原因。
+- 卸载向导：列出将移除的 MCP 条目、skills、runtime、`~/.aiflow`、可选 data/vault；默认 dry-run，确认后执行，保留用户明确要保留的 vault。
+- 大包（RAG/模型）不塞进本体包；放 U 盘/云盘/在线镜像，安装器只做校验、解包、进度。
+- 镜像源参考已有文档（华为云 pip、hf-mirror/ModelScope），不在脚本里偷偷测速。
+
+**多 harness**
+
+- 公共面是 **MCP + CLI**：aiflow 的执行/记忆/状态不依赖 CC。
+- CC 的 skills/conductor 是 CC 专属指令层；Codex/Workbuddy/DeepSeek harness 需要各自的等价指令包或最小提示词，不能假设零成本兼容。
+- 安装器可多选“注册到哪些 harness”；未验证的 harness 标 experimental，不阻塞 CC。
+
+**不做**
+
+- 不把安装器做成远程服务；只绑本机、token/确认。
+- 不默认下载大包；不默认 RAG。
+- 不用安装器写公司项目或改全局 pip/终端配置。

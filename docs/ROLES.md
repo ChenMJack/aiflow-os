@@ -1,6 +1,6 @@
 # 角色系统：契约、执行、评估
 
-> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
+> 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-03
 > **`vault/roles/` 已有 12 个角色（role.yaml + SKILL.md + evals）；Phase 1 的 4 个核心角色已全部落地。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么派角色）、`PLAYBOOKS.md`（角色怎么编排）、`VAULT.md`（交接/记忆）
@@ -57,6 +57,15 @@ eval:
 - 派角色：`conductor role start` 把解析出的 skill 名单/路径写进 `role_start` 事件与返回数据；主 CC 把这些路径和规则来源一起传给子 agent。
 - 示例：`project-analyst` 默认 `[docs-first, rules-extraction]`；`architect` 默认 `[docs-first]`。
 - 新建/删除：`aiflow edit create role <name> [--from <yaml>] [--yes]`；`aiflow edit delete role <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/role`。
+
+### 1.2 角色选择与紧凑索引
+
+- **角色由剧本 stage 决定**，不是用户点名；用户只说目标。主 CC 进入 stage 后读该 stage 的 `role`，再加载对应 `role.yaml` / `SKILL.md`。
+- **不要为了选角色扫描整个 `vault/roles/`**。先看紧凑索引（角色名、`purpose`、适用 stage、`model`、工具边界），选中后再读全文。
+- 当前 `aiflow role list` 只输出 name/version/model；计划补 `purpose`/`stages`，作为索引数据源（见 `docs/FUTURE_BACKLOG.md`）。
+- 跨角色“戴帽子”必须显式：`conductor role start --allow-hat` 并记录原因；默认拒绝 stage 角色不一致。
+- 修改角色 yaml/SKILL 后不需要重启 MCP；改 CC skills 需要重装并开新会话；改 Python 代码需要 Reload Window/重启。
+- 开发 aiflow 时：`vault_seed/roles/*` 是发行默认，需同步到 live `vault/`（`setup --seed-vault --force` 或手动复制）才生效；live `vault/` 立即生效。
 
 ---
 

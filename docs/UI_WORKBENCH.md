@@ -179,6 +179,16 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 长驻进程属于需确认动作：只在用户显式开启 autostart 后自动启动。
 - Windows：用 detached process + pid 文件；不做 Windows 服务，先保证 `ui status/stop` 可用。
 
+### 9.1 体验层 Target（2026-12-03 用户澄清）
+
+- **自动拉起**：正式会话（`conductor start/resume` 或首个 `role start`）在 `ui.autostart=true` 时调用 `aiflow ui ensure`；可增加 `--open` 用系统默认浏览器打开前台页面。首次 onboarding 不自动拉起。
+- **前台/后台关系**：后台 daemon 只负责 HTTP 与静态页；前台是浏览器标签。浏览器关闭**不会**自动通知服务端；默认策略是“后台保持、下次需要时重新打开 URL”。若要检测前台关闭，需要页面 JS 心跳/WebSocket（可选，不做硬依赖）。
+- **一键恢复**：`aiflow ui status` 显示 pid/healthy/url/token；后台在但前台没了 → 重新打开 URL；后台没了 → `aiflow ui ensure` 重启后打开 URL。不要依赖 Windows 服务。
+- **一页两态**：默认显示“剧本进行时”（只读）；stage 结束后同一页面切到“编辑角色/剧本”。运行中提交走 pending 草稿，stage finish 后 apply。
+- **实时内容**：当前 playbook/stage/角色、已完成 stage、当前角色的产物链接、role 时间线、工具调用数、stage 耗时、最近事件、记忆候选。
+- **指标边界**：aiflow 能记录工具调用/耗时/产物/事件；**模型 token 数在 CC 侧**，aiflow 不读取。页面可显示 aiflow 侧统计，或预留字段等 CC 上报，不假装能算总 token。
+- **Web 优先**：跨平台、无额外运行时；PyQt/Tauri 壳后置，不阻塞主流程。
+
 ---
 
 ## 10. 资产生命周期
@@ -260,6 +270,8 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 真实任务中，主 CC 手工拼角色 prompt 的次数下降。
 - 一轮结束后修改角色/剧本的步骤 ≤ 3 次点击 + 1 次确认。
 - 零公司源码写入；UI 只写 vault。
+- 自动拉起不阻塞 CC；后台失败只提示，不中断会话。
+- 页面能看到当前 stage/角色/产物/工具调用/stage 耗时；模型 token 明确标注“需 CC 上报”，不伪造。
 
 ---
 
@@ -283,14 +295,21 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 2. **编辑锁用 stage 级**：`stage start` 取锁，`stage finish` 释放；运行中 UI 只允许 preview / pending 草稿，apply 等 stage finish。带心跳与过期锁恢复。
 3. **UI 启动先做后台 daemon**：`aiflow ui ensure` 起本地 loopback 服务，pid/token/status/stop；可配置 `ui.autostart`。VS Code 扩展/task 作为后续薄入口。
 
+### 已确认（2026-12-03）
+
+4. **Web 优先**：先用现有 `dashboard --serve` + `edit serve` 统一页面；PyQt/Tauri 壳后置。
+5. **自动拉起是 Target**：`conductor start`/首个 `role start` 可在 autostart 开启时 ensure + open；浏览器标签关闭不反向杀后台。
+6. **一页两态**：进行时只读、结束后可编辑；运行中只允许 pending 草稿。
+7. **指标诚实**：aiflow 只展示工具调用/耗时/产物/事件；模型 token 不读取，需 CC 上报或留在 CC 侧。
+
 ### 仍待决策
 
-4. 新建资产：模板向导 vs 空白 YAML？
-5. `runtime.yaml` 是否必要，还是每次从 events 重建？
-6. 端口/token 策略：固定端口 vs 自动；token 文件权限？
-7. 是否合并 `dashboard --serve` 与 `edit serve`，还是保留两个入口？
-8. P3 bridge 的技术路线：VS Code 命令优先，还是本地 socket？
-9. `role_start/end` 由主 CC 手工调用，还是 `stage start` 自动写默认 role？
+8. 新建资产：模板向导 vs 空白 YAML？
+9. `runtime.yaml` 是否必要，还是每次从 events 重建？
+10. 端口/token 策略：固定端口 vs 自动；token 文件权限？
+11. 是否合并 `dashboard --serve` 与 `edit serve`，还是保留两个入口？
+12. P3 bridge 的技术路线：VS Code 命令优先，还是本地 socket？
+13. `role_start/end` 由主 CC 手工调用，还是 `stage start` 自动写默认 role？
 
 ---
 

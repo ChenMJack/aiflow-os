@@ -1,6 +1,6 @@
 # aiflow：个人项目操作系统
 
-> 版本：v4.2 蓝图｜最后更新：2026-12-02
+> 版本：v4.2 蓝图｜最后更新：2026-12-03
 > **aiflow 是一个个人跨公司、跨项目的“项目操作系统”**：主 CC 指挥 + 角色子对话 + 项目资产库 + 交接协议 + aiflow 执行层 + 可选看板。
 > **Current vs Target**：执行层、`vault/`、角色/剧本、state/handoff、conductor skill 均已实现；残留 Target 见 `docs/STATUS.md` §0。
 > **范围**：只做嵌入式相关公司（Linux 优先、MCU 第二、汽车/制造/消费后置）；任务 + 学习并重；不做互联网/Web 通用。
@@ -66,6 +66,7 @@ aiflow doctor                # can_run/missing/unknown
 
 ### 2.4 v4 使用方式（已可用）
 
+- **日常不要背命令**：直接说目标（“分析这个项目”“设计架构”“遇到这个 bug，现象是…”），主 CC 按剧本/角色索引选路线；下面的命令主要给主 CC 和排错用。
 - 不确定路线时先跑 `aiflow conductor suggest --profile <p>`；它只给建议，确认后再 `conductor start`。
 - 每次 `stage finish` 生成 memory candidates；用 `aiflow project candidates list/confirm` 查看/确认（默认 dry-run）。
 - 项目工作台：`aiflow dashboard --project <p>` 一次查看代码根/文档/profile/state/active_stage/handoff/候选/记忆（只读，不复制代码）。

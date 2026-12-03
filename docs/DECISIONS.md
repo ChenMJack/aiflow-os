@@ -742,4 +742,19 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-093：体验层以“说目标”为入口，Web 优先，能力边界诚实
+
+- **背景**：用户真实使用方式是“帮我分析这个项目/设计架构/遇到这个 bug”，不是背 `aiflow` 命令；同时希望可视化看到剧本/角色/产物、方便安装/卸载、未来服务多个 harness。原文档把“UI 增强/不做”写成阶段性清单，容易被误读为永久禁止。
+- **选择**：
+  1. **自然语言优先**：主 CC 按意图 + 紧凑索引选剧本，再加载选中 YAML/SKILL；不要求用户说 `conductor start --intent`，也不每次扫描全部 playbook/role。
+  2. **体验层四块**为 Target：自然语言路由/索引、可视化自动拉起与实时页面、记忆索引、可视化安装/卸载与多 harness；详见 `docs/EVOLUTION.md` §4.1。
+  3. **Web 优先**：沿用本地 `dashboard --serve` / `edit serve`，PyQt/Tauri 壳后置；自动拉起仅在 `ui.autostart` 开启时，浏览器标签关闭不反向杀后台。
+  4. **能力边界诚实**：aiflow 展示工具调用/耗时/产物/事件；模型 token 不读取，需 CC 上报；记忆索引先做 evidence_refs/knowledge/recall，不承诺自动捕获 CC 全部读取。
+  5. **禁止项分层**：硬红线不变（未授权写项目、未确认不可逆操作、复制公司机密、无证据宣称成功）；其余为阶段性不做，有真实证据可复评。
+- **否决**：把体验层做成新的自治引擎；UI 直接 spawn CC；为可视化牺牲无痕/确认；默认装 RAG/大包；假装能读 CC token 或所有读取。
+- **后果**：用户可以说目标；索引/懒加载控制 token；UI/安装器有明确 Target 但未实现，文档不再把它们当永久禁止。
+- **复评**：真实项目日更 1-2 周后，按摩擦决定先做索引、UI 还是安装器；没有证据不四块齐上。
+
+---
+
+_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

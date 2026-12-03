@@ -19,6 +19,21 @@ description: 把用户意图路由到 1-2 个角色与对应工具；无匹配�
 - requirements / terminology：需求澄清、术语、文档。
 - management：范围、里程碑、风险、投入（可选）。
 
+## 1.1 意图 → 剧本（先选路线，再选角色）
+
+用户用目标说话，不背命令。先按紧凑索引选剧本，最多问一句澄清：
+
+| 用户说法 | 剧本 |
+|---|---|
+| 接管项目/看代码 | `existing_code_onboarding` |
+| 只有文档/产品资料 | `project_onboarding_docs` |
+| 加功能/改造 | `feature_development` |
+| bug/崩溃/串口无输出/服务起不来 | `debug_crash` |
+| 架构评审/设计方案 | `architecture_review` |
+| 从零新项目/选型 | `new_project_architecture` |
+
+选中后再读该剧本全文和当前 stage 的 `role.yaml`；不要为了选路线扫描全部 playbook/role。
+
 ## 2. 意图 → 角色 → 工具
 
 | 意图 | 角色（顺序） | 首选工具 |
