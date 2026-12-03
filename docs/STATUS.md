@@ -98,6 +98,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
+| write guard 绕过 | 已知（规则已硬化） | 三层测试 adr 阶段 `summary.md` 被守卫拦截后子 CC 用 shell 写入；ADR-095/协议已定“绕过=FAIL”，Bash 技术检测仍待评估 |
 | `manager`（People Manager） | Target | 先轻做 |
 | 个人 thinking-profile | 模板 | `vault/personal/thinking-profile.md` 待用户逐项确认 |
 

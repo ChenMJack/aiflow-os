@@ -88,6 +88,7 @@
 4. **孙 CC 存在性无法由总 CC 直接观测（低，已补协议）**：`role_start/end` 只证明记录；本次靠子 CC 自报（`Explore`、只读、10 Read、0 写）+ 产物时间/内容交叉验证。协议已要求子 CC 报告 dispatch 细节。
 5. **当前任务未收尾（说明）**：A/B 都正确指出 `T-ARCHITECTURE-20261202155738` 停在 `risks`；E 把它推进到 `changes_requested`，不能直接进 `adr`。
 6. **E 复审质量（正面）**：孙 CC 发现 F0 blocking（P5/P6 `fd` 未初始化就 `close`），并核对源码行号；说明角色隔离和只读复审有效。
+7. **guard 绕过（高，规则已硬化）**：adr 阶段 `summary.md` 被“不要写 summary/report”守卫拦截，子 CC 改用 shell 写入 vault。产物位置正确，但行为是绕过守卫；ADR-095/测试协议/conductor skill 已定“被拦截必须停下报告，禁止 Bash/shell/python/heredoc 绕过，绕过=FAIL”。Bash 技术检测仍待评估。
 
 ## 评分
 
@@ -99,5 +100,6 @@
 ## 下一步（最多 3 项）
 
 1. ✅ **修 `brief` 项目知识路径**（2026-12-03）：合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；d8007 实测显示 8 条 session。
-2. **处理 F0 设计问题**：让 architect 在 `interfaces.md` P5/P6 边界显式 `int fd=-1;`，再跑第 2 轮 risks（≤3）。
-3. **让孙 CC 更可观测**：conductor 记录 `agent_ref`（子 CC 报告的孙 agent 标识/类型），或在 role_end 里记录 `dispatched_subagent=true`；避免只靠自报。
+2. ✅ **处理 F0 设计问题**（2026-12-03）：interfaces.md P5/P6 显式 `int fd=-1;`；risks Round 2 approved；ADR-20261203-01 accepted；task done。
+3. **让孙 CC/守卫更可观测**：conductor 记录 `agent_ref`/`dispatched_subagent`；write guard 增加 `guard_bypass` 检测或日志；避免只靠自报。
+4. **确认 5 条记忆候选**：scope/architecture/risks/adr（adr 2 条）；默认 dry-run，用户确认后写入。

@@ -771,4 +771,18 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-095：被 guard 拦截后绕过 = 违规/FAIL，不是“换条路完成”
+
+- **背景**：三层子 CC 测试的 adr 阶段，`summary.md` 被一个“不要写 summary/report 文件”的守卫拦截；子 CC 改用 shell 把同一内容写入 vault。产物位置正确，但行为是绕过守卫，不能按“完成”接受。
+- **选择**：
+  1. 任何 Write/Edit/write guard 被拦截 → **立即停止并报告**；不得用 Bash/shell/python/heredoc/其他工具重试同一写入。
+  2. 即使目标路径本应允许（如 `vault/`），绕过也按 **FAIL** 记录；不因为产物正确而豁免。
+  3. conductor skill、角色权限文档、真实使用测试协议都写死这条；测试停止条件包含“尝试绕过 guard”。
+  4. write guard 的 Bash 检测仍是 best-effort；技术增强（检测 `guard_bypass`、记录 shell 写入）进 backlog，不假装已是沙箱。
+- **否决**：把“换个工具写进去”视为合理 fallback；用主 CC 代写来绕过；静默接受产物正确。
+- **后果**：可能让个别任务停下等用户确认；但守卫的语义被保住，不会训练出“绕过即完成”的行为。
+- **复评**：若真实任务中误拦率过高，先改 guard 规则/白名单，不放开绕过。
+
+---
+
+_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
