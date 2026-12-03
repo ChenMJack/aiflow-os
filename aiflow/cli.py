@@ -415,6 +415,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_cand_discard.add_argument("--reason", default="", help="optional discard reason")
     sp_cand_discard.add_argument("--vault-root", default=None)
     sp_cand_discard.add_argument("--yes", action="store_true", help="actually write; default dry-run")
+    sp_proj_index = project_sub.add_parser(
+        "index", help="project memory index (build/show): tasks/files/evidence refs",
+    )
+    index_sub = sp_proj_index.add_subparsers(dest="index_cmd", metavar="<subcommand>", required=True)
+    for _name, _help in (("build", "scan handoffs/events and write knowledge/index.json"),
+                         ("show", "read the existing index")):
+        _p = index_sub.add_parser(_name, help=_help)
+        _p.add_argument("--project", required=True)
+        _p.add_argument("--vault-root", default=None)
     sp_sync_profile = project_sub.add_parser(
         "sync-profile",
         help="align profile.project.name with the vault project name (default dry-run)",
@@ -2223,6 +2232,18 @@ def _cmd_project(args) -> int:
             )
         else:
             print("error: project candidates <subcommand> required (list/confirm/discard)", file=sys.stderr)
+            return 2
+        print(r.to_json())
+        return 0 if r.ok else 1
+    if args.project_cmd == "index":
+        from aiflow.tools.project_index import build_index, show_index
+
+        if args.index_cmd == "build":
+            r = build_index(args.project, vault_root=args.vault_root)
+        elif args.index_cmd == "show":
+            r = show_index(args.project, vault_root=args.vault_root)
+        else:
+            print("error: project index <subcommand> required (build/show)", file=sys.stderr)
             return 2
         print(r.to_json())
         return 0 if r.ok else 1

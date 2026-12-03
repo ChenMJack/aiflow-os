@@ -432,6 +432,13 @@ def brief(
                     "read_first": [],
                     "project_dir": str(vault_project),
                 }
+            else:
+                index_path = vault_project / "knowledge" / "index.json"
+                if index_path.is_file():
+                    vault_knowledge["read_first"] = [
+                        str(index_path),
+                        *(vault_knowledge.get("read_first") or []),
+                    ]
 
         data["knowledge"] = workspace_knowledge
         if vault_knowledge is not None:

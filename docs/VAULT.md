@@ -340,6 +340,14 @@ review_at: 2027-02-26
 - 该精简的精简（摘要/锚点），该详细的详细（决策/证据/复评条件）。
 - `conductor stage finish` 自动生成 `knowledge/candidates/<task>-<stage>.yaml`（pending）；用 `aiflow project candidates list/confirm` 查看/确认；默认 dry-run，`--yes` 才写入 sessions/decisions；不用的候选可用 `aiflow project candidates discard --file <f> --yes` 标记丢弃（保留文件与丢弃时间，pending 归零）。
 
+### 4.4.1 项目记忆索引（2026-12-03）
+
+- `aiflow project index build --project <p>`：扫描 `handoffs/`、`events.jsonl`、`references/index.json`，写 `knowledge/index.json`（只写 vault，不读/写源码）。
+- 索引内容：每个 task 的 stages/roles/artifacts/statuses/evidence_refs，以及 `files → tasks`、references。
+- `aiflow project index show --project <p>`：只读查看。
+- `brief` 的 vault `read_first` 若发现 `knowledge/index.json`，会把它置顶；CC 先看索引，再按需读具体 handoff。
+- 边界：索引只做机械汇总，不做语义判断；不自动写 decisions/sessions。
+
 ### 4.5 Teach-back
 
 - 项目分析后：5 个问题，你用自己的话回答，写 `my-understanding.md`。

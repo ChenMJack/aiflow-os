@@ -120,6 +120,8 @@ def test_brief_merges_vault_project_memory(tmp_path, monkeypatch):
     arch.write_text("# Architecture\n", encoding="utf-8")
     sess = sessions / "s1.md"
     sess.write_text("# Session\n", encoding="utf-8")
+    index = knowledge / "index.json"
+    index.write_text('{"version": 1, "tasks": {}}', encoding="utf-8")
 
     root = tmp_path / "proj"
     root.mkdir()
@@ -148,6 +150,7 @@ def test_brief_merges_vault_project_memory(tmp_path, monkeypatch):
     assert vault_knowledge["project_dir"] == str(project_dir)
     assert vault_knowledge["sessions"] == 1
     read_first = r.data["knowledge"]["read_first"]
+    assert read_first[0] == str(index)
     assert str(arch) in read_first
     assert str(sess) in read_first
 

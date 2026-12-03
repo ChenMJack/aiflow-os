@@ -53,6 +53,7 @@
 | 会话回顾/session review/suggestions | `docs/UI_WORKBENCH.md` P4、`docs/DECISIONS.md` ADR-091 |
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
+| 记忆索引/project index/index.json | `docs/VAULT.md` §4.4.1、`docs/STATUS.md` §5 |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
 | 公司规则/公司记忆/rules stage/个人默认/rules show/company init/规则检查器 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
