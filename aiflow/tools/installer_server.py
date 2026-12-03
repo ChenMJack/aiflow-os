@@ -55,107 +55,99 @@ def _run_action(action: str, home: Path) -> tuple[bool, dict]:
 
 
 _CSS = """
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f7fb;color:#1f2937;margin:0;padding:32px}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;max-width:980px;margin:0 auto 16px}
-h1{font-size:24px;margin:0 0 8px} h2{font-size:18px;margin:0 0 10px}
-code{font-size:12px} table{width:100%;border-collapse:collapse}
-td,th{border-top:1px solid #eee;padding:6px;vertical-align:top;text-align:left}
-button{padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer}
-button:hover:enabled{background:#f3f4f6} button:disabled{opacity:.45;cursor:not-allowed}
-pre{white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}
-.small{color:#6b7280;font-size:13px} .ok{color:#047857} .bad{color:#b91c1c}
-.steps{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.step{padding:6px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px}
-.step.active{background:#2563eb;color:#fff}
-a{color:#2563eb;text-decoration:none} a:hover{text-decoration:underline}
+:root{--bg:#eef3f9;--card:#fff;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--brand:#2563eb;--brand2:#1d4ed8;--ok:#047857;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;padding:36px 18px;background:linear-gradient(180deg,#f7faff 0%,var(--bg) 100%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;font-size:14px;line-height:1.6}
+.topbar{max-width:820px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.topbar h1{font-size:20px;margin:0}
+.topbar .step{font-size:13px;color:#fff;background:var(--brand);padding:6px 12px;border-radius:999px}
+.main{max-width:820px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,.06);margin-bottom:18px}
+h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:18px 0 8px}
+code{font-size:12px;background:#f1f5f9;padding:1px 5px;border-radius:5px}
+table{width:100%;border-collapse:collapse} td,th{border-top:1px solid #edf1f6;padding:8px;text-align:left;vertical-align:top}
+button{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover{background:var(--brand2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
+.actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:20px 0}
+.action{flex:1;min-width:210px;max-width:260px;border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center;background:#fff}
+.action .big{font-size:18px;font-weight:700;margin-bottom:6px}
+.action .hint{color:var(--muted);font-size:13px;min-height:36px}
+.action .btn{display:inline-block;margin-top:10px;padding:9px 18px;border-radius:9px;background:var(--brand);color:#fff}
+.action.locked .btn{background:#cbd5e1;color:#475569;pointer-events:none}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#e2e8f0;color:#334155}
+.badge.ok{background:#d1fae5;color:#047857}.badge.bad{background:#fee2e2;color:#b91c1c}
+.steps{display:flex;gap:8px;justify-content:center;margin:6px 0 18px;flex-wrap:wrap}
+.step-dot{padding:6px 12px;border-radius:999px;background:#e2e8f0;color:#475569;font-size:12px}
+.step-dot.active{background:var(--brand);color:#fff}
+.small{color:var(--muted);font-size:13px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+pre{white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-size:12px}
+details.card>summary{cursor:pointer;font-weight:600;color:#334155}
+.center{text-align:center}
 """
-
-
 def _esc(value: object) -> str:
     import html
-
     return html.escape(str(value), quote=True)
-
 
 def _layout(title: str, body: str, *, step: str = "") -> str:
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_esc(title)} · aiflow</title><style>{_CSS}</style></head><body>
-<div class="card"><p class="small"><a href="/">aiflow 安装向导</a>　
-<a href="/check">完整性检查</a>　<a href="/install/step1">安装</a>　<a href="/uninstall">卸载</a>
-{('　<b>' + _esc(step) + '</b>') if step else ''}</p></div>
-{body}</body></html>"""
-
+<div class="topbar"><h1>aiflow 安装向导</h1><span class="step">{_esc(step or '主页')}</span></div>
+<main class="main">{body}</main></body></html>"""
 
 def _status_rows(status: dict) -> str:
-    return "".join(
-        f"<tr><td>{_esc(k)}</td><td><code>{_esc(v)}</code></td></tr>"
-        for k, v in status.items()
-    )
-
+    return "".join(f"<tr><td>{_esc(k)}</td><td><code>{_esc(v)}</code></td></tr>" for k, v in status.items())
 
 def _check_rows(integrity: dict | None) -> str:
     return "".join(
-        f"<tr><td>{'✅' if c.get('ok') else '❌'}</td><td>{_esc(c.get('name'))}</td>"
-        f"<td><code>{_esc(c.get('detail'))}</code></td></tr>"
+        f"<tr><td>{'✅' if c.get('ok') else '❌'}</td><td>{_esc(c.get('name'))}</td><td><code>{_esc(c.get('detail'))}</code></td></tr>"
         for c in ((integrity or {}).get("checks") or [])
     ) or "<tr><td colspan='3'>（尚未检查）</td></tr>"
 
-
 def _menu_page(status: dict, integrity: dict | None, root: Path) -> str:
     ok = bool(integrity and integrity.get("ok"))
-    install_link = (
-        '<a href="/install/step1">进入安装</a>' if ok
-        else '<span class="bad">请先完成完整性检查</span> <a href="/check">去检查</a>'
-    )
+    check_badge = '<span class="badge ok">✅ 已通过</span>' if ok else '<span class="badge bad">未检查</span>'
+    install_cls = "" if ok else " locked"
+    install_hint = "下一步：选择目标" if ok else "请先完成完整性检查"
     body = f"""
-<div class="card"><h1>aiflow 安装向导</h1>
-<p class="small">root: <code>{_esc(root)}</code></p>
-<div class="grid">
-  <p><b>1. 完整性检查</b><br>校验本体/cc_skills/版本/git 状态。<br><a href="/check">开始检查</a></p>
-  <p><b>2. 安装 / 配置</b><br>安装前必须先通过检查。<br>{install_link}</p>
-  <p><b>3. 卸载</b><br>卸载已注册的 MCP/skills；可直接进入。<br><a href="/uninstall">进入卸载</a></p>
-</div></div>
-<div class="card"><h2>检查状态</h2><p>{'<b class="ok">✅ 已通过</b>' if ok else '<b class="bad">未检查/未通过</b>'}</p></div>
-<div class="card"><h2>当前状态</h2><table>{_status_rows(status)}</table></div>
+<div class="card"><div class="actions">
+  <div class="action"><div class="big">完整性检查</div><div class="hint">检查本体/cc_skills/版本/git 状态<br>{check_badge}</div><a class="btn" href="/check">开始检查</a></div>
+  <div class="action{install_cls}"><div class="big">安装 / 配置</div><div class="hint">{install_hint}</div><a class="btn" href="/install/step1">进入安装</a></div>
+  <div class="action"><div class="big">卸载</div><div class="hint">移除 MCP 与 CC skills；不需要检查</div><a class="btn" href="/uninstall">进入卸载</a></div>
+</div>
+<p class="small center">root: <code>{_esc(root)}</code></p></div>
+<details class="card"><summary>当前状态（点击展开）</summary><table>{_status_rows(status)}</table></details>
 """
-    return _layout("主页", body)
-
+    return _layout("主页", body, step="主页")
 
 def _check_page(integrity: dict | None, token: str, root: Path) -> str:
     ok = bool(integrity and integrity.get("ok"))
-    next_link = (
-        '<p><a href="/install/step1">下一步：安装 →</a></p>' if ok
-        else f'<p class="small">{_esc((integrity or {}).get("next_actions") or "")}</p>'
-    )
+    next_link = '<p class="center"><a href="/install/step1">下一步：安装 →</a></p>' if ok else f'<p class="small">{_esc((integrity or {}).get("next_actions") or "")}</p>'
     body = f"""
-<div class="card"><h1>完整性检查</h1>
-<p class="small">root: <code>{_esc(root)}</code></p>
-<form method="post" action="/check"><input type="hidden" name="token" value="{_esc(token)}">
-<button type="submit">开始检查</button></form>
-<p>{'<b class="ok">✅ 通过</b>' if ok else '<b class="bad">未通过/未检查</b>'}</p>
+<div class="card"><h2>第 1 步：完整性检查</h2>
+<p class="small">root: <code>{_esc(root)}</code>。通过后才会解锁安装。</p>
+<div class="center"><form method="post" action="/check"><input type="hidden" name="token" value="{_esc(token)}"><button class="primary" type="submit">开始检查</button></form></div>
+<p class="center">{'<b class="ok">✅ 通过</b>' if ok else '<b class="bad">未通过/未检查</b>'}</p>
 <table><thead><tr><th></th><th>项</th><th>详情</th></tr></thead><tbody>{_check_rows(integrity)}</tbody></table>
-{next_link}<p><a href="/">返回主页</a></p></div>
+{next_link}<p class="center"><a href="/">← 返回主页</a></p></div>
 """
-    return _layout("完整性检查", body, step="检查")
-
+    return _layout("完整性检查", body, step="第 1 步 / 检查")
 
 def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None) -> str:
     if not (integrity and integrity.get("ok")):
-        body = f"""<div class="card"><h1>安装前先检查</h1>
-<p class="bad">请先通过完整性检查，才能安装/配置。</p>
-<p><a href="/check">去检查</a>　<a href="/">返回主页</a></p></div>"""
+        body = """<div class="card center"><h2>请先完成完整性检查</h2><p class="bad">安装/配置在检查通过前不可用。</p><p><a href="/check">去检查</a>　<a href="/">返回主页</a></p></div>"""
         return _layout("安装", body, step="安装")
-    steps = "".join(
-        f'<span class="step{" active" if step == i else ""}">{i}. {label}</span>'
-        for i, label in ((1, "选择目标"), (2, "可选配件"), (3, "确认安装"))
-    )
+    steps = "".join(f'<span class="step-dot{" active" if step == i else ""}">{i}. {label}</span>' for i, label in ((1,"选择目标"),(2,"可选配件"),(3,"确认安装")))
     if step == 1:
         body = f"""
-<div class="card"><h1>安装：目标</h1><div class="steps">{steps}</div>
-<p>默认只配置 Claude Code；其他 harness 先灰置，后续适配。</p>
+<div class="card"><h2>安装：选择目标</h2><div class="steps">{steps}</div>
+<p class="small">默认只配置 Claude Code；其他 harness 灰置，后续适配。</p>
 <table>
-<tr><td><input type="checkbox" checked disabled> Claude Code</td><td>MCP + skills</td></tr>
+<tr><td><input type="checkbox" checked disabled> <b>Claude Code</b></td><td>MCP + skills（推荐）</td></tr>
 <tr><td><input type="checkbox" disabled> DeepSeek harness</td><td>后续适配</td></tr>
 <tr><td><input type="checkbox" disabled> Codex</td><td>后续适配</td></tr>
 <tr><td><input type="checkbox" disabled> Cursor</td><td>后续适配</td></tr>
@@ -163,57 +155,51 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
 <tr><td><input type="checkbox" disabled> Codebuddy</td><td>后续适配</td></tr>
 </table>
 <form method="post" action="/install/step1"><input type="hidden" name="token" value="{_esc(token)}">
-<button type="submit">下一步 →</button> <a href="/">取消</a></form></div>
+<div class="actions"><a class="btn" href="/" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">取消</a><button class="primary" type="submit">下一步 →</button></div></form></div>
 """
     elif step == 2:
         body = f"""
-<div class="card"><h1>安装：可选配件</h1><div class="steps">{steps}</div>
-<p>RAG/模型包暂未在本向导内下载；可以先跳过，之后用 <code>aiflow runtime add-rag</code> 安装。</p>
+<div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
+<p class="small">RAG/模型包暂未在本向导内下载；可先跳过，之后用 <code>aiflow runtime add-rag</code>。</p>
 <table>
 <tr><td><input type="radio" checked disabled> 跳过配件包</td><td>推荐先完成 core 配置</td></tr>
 <tr><td><input type="radio" disabled> 离线 RAG 包</td><td>Phase 2：选择压缩包/模型路径</td></tr>
 <tr><td><input type="radio" disabled> 在线下载 RAG</td><td>Phase 2：进度条/镜像</td></tr>
 </table>
 <form method="post" action="/install/step2"><input type="hidden" name="token" value="{_esc(token)}">
-<button type="submit">下一步 →</button> <a href="/install/step1">← 上一步</a></form></div>
+<div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button class="primary" type="submit">跳过并继续 →</button></div></form></div>
 """
     elif step == 3:
         body = f"""
-<div class="card"><h1>安装：确认</h1><div class="steps">{steps}</div>
+<div class="card"><h2>安装：确认</h2><div class="steps">{steps}</div>
 <p>将执行：注册 aiflow MCP、安装 CC skills、补齐 vault seed。</p>
 <form method="post" action="/install/step3"><input type="hidden" name="token" value="{_esc(token)}">
-<label><input type="checkbox" name="ui_autostart" value="1"> 同时开启 UI 自动启动</label><br><br>
-<button type="submit">开始安装</button> <a href="/install/step2">← 上一步</a></form>
+<p><label><input type="checkbox" name="ui_autostart" value="1"> 同时开启 UI 自动启动（可选）</label></p>
+<div class="actions"><a class="btn" href="/install/step2" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button class="primary" type="submit">开始安装</button></div></form>
 {('<pre>' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}</div>
 """
     else:
-        body = f"""
-<div class="card"><h1>安装完成</h1>
-<p>core 配置动作已执行。建议重启/重载 CC 让 MCP 与 skills 生效。</p>
-{('<pre>' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
-<p><a href="/">返回主页</a>　<a href="/uninstall">去卸载</a></p></div>
-"""
-    return _layout("安装", body, step="安装")
-
+        body = f"""<div class="card center"><h2>安装完成</h2><p>core 配置动作已执行。建议重启/重载 CC 让 MCP 与 skills 生效。</p>
+{('<pre style="text-align:left">' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
+<p><a href="/">返回主页</a>　<a href="/uninstall">去卸载</a></p></div>"""
+    return _layout("安装", body, step=f"安装 {min(step,3)}/3")
 
 def _uninstall_page(status: dict, token: str, root: Path, result: dict | None = None, done: bool = False) -> str:
     if done:
-        body = f"""<div class="card"><h1>卸载完成</h1>
+        body = f"""<div class="card center"><h2>卸载完成</h2>
 <p>已移除 aiflow 注册的 MCP 条目和 CC skills（其他用户 skills 保留）。</p>
-{('<pre>' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
-<p class="bad">请手动删除 aiflow 本体文件夹：<code>{_esc(root)}</code></p>
-<p><a href="/">返回主页</a></p></div>"""
-        return _layout("卸载完成", body, step="卸载")
+{('<pre style="text-align:left">' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
+<p class="bad">请手动删除 aiflow 本体文件夹：<code>{_esc(root)}</code></p><p><a href="/">返回主页</a></p></div>"""
+        return _layout("卸载完成", body, step="卸载完成")
     body = f"""
-<div class="card"><h1>卸载</h1>
+<div class="card"><h2>卸载</h2>
 <p>卸载会移除 aiflow 注册的 MCP 条目和 CC skills；不会删除项目或 vault。</p>
-<h2>当前状态</h2><table>{_status_rows(status)}</table>
-<form method="post" action="/uninstall"><input type="hidden" name="token" value="{_esc(token)}">
-<button type="submit">开始卸载</button> <a href="/">返回主页</a></form>
-{('<pre>' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}</div>
+<div class="center"><form method="post" action="/uninstall"><input type="hidden" name="token" value="{_esc(token)}">
+<button class="primary" type="submit">开始卸载</button></form></div>
+<p class="center"><a href="/">← 返回主页</a></p></div>
+<details class="card"><summary>当前状态（点击展开）</summary><table>{_status_rows(status)}</table></details>
 """
     return _layout("卸载", body, step="卸载")
-
 
 def create_installer_server(
     *,

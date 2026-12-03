@@ -79,7 +79,7 @@ def test_check_requires_token_and_unlocks_install(installer):
 def test_install_blocked_before_check(installer):
     port, _home = installer
     status, body = _get(port, "/install/step1")
-    assert status == 200 and "先通过完整性检查" in body
+    assert status == 200 and "请先完成完整性检查" in body
     status, body = _post(port, "/install/step1", {"token": TOKEN})
     assert status == 409
 
