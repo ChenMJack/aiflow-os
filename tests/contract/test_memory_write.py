@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -160,3 +161,23 @@ def test_cli_remember_and_list(tmp_path, capsys):
     rc = main(["project", "memory", "list", "--project", "proj", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["items"]
+
+
+def test_decision_ids_unique_when_same_second(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    vault, project_dir = _setup(tmp_path)
+    fixed = datetime(2026, 12, 3, 15, 27, 56, tzinfo=timezone.utc)
+    monkeypatch.setattr("aiflow.tools.memory._now", lambda: fixed)
+
+    assert _remember(project_dir, vault, title="First").ok
+    assert _remember(project_dir, vault, title="Second").ok
+    assert _remember(project_dir, vault, title="Third").ok
+
+    text = (project_dir / "knowledge" / "decisions.md").read_text(encoding="utf-8")
+    ids = re.findall(r"^## (DEC-[^\s]+)", text, re.M)
+    assert ids == [
+        "DEC-20261203-152756",
+        "DEC-20261203-152756-2",
+        "DEC-20261203-152756-3",
+    ]

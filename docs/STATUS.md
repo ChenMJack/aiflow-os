@@ -44,7 +44,7 @@
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
 - **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `ed61190`；远端清理后仅剩 `master`；已删除本地合并分支 `feat/defaults-persistent-workspace` 与旧分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
-- **测试基线**：以 §3 为准（Linux 1854 passed + 1 skipped；Windows 1794 passed + 54 skipped 为上一 HEAD，本轮新增 7 条未复跑）。
+- **测试基线**：以 §3 为准（Linux 1855 passed + 1 skipped；Windows 1794 passed + 54 skipped 为上一 HEAD，本轮新增 8 条未复跑）。
 - **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
 - **Phase B 硬约束收尾（2026-12-03）**：`conductor role start` 接入 role guard（role.yaml 存在 / stage 角色一致 / `--tool` 白名单，`--allow-hat` 显式例外）；`conductor stage finish --status changes_requested` 接入 `max_review_loops` 门禁（`--allow-loop` 例外）；新增 6 条测试，Linux 基线 1853+1。
 - **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 理解原话、读索引、选剧本/角色，不要求用户背命令；aiflow 只提供索引/状态/工具/存储，不做语义分析或路线决策。体验层（CC 选路 + 紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）写入 `docs/EVOLUTION.md` §4.1，均为 Target。硬红线不变；原“不做清单”改为“硬红线 + 阶段性不做”。
@@ -63,8 +63,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1854 passed + 1 skipped**（2026-12-03；快速套件 `pytest -q -m "not slow"` → **1673 passed + 175 deselected，23s**；含 brief vault memory 1 + conductor 硬门禁新增 6（role start 契约 3/review loop 2/CLI 1）+ UX 收口新增 8（conductor status 3/case 自动 profile 2/RAG 提示 3）+ Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1794 passed + 54 skipped, 0 failed**（2026-12-03 HEAD `ed61190` + Windows 测试可移植性修复；**129.19s**；7 warning 为 Python 3.14 tarfile DeprecationWarning）。该数字为 conductor 硬门禁前（HEAD `ed61190`/`7c35513`）的基线；硬门禁 + brief vault memory 新增 7 条仅 Linux 复跑（1854+1），Windows 未复跑。54 skip 构成：33 条依赖个人 `vault/` 资产（本机未同步；`vault/` 为 git-ignored）、13 条 POSIX 专属（process-group/qmake/shell/linux plan）、8 条 `uninstall.sh`（POSIX 专用）。本次修复：`test_conductor_start` 改用 `vault_seed/`，4 处路径断言改 `Path.as_posix()`；41+1+1 条失败归零。Linux 侧未复跑（仅测试层可移植改动）。
+- **测试基线（Linux）**：`pytest -q` → **1855 passed + 1 skipped**（2026-12-03；快速套件 `pytest -q -m "not slow"` → **1673 passed + 175 deselected，23s**；含 memory ID 唯一 1 + brief vault memory 1 + conductor 硬门禁新增 6（role start 契约 3/review loop 2/CLI 1）+ UX 收口新增 8（conductor status 3/case 自动 profile 2/RAG 提示 3）+ Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：`pytest -q` → **1794 passed + 54 skipped, 0 failed**（2026-12-03 HEAD `ed61190` + Windows 测试可移植性修复；**129.19s**；7 warning 为 Python 3.14 tarfile DeprecationWarning）。该数字为 conductor 硬门禁前（HEAD `ed61190`/`7c35513`）的基线；硬门禁 + brief vault memory + memory ID 新增 8 条仅 Linux 复跑（1855+1），Windows 未复跑。54 skip 构成：33 条依赖个人 `vault/` 资产（本机未同步；`vault/` 为 git-ignored）、13 条 POSIX 专属（process-group/qmake/shell/linux plan）、8 条 `uninstall.sh`（POSIX 专用）。本次修复：`test_conductor_start` 改用 `vault_seed/`，4 处路径断言改 `Path.as_posix()`；41+1+1 条失败归零。Linux 侧未复跑（仅测试层可移植改动）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -99,6 +99,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
 | write guard 绕过 | 已知（规则已硬化） | 三层测试 adr 阶段 `summary.md` 被守卫拦截后子 CC 用 shell 写入；ADR-095/协议已定“绕过=FAIL”，Bash 技术检测仍待评估 |
+| 记忆 ID 同秒重复 | ✅ 已修（2026-12-03） | `memory.py` 同秒 decision/code-map 自动加 `-2/-3`；d8007 现有 3 条已改唯一；新增 1 条测试 |
+| 候选 details 截断 | 已知 | `memory_candidates.py` 的 `[:2000]` 会从句中截断（ADR 候选停在“严格”）；计划按行截断并标注来源 |
 | `manager`（People Manager） | Target | 先轻做 |
 | 个人 thinking-profile | 模板 | `vault/personal/thinking-profile.md` 待用户逐项确认 |
 
@@ -121,6 +123,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only。aiflow 只提供索引，不选路线。
 5. **下一轮真实使用测试**：按 `docs/REAL_USE_TEST.md` 三层协议（总 CC → 子 CC 用户模拟 → 孙 CC 角色），用 `/home/embedsky/aiflow-lab/d8007` + `/home/embedsky/aiflow-real-8007` 先跑 A/B/E 最小闭环；改代码/skills 后先 Reload Window 再开子 CC。
 6. ✅ `brief` 合并 vault 项目记忆（2026-12-03）：新增 `## Vault memory`，read_first 先 vault 后 workspace；Linux 1854+1。
+7. ✅ 记忆 ID 唯一（2026-12-03）：`memory.py` 同秒追加 `-2/-3`；d8007 现有 3 条已改唯一；Linux 1855+1。候选 details 截断问题已记录，待修。
 
 ---
 

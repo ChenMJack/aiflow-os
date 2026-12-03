@@ -61,6 +61,16 @@ def _now() -> datetime:
     return datetime.now().astimezone()
 
 
+def _unique_id(base: str, existing: str) -> str:
+    """同秒多条记忆时追加 -2/-3，避免 ID 重复（decision/code-map 共用文件）。"""
+    if base not in existing:
+        return base
+    index = 2
+    while f"{base}-{index}" in existing:
+        index += 1
+    return f"{base}-{index}"
+
+
 def _project_dir(project: str, vault_root) -> tuple[Path | None, str | None]:
     if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
         return None, f"invalid project name: {project!r}"
@@ -140,8 +150,9 @@ def remember(
     now = _now()
     stamp = now.strftime("%Y%m%d-%H%M%S")
     prefix = {"decision": "DEC", "requirement": "REQ", "session": "SESSION", "code-map": "CM"}[type]
+    base_id = f"{prefix}-{stamp}"
     entry = {
-        "id": f"{prefix}-{stamp}",
+        "id": base_id,
         "type": type,
         "title": title.strip(),
         "summary": summary.strip(),
@@ -154,10 +165,20 @@ def remember(
 
     if type in ("decision", "code-map"):
         target = project_dir / "knowledge" / ("decisions.md" if type == "decision" else "code-map.md")
+        existing = target.read_text(encoding="utf-8") if target.is_file() else ""
+        entry["id"] = _unique_id(base_id, existing)
         block = _section(entry, details)
         content = block
     elif type == "requirement":
-        target = project_dir / "requirements" / f"{entry['id']}-{_slug(title)}.md"
+        slug = _slug(title)
+        requirements = project_dir / "requirements"
+        target = requirements / f"{base_id}-{slug}.md"
+        if target.exists():
+            index = 2
+            while (requirements / f"{base_id}-{index}-{slug}.md").exists():
+                index += 1
+            entry["id"] = f"{base_id}-{index}"
+            target = requirements / f"{entry['id']}-{slug}.md"
         content = _frontmatter_entry(entry, details)
     else:  # session
         name = f"{now.strftime('%Y-%m-%d')}-{_slug(session_name or task or title)}.md"
@@ -165,7 +186,6 @@ def remember(
         content = _frontmatter_entry(entry, details)
 
     if type in ("decision", "code-map"):
-        existing = target.read_text(encoding="utf-8") if target.is_file() else ""
         new_text = (existing + ("\n" if existing and not existing.endswith("\n") else "") + content)
     else:
         new_text = content
