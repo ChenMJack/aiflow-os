@@ -22,6 +22,36 @@ TOOL_NAME = "installer"
 _MAX_BODY = 64 * 1024
 
 
+def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
+    if not (root / "RUNTIME.json").is_file():
+        return False, {"error": "green runtime not found; RAG addon requires a runtime package"}
+    addon_path = Path(addon).expanduser()
+    if not addon_path.is_file():
+        return False, {"error": f"addon archive not found: {addon_path}"}
+    model_path = Path(model).expanduser() if model else None
+    if model_path is not None and not model_path.is_file():
+        return False, {"error": f"model archive not found: {model_path}"}
+    try:
+        from aiflow.tools.rag_addon import install_addon
+    except Exception as exc:  # noqa: BLE001
+        return False, {"error": f"rag addon module unavailable: {exc}"}
+    r = install_addon(
+        addon_path,
+        runtime_dir=root,
+        model_archive=model_path,
+        dry_run=False,
+        yes=True,
+        use_pip=True,
+        timeout=1800,
+    )
+    return r.ok, {
+        "tool": r.tool_name,
+        "data": r.data,
+        "errors": [e.message for e in r.errors],
+        "warnings": list(r.warnings or []),
+    }
+
+
 def _esc(value: object) -> str:
     import html
 
@@ -139,7 +169,7 @@ def _check_page(integrity: dict | None, token: str, root: Path) -> str:
 """
     return _layout("完整性检查", body, step="第 1 步 / 检查")
 
-def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None) -> str:
+def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None, rag: dict | None = None) -> str:
     if not (integrity and integrity.get("ok")):
         body = """<div class="card center"><h2>请先完成完整性检查</h2><p class="bad">安装/配置在检查通过前不可用。</p><p><a href="/check">去检查</a>　<a href="/">返回主页</a></p></div>"""
         return _layout("安装", body, step="安装")
@@ -162,19 +192,17 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
     elif step == 2:
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
-<p class="small">RAG/模型包暂未在本向导内下载；可先跳过，之后用 <code>aiflow runtime add-rag</code>。</p>
-<table>
-<tr><td><input type="radio" checked disabled> 跳过配件包</td><td>推荐先完成 core 配置</td></tr>
-<tr><td><input type="radio" disabled> 离线 RAG 包</td><td>Phase 2：选择压缩包/模型路径</td></tr>
-<tr><td><input type="radio" disabled> 在线下载 RAG</td><td>Phase 2：进度条/镜像</td></tr>
-</table>
+<p class="small">可跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。在线下载为 Phase 2。</p>
 <form method="post" action="/install/step2"><input type="hidden" name="token" value="{_esc(token)}">
-<div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button class="primary" type="submit">跳过并继续 →</button></div></form></div>
+<p><label>离线 RAG addon 压缩包路径<br><input type="text" name="rag_addon" style="width:100%;padding:8px" placeholder="例如 E:\aiflow\addons\aiflow-...-rag-cpu.tar.gz"></label></p>
+<p><label>bge-m3 模型包路径（可选）<br><input type="text" name="rag_model" style="width:100%;padding:8px" placeholder="例如 E:\aiflow\addons\aiflow-...-models-bge-m3.tar.gz"></label></p>
+<div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button type="submit" name="skip" value="1">跳过并继续 →</button><button class="primary" type="submit">下一步（安装所选）→</button></div></form></div>
 """
     elif step == 3:
         body = f"""
 <div class="card"><h2>安装：确认</h2><div class="steps">{steps}</div>
 <p>将执行：注册 aiflow MCP、安装 CC skills、补齐 vault seed。</p>
+{('<p><b>RAG 离线包</b>：<code>' + _esc(rag.get('addon')) + '</code>' + (('<br>模型：<code>' + _esc(rag.get('model')) + '</code>') if rag.get('model') else '') + '</p>') if rag else '<p class="small">未选择 RAG 配件包。</p>'}
 <form method="post" action="/install/step3"><input type="hidden" name="token" value="{_esc(token)}">
 <p><label><input type="checkbox" name="ui_autostart" value="1"> 同时开启 UI 自动启动（可选）</label></p>
 <div class="actions"><a class="btn" href="/install/step2" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button class="primary" type="submit">开始安装</button></div></form>
@@ -216,7 +244,7 @@ def create_installer_server(
     home_path = Path(home) if home else Path.home()
     root_path = Path(root).expanduser().resolve() if root else tool_root()
     token = token or secrets.token_urlsafe(24)
-    state: dict = {"checked": None}
+    state: dict = {"checked": None, "rag": None}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "aiflow-installer/0.1"
@@ -273,13 +301,13 @@ def create_installer_server(
                 self._send(200, _install_page(1, state["checked"], _status(home_path), token, root_path))
                 return
             if path == "/install/step2":
-                self._send(200, _install_page(2, state["checked"], _status(home_path), token, root_path))
+                self._send(200, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
                 return
             if path == "/install/step3":
-                self._send(200, _install_page(3, state["checked"], _status(home_path), token, root_path))
+                self._send(200, _install_page(3, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
                 return
             if path == "/install/done":
-                self._send(200, _install_page(4, state["checked"], _status(home_path), token, root_path, result=state.get("install_result")))
+                self._send(200, _install_page(4, state["checked"], _status(home_path), token, root_path, result=state.get("install_result"), rag=state.get("rag")))
                 return
             if path == "/uninstall":
                 self._send(200, _uninstall_page(_status(home_path), token, root_path))
@@ -317,6 +345,24 @@ def create_installer_server(
                     self._redirect("/install/step2")
                     return
                 if path == "/install/step2":
+                    if str(form.get("skip") or "") == "1":
+                        state["rag"] = None
+                        self._redirect("/install/step3")
+                        return
+                    addon = str(form.get("rag_addon") or "").strip()
+                    model = str(form.get("rag_model") or "").strip()
+                    if addon:
+                        addon_path = Path(addon).expanduser()
+                        model_path = Path(model).expanduser() if model else None
+                        if not addon_path.is_file():
+                            self._send(400, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
+                            return
+                        if model_path is not None and not model_path.is_file():
+                            self._send(400, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
+                            return
+                        state["rag"] = {"addon": str(addon_path), "model": str(model_path) if model_path else ""}
+                    else:
+                        state["rag"] = None
                     self._redirect("/install/step3")
                     return
                 results = []
@@ -326,6 +372,9 @@ def create_installer_server(
                 if str(form.get("ui_autostart") or "") == "1":
                     ok, result = _run_action("ui-autostart", home_path)
                     results.append({"action": "ui-autostart", "ok": ok, "result": result})
+                if state.get("rag"):
+                    ok, result = _install_rag(root_path, state["rag"]["addon"], state["rag"].get("model") or "")
+                    results.append({"action": "rag-addon", "ok": ok, "result": result})
                 state["install_result"] = {"results": results}
                 self._redirect("/install/done")
                 return

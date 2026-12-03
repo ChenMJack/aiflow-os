@@ -244,9 +244,9 @@ dist/
 - **主页面三个入口**：完整性检查 / 安装 / 卸载；安装必须先检查，卸载可直接进入。
 - **检查页**：repo 用 `git fsck` + 缺失跟踪文件；runtime/zip 用 `RUNTIME.json`/`aiflow`/`cc_skills`/`SHA256SUMS`；通过后出现“下一步：安装”。
 - **在线修复（git 包）**：检查失败且检测到 git 时，检查页提供“在线修复”：`git fetch --all --prune` 后只 `git checkout -- <缺失的跟踪文件>`，不改用户已有改动；无 git/zip 包提示重新下载解压。
-- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（当前可跳过；RAG 离线/在线为 Phase 2）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed，可选 UI autostart。每步可回上一步。
+- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（可跳过；**支持离线 RAG addon + 模型包路径**，需绿色运行时；在线下载为 Phase 2）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
 - **卸载页**：直接移除 MCP 条目和 CC skills；完成页提示手动删除 aiflow 本体文件夹。
-- 未做：损坏 git 的重克隆、在线下载 core/RAG、离线包解压进度、模型选择、完整卸载清单、多 harness 配置。
+- 未做：损坏 git 的重克隆、在线下载 RAG/core、下载/解压进度条、模型选择、完整卸载清单、多 harness 配置。
 - RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
 
 **不做**

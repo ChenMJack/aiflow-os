@@ -49,14 +49,14 @@ def installer(tmp_path, monkeypatch):
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
     thread.start()
     try:
-        yield server.server_address[1], home
+        yield server.server_address[1], home, root
     finally:
         server.shutdown()
         server.server_close()
 
 
 def test_menu_and_health(installer):
-    port, _home = installer
+    port, _home, _root = installer
     status, body = _get(port, "/")
     assert status == 200
     assert "完整性检查" in body
@@ -67,7 +67,7 @@ def test_menu_and_health(installer):
 
 
 def test_check_requires_token_and_unlocks_install(installer):
-    port, _home = installer
+    port, _home, _root = installer
     status, body = _post(port, "/check", {"token": ""})
     assert status == 403
     status, body = _post(port, "/check", {"token": TOKEN})
@@ -77,7 +77,7 @@ def test_check_requires_token_and_unlocks_install(installer):
 
 
 def test_install_blocked_before_check(installer):
-    port, _home = installer
+    port, _home, _root = installer
     status, body = _get(port, "/install/step1")
     assert status == 200 and "请先完成完整性检查" in body
     status, body = _post(port, "/install/step1", {"token": TOKEN})
@@ -85,7 +85,7 @@ def test_install_blocked_before_check(installer):
 
 
 def test_guided_install_and_uninstall(installer):
-    port, home = installer
+    port, home, _root = installer
     status, _ = _post(port, "/check", {"token": TOKEN})
     assert status == 200
     status, body = _post(port, "/install/step1", {"token": TOKEN})
@@ -150,3 +150,43 @@ def test_online_repair_route(tmp_path, monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_rag_offline_path_install(installer, tmp_path, monkeypatch):
+    from aiflow.core.result import make_success
+
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    addon = tmp_path / "aiflow-rag-addon.tar.gz"
+    model = tmp_path / "aiflow-models-bge-m3.tar.gz"
+    addon.write_text("addon", encoding="utf-8")
+    model.write_text("model", encoding="utf-8")
+    calls = {}
+
+    def fake_install(addon_path, **kwargs):
+        calls["addon"] = str(addon_path)
+        calls["model"] = kwargs.get("model_archive")
+        return make_success("rag_addon", data={"installed": True})
+
+    monkeypatch.setattr("aiflow.tools.rag_addon.install_addon", fake_install)
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step2", {
+        "token": TOKEN, "rag_addon": str(addon), "rag_model": str(model),
+    })
+    assert status == 200 and "RAG 离线包" in body
+    status, body = _post(port, "/install/step3", {"token": TOKEN})
+    assert status == 200 and "rag-addon" in body
+    assert calls["addon"].endswith("aiflow-rag-addon.tar.gz")
+    assert str(calls["model"]).endswith("aiflow-models-bge-m3.tar.gz")
+
+
+def test_rag_offline_missing_path_rejected(installer):
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, _body = _post(port, "/install/step2", {
+        "token": TOKEN, "rag_addon": "/no/such/addon.tar.gz",
+    })
+    assert status == 400
