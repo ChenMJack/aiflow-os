@@ -2213,6 +2213,27 @@ def conductor_start(
         packet_path.parent.mkdir(parents=True, exist_ok=True)
         packet_path.write_text(packet, encoding="utf-8")
 
+    ui_info: dict | None = None
+    if not dry_run:
+        try:
+            from aiflow.core.defaults import ui_settings
+            from aiflow.tools.ui_daemon import ensure_ui
+
+            ui = ui_settings()
+            if ui.get("autostart"):
+                ui_data, ui_err = ensure_ui(
+                    vault_root=vault,
+                    port=int(ui.get("port") or 8766),
+                    open_browser=True,
+                    project=project_name,
+                )
+                if ui_err:
+                    warnings.append(f"UI autostart skipped: {ui_err}")
+                else:
+                    ui_info = ui_data
+        except Exception as e:  # noqa: BLE001 - UI failure must not break conductor
+            warnings.append(f"UI autostart skipped: {e}")
+
     return make_success(
         TOOL_NAME,
         data={
@@ -2234,6 +2255,7 @@ def conductor_start(
             "changed": changed,
             "warnings": warnings,
             "seed": seed_result,
+            "ui": ui_info,
             "dry_run": dry_run,
         },
     )

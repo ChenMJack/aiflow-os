@@ -109,6 +109,25 @@ def workspace_defaults(workspace: str | Path) -> tuple[Path, Path]:
     return root / "vault", root / "data"
 
 
+def ui_settings() -> dict[str, int | bool]:
+    """读取 defaults.yaml 的 ui.autostart / ui.port（只读候选项）。"""
+    path = defaults_path()
+    raw: dict = {}
+    if path.is_file():
+        try:
+            loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if isinstance(loaded, dict):
+                raw = loaded
+        except (OSError, yaml.YAMLError):
+            raw = {}
+    ui = raw.get("ui") if isinstance(raw.get("ui"), dict) else {}
+    try:
+        port = int(ui.get("port") or 8766)
+    except (TypeError, ValueError):
+        port = 8766
+    return {"autostart": bool(ui.get("autostart")), "port": port}
+
+
 def set_ui_autostart(
     enabled: bool,
     *,

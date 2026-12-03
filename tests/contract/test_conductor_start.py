@@ -895,3 +895,23 @@ def test_no_attach_requires_existing_project(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, attach=False)
     assert not r.ok
+
+def test_conductor_start_autostarts_ui_when_enabled(tmp_path, monkeypatch):
+    _root, data, profile, vault = _setup(tmp_path)
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    from aiflow.core.defaults import set_ui_autostart
+
+    set_ui_autostart(True, port=8777)
+    calls = {}
+
+    def fake_ensure(**kwargs):
+        calls.update(kwargs)
+        return {"url": "http://127.0.0.1:8777/", "open_url": "http://127.0.0.1:8777/session/demo"}, None
+
+    monkeypatch.setattr("aiflow.tools.ui_daemon.ensure_ui", fake_ensure)
+    r = _start(profile, data, vault, intent="onboard")
+    assert r.ok, r.to_dict()
+    assert calls["project"] == "demo"
+    assert calls["open_browser"] is True
+    assert calls["port"] == 8777
+    assert r.data["ui"]["open_url"].endswith("/session/demo")

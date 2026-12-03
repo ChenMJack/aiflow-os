@@ -182,7 +182,7 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 ### 9.1 体验层 Target（2026-12-03 用户澄清）
 
 - **自动拉起**：正式会话（`conductor start/resume` 或首个 `role start`）在 `ui.autostart=true` 时调用 `aiflow ui ensure`；可增加 `--open` 用系统默认浏览器打开前台页面。首次 onboarding 不自动拉起。
-  - **当前已实现（2026-12-03）**：`aiflow ui ensure --open --project <p>` 启动/复用 daemon 并打开 `/session/<p>` 会话页；页面显示 phase/playbook/task/stage/当前角色/下一 stage、角色时间线、最近事件、active handoff。conductor 自动 ensure 仍为 Target。
+  - **当前已实现（2026-12-03）**：`aiflow ui ensure --open --project <p>` 启动/复用 daemon 并打开 `/session/<p>` 会话页；页面显示 phase/playbook/task/stage/当前角色/下一 stage、角色时间线、最近事件、active handoff。`ui.autostart=true` 时 `conductor start` 会自动 ensure 并打开该页；UI 失败只 warning，不阻塞 conductor。
 - **前台/后台关系**：后台 daemon 只负责 HTTP 与静态页；前台是浏览器标签。浏览器关闭**不会**自动通知服务端；默认策略是“后台保持、下次需要时重新打开 URL”。若要检测前台关闭，需要页面 JS 心跳/WebSocket（可选，不做硬依赖）。
 - **一键恢复**：`aiflow ui status` 显示 pid/healthy/url/token；后台在但前台没了 → 重新打开 URL；后台没了 → `aiflow ui ensure` 重启后打开 URL。不要依赖 Windows 服务。
 - **一页两态**：默认显示“剧本进行时”（只读）；stage 结束后同一页面切到“编辑角色/剧本”。运行中提交走 pending 草稿，stage finish 后 apply。
@@ -267,7 +267,8 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - `aiflow ui ensure --open --project <p>`：启动/复用 daemon，打开 `/session/<p>`。
 - `/session/<p>`：只读显示 phase/playbook/task/stage/当前角色/下一 stage、角色时间线、最近事件、active handoff、pending candidates。
 - 验收：`test_edit_server.py` 会话页 + `test_ui_daemon.py` 打开 URL；全量通过。
-- 未做：conductor 自动 ensure；同一页面切换编辑；实时 token/耗时；VS Code 内嵌面板。
+- 已做：`ui.autostart=true` 时 `conductor start` 自动 ensure + 打开 `/session/<p>`；UI 失败只 warning。
+- 未做：同一页面切换编辑；实时 token/耗时；VS Code 内嵌面板。
 
 ---
 

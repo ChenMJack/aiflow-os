@@ -107,3 +107,11 @@ def test_setup_ui_autostart_writes_defaults(tmp_path, monkeypatch, capsys):
     rc = _cmd_setup(no_ui_autostart=True)
     payload = yaml.safe_load(defaults.defaults_path().read_text(encoding="utf-8"))
     assert payload["ui"]["autostart"] is False
+
+
+def test_ui_settings_reads_autostart_and_port(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    defaults.set_ui_autostart(True, port=8777)
+    assert defaults.ui_settings() == {"autostart": True, "port": 8777}
+    defaults.set_ui_autostart(False)
+    assert defaults.ui_settings() == {"autostart": False, "port": 8777}
