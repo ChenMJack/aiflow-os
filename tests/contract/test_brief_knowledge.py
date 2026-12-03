@@ -107,3 +107,50 @@ def test_cmd_brief_auto_resolves_profile(tmp_path, monkeypatch):
     rc = cli._cmd_brief(None, None, True)
     assert rc == 0
     assert called["profile"] == str(profile)
+
+
+def test_brief_merges_vault_project_memory(tmp_path, monkeypatch):
+    """brief 除了 workspace knowledge，还要带 vault/projects/<p>/knowledge。"""
+    vault = tmp_path / "vault"
+    project_dir = vault / "projects" / "demo"
+    knowledge = project_dir / "knowledge"
+    sessions = knowledge / "sessions"
+    sessions.mkdir(parents=True)
+    arch = knowledge / "architecture.md"
+    arch.write_text("# Architecture\n", encoding="utf-8")
+    sess = sessions / "s1.md"
+    sess.write_text("# Session\n", encoding="utf-8")
+
+    root = tmp_path / "proj"
+    root.mkdir()
+    (vault / "projects" / "index.yaml").write_text(
+        "version: 1\n"
+        "projects:\n"
+        f"  - name: demo\n"
+        f"    code_root: {root}\n",
+        encoding="utf-8",
+    )
+    profile = tmp_path / "profile.yaml"
+    profile.write_text(
+        "version: 1\n"
+        "project:\n"
+        f"  name: demo\n"
+        "  type: generic-make\n"
+        f"  root: {root}\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr("aiflow.tools.brief.default_vault_root", lambda: vault)
+    r = brief(profile_path=str(profile))
+    assert r.ok, r.to_dict()
+
+    vault_knowledge = r.data["knowledge"]["vault"]
+    assert vault_knowledge["project_dir"] == str(project_dir)
+    assert vault_knowledge["sessions"] == 1
+    read_first = r.data["knowledge"]["read_first"]
+    assert str(arch) in read_first
+    assert str(sess) in read_first
+
+    rendered = render_brief(r.data)
+    assert "## Vault memory" in rendered
+    assert "project:" in rendered

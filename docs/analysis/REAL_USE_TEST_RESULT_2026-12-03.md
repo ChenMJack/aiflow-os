@@ -83,7 +83,7 @@
 ## 摩擦与发现
 
 1. **reviewer 契约 vs stage 输出（中，已补文档）**：`reviewer` 的 `role.yaml.outputs` 写 `review.md`，但 `architecture_review` 的 `risks` stage 要 `risks.md`。已在 `docs/ROLES.md` §4 明确：**stage `outputs` 优先于 role `outputs`**。
-2. **`brief` 的 knowledge 只读 workspace（中，未修）**：`brief` 用 `summarize_workspace(prof.workspace_dir)`，看不到 `vault/projects/<p>/knowledge`；子 CC 在 A 中遇到 `sessions=0`，与 `conductor status` 的 10 条 knowledge 不一致。影响“读什么”的恢复，不影响 build。建议下一轮修：brief 合并 vault 项目知识摘要，或明确提示“workspace knowledge ≠ vault memory”。
+2. **`brief` 的 knowledge 只读 workspace（中，已修 2026-12-03）**：原 `brief` 用 `summarize_workspace(prof.workspace_dir)`，看不到 `vault/projects/<p>/knowledge`；子 CC 在 A 中遇到 `sessions=0`，与 `conductor status` 的 10 条 knowledge 不一致。已改为按 `code_root` 找到 vault 项目并合并为 `## Vault memory`，`read_first` 先 vault 后 workspace；实测 d8007 显示 8 条 session。
 3. **项目副本非 git（低，已补协议）**：`/home/embedsky/aiflow-lab/d8007` 没有 `.git`，原协议用 `git status` 做零写入基线不适用；已改为文件清单哈希，或影子副本 `git init`。
 4. **孙 CC 存在性无法由总 CC 直接观测（低，已补协议）**：`role_start/end` 只证明记录；本次靠子 CC 自报（`Explore`、只读、10 Read、0 写）+ 产物时间/内容交叉验证。协议已要求子 CC 报告 dispatch 细节。
 5. **当前任务未收尾（说明）**：A/B 都正确指出 `T-ARCHITECTURE-20261202155738` 停在 `risks`；E 把它推进到 `changes_requested`，不能直接进 `adr`。
@@ -98,6 +98,6 @@
 
 ## 下一步（最多 3 项）
 
-1. **修 `brief` 项目知识路径**：合并或提示 vault 项目 knowledge，避免恢复时漏掉 10 条记忆。
+1. ✅ **修 `brief` 项目知识路径**（2026-12-03）：合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；d8007 实测显示 8 条 session。
 2. **处理 F0 设计问题**：让 architect 在 `interfaces.md` P5/P6 边界显式 `int fd=-1;`，再跑第 2 轮 risks（≤3）。
 3. **让孙 CC 更可观测**：conductor 记录 `agent_ref`（子 CC 报告的孙 agent 标识/类型），或在 role_end 里记录 `dispatched_subagent=true`；避免只靠自报。

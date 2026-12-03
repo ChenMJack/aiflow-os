@@ -361,8 +361,8 @@ aiflow reference index --profile <p> [--json]   # 只刷新元数据，不建 RA
 
 ### 11.4 brief 聚合与检索顺序
 
-`brief` 已输出 `knowledge` 摘要（files/sessions/references/cases）与 `read_first`（真实工具侧路径）。CC 顺序：
-1. brief → 2. knowledge → 3. cases → 4. 代码/符号 → 5. references → 6. 网络（允许且本地不足）。
+`brief` 已输出 `knowledge` 摘要（files/sessions/references/cases）与 `read_first`；项目已 attach 时还会按 `code_root` 找到 `vault/projects/<p>/knowledge`，合并为 `## Vault memory`，`read_first` 先 vault 后 workspace（2026-12-03）。CC 顺序：
+1. brief（含 Vault memory）→ 2. knowledge → 3. cases → 4. 代码/符号 → 5. references → 6. 网络（允许且本地不足）。
 
 ### 11.5 清理与隔离
 

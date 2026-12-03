@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from aiflow.core import registry
+from aiflow.core.paths import default_vault_root
 from aiflow.core.profile import load_profile, validate_profile
 from aiflow.core.rag_env import rag_environment
 from aiflow.core.result import make_failure, make_success
@@ -198,6 +199,41 @@ def _adapter_versions() -> dict[str, list[dict[str, Any]]]:
     }
 
 
+def _vault_project_for_root(root: Path) -> Path | None:
+    """按 code_root 在 vault/projects/index.yaml 找项目目录；找不到返回 None。"""
+    index_path = default_vault_root() / "projects" / "index.yaml"
+    if not index_path.is_file():
+        return None
+    try:
+        import yaml
+
+        data = yaml.safe_load(index_path.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, ImportError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    try:
+        target = root.expanduser().resolve()
+    except (OSError, ValueError):
+        return None
+    for item in data.get("projects") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        try:
+            code_root = Path(str(item.get("code_root"))).expanduser().resolve()
+        except (OSError, ValueError):
+            continue
+        if code_root != target:
+            continue
+        project_dir = default_vault_root() / "projects" / name
+        if project_dir.is_dir():
+            return project_dir
+    return None
+
+
 def render_brief(data: dict[str, Any]) -> str:
     project = data.get("project") or {}
     lines = [f"# Brief: {project.get('name', '?')}", ""]
@@ -237,6 +273,19 @@ def render_brief(data: dict[str, Any]) -> str:
         ])
         if knowledge.get("error"):
             lines.append(f"- error: {knowledge['error']}")
+        vault = knowledge.get("vault")
+        if vault:
+            lines.extend([
+                "",
+                "## Vault memory",
+                f"- project: {vault.get('project_dir', '')}",
+                f"- files: {len(vault.get('files') or [])}",
+                f"- sessions: {vault.get('sessions', 0)}",
+                f"- references: {vault.get('references', 0)}",
+                f"- cases: {vault.get('cases', 0)}",
+            ])
+            if vault.get("error"):
+                lines.append(f"- error: {vault['error']}")
     rag = data.get("rag") or {}
     if rag:
         lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])
@@ -360,10 +409,39 @@ def brief(
     if prof is not None:
         try:
             from aiflow.tools.knowledge import summarize_workspace
-            data["knowledge"] = summarize_workspace(prof.workspace_dir)
         except Exception as e:  # 知识摘要失败不能拖垮 brief；保留错误供 CC 判断
-            data["knowledge"] = {"error": str(e), "read_first": []}
-        read_first = list(data["knowledge"].get("read_first") or [])
+            summarize_workspace = None
+            workspace_knowledge: dict[str, Any] = {"error": str(e), "read_first": []}
+        else:
+            try:
+                workspace_knowledge = summarize_workspace(prof.workspace_dir)
+            except Exception as e:
+                workspace_knowledge = {"error": str(e), "read_first": []}
+
+        vault_knowledge: dict[str, Any] | None = None
+        vault_project = _vault_project_for_root(root)
+        if vault_project is not None and summarize_workspace is not None:
+            try:
+                vault_knowledge = {
+                    **summarize_workspace(vault_project),
+                    "project_dir": str(vault_project),
+                }
+            except Exception as e:
+                vault_knowledge = {
+                    "error": str(e),
+                    "read_first": [],
+                    "project_dir": str(vault_project),
+                }
+
+        data["knowledge"] = workspace_knowledge
+        if vault_knowledge is not None:
+            data["knowledge"]["vault"] = vault_knowledge
+
+        read_first: list[str] = []
+        for source in (vault_knowledge or {}, workspace_knowledge):
+            for path in source.get("read_first") or []:
+                if path not in read_first:
+                    read_first.append(path)
         for doc in data["project_docs"]:
             if doc not in read_first:
                 read_first.append(doc)
