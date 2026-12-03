@@ -39,9 +39,10 @@
 
 ---
 
-## 1. 当前断点（2026-12-02）
+## 1. 当前断点（2026-12-03）
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
+- **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `26089a1` 并 push；已删除合并后的 `feat/defaults-persistent-workspace` 与旧远端分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`；工作区干净。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
 - **测试基线**：以 §3 为准（当前 1847 passed + 1 skipped）。
 - **下一步**：补 Windows 全量测试（Linux 1847 基线）。
@@ -108,4 +109,4 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ---
 
-_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；deploy preflight 已实现；UX 收口（conductor status/case 自动 profile/brief+doctor RAG 提示）已实现；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1847 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；Git 已收口为 master（26089a1）；deploy preflight 已实现；UX 收口（conductor status/case 自动 profile/brief+doctor RAG 提示）已实现；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1847 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
