@@ -29,6 +29,7 @@ from aiflow.core.vault_schema import INDUSTRIES, MODES, ROLES
 from aiflow.tools.asset_edit import (
     KINDS, _asset_path, _vault_root, create_asset, delete_asset, history, rollback,
 )
+from aiflow.tools.ui_bridge import request_session
 
 TOOL_NAME = "edit_serve"
 
@@ -1128,6 +1129,46 @@ def _new_asset_form(assets: dict, kind: str, token: str, result=None) -> str:
     return _layout(f"新建{label}", body, assets, active="roles" if is_role else "playbooks")
 
 
+def _start_page(assets: dict, token: str, result=None) -> str:
+    projects = assets.get("state") or []
+    playbooks = assets.get("playbook") or []
+    project_opts = "".join(
+        f'<option value="{_esc(name)}">{_esc(name)}</option>' for name in projects
+    ) or '<option value="">（没有已 attach 的项目）</option>'
+    playbook_opts = '<option value="">（按 intent 自动选）</option>' + "".join(
+        f'<option value="{_esc(name)}">{_esc(name)}</option>' for name in playbooks
+    )
+    prompt = ""
+    if result is not None and getattr(result, "ok", False):
+        data = result.data or {}
+        prompt = (
+            f'<div class="card"><h2>启动提示词（复制给主 CC）</h2>'
+            f'<pre>{_esc(data.get("prompt") or "")}</pre>'
+            f'<p class="small muted">请求文件：{_esc(data.get("path") or "")}；'
+            f'主 CC 也可运行 <code>aiflow ui accept {_esc(data.get("id") or "")} --yes</code>。</p></div>'
+        )
+    body = f"""
+<div class="page-head"><div><h1>开始会话</h1>
+<p class="sub">只生成请求和启动提示词，不直接控制 CC；由你或主 CC 确认后执行 conductor start。</p></div>
+<div class="actions"><a class="btn" href="/">← 工作台</a></div></div>
+{_result_panel(result)}
+{prompt}
+<form method="post" action="/start/apply" class="card">
+<input type="hidden" name="token" value="{_esc(token)}">
+<div class="form-grid">
+  <div class="field"><label>项目</label><select name="project" required>{project_opts}</select></div>
+  <div class="field"><label>意图 intent</label><select name="intent">
+    <option value="onboard">onboard</option><option value="architecture">architecture</option>
+    <option value="change">change</option><option value="bug">bug</option></select></div>
+  <div class="field"><label>剧本（可选）</label><select name="playbook">{playbook_opts}</select></div>
+</div>
+<div class="field"><label>备注（可选）</label><textarea name="note" rows="3" placeholder="例如：先做架构评审，不改代码"></textarea></div>
+<p class="actions"><button class="btn btn-primary" type="submit">生成启动提示词</button></p>
+</form>
+"""
+    return _layout("开始会话", body, assets, active="home")
+
+
 def _projects_page(assets: dict, vault: Path) -> str:
     cards = []
     for name in assets["state"]:
@@ -1188,7 +1229,8 @@ def _home_page(assets: dict) -> str:
   <li>点 <b>项目</b> 改 state；改完回到主 CC，用 conductor 读取新配置。</li>
 </ol>
 <p class="small muted">所有写入先备份到 vault/.history，可回滚；本 UI 只绑 127.0.0.1，POST 需要启动 token。</p>
-<p class="actions"><a class="btn btn-primary" href="/guide">打开使用指南</a></p>
+<p class="actions"><a class="btn btn-primary" href="/start">开始会话</a>
+<a class="btn" href="/guide">打开使用指南</a></p>
 </section>
 <section class="card"><h2>角色</h2><div class="chips">__ROLECHIPS__</div></section>
 """.replace("__ROLES__", str(len(assets["role"]))).replace(
@@ -1393,6 +1435,9 @@ def _handler_factory(vault: Path, token: str):
             if path == "/guide":
                 self._send(200, _guide_page(assets))
                 return
+            if path == "/start":
+                self._send(200, _start_page(assets, token))
+                return
             if path == "/new/role":
                 self._send(200, _new_asset_form(assets, "role", token))
                 return
@@ -1518,6 +1563,23 @@ def _handler_factory(vault: Path, token: str):
         def do_POST(self):  # noqa: N802
             path = urlsplit(self.path).path
             assets = self._assets()
+            if path == "/start/apply":
+                form = self._form()
+                if form is None:
+                    self._send(413, _layout("请求过大", "<p class='bad'>请求体无效或过大。</p>", assets))
+                    return
+                if not self._check_token(form):
+                    self._forbidden()
+                    return
+                result = request_session(
+                    str(form.get("project") or "").strip(),
+                    intent=str(form.get("intent") or "onboard").strip() or "onboard",
+                    playbook=str(form.get("playbook") or "").strip() or None,
+                    note=str(form.get("note") or ""),
+                    vault_root=vault,
+                )
+                self._send(200, _start_page(assets, token, result=result))
+                return
             if path in ("/new/role/apply", "/new/playbook/apply"):
                 form = self._form()
                 if form is None:

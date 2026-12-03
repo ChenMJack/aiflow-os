@@ -1,6 +1,6 @@
 # UI 工作台与角色工作流可视化（草案）
 
-> 层级：L2 计划｜状态：🚧 P0/P1/P2 已实现（2026-12-03）；P3/P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 计划｜状态：🚧 P0-P3 已实现（2026-12-03）；P4 待做｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 > 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
@@ -237,10 +237,12 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 验收：`test_asset_lifecycle.py` + `test_edit_server.py`（create/delete）；全量通过。
 - 未做：重命名；UI pending 列表页。
 
-### P3：对话 bridge
+### P3：对话 bridge ✅ 2026-12-03（最小 bridge）
 
-- VS Code 命令/深链；UI “开始会话”。
-- 验收：从 UI/VS Code 起一次正式会话，生成 task/state/packet；不绕过确认。
+- UI `/start` + CLI `aiflow ui request/requests/accept`：写 `vault/.ui/requests/<id>.json`，生成启动提示词/conductor 命令；不直接控制 CC。
+- `aiflow ui accept <id> --yes` 才真正 `conductor start`（生成 task/state/packet）；stage 锁新鲜时拒绝；默认 dry-run 返回提示词。
+- 验收：`test_ui_bridge.py` + `test_edit_server.py`（/start）；全量通过。
+- 未做：VS Code 扩展/深链（当前由用户复制提示词或主 CC 调 accept）。
 
 ### P4：会话回顾与优化
 
@@ -302,4 +304,4 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 
 ---
 
-_最后更新：2026-12-03｜P0/P1/P2 已实现（role 事件/时间线/锁/pending/daemon/资产新建删除）；P3/P4 待做。_
+_最后更新：2026-12-03｜P0-P3 已实现（role 事件/时间线/锁/pending/daemon/资产生命周期/最小 bridge）；P4 待做。_

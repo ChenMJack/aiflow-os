@@ -467,3 +467,17 @@ def test_new_playbook_page_create_and_delete(live_server):
     status, _body = _post(port, "/playbooks/ui_playbook/delete", {"token": TOKEN})
     assert status == 200
     assert not (vault / "playbooks" / "ui_playbook.yaml").exists()
+
+
+def test_start_page_generates_request(live_server):
+    port, vault = live_server
+    status, body = _get(port, "/start")
+    assert status == 200 and "开始会话" in body and "生成启动提示词" in body
+
+    status, body = _post(port, "/start/apply", {
+        "token": TOKEN, "project": "proj", "intent": "architecture", "playbook": "",
+    })
+    assert status == 200
+    assert "启动提示词" in body
+    assert "conductor start" in body
+    assert list((vault / ".ui" / "requests").glob("*.json"))

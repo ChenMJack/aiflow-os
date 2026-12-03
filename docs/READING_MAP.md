@@ -47,6 +47,7 @@
 | role_start/role_end/角色时间线/dashboard | `docs/CONDUCTOR.md` §11、`docs/UI_WORKBENCH.md` |
 | stage 锁/pending/ui daemon/ui.autostart | `docs/UI_WORKBENCH.md`、`docs/CONDUCTOR.md` |
 | 新建/删除角色/剧本/asset create/delete | `docs/UI_WORKBENCH.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md` |
+| 开始会话/bridge/ui request/accept | `docs/UI_WORKBENCH.md` §11、`docs/DECISIONS.md` ADR-090 |
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |

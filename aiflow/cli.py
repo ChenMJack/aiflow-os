@@ -731,6 +731,25 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_ui_status.add_argument("--json", action="store_true")
     sp_ui_stop = ui_sub.add_parser("stop", help="stop the UI daemon")
     sp_ui_stop.add_argument("--json", action="store_true")
+    sp_ui_request = ui_sub.add_parser("request", help="write a session request + prompt (no state write)")
+    sp_ui_request.add_argument("--project", required=True)
+    sp_ui_request.add_argument("--intent", choices=list(_INTENTS), default="onboard")
+    sp_ui_request.add_argument("--playbook", default=None)
+    sp_ui_request.add_argument("--note", default="")
+    sp_ui_request.add_argument("--profile", default=None)
+    sp_ui_request.add_argument("--vault-root", default=None)
+    sp_ui_request.add_argument("--json", action="store_true")
+    sp_ui_requests = ui_sub.add_parser("requests", help="list session requests")
+    sp_ui_requests.add_argument("--status", choices=["pending", "accepted", "cancelled"], default=None)
+    sp_ui_requests.add_argument("--vault-root", default=None)
+    sp_ui_requests.add_argument("--json", action="store_true")
+    sp_ui_accept = ui_sub.add_parser("accept", help="start conductor for a pending request (--yes writes)")
+    sp_ui_accept.add_argument("request_id")
+    sp_ui_accept.add_argument("--profile", default=None)
+    sp_ui_accept.add_argument("--data-root", default=None)
+    sp_ui_accept.add_argument("--vault-root", default=None)
+    sp_ui_accept.add_argument("--yes", action="store_true", help="actually run conductor start")
+    sp_ui_accept.add_argument("--json", action="store_true")
 
     sp_pack = sub.add_parser("pack", help="industry packs (list/show/validate)")
     pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
@@ -3263,6 +3282,41 @@ def main(argv: list[str] | None = None) -> int:
         if args.ui_cmd == "stop":
             print(json.dumps({"ok": True, "data": stop_ui()}, ensure_ascii=False))
             return 0
+        from aiflow.tools import ui_bridge
+        if args.ui_cmd == "request":
+            r = ui_bridge.request_session(
+                args.project, intent=args.intent, playbook=args.playbook,
+                note=args.note, profile=args.profile, vault_root=args.vault_root,
+            )
+            if args.json:
+                print(r.to_json())
+            elif r.ok:
+                print(ui_bridge.render_text(r.data))
+            else:
+                print(r.to_json(), file=sys.stderr)
+            return 0 if r.ok else 1
+        if args.ui_cmd == "requests":
+            r = ui_bridge.list_requests(vault_root=args.vault_root, status=args.status)
+            if args.json:
+                print(r.to_json())
+            else:
+                for item in r.data.get("requests") or []:
+                    print(f"{item['id']}  {item['status']}  {item['project']}  {item['playbook']}")
+                if not r.data.get("requests"):
+                    print("(no requests)")
+            return 0 if r.ok else 1
+        if args.ui_cmd == "accept":
+            r = ui_bridge.accept_request(
+                args.request_id, vault_root=args.vault_root,
+                profile=args.profile, data_root=args.data_root, yes=args.yes,
+            )
+            if args.json:
+                print(r.to_json())
+            elif r.ok:
+                print(ui_bridge.render_text(r.data))
+            else:
+                print(r.to_json(), file=sys.stderr)
+            return 0 if r.ok else 1
         return 2
     if args.cmd == "pack":
         return _cmd_pack(args)
