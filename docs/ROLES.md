@@ -108,6 +108,8 @@ eval:
 
 **禁止**：只给结论、只给总结、不给证据、不给选项。
 
+**产物路径优先级**：playbook 当前 stage 的 `outputs` > `role.yaml.outputs`。例如 `reviewer` 的 `role.yaml.outputs` 写的是 `review.md`，但在 `architecture_review` 的 `risks` stage 必须输出 `risks.md`；stage start/finish 以 playbook 路径为准。`role.yaml.outputs` 是默认/示例，不是硬编码路径。
+
 ---
 
 ## 5. Teach-back

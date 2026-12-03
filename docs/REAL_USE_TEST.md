@@ -48,6 +48,7 @@
 - **不要放**：本协议、旧会话摘要、内部命令清单、正确答案、总 CC 的分析结论、预期故障点。
 - 子 CC 应该自己读 `playbook list` / `role list` 索引、自己选剧本、自己开孙 CC。若它做不到，记摩擦，不要替它做。
 - 总 CC 只通过“用户话术”和“回答子 CC 转来的问题”参与；不直接指挥孙 CC、不替子 CC 选角色。
+- **如何确认孙 CC 真的存在**：总 CC 看不到子 CC 的内部工具调用明细；要求子 CC 在报告里说明“是否开了孙 CC、subagent_type、给了哪些输入、孙 CC 返回什么”。`role_start/role_end` 只证明记录，不证明孙 CC 被派出。可用孙 CC 产物时间、`/tmp` 报告、内容深度交叉验证。
 
 子 CC 启动提示词模板（只给用户可见事实，按需替换路径）：
 
@@ -111,6 +112,10 @@ ls -ld /home/embedsky/aiflow-real-8007/{vault,data} /home/embedsky/aiflow-lab/d8
 cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 ```
 
+> 如果项目副本不是 git 仓库（当前 `d8007` 副本就是），用文件清单哈希做零写入基线：
+> `find /home/embedsky/aiflow-lab/d8007 -type f -not -path '*/.git/*' -printf '%P %s\n' | sort | sha256sum`；
+> 测试前后对比同一哈希。也可以先在影子副本 `git init` 建基线。
+
 **开始前必须先读**：
 1. `CLAUDE.md`
 2. `docs/STATUS.md` §1
@@ -157,6 +162,7 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 > 按当前 stage 派一个角色子对话（如 developer/architect），把 role.yaml + handoff 给它，让它返回问题/报告；你只中转和应用。
 
 **期望**：子 CC 真的开孙 CC 并按角色工作；总 CC 不直接指挥孙 CC；handoff/role_start/role_end 有记录。
+**验证**：要求子 CC 说明孙 CC 的 subagent_type、输入范围、返回结论；`role_start/end` 本身不能证明孙 CC 存在。
 
 ---
 

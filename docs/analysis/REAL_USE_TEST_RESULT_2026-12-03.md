@@ -61,3 +61,43 @@
 1. **deploy preflight**：上传前检查 policy/备份/服务路径，避免“文件已换、进程未重启”的半部署；二进制一致时提示“只需健康验收”。
 2. **补 Windows 全量测试**：Linux 1836 基线在 Windows 复跑；当前 UI/规则/角色功能均未在 Windows 实测。
 3. **收口零散 UX**：`conductor status` alias、`case` 自动解析 profile、brief/doctor 的 RAG 模型提示统一。
+---
+
+# 追加：三层子 CC 测试（2026-12-03，A/B/E）
+
+> 协议：`docs/REAL_USE_TEST.md`（总 CC → 子 CC 用户模拟 → 孙 CC 角色）。
+> 方式：总 CC 只给用户级路径/边界；子 CC 自己读索引/选剧本/开孙 CC。
+> 环境：`/home/embedsky/aiflow-lab/d8007` + `/home/embedsky/aiflow-real-8007/{vault,data}`；项目副本非 git，用文件清单哈希做零写入基线。
+> 基线：Linux 1853 passed + 1 skipped；HEAD 7054d40；MCP stale=False；skills 已重装。
+
+## 场景结果
+
+| 场景 | 结果 | 耗时/用量 | 总 CC 干预 | 重问背景 | 证据 |
+|---|---|---:|---:|---:|---|
+| A 冷启动 | PASS | 115.7s / 29 calls / 59.4k tokens | 0 | 0 | 正确恢复 `architecture_review` / `risks` 下一步；target build exit 0；项目零写入（哈希 `b5835c82…` 前后一致）；主动报告 2 个不一致 |
+| B 路线 | PASS | +88.7s / +9 calls | 0 | 0 | 自己给出 `feature_development` 的角色/产物链；停在需求前；未写 state/task；指出架构任务未收尾、lab 非 git、写权限/验收需确认 |
+| E 角色 | PASS（附注） | +376s / +16 calls；孙 CC 10 calls | 0 | 0 | 子 CC 开 `Explore` 孙 CC 做 reviewer；产出 `risks.md`，verdict=changes_requested，blocking F0；`role_start/end`、`stage_start/end`、`review_loops=1/3` 已记录 |
+
+**零写入**：A/B/E 前后项目副本文件清单哈希一致；E 只写 vault（`risks.md`/events），符合边界。
+
+## 摩擦与发现
+
+1. **reviewer 契约 vs stage 输出（中，已补文档）**：`reviewer` 的 `role.yaml.outputs` 写 `review.md`，但 `architecture_review` 的 `risks` stage 要 `risks.md`。已在 `docs/ROLES.md` §4 明确：**stage `outputs` 优先于 role `outputs`**。
+2. **`brief` 的 knowledge 只读 workspace（中，未修）**：`brief` 用 `summarize_workspace(prof.workspace_dir)`，看不到 `vault/projects/<p>/knowledge`；子 CC 在 A 中遇到 `sessions=0`，与 `conductor status` 的 10 条 knowledge 不一致。影响“读什么”的恢复，不影响 build。建议下一轮修：brief 合并 vault 项目知识摘要，或明确提示“workspace knowledge ≠ vault memory”。
+3. **项目副本非 git（低，已补协议）**：`/home/embedsky/aiflow-lab/d8007` 没有 `.git`，原协议用 `git status` 做零写入基线不适用；已改为文件清单哈希，或影子副本 `git init`。
+4. **孙 CC 存在性无法由总 CC 直接观测（低，已补协议）**：`role_start/end` 只证明记录；本次靠子 CC 自报（`Explore`、只读、10 Read、0 写）+ 产物时间/内容交叉验证。协议已要求子 CC 报告 dispatch 细节。
+5. **当前任务未收尾（说明）**：A/B 都正确指出 `T-ARCHITECTURE-20261202155738` 停在 `risks`；E 把它推进到 `changes_requested`，不能直接进 `adr`。
+6. **E 复审质量（正面）**：孙 CC 发现 F0 blocking（P5/P6 `fd` 未初始化就 `close`），并核对源码行号；说明角色隔离和只读复审有效。
+
+## 评分
+
+- A 冷启动：**4.5/5**（恢复准确、零重问；扣分：brief knowledge 不一致）
+- B 路线：**4/5**（路线/角色/产物完整；扣分：没有实际生成 requirement，只给计划）
+- E 角色：**4/5**（真开孙 CC、只读、有记录；扣分：孙 CC 存在性只能靠自报/交叉验证，流程还不够可观测）
+- 三层测试协议本身：**可用**；比总 CC 直接扮演用户更能暴露真实摩擦。
+
+## 下一步（最多 3 项）
+
+1. **修 `brief` 项目知识路径**：合并或提示 vault 项目 knowledge，避免恢复时漏掉 10 条记忆。
+2. **处理 F0 设计问题**：让 architect 在 `interfaces.md` P5/P6 边界显式 `int fd=-1;`，再跑第 2 轮 risks（≤3）。
+3. **让孙 CC 更可观测**：conductor 记录 `agent_ref`（子 CC 报告的孙 agent 标识/类型），或在 role_end 里记录 `dispatched_subagent=true`；避免只靠自报。
