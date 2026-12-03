@@ -143,7 +143,7 @@ next:
 | 测试失败（代码错） | developer | test-run |
 | 环境/工具问题 | 主 CC/你 | 错误 + 证据 |
 
-**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。
+**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。该上限由 `stage finish --status changes_requested` 按播放本 `max_review_loops` 硬校验（`--allow-loop` 为例外）。
 
 ---
 

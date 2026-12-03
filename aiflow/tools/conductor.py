@@ -23,6 +23,7 @@ from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.role_guard import check_action, load_role
 from aiflow.core.schema_lite import validate as validate_schema
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
 from aiflow.core.vault_seed import ensure_vault_seeded
@@ -636,6 +637,29 @@ def _prior_tool_calls(
     return total
 
 
+def _prior_review_loops(
+    project_dir: Path, task_id: str, stage_id: str
+) -> int:
+    """同一 task + stage 已记录的 changes_requested 次数（复审回退环）。"""
+    total = 0
+    try:
+        lines = (project_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict) or row.get("event") != "stage_end":
+            continue
+        if row.get("task_id") != task_id or row.get("stage") != stage_id:
+            continue
+        if row.get("status") == "changes_requested":
+            total += 1
+    return total
+
+
 def _write_handoff(path: Path, fm: dict, body: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -833,6 +857,7 @@ def conductor_stage_finish(
     dry_run: bool = False,
     allow_placeholder: bool = False,
     allow_budget: bool = False,
+    allow_loop: bool = False,
     report: str | None = None,
     repair_frontmatter: bool = False,
 ):
@@ -1024,6 +1049,42 @@ def conductor_stage_finish(
             },
         )
 
+    max_loops_raw = (pb.get("budgets") or {}).get("max_review_loops")
+    max_loops = (
+        max_loops_raw
+        if isinstance(max_loops_raw, int) and not isinstance(max_loops_raw, bool)
+        else None
+    )
+    prior_loops = _prior_review_loops(project_dir, task_id, stage_id)
+    review_loops = prior_loops + (1 if status == "changes_requested" else 0)
+    loop_over = (
+        status == "changes_requested"
+        and max_loops is not None
+        and review_loops > max_loops
+    )
+    if loop_over and not allow_loop:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{
+                "type": "contract",
+                "message": (
+                    f"review loop {review_loops} > max_review_loops {max_loops} "
+                    f"for stage {stage_id}"
+                ),
+            }],
+            next_actions=[
+                "set --status blocked and escalate to the user, or rerun with --allow-loop",
+            ],
+            data={
+                "stage": stage_id,
+                "status": status,
+                "review_loops": review_loops,
+                "prior_review_loops": prior_loops,
+                "max_review_loops": max_loops,
+                "files": updated,
+            },
+        )
+
     if not dry_run:
         for path, payload, body in pending_writes:
             if body is None:
@@ -1043,6 +1104,11 @@ def conductor_stage_finish(
     elif tool_calls is None and isinstance(max_calls, int):
         warnings.append(
             f"tool_calls not provided; role budget {max_calls} not enforced"
+        )
+    if loop_over:
+        warnings.append(
+            f"review loop {review_loops} > max_review_loops {max_loops} "
+            "(accepted via --allow-loop)"
         )
     artifacts: list[str] = []
     for p in files:
@@ -1079,6 +1145,7 @@ def conductor_stage_finish(
             "artifacts": artifacts,
             "tool_calls": tool_calls,
             "tool_calls_cumulative": cumulative_calls,
+            "review_loops": review_loops,
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
             "budget_warning": warnings[0] if warnings else None,
@@ -1149,6 +1216,8 @@ def conductor_stage_finish(
             "tool_calls": tool_calls,
             "prior_tool_calls": prior_calls,
             "cumulative_tool_calls": cumulative_calls,
+            "review_loops": review_loops,
+            "max_review_loops": max_loops,
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
             "warnings": warnings,
@@ -1207,24 +1276,75 @@ def conductor_role_start(
     stage_id: str,
     role: str,
     task: str | None = None,
+    tools: list[str] | None = None,
+    allow_hat: bool = False,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
-    """Record `role_start` for the current stage (main CC calls this before a subagent)."""
+    """Record `role_start` for the current stage (main CC calls this before a subagent).
+
+    派发前硬校验（role guard 接入 conductor 派发）：
+    - role.yaml 必须存在且可读；
+    - 派发角色必须等于 stage 角色，跨角色帽子需显式 `allow_hat`；
+    - 若声明了 `tools`，每个工具必须在 role.yaml 的 `tools` 白名单内。
+    """
     project_dir, task_id, pb_name, stage, err = _role_context(
         project, stage_id, role, task, vault_root,
     )
     if err:
         return _failure(err)
     vault = _vault_root(vault_root)
+    role_data, role_err = load_role(role, vault_root=vault)
+    if role_err:
+        return _failure(
+            role_err,
+            actions=[f"create vault/roles/{role}/role.yaml or choose from {sorted(ROLES)}"],
+        )
+    assert role_data is not None
+    stage_role = str((stage or {}).get("role") or "")
+    if stage_role and stage_role != role and not allow_hat:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{
+                "type": "contract",
+                "message": (
+                    f"role {role!r} does not match stage {stage_id!r} role {stage_role!r}"
+                ),
+            }],
+            next_actions=[
+                f"dispatch {stage_role!r}, or rerun with --allow-hat to record an explicit hat",
+            ],
+            data={"stage": stage_id, "stage_role": stage_role, "role": role},
+        )
+    declared_tools = [str(t) for t in (tools or [])]
+    denied = []
+    for tool in declared_tools:
+        allowed, reason = check_action(role_data, f"tool:{tool}")
+        if not allowed:
+            denied.append(reason)
+    if denied:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "contract", "message": reason} for reason in denied],
+            next_actions=[
+                f"grant only tools listed in vault/roles/{role}/role.yaml, "
+                "or update the role contract",
+            ],
+            data={
+                "stage": stage_id,
+                "role": role,
+                "declared_tools": declared_tools,
+                "allowed_tools": role_data.get("tools"),
+            },
+        )
     if not dry_run:
         from aiflow.core import session_lock
         session_lock.heartbeat(vault, project)
     warnings: list[str] = []
-    if str((stage or {}).get("role") or "") != role:
+    if stage_role != role:
         warnings.append(
             f"role {role!r} differs from stage {stage_id!r} role "
-            f"{stage.get('role')!r}; recorded as an explicit hat"
+            f"{stage_role!r}; recorded as an explicit hat"
         )
     from aiflow.tools.skills import resolve_skills
 
@@ -1240,6 +1360,13 @@ def conductor_role_start(
     )
     skill_names = [s["name"] for s in (skill_r.data.get("skills") or [])]
     warnings.extend(skill_r.warnings)
+    role_contract = {
+        "tools": role_data.get("tools"),
+        "recommended_tools": role_data.get("recommended_tools") or [],
+        "forbidden_actions": role_data.get("forbidden_actions") or [],
+        "read_only": bool(role_data.get("read_only")),
+        "model": role_data.get("model"),
+    }
     row = {
         "ts": _now(),
         "task_id": task_id,
@@ -1248,6 +1375,9 @@ def conductor_role_start(
         "event": "role_start",
         "playbook": pb_name,
         "skills": skill_names,
+        "stage_role": stage_role,
+        "declared_tools": declared_tools,
+        "allow_hat": bool(allow_hat),
     }
     if not dry_run:
         _append_event(project_dir, row)
@@ -1259,9 +1389,12 @@ def conductor_role_start(
             "task": task_id,
             "stage": stage_id,
             "role": role,
+            "stage_role": stage_role,
             "playbook": pb_name,
             "skills": skill_names,
             "skill_paths": [s["skill_md"] for s in (skill_r.data.get("skills") or [])],
+            "declared_tools": declared_tools,
+            "role_contract": role_contract,
             "path": str(project_dir / "events.jsonl"),
             "dry_run": dry_run,
         },

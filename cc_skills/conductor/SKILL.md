@@ -56,7 +56,10 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 1. 读 `vault/roles/<role>/role.yaml`。
 2. 派**只读**子 agent（默认不给写工具），只传：role.yaml、bounded 输入文件、输出契约、提问协议、预算、禁止项。
    派之前先记录：
-   `aiflow conductor role start --project <p> --stage <id> --role <role>`
+   `aiflow conductor role start --project <p> --stage <id> --role <role> --tool <cap> ...`
+   这是硬门禁：role.yaml 必须存在；角色必须等于 stage 角色（换帽子加 `--allow-hat` 并说明原因）；
+   `--tool` 只列子 agent 实际会拿到的能力，且必须在 role.yaml `tools` 白名单内。返回的
+   `role_contract` 就是权限边界；被拒绝时不要绕过，先改派发或问用户。
 3. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
 4. 收报告；记录：
    `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`
@@ -78,7 +81,8 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 ## 4. 失败与回退
 
 - 需求缺失/歧义 → requirement；设计缺陷 → developer/architect；实现缺陷 → developer；构建/运行失败 → developer；测试规格错 → requirement。
-- 每个回退环 ≤3 轮；超过 → `blocked`，把证据摆给用户。
+- 每个回退环 ≤3 轮；`stage finish --status changes_requested` 超过 playbook `max_review_loops`
+  会被拒绝；超过 → `blocked`，把证据摆给用户（不要用 `--allow-loop` 硬顶）。
 - 子角色超时/崩溃：重试 1-2 次；仍失败 → 主 CC 显式换帽子（记录 `route_overrides`）或 blocked。
 
 ## 5. 事件与预算

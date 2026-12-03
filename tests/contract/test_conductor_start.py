@@ -540,6 +540,57 @@ def _scope_stage(tmp_path):
     return vault, task, out
 
 
+def test_review_loop_budget_blocks_extra_changes_requested(tmp_path):
+    vault, task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+    for i in range(3):
+        f = conductor_stage_finish(
+            project="demo", stage_id="scope", status="changes_requested",
+            vault_root=str(vault),
+        )
+        assert f.ok, (i, f.to_dict())
+        assert f.data["review_loops"] == i + 1
+
+    over = conductor_stage_finish(
+        project="demo", stage_id="scope", status="changes_requested",
+        vault_root=str(vault),
+    )
+    assert not over.ok
+    assert over.data["review_loops"] == 4
+    assert over.data["max_review_loops"] == 3
+    assert any("--allow-loop" in a for a in over.next_actions)
+
+    ok = conductor_stage_finish(
+        project="demo", stage_id="scope", status="changes_requested",
+        allow_loop=True, vault_root=str(vault),
+    )
+    assert ok.ok, ok.to_dict()
+    assert any("allow-loop" in w for w in ok.data["warnings"])
+    assert ok.data["review_loops"] == 4
+
+    # blocked 是超预算后的正路，不受复审轮次门禁影响
+    blocked = conductor_stage_finish(
+        project="demo", stage_id="scope", status="blocked", vault_root=str(vault),
+    )
+    assert blocked.ok, blocked.to_dict()
+
+
+def test_review_loop_count_is_per_task_stage(tmp_path):
+    vault, task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", status="changes_requested",
+        vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    events = [
+        json.loads(line)
+        for line in (vault / "projects" / "demo" / "events.jsonl")
+        .read_text(encoding="utf-8").splitlines()
+    ]
+    assert events[-1]["review_loops"] == 1
+
+
 def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
     vault, task, out = _scope_stage(tmp_path)
     report = tmp_path / "report.md"

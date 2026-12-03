@@ -110,6 +110,72 @@ def test_role_rejects_unknown_role_and_stage(tmp_path):
     ).ok
 
 
+def test_role_start_rejects_stage_role_mismatch(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    r = conductor_role_start(
+        project="proj", stage_id="scope", role="reviewer", vault_root=vault,
+    )
+    assert not r.ok
+    assert "does not match" in r.errors[0].message
+    assert _events(project_dir) == []
+
+    ok = conductor_role_start(
+        project="proj", stage_id="scope", role="reviewer",
+        allow_hat=True, vault_root=vault,
+    )
+    assert ok.ok, ok.to_dict()
+    assert any("explicit hat" in w for w in ok.warnings)
+    assert _events(project_dir)[0]["allow_hat"] is True
+
+
+def test_role_start_requires_role_contract(tmp_path):
+    vault, _ = _setup(tmp_path)
+    (vault / "roles" / "architect" / "role.yaml").unlink()
+    r = conductor_role_start(
+        project="proj", stage_id="scope", role="architect", vault_root=vault,
+    )
+    assert not r.ok
+    assert "role not found" in r.errors[0].message
+
+
+def test_role_start_enforces_tool_whitelist(tmp_path):
+    vault, _ = _setup(tmp_path)
+    ok = conductor_role_start(
+        project="proj", stage_id="risks", role="reviewer",
+        tools=["read", "grep"], vault_root=vault,
+    )
+    assert ok.ok, ok.to_dict()
+    assert ok.data["role_contract"]["tools"] == ["read", "grep"]
+    assert ok.data["declared_tools"] == ["read", "grep"]
+
+    denied = conductor_role_start(
+        project="proj", stage_id="risks", role="reviewer",
+        tools=["bash"], vault_root=vault,
+    )
+    assert not denied.ok
+    assert "whitelist" in denied.errors[0].message
+    assert denied.data["allowed_tools"] == ["read", "grep"]
+
+
+def test_cli_role_start_tool_whitelist_and_allow_hat(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault, _ = _setup(tmp_path)
+    rc = main([
+        "conductor", "role", "start", "--project", "proj", "--stage", "risks",
+        "--role", "reviewer", "--tool", "bash", "--vault-root", str(vault),
+    ])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1 and out["ok"] is False
+
+    rc = main([
+        "conductor", "role", "start", "--project", "proj", "--stage", "scope",
+        "--role", "reviewer", "--allow-hat", "--vault-root", str(vault),
+    ])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["ok"] is True
+
+
 def test_role_end_warns_when_over_budget(tmp_path):
     vault, project_dir = _setup(tmp_path)
     r = conductor_role_end(

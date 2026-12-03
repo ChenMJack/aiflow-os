@@ -46,6 +46,7 @@
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
 - **测试基线**：以 §3 为准（Linux 1847 passed + 1 skipped；Windows 1794 passed + 54 skipped, 0 failed）。
 - **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
+- **Phase B 硬约束收尾（2026-12-03）**：`conductor role start` 接入 role guard（role.yaml 存在 / stage 角色一致 / `--tool` 白名单，`--allow-hat` 显式例外）；`conductor stage finish --status changes_requested` 接入 `max_review_loops` 门禁（`--allow-loop` 例外）；新增 6 条测试，Linux 基线 1853+1。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
@@ -60,8 +61,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 3. 当前代码/测试基线
 
-- **测试基线（Linux）**：`pytest -q` → **1847 passed + 1 skipped**（2026-12-03；快速套件 `pytest -q -m "not slow"` → **1673 passed + 175 deselected，23s**；含 UX 收口新增 8（conductor status 3/case 自动 profile 2/RAG 提示 3）+ Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1794 passed + 54 skipped, 0 failed**（2026-12-03 HEAD `ed61190` + Windows 测试可移植性修复；**129.19s**；7 warning 为 Python 3.14 tarfile DeprecationWarning）。与 Linux 1847+1 合计 1848 条一致。54 skip 构成：33 条依赖个人 `vault/` 资产（本机未同步；`vault/` 为 git-ignored）、13 条 POSIX 专属（process-group/qmake/shell/linux plan）、8 条 `uninstall.sh`（POSIX 专用）。本次修复：`test_conductor_start` 改用 `vault_seed/`，4 处路径断言改 `Path.as_posix()`；41+1+1 条失败归零。Linux 侧未复跑（仅测试层可移植改动）。
+- **测试基线（Linux）**：`pytest -q` → **1853 passed + 1 skipped**（2026-12-03；快速套件 `pytest -q -m "not slow"` → **1673 passed + 175 deselected，23s**；含 conductor 硬门禁新增 6（role start 契约 3/review loop 2/CLI 1）+ UX 收口新增 8（conductor status 3/case 自动 profile 2/RAG 提示 3）+ Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
+- **测试基线（Windows）**：`pytest -q` → **1794 passed + 54 skipped, 0 failed**（2026-12-03 HEAD `ed61190` + Windows 测试可移植性修复；**129.19s**；7 warning 为 Python 3.14 tarfile DeprecationWarning）。该数字为 conductor 硬门禁前（HEAD `ed61190`/`7c35513`）的基线；硬门禁新增 6 条仅 Linux 复跑（1853+1），Windows 未复跑。54 skip 构成：33 条依赖个人 `vault/` 资产（本机未同步；`vault/` 为 git-ignored）、13 条 POSIX 专属（process-group/qmake/shell/linux plan）、8 条 `uninstall.sh`（POSIX 专用）。本次修复：`test_conductor_start` 改用 `vault_seed/`，4 处路径断言改 `Path.as_posix()`；41+1+1 条失败归零。Linux 侧未复跑（仅测试层可移植改动）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -87,8 +88,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
 | deploy preflight | ✅ 已实现 | `deploy --preflight` 只读检查；policy ask/deny 已移到上传前，避免半部署 |
 | Windows 全量测试 | 待补 | 自 P5-1/P0/defaults 后未复跑；默认双平台写法已要求 |
-| 角色工具白名单 | 未强制 | `role.yaml.tools` 仍 Target；`role guard` 未接入 conductor 派发 |
-| 循环/重试门禁 | 未强制 | `max_review_loops` 只是字段；`changes_requested` 手动重跑 |
+| 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
+| 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
 | `manager`（People Manager） | Target | 先轻做 |
 | 个人 thinking-profile | 模板 | `vault/personal/thinking-profile.md` 待用户逐项确认 |
 
@@ -105,7 +106,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 7. 下一轮操作
 
-1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；Linux 1847+1 基线未变。后续路线待定，按 `docs/EVOLUTION.md` 或用户指定。
+1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；Linux 1847+1 基线未变。
+2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。后续路线待定，按 `docs/EVOLUTION.md` 或用户指定。
 
 ---
 

@@ -166,7 +166,7 @@ eval:
 - `forbidden_actions`：明确禁止（如 review 禁止写项目/部署）。
 - `read_only`：只读模式。
 - 副作用（patch/build/deploy/commit）由主 CC 执行；角色只建议。
-- **强制机制现状**：`aiflow role guard` 对显式调用它的入口（conductor/CLI）生效；CC 原生 `Write`/`Edit` 由 P4-6 PreToolUse write guard 硬拦（已安装，仅注册项目内生效；Bash 为 best-effort）。角色写权限仅限 `vault/`/`handoffs/`；公司项目写只能由主 CC 应用 patch。
+- **强制机制现状**：`aiflow role guard` 可单独调用；`aiflow conductor role start` 已接入派发门禁——role.yaml 必须存在、派发角色必须等于 stage 角色（跨角色帽子需 `--allow-hat`）、声明 `--tool` 时必须在 `tools` 白名单内。CC 原生 `Write`/`Edit` 由 P4-6 PreToolUse write guard 硬拦（已安装，仅注册项目内生效；Bash 为 best-effort）。角色写权限仅限 `vault/`/`handoffs/`；公司项目写只能由主 CC 应用 patch。
 
 ---
 

@@ -643,6 +643,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="accept tool_calls over the role budget (otherwise finish is rejected)",
     )
     sp_s_finish.add_argument(
+        "--allow-loop", action="store_true",
+        help="accept changes_requested beyond playbook max_review_loops "
+             "(otherwise finish is rejected)",
+    )
+    sp_s_finish.add_argument(
         "--report", default=None,
         help="role report file to write into the stage's first Markdown output ('-' = stdin)",
     )
@@ -663,6 +668,14 @@ def _build_parser() -> argparse.ArgumentParser:
         _p.add_argument("--stage", required=True)
         _p.add_argument("--role", required=True)
         _p.add_argument("--task", default=None)
+        _p.add_argument(
+            "--tool", action="append", default=[],
+            help="tool capability the subagent will get; checked against role.yaml tools whitelist",
+        )
+        _p.add_argument(
+            "--allow-hat", action="store_true",
+            help="allow a dispatched role that differs from the stage role (explicit hat)",
+        )
         _p.add_argument("--vault-root", default=None)
         _p.add_argument("--dry-run", action="store_true")
         _p.add_argument("--json", action="store_true")
@@ -2648,6 +2661,7 @@ def _cmd_conductor(args) -> int:
                 dry_run=args.dry_run,
                 allow_placeholder=getattr(args, "allow_placeholder", False),
                 allow_budget=getattr(args, "allow_budget", False),
+                allow_loop=getattr(args, "allow_loop", False),
                 report=args.report,
                 repair_frontmatter=getattr(args, "repair_frontmatter", False),
             )
@@ -2667,6 +2681,8 @@ def _cmd_conductor(args) -> int:
                 stage_id=args.stage,
                 role=args.role,
                 task=args.task,
+                tools=args.tool or None,
+                allow_hat=args.allow_hat,
                 vault_root=args.vault_root,
                 dry_run=args.dry_run,
             )

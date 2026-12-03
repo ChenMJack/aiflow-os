@@ -185,11 +185,13 @@ done/maintenance → requirement（新需求/回归）
 | 人 | 决策、确认、物理事实 |
 
 **生命周期记录（P0）**：派子 agent 前
-`aiflow conductor role start --project <p> --stage <id> --role <role>`；
+`aiflow conductor role start --project <p> --stage <id> --role <role> [--tool <cap> ...]`；
 收报告后
 `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`。
 `aiflow dashboard` 据此显示当前角色、role 时间线、下一个 stage/角色与产物；不要手写 `events.jsonl`。
 `role start` 返回 `skills` 名单/路径（`role.yaml.skills` + stage `skills`），主 CC 把它们和规则来源一起传给子 agent。
+
+**派发门禁**：`role start` 已接入 role guard——role.yaml 必须存在；派发角色必须等于 stage 角色，跨角色帽子需显式 `--allow-hat`；声明 `--tool` 时每个能力必须在 role.yaml 的 `tools` 白名单内，否则拒绝派发。返回的 `role_contract`（tools/forbidden_actions/read_only/model）就是给子 agent 的权限边界。
 
 ### 7.3 提问中转
 
@@ -259,7 +261,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 | 测试失败（代码错） | developer | test-run |
 | 环境/工具问题 | 主 CC/你 | 错误 + 证据 |
 
-**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。
+**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。`stage finish --status changes_requested` 已按 playbook 的 `max_review_loops` 硬校验；超过会被拒绝，需改 `--status blocked` 或显式 `--allow-loop`。
 
 **子角色失败**：超时/崩溃/报告不完整 → 重试 1-2 次（带失败信息）；仍失败 → 主 CC **显式换帽子**做该角色（记录 `route_overrides` 与原因），或 `blocked` 问你；不无限重开。换帽子是降级模式，不改变主 CC 本体“不越界”的默认边界。
 

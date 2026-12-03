@@ -32,8 +32,8 @@
 | 角色/剧本编辑 | `aiflow edit serve`：角色表单、剧本流程拖拽/增删 stage/排序/缩放/全屏、preview/apply/history/rollback | 不读 handoffs/events；无“整角色/剧本新建/删除”；手动启动 |
 | 剧本执行 | `conductor start/suggest/stage start/stage finish`：task/handoff/state/events/packet、产物校验、预算门禁 | 派角色仍由主 CC 手工做；无 role 生命周期事件 |
 | 角色间产物 | `handoffs/<task>/packet.md`、stage 产物、`state.yaml`、`events.jsonl`、`knowledge/` | UI 不展示；主 CC 需手工把 bounded 文件传给角色 |
-| 循环/重试 | `changes_requested` 会让 stage 保持未完成，主 CC 可手动重跑 | `max_review_loops` 只是字段，无执行器 |
-| 角色工具 | `recommended_tools` 建议；`tools` 白名单为 Target；`role guard` 仅 CLI | 未接入派发/权限边界 |
+| 循环/重试 | `stage finish --status changes_requested` 超过 `max_review_loops` 会拒绝（`--allow-loop` 例外）；`blocked` 不受限 | UI 不展示已用轮次 |
+| 角色工具 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单；`role guard` 可直接调用 | UI 表单不展示 role guard 结果 |
 | 真实使用证据 | 2026-12-02 场景 A-E：E 派 architect 角色，9 次工具调用，报告落 handoff | UI 完全没用到；多角色完整闭环未跑 |
 
 **结论**：骨架有，展示层和执行层是分离的；这轮只用了执行层的一半。
