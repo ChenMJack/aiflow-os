@@ -1104,6 +1104,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="with --status: exit 1 if there are issues",
     )
 
+    sp_installer = sub.add_parser("installer", help="local install/uninstall wizard (loopback + token)")
+    sp_installer.add_argument("--host", default="127.0.0.1")
+    sp_installer.add_argument("--port", type=int, default=8768)
+    sp_installer.add_argument("--token", default=None, help="fixed token (default: random)")
+    sp_installer.add_argument("--open", action="store_true", help="open the wizard in a browser")
+
     sp_hooks = sub.add_parser("hooks", help="opt-in Claude Code write guard (P4-6)")
     hooks_sub = sp_hooks.add_subparsers(dest="hooks_cmd", metavar="<subcommand>", required=True)
 
@@ -3371,6 +3377,15 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_conductor(args)
     if args.cmd == "edit":
         return _cmd_edit(args)
+    if args.cmd == "installer":
+        from aiflow.tools.installer_server import serve_installer
+        _url, err = serve_installer(
+            host=args.host, port=args.port, token=args.token, open_browser=args.open,
+        )
+        if err:
+            print(json.dumps({"ok": False, "error": err}, ensure_ascii=False))
+            return 1
+        return 0
     if args.cmd == "ui":
         from aiflow.tools.ui_daemon import ensure_ui, status_ui, stop_ui
         if args.ui_cmd == "ensure":

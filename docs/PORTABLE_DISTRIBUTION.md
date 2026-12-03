@@ -215,7 +215,7 @@ dist/
 
 ## 11. 可视化安装/卸载（Target，2026-12-03 用户澄清）
 
-> 现状：CLI 脚本 + 绿色运行时已可用；**可视化安装器尚未实现**。本节只定目标与边界，不是 Current。
+> 现状：CLI 脚本 + 绿色运行时已可用；**可视化安装器 MVP 已实现（2026-12-03）**：`aiflow installer --open` 启动本地 loopback 向导，可注册/卸载 MCP、安装/卸载 CC skills、补 vault、开关 UI autostart；RAG addon 仍走 `aiflow runtime add-rag`，在线下载/进度条尚未做。
 
 **目标形态**
 
@@ -235,6 +235,13 @@ dist/
 - 公共面是 **MCP + CLI**：aiflow 的执行/记忆/状态不依赖 CC。
 - CC 的 skills/conductor 是 CC 专属指令层；Codex/Workbuddy/DeepSeek harness 需要各自的等价指令包或最小提示词，不能假设零成本兼容。
 - 安装器可多选“注册到哪些 harness”；未验证的 harness 标 experimental，不阻塞 CC。
+
+**当前 MVP（2026-12-03）**
+
+- `aiflow installer --open`：本地 `127.0.0.1:8768` 向导页；POST 需要 token，action 白名单。
+- 已覆盖：注册/卸载 MCP、安装/卸载 CC skills、补齐 vault seed、开启/关闭 UI autostart。
+- 未做：在线下载 core/RAG、离线包解压进度、模型选择、真正的卸载清单/清理、多 harness 勾选。
+- RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
 
 **不做**
 
