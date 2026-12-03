@@ -19,7 +19,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 1. 启动 / 恢复
 
-0. **先理解用户目标，不要要求用户背命令**：用户说“帮我分析这个项目 / 设计架构 / 遇到这个 bug”时，先按 `vault/playbooks/` 的紧凑索引（名称/何时用/stage/角色/产物）选路线，再跑 `conductor start`；最多问一句澄清。只有用户明确指定剧本/命令时才照抄。
+0. **先理解用户目标，不要要求用户背命令**：用户说“帮我分析这个项目 / 设计架构 / 遇到这个 bug”时，先按 `vault/playbooks/` 的紧凑索引（名称/何时用/stage/角色/产物）选路线，再跑 `conductor start`；最多问一句澄清。只有用户明确指定剧本/命令时才照抄。**选择和解释路线是你的职责；aiflow 只提供索引/状态/工具，不做语义路由或角色推荐。**
    **默认入口**：先跑
    `aiflow conductor start --intent onboard|architecture|change|bug`
    （绿色运行时用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。

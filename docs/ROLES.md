@@ -61,6 +61,7 @@ eval:
 ### 1.2 角色选择与紧凑索引
 
 - **角色由剧本 stage 决定**，不是用户点名；用户只说目标。主 CC 进入 stage 后读该 stage 的 `role`，再加载对应 `role.yaml` / `SKILL.md`。
+- **边界**：选剧本/选角色是主 CC 的判断；aiflow 只提供 role 索引、契约和事件记录，不推荐角色、不做意图分析。
 - **不要为了选角色扫描整个 `vault/roles/`**。先看紧凑索引（角色名、`purpose`、适用 stage、`model`、工具边界），选中后再读全文。
 - `aiflow role list` 已输出 `purpose/stages/model/read_only`，可直接作为索引数据源；不要为了选角色读全部 `role.yaml`。
 - 跨角色“戴帽子”必须显式：`conductor role start --allow-hat` 并记录原因；默认拒绝 stage 角色不一致。

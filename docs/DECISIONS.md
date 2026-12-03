@@ -747,7 +747,7 @@
 - **背景**：用户真实使用方式是“帮我分析这个项目/设计架构/遇到这个 bug”，不是背 `aiflow` 命令；同时希望可视化看到剧本/角色/产物、方便安装/卸载、未来服务多个 harness。原文档把“UI 增强/不做”写成阶段性清单，容易被误读为永久禁止。
 - **选择**：
   1. **自然语言优先**：主 CC 按意图 + 紧凑索引选剧本，再加载选中 YAML/SKILL；不要求用户说 `conductor start --intent`，也不每次扫描全部 playbook/role。
-  2. **体验层四块**为 Target：自然语言路由/索引、可视化自动拉起与实时页面、记忆索引、可视化安装/卸载与多 harness；详见 `docs/EVOLUTION.md` §4.1。
+  2. **体验层四块**为 Target：CC 读索引选路（aiflow 只提供紧凑索引）、可视化自动拉起与实时页面、记忆索引、可视化安装/卸载与多 harness；详见 `docs/EVOLUTION.md` §4.1。
   3. **Web 优先**：沿用本地 `dashboard --serve` / `edit serve`，PyQt/Tauri 壳后置；自动拉起仅在 `ui.autostart` 开启时，浏览器标签关闭不反向杀后台。
   4. **能力边界诚实**：aiflow 展示工具调用/耗时/产物/事件；模型 token 不读取，需 CC 上报；记忆索引先做 evidence_refs/knowledge/recall，不承诺自动捕获 CC 全部读取。
   5. **禁止项分层**：硬红线不变（未授权写项目、未确认不可逆操作、复制公司机密、无证据宣称成功）；其余为阶段性不做，有真实证据可复评。
@@ -757,4 +757,18 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-094：CC 决策，aiflow 只提供数据/工具；aiflow 不做语义路由
+
+- **背景**：曾尝试在 aiflow 里用 `conductor suggest --query` 关键词判断用户原话选剧本。用户指出这违背定位：aiflow 是执行/存储层，推理与选择应由主 CC 完成；否则会出现两个决策者。
+- **选择**：
+  1. **主 CC**：理解用户原话、读剧本/角色索引、分析项目、选择剧本/角色、解释路线、问用户确认、派子 agent、决定记忆内容。
+  2. **aiflow**：提供索引数据（playbook/role list）、状态（state/events/handoff）、机械操作（conductor stage/role、state、handoff、candidates、recall、RAG）、MCP 工具与校验；**不做意图分类、剧本推荐、角色选择、内容分析**。
+  3. `conductor suggest` 仅保留 state/brief 的机械提示（如 active stage → resume），不读用户原话、不承担自然语言路由。
+  4. 记忆写入由 CC 决定，aiflow 只存/校验/查；memory candidates 是机械候选，需 CC/用户确认。
+- **否决**：在 aiflow 里做关键词/分类器选剧本；让 aiflow 推荐角色；把 `conductor suggest` 当权威路由；用 aiflow 生成业务结论。
+- **后果**：职责单一、无第二个决策者；aiflow 不因剧本/关键词变化而漂移；CC 仍可用索引把选择做得很快。
+- **复评**：如果 CC 在真实项目中反复选错路线，先改 CC 的索引/选择规则或让用户确认，不把选择逻辑搬进 aiflow。
+
+---
+
+_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

@@ -47,7 +47,7 @@
 - **测试基线**：以 §3 为准（Linux 1853 passed + 1 skipped；Windows 1794 passed + 54 skipped 为上一 HEAD，本轮 6 条未复跑）。
 - **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
 - **Phase B 硬约束收尾（2026-12-03）**：`conductor role start` 接入 role guard（role.yaml 存在 / stage 角色一致 / `--tool` 白名单，`--allow-hat` 显式例外）；`conductor stage finish --status changes_requested` 接入 `max_review_loops` 门禁（`--allow-loop` 例外）；新增 6 条测试，Linux 基线 1853+1。
-- **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 按剧本索引选路线，不要求用户背命令；体验层（自然语言路由/紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）写入 `docs/EVOLUTION.md` §4.1，均为 Target。硬红线（未授权写项目/不可逆确认/无证据不宣称成功）不变；原“不做清单”改为“硬红线 + 阶段性不做”。
+- **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 理解原话、读索引、选剧本/角色，不要求用户背命令；aiflow 只提供索引/状态/工具/存储，不做语义分析或路线决策。体验层（CC 选路 + 紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）写入 `docs/EVOLUTION.md` §4.1，均为 Target。硬红线不变；原“不做清单”改为“硬红线 + 阶段性不做”。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
@@ -91,7 +91,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | Windows 全量测试 | 待补 | 2026-12-03 基线 1794+54 为上一 HEAD；本轮新增 6 条角色/复审门禁测试未在 Windows 复跑 |
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
-| 自然语言路由/紧凑索引 | 部分 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；`conductor suggest` 带 description。自然语言分类仍是规则/启发式（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
+| 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | Target | `ui ensure` daemon 已有；自动打开、实时页面、stage 耗时/角色产物未做；模型 token 需 CC 上报（`UI_WORKBENCH.md` §9.1） |
 | 记忆索引（需求→文件/文档/结论） | Target | 现有 knowledge/references/handoff evidence；跨需求记忆图谱未做 |
 | 可视化安装/卸载 | Target | 绿色运行时 + CLI 已有；GUI 安装器未做（`PORTABLE_DISTRIBUTION.md` §11） |
@@ -114,8 +114,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；当时 Linux 1847+1，硬门禁后为 1853+1。
 2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。
-3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引/自然语言路由 → 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
-4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only；`conductor suggest` 带 description。
+3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引（CC 选路）→ 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
+4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only。aiflow 只提供索引，不选路线。
 
 ---
 

@@ -51,6 +51,7 @@
 ### 2.1 用户怎么说 → 选哪个剧本（自然语言优先）
 
 > 用户**不需要**说“用 aiflow 的 conductor start --intent change”。主 CC 从目标/现象判断路线，最多问一句澄清，然后加载选中的剧本。
+> **边界**：选哪个剧本是主 CC 的判断；aiflow 只提供索引和状态，不输出“推荐剧本”的语义结论，也不做关键词/意图分类。`conductor suggest` 只保留 state/brief 的机械提示，不读用户原话。
 
 | 用户说法 | 首选剧本 | 备注 |
 |---|---|---|
@@ -68,7 +69,7 @@
 - 先读紧凑索引（名称、何时用、stage 链、角色、产物、不适用），**不要每次读全部 `playbook.yaml`**。
 - 选中后再读该剧本全文 + 当前 stage 的 `role.yaml` / `SKILL.md`。
 - 不应为了“了解有哪些剧本”而扫描整个 `vault/playbooks/` 或 `vault/roles/`。
-- `aiflow playbook list` 已输出 `description/stage_ids/roles`（排除 conductor）；`aiflow role list` 已输出 `purpose/stages/read_only`；`conductor suggest` 也带 description。把它们作为紧凑索引数据源，不要读全文。
+- `aiflow playbook list` 已输出 `description/stage_ids/roles`（排除 conductor）；`aiflow role list` 已输出 `purpose/stages/read_only`。把它们作为紧凑索引数据源，不要读全文；选择由主 CC 做。
 
 **修改后是否重启**：
 

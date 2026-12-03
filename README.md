@@ -67,6 +67,7 @@ aiflow doctor                # can_run/missing/unknown
 ### 2.4 v4 使用方式（已可用）
 
 - **日常不要背命令**：直接说目标（“分析这个项目”“设计架构”“遇到这个 bug，现象是…”），主 CC 按剧本/角色索引选路线；下面的命令主要给主 CC 和排错用。
+- **边界**：选剧本/角色是主 CC 的判断；aiflow 只提供索引、状态、工具和存储，不做语义分析或路线推荐。
 - 不确定路线时先跑 `aiflow conductor suggest --profile <p>`；它只给建议，确认后再 `conductor start`。
 - 每次 `stage finish` 生成 memory candidates；用 `aiflow project candidates list/confirm` 查看/确认（默认 dry-run）。
 - 项目工作台：`aiflow dashboard --project <p>` 一次查看代码根/文档/profile/state/active_stage/handoff/候选/记忆（只读，不复制代码）。

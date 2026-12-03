@@ -57,7 +57,7 @@
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
 | 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`TESTING.md` |
 | 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |
-| 使用体验/自然语言路由/可视化/安装器/记忆索引/多 harness | `docs/EVOLUTION.md` §4.1、`docs/UI_WORKBENCH.md` §9.1、`docs/PORTABLE_DISTRIBUTION.md` §11 | `docs/PLAYBOOKS.md` §2.1、`docs/ROLES.md` §1.2、`docs/FUTURE_BACKLOG.md` §2.1 |
+| 使用体验/CC 选路/紧凑索引/可视化/安装器/记忆索引/多 harness | `docs/EVOLUTION.md` §4.1、`docs/UI_WORKBENCH.md` §9.1、`docs/PORTABLE_DISTRIBUTION.md` §11 | `docs/PLAYBOOKS.md` §2.1、`docs/ROLES.md` §1.2、`docs/FUTURE_BACKLOG.md` §2.1、`docs/DECISIONS.md` ADR-094 |
 | ADR/决策/被取代 | `docs/DECISIONS.md` |
 | 新公司/接管/文档分析 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` |
 | 扩展/adapter/行业包/pack | `docs/extending.md`、`packs/` |
