@@ -1329,6 +1329,14 @@ def _session_page(assets: dict, vault: Path, project: str) -> str:
     data, err = build_dashboard(project, vault_root=vault)
     if err or data is None:
         return _layout("未找到", f"<p>{_esc(err or '项目不存在')}</p>", assets)
+    locked = any(
+        lock.get("project") == project
+        for lock in session_lock.active_locks(vault)
+    )
+    edit_state = (
+        "当前 stage 运行中：编辑只读或保存为 pending，stage finish 后才能 apply。"
+        if locked else "当前没有运行中的 stage：可以编辑角色/剧本/项目状态。"
+    )
     role_rows = "".join(
         f"<tr><td>{_esc(r.get('ts'))}</td><td>{_esc(r.get('stage'))}</td>"
         f"<td>{_esc(r.get('role'))}</td><td>{_esc(r.get('event'))}</td>"
@@ -1351,6 +1359,11 @@ def _session_page(assets: dict, vault: Path, project: str) -> str:
 <div class="page-head"><div><h1>会话：{_esc(project)}</h1>
 <p class="sub">当前剧本/阶段/角色与产物；只读。</p></div>
 <div class="actions"><a class="btn" href="/projects">项目列表</a></div></div>
+<div class="card"><h2>编辑</h2>
+<p>{_esc(edit_state)}</p>
+<p><a class="btn" href="/projects/{_esc(project)}">项目状态</a>
+<a class="btn" href="/roles">角色</a>
+<a class="btn" href="/playbooks">剧本</a></p></div>
 <div class="card">
 <p><b>Phase</b> {_esc(data.get('phase') or '-')}　<b>Playbook</b> {_esc(data.get('playbook') or '-')}　<b>Task</b> {_esc(data.get('active_task') or '-')}</p>
 <p><b>Stage</b> {_esc(data.get('active_stage') or '-')}　<b>Current role</b> {_esc(data.get('current_role') or '-')}　<b>Next</b> {_esc(data.get('next_stage') or '-')} / {_esc(data.get('next_role') or '-')}</p>

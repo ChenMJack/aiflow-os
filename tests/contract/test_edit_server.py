@@ -299,6 +299,22 @@ def test_session_page_shows_live_state(live_server):
     assert "Role timeline" in body
     assert "Recent events" in body
     assert "Active handoff" in body
+    assert 'href="/projects/proj"' in body
+    assert "没有运行中的 stage" in body
+
+
+def test_session_page_shows_stage_lock(live_server):
+    port, vault = live_server
+    from aiflow.core import session_lock
+
+    lock, _conflict, err = session_lock.acquire(
+        vault, "proj", stage="requirement", task="T-1",
+    )
+    assert err is None and lock is not None
+    status, body = _get(port, "/session/proj")
+    assert status == 200
+    assert "运行中" in body
+    assert "pending" in body
 
 
 def test_project_state_form_page(live_server):
