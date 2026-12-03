@@ -102,4 +102,4 @@
 1. ✅ **修 `brief` 项目知识路径**（2026-12-03）：合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；d8007 实测显示 8 条 session。
 2. ✅ **处理 F0 设计问题**（2026-12-03）：interfaces.md P5/P6 显式 `int fd=-1;`；risks Round 2 approved；ADR-20261203-01 accepted；task done。
 3. **让孙 CC/守卫更可观测**：conductor 记录 `agent_ref`/`dispatched_subagent`；write guard 增加 `guard_bypass` 检测或日志；避免只靠自报。
-4. **确认 5 条记忆候选**：scope/architecture/risks/adr（adr 2 条）；默认 dry-run，用户确认后写入。
+4. ✅ **确认 5 条记忆候选**（2026-12-03）：scope/architecture/risks/adr（adr 2 条）已写入 `knowledge/sessions` + `decisions.md`；`candidates_pending=0`，`knowledge=14`；项目副本仍零写入。
