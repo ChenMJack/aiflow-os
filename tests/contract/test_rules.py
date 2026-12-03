@@ -55,7 +55,7 @@ def test_rules_show_includes_project_and_company_files(tmp_path):
     assert data["project_rules"]["count"] == 1
     assert data["company_rules"]["count"] == 1
     assert data["personal"]["thinking_profile_exists"] is True
-    assert data["packs"]["path"].endswith("packs/mcu")
+    assert Path(data["packs"]["path"]).as_posix().endswith("packs/mcu")
 
 
 def test_personal_defaults_override_and_deep_merge(tmp_path):

@@ -21,7 +21,7 @@ from aiflow.tools.conductor import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-REAL_VAULT = ROOT / "vault"
+SEED_VAULT = ROOT / "vault_seed"
 
 
 def _setup(tmp_path: Path):
@@ -54,8 +54,8 @@ def _setup(tmp_path: Path):
     )
 
     vault = tmp_path / "vault"
-    shutil.copytree(REAL_VAULT / "playbooks", vault / "playbooks")
-    shutil.copytree(REAL_VAULT / "roles", vault / "roles")
+    shutil.copytree(SEED_VAULT / "playbooks", vault / "playbooks")
+    shutil.copytree(SEED_VAULT / "roles", vault / "roles")
     return root, data, profile, vault
 
 
@@ -343,7 +343,7 @@ def test_docs_paths_include_vault_docs(tmp_path):
     assert r.ok, r.to_dict()
 
     docs = _state(vault)["workspace"]["docs_paths"]
-    assert any(p.endswith("/projects/demo/docs") for p in docs)
+    assert any(Path(p).as_posix().endswith("/projects/demo/docs") for p in docs)
     md = (vault / "projects" / "demo" / "PROJECT.md").read_text(encoding="utf-8")
     assert md.count("（你手动放置的文档）") == 1
 

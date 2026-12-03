@@ -1,6 +1,6 @@
 # 当前状态（唯一状态源）
 
-> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-02
+> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-03
 > 本文只写**当前真实状态**；历史快照在 `docs/archive/`。其他文档不重复测试数/平台状态。
 
 ---
@@ -42,10 +42,10 @@
 ## 1. 当前断点（2026-12-03）
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
-- **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `26089a1` 并 push；已删除合并后的 `feat/defaults-persistent-workspace` 与旧远端分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`；工作区干净。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
+- **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `ed61190`；远端清理后仅剩 `master`；已删除本地合并分支 `feat/defaults-persistent-workspace` 与旧分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
-- **测试基线**：以 §3 为准（当前 1847 passed + 1 skipped）。
-- **下一步**：补 Windows 全量测试（Linux 1847 基线）。
+- **测试基线**：以 §3 为准（Linux 1847 passed + 1 skipped；Windows 1794 passed + 54 skipped, 0 failed）。
+- **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
@@ -61,7 +61,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 ## 3. 当前代码/测试基线
 
 - **测试基线（Linux）**：`pytest -q` → **1847 passed + 1 skipped**（2026-12-03；快速套件 `pytest -q -m "not slow"` → **1673 passed + 175 deselected，23s**；含 UX 收口新增 8（conductor status 3/case 自动 profile 2/RAG 提示 3）+ Phase 0 新增 103 + P1 新增 69 + P2 新增 63 + P3-1~P3-10 新增 55 + P4-6 新增 34 + P4-1 新增 10 + P4-8 新增 9 + P4-3 新增 13 + P4-7 新增 6 + P4-2 新增 10 + P4-2 UI 新增 18 + P4-4 新增 8 + P4-9 新增 6 + P4-5 新增 8 + P3-11 新增 4 + P4-10 新增 19 个契约测试 + runtime setup 1 + embedder 2 + doctor 1 + P5-1 10 + 真实项目 lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1 + vault seed 7 + Phase B 一致性 5 + 第二批 4 + suggest 3 + memory candidates 3 + workbench 1 + packet refresh 1 + derived views 1 + session name 1 + defaults 5 + sync-profile 4 + role events 6 + rules 5 + company/rules stage 4 + skills 5 + rules inspector 1 + ui p1 6 + asset lifecycle 8 + ui bridge 5 + session review 1 + next-stage 1 + brief profile 1 + deploy preflight 3；vault 角色/剧本与 packs 已由契约测试实校；当前文档 HEAD 见 `git log -1`，两者不是同一概念）。
-- **测试基线（Windows）**：`pytest -q` → **1610 passed + 51 skipped, 0 failed**（2026-11-30 HEAD `c5e5c48`，VM 暂停/空闲主机；**98.12s**；快速套件 **1458 passed + 34 skipped + 169 deselected，60.44s**；51 skip 为平台相关，7 warning 为 Python 3.14 tarfile DeprecationWarning）。对比清理前 1623 passed + 51 skipped / 235.77s：−13 条死测试、**2.40× 提速**；`test_offline_assets` 由 120s 超时降到 4.99s。详见 `docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` §4.1。P5-1 10 + lab 修复 7 + F5 c-qmake 7 + F6 next 路由 12 + P0 conductor 32 + qmake 3 + context 4 + setup 3 + init output 1 + vault env 2 + CLI 信封 5 + doctor ready 5 + serve stale 3 + runtime skip-deps 1（Windows skip）条后未在 Windows 复跑（预计 1707 passed + 52 skipped）。
+- **测试基线（Windows）**：`pytest -q` → **1794 passed + 54 skipped, 0 failed**（2026-12-03 HEAD `ed61190` + Windows 测试可移植性修复；**129.19s**；7 warning 为 Python 3.14 tarfile DeprecationWarning）。与 Linux 1847+1 合计 1848 条一致。54 skip 构成：33 条依赖个人 `vault/` 资产（本机未同步；`vault/` 为 git-ignored）、13 条 POSIX 专属（process-group/qmake/shell/linux plan）、8 条 `uninstall.sh`（POSIX 专用）。本次修复：`test_conductor_start` 改用 `vault_seed/`，4 处路径断言改 `Path.as_posix()`；41+1+1 条失败归零。Linux 侧未复跑（仅测试层可移植改动）。
 - **跨平台门**：测试改动必须 Linux + Windows 双平台跑；Linux 全绿不等于完成。Windows 必须 0 failed（平台相关 skip 允许），详见 `docs/environment.md` §5.5。
 - MCP：**10 个执行工具**（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 适配器：build 6（cmake/iar/keil/ninja/platformio/qmake）；deploy 6（jlink/keil/openocd/platformio/ssh/stlink）。
@@ -105,8 +105,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ## 7. 下一轮操作
 
-1. 补 Windows 全量测试（Linux 1847 基线在 Windows 复跑；在此之前不宣称 Windows 完成）。
+1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；Linux 1847+1 基线未变。后续路线待定，按 `docs/EVOLUTION.md` 或用户指定。
 
 ---
 
-_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；Git 已收口为 master（26089a1）；deploy preflight 已实现；UX 收口（conductor status/case 自动 profile/brief+doctor RAG 提示）已实现；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 1847 passed + 1 skipped；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-03｜文档收敛 Phase 0-4 已提交（57c2109/c7244e0），Phase 5 演练通过；真实使用测试 A-E 全 PASS（2026-12-03）；Git 已收口为 master（26089a1）；deploy preflight 已实现；UX 收口（conductor status/case 自动 profile/brief+doctor RAG 提示）已实现；UI 工作台 P0-P4 已闭环；公司规则模型 P0-P4（rules show/defaults/company init/rules stage/skills/Rules 段）已闭环；基线 Linux 1847 passed + 1 skipped、Windows 1794 passed + 54 skipped（2026-12-03，0 failed）；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_

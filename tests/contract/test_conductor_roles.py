@@ -71,7 +71,7 @@ def test_role_start_and_end_write_events(tmp_path):
     )
     assert start.ok, start.to_dict()
     assert start.data["skills"] == ["docs-first"]
-    assert start.data["skill_paths"][0].endswith("docs-first/SKILL.md")
+    assert Path(start.data["skill_paths"][0]).as_posix().endswith("docs-first/SKILL.md")
     end = conductor_role_end(
         project="proj", stage_id="scope", role="architect",
         status="done", tool_calls=9,
