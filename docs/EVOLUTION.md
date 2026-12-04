@@ -1,6 +1,6 @@
-# aiflow 进化方向：理想与现实（2026-12-03）
+# aiflow 进化方向：理想与现实（2026-12-04）
 
-> 层级：L1 路线｜状态：✅ 当前有效｜必读：战略复盘/路线变更时读｜最后更新：2026-12-03
+> 层级：L1 路线｜状态：✅ 当前有效｜必读：战略复盘/路线变更时读｜最后更新：2026-12-04
 > 上位：`docs/BLUEPRINT.md`（为什么、要什么）、`docs/STATUS.md`（现在做到哪）
 > 本文回答：**aiflow 应该往哪走、为什么、先做什么、不做什么、怎么判断走对了。**
 > 本文不是分析稿，也不替代 ADR；重大决定仍写 `docs/DECISIONS.md`。
@@ -183,6 +183,26 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **建议顺序**：先用真实项目日更 1-2 周（Phase A 延续）→ 补紧凑索引（CC 选路）→ 再做可视化自动拉起与安装器。不要在没有真实摩擦数据前同时铺开四块。
 
+### 4.2 体验层进度与交接（2026-12-04）
+
+**已完成（当前 master 可用）**
+
+- **CC 选路/索引**：`playbook list`/`role list` 输出 description/stages/roles；aiflow 不选路线。
+- **可视化**：`/session/<p>` 实时页（阶段/角色/时间线/事件/handoff；2s 刷新、stage 耗时/工具调用）；`ui ensure --open --project`；`ui.autostart=true` 时 `conductor start` 自动拉起；会话页 iframe 嵌入状态/角色/剧本编辑。
+- **记忆索引**：`project index build/show` 生成 `knowledge/index.json`；`recall` 可查 `index-task`/`index-file`；`brief` read_first 置顶。
+- **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过。
+- **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
+
+**未完成/下一轮**
+
+1. **用户创建 GitHub 仓库并发布 release 资产**：`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`；然后给稳定 URL。
+2. 安装器把 RAG 默认源切到 release 固定 URL；当前在线 RAG 的 URL 输入只作 fallback。
+3. 安装器自动镜像测速（华为 PyPI / hf-mirror / ModelScope / PyTorch CPU / codeload），失败再切换；不在脚本里偷偷测速。
+4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。
+5. Windows 全量/安装器真机验收：Linux 收口后再做；当前 Windows 基线未含本轮 43 条测试。
+
+> 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
+
 ---
 
 ## 5. 每条路线服务谁（R-Meta-1）
@@ -194,6 +214,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 | Phase C | 调试/测试/架构 | developer(debug)、tester、architect；debug_crash/architecture_review |
 | Phase D | 长期/学习 | mentor、tech_lead、manager；career_learning / 季度复盘 |
 | 体验层 4.1 | 全部（横向） | 主 CC + conductor/UI/记忆/安装器；不新增角色 |
+| 体验层 4.2 | 分发/可视化/记忆（已推进） | 安装器/UI/索引；下一步 GitHub release + 默认 RAG 源 + 镜像测速 |
 
 ---
 

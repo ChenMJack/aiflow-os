@@ -256,3 +256,50 @@ dist/
 - 不把安装器做成远程服务；只绑本机、token/确认。
 - 不默认下载大包；不默认 RAG。
 - 不用安装器写公司项目或改全局 pip/终端配置。
+
+---
+
+## 12. GitHub release 资产与默认源规划（2026-12-04）
+
+> 目的：给在线安装一个**固定默认 URL**，用户不需要手填；镜像测速只用于 pip/模型备用源。
+
+**待发布资产（本地 `dist/`）**
+
+| 资产 | 本地文件 | 大小 | 用途 |
+|---|---|---|---|
+| core | `aiflow-0.1.0-core.tar.gz` | 720K | 本体源码/脚本 |
+| runtime | `aiflow-0.1.0-runtime-linux-x86_64-cp311.tar.gz` | 49M | Linux 绿色运行时（含安装器启动器） |
+| RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
+| models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
+| wheels | `aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz` / `...-rag-cpu.tar.gz` | 17M / 1.8G | venv/离线兜底 |
+
+每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
+
+**建议默认 URL 形态**
+
+```text
+https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>
+```
+
+安装器读取顺序（规划）：
+
+1. `AIFLOW_RAG_ADDON_URL` / `AIFLOW_RAG_MODEL_URL` 环境变量；
+2. `~/.aiflow/defaults.yaml` 的 `rag.addon_url` / `rag.model_url`；
+3. release 固定默认 URL（发布后写死）；
+4. 只有以上都失败/缺失时，才显示 URL 输入作为 fallback。
+
+**镜像测速（已手动验证，待集成）**
+
+- 华为云 PyPI：`https://repo.huaweicloud.com/repository/pypi/simple` — 页面 0.10s，1MB 约 0.2s（~1MB/s）。
+- hf-mirror：`https://hf-mirror.com` — config 0.80s；bge-m3 1MB 2.78s（~377KB/s）。
+- ModelScope：`https://modelscope.cn` — 页面 0.34s；文档建议优先。
+- PyTorch CPU：`https://download.pytorch.org/whl/cpu` — 1.04s。
+- GitHub codeload/API：0.88s/0.32s；`raw.githubusercontent.com` 超时。
+- 安装器做“小测速”时应只测 HEAD/小范围，不偷偷全量下载；失败再切备用并显示结果。
+
+**发布后验收**
+
+1. release 资产 + SHA256SUMS 可下载；
+2. 安装器默认 URL 安装 RAG，无需用户输入；
+3. 故意填错/慢源时能测速并切换；
+4. 失败时回到离线包/URL fallback，不半安装。
