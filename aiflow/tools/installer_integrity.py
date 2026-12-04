@@ -213,23 +213,27 @@ def repair_integrity(root: str | Path | None = None) -> dict:
     if not git:
         return {"ok": False, "error": "git not found", "root": str(base)}
     actions: list[str] = _repair_remote_head(base)
+    fetch_error = ""
     try:
         fetch = subprocess.run(
             [git, "fetch", "--all", "--prune"], cwd=str(base),
             capture_output=True, text=True, timeout=60, check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return {"ok": False, "error": str(exc), "root": str(base)}
-    actions.append("git fetch --all --prune")
-    if fetch.returncode != 0:
+        fetch_error = str(exc)
+    else:
+        actions.append("git fetch --all --prune")
+        if fetch.returncode != 0:
+            fetch_error = (fetch.stderr or fetch.stdout or "git fetch failed")[-500:]
+    check = check_integrity(base)
+    missing = list(check.get("missing_files") or [])
+    if missing and fetch_error:
         return {
             "ok": False,
-            "error": (fetch.stderr or fetch.stdout or "git fetch failed")[-500:],
+            "error": f"git fetch failed: {fetch_error}",
             "root": str(base),
             "actions": actions,
         }
-    check = check_integrity(base)
-    missing = list(check.get("missing_files") or [])
     if missing:
         try:
             checkout = subprocess.run(
@@ -249,4 +253,7 @@ def repair_integrity(root: str | Path | None = None) -> dict:
     result = check_integrity(base)
     result["repaired"] = bool(result.get("ok"))
     result["actions"] = actions
+    if fetch_error:
+        # 不影响本地修复结果；仅提示网络问题（补缺失文件时才致命）。
+        result["fetch_error"] = fetch_error
     return result

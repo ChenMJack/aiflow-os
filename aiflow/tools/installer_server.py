@@ -314,7 +314,10 @@ def _check_page(integrity: dict | None, token: str, root: Path, repair: dict | N
     repair_html = ""
     if repair:
         if repair.get("repaired"):
+            warn = repair.get("fetch_error")
             repair_html = '<p class="center ok">✅ 修复完成</p>'
+            if warn:
+                repair_html += f'<p class="center small">git fetch 警告：{_esc(warn)}</p>'
         elif repair.get("error"):
             repair_html = f'<p class="center bad">修复失败：{_esc(repair.get("error"))}</p>'
         else:
