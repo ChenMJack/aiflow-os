@@ -453,6 +453,13 @@ def register_mcp(
     home_path = Path(home) if home else Path.home()
     config_path = home_path / ".claude.json"
     runtime = _runtime_launcher()
+    # 开发模式：runtime 在仓库内、或根安装器显式设置时，把仓库根写进 MCP env。
+    # 这样即使 runtime 包里的启动器较旧，MCP 也会跑仓库源码。
+    dev_repo = os.environ.get("AIFLOW_DEV_REPO", "").strip()
+    if not dev_repo and runtime is not None:
+        candidate = runtime.parent.parent
+        if (candidate / "pyproject.toml").is_file() and (candidate / "aiflow" / "cli.py").is_file():
+            dev_repo = str(candidate)
     command = str(
         runtime
         if runtime is not None
@@ -460,6 +467,8 @@ def register_mcp(
         / ("aiflow.exe" if sys.platform == "win32" else "aiflow")
     )
     entry = {"command": command, "args": ["serve"]}
+    if dev_repo:
+        entry["env"] = {"AIFLOW_DEV_REPO": str(Path(dev_repo).expanduser().resolve())}
 
     if config_path.exists():
         try:

@@ -218,6 +218,32 @@ def test_runtime_launcher_finds_repo_runtime(cc, tmp_path, monkeypatch):
     assert cc._runtime_launcher() == launcher
 
 
+def test_register_mcp_writes_dev_repo_env(cc, tmp_path, monkeypatch):
+    """runtime 在仓库内时，MCP 条目带 AIFLOW_DEV_REPO，旧 runtime 也跑仓库源码。"""
+    repo = tmp_path / "repo"
+    (repo / "aiflow" / "tools").mkdir(parents=True)
+    (repo / "aiflow" / "cli.py").write_text("", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('[project]\nname = "aiflow"\n', encoding="utf-8")
+    runtime = repo / "runtime"
+    runtime.mkdir()
+    (runtime / "RUNTIME.json").write_text("{}", encoding="utf-8")
+    launcher = runtime / ("aiflow.cmd" if sys.platform == "win32" else "aiflow")
+    launcher.write_text("", encoding="utf-8")
+
+    monkeypatch.delenv("AIFLOW_RUNTIME_ROOT", raising=False)
+    monkeypatch.delenv("AIFLOW_DEV_REPO", raising=False)
+    monkeypatch.setattr(cc, "__file__", str(repo / "aiflow" / "tools" / "cc_skills.py"))
+    home = tmp_path / "home"
+    home.mkdir()
+
+    r = cc.register_mcp(home=home)
+
+    assert r.ok, r.to_dict()
+    entry = json.loads((home / ".claude.json").read_text(encoding="utf-8"))["mcpServers"]["aiflow"]
+    assert entry["command"] == str(launcher)
+    assert entry["env"]["AIFLOW_DEV_REPO"] == str(repo)
+
+
 def test_register_mcp_dry_run_writes_nothing(cc, tmp_path):
     home = tmp_path / "home"
     home.mkdir()

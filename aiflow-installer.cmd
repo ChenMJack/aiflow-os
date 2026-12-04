@@ -87,6 +87,7 @@ if not exist "%RUNTIME%\aiflow.cmd" (
 )
 
 :run
+if exist "%ROOT%pyproject.toml" if exist "%ROOT%aiflow\cli.py" set "AIFLOW_DEV_REPO=%ROOT%"
 call "%RUNTIME%\aiflow.cmd" installer --root "%RUNTIME%" --open %PASS%
 exit /b %errorlevel%
 

@@ -33,6 +33,10 @@ if [[ $PRINT_PLAN -eq 1 ]]; then
   exit 0
 fi
 
+if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/aiflow/cli.py" ]]; then
+  export AIFLOW_DEV_REPO="$ROOT"
+fi
+
 if [[ -x "$RUNTIME/aiflow" ]]; then
   if [[ ${#PASS[@]} -gt 0 ]]; then
     exec "$RUNTIME/aiflow" installer --root "$RUNTIME" --open "${PASS[@]}"

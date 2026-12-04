@@ -81,6 +81,7 @@ def test_bootstrappers_declare_release_assets():
         assert "--print-plan" in body
         assert "releases/download" in body
         assert "installer --root" in body
+        assert "AIFLOW_DEV_REPO" in body
     assert "sha256sum" in posix
     assert "Get-FileHash" in windows
 
