@@ -318,6 +318,25 @@ def test_build_unpack_to_writes_runtime_dir(tmp_path):
     assert "runtime/RUNTIME.json" in names
 
 
+def test_copy_app_removes_stale_files(tmp_path):
+    import aiflow.tools.portable_runtime as pr
+
+    repo = tmp_path / "repo"
+    (repo / "aiflow").mkdir(parents=True)
+    (repo / "aiflow" / "keep.py").write_text("x\n", encoding="utf-8")
+    app = tmp_path / "app"
+
+    pr.copy_app(repo, app, version="0.1.0")
+    assert (app / "aiflow" / "keep.py").is_file()
+
+    (repo / "aiflow" / "keep.py").unlink()
+    (repo / "aiflow" / "new.py").write_text("y\n", encoding="utf-8")
+    pr.copy_app(repo, app, version="0.1.0")
+
+    assert not (app / "aiflow" / "keep.py").exists()
+    assert (app / "aiflow" / "new.py").is_file()
+
+
 def test_package_windows_zip_uses_runtime_root(tmp_path):
     import zipfile
 

@@ -192,7 +192,10 @@ def _excluded(rel: str) -> bool:
 def copy_app(repo_root: str | Path, app_dir: str | Path, *, version: str) -> int:
     root = Path(repo_root).resolve()
     dest = Path(app_dir)
-    dest.mkdir(parents=True, exist_ok=True)
+    # 全量重建 app，避免复用旧 runtime 时残留已删除的文件。
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
     files = _git_files(root) or _walk_files(root)
     copied = 0
     for rel in files:
