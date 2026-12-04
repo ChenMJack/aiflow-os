@@ -40,6 +40,9 @@ RELEASE_TAG = "v0.1.0"
 RELEASE_BASE_URL = f"https://github.com/ChenMJack/aiflow-os/releases/download/{RELEASE_TAG}"
 RAG_ADDON_ASSET = "aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"
 RAG_MODEL_ASSET = "aiflow-0.1.0-models-bge-m3.tar.gz"
+# 与 release v0.1.0 资产一致；重传 addon/model 时必须同步更新。
+RAG_ADDON_SHA256 = "e7d843298c714a7dcbf507b4ef68e5094544310ad6f5e405f6603bb963d89d09"
+RAG_MODEL_SHA256 = "c8f2de08a6e8fd81d96c82ab028046f2f3a84d1b5a0a16e786a92182a3f06499"
 
 
 def _release_rag_urls() -> dict[str, str]:
@@ -59,6 +62,16 @@ def resolve_rag_urls() -> dict[str, str]:
     urls["addon_url"] = env_addon or configured.get("addon_url", "") or urls["addon_url"]
     urls["model_url"] = env_model or configured.get("model_url", "") or urls["model_url"]
     return urls
+
+
+def _effective_sha(url: str, provided: str, official_url: str, default_sha: str) -> str:
+    """用户填了就用用户的；使用 release 官方 URL 时自动带内置 hash；其余不校验。"""
+    provided = (provided or "").strip()
+    if provided:
+        return provided.lower()
+    if official_url and (url or "").strip() == official_url:
+        return default_sha
+    return ""
 
 
 def _download_candidates(primary: str, kind: str) -> list[str]:
@@ -358,6 +371,9 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
 """
     elif step == 2:
         rag_urls = resolve_rag_urls()
+        official_urls = _release_rag_urls()
+        addon_custom = bool(rag_urls["addon_url"]) and rag_urls["addon_url"] != official_urls.get("addon_url", "")
+        model_custom = bool(rag_urls["model_url"]) and rag_urls["model_url"] != official_urls.get("model_url", "")
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
@@ -375,9 +391,11 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
   </div>
   <div id="rag_online" style="display:none">
     {f'<p class="small">默认使用 GitHub release {RELEASE_TAG} 资产；可用环境变量 AIFLOW_RAG_ADDON_URL / AIFLOW_RAG_MODEL_URL 或 ~/.aiflow/defaults.yaml 的 rag.addon_url / rag.model_url 覆盖。</p>' if rag_urls['addon_url'] else '<p class="small">当前平台没有内置 addon 默认包，请手填 URL 或改用离线包。</p>'}
-    <p><label>RAG addon URL<br><input type="text" name="addon_url" id="addon_url" value="{_esc(rag_urls['addon_url'])}" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-rag-cpu.tar.gz"></label></p>
-    <p><label>模型包 URL（可选）<br><input type="text" name="model_url" id="model_url" value="{_esc(rag_urls['model_url'])}" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-m3.tar.gz"></label></p>
-    <p><label>addon sha256（可选）<br><input type="text" name="addon_sha256" style="width:100%;padding:8px"></label></p>
+    <p><label>RAG addon URL<br><input type="text" name="addon_url" id="addon_url" value="{_esc(rag_urls['addon_url'])}" data-default="{_esc(official_urls.get('addon_url', ''))}" oninput="toggleShaFields()" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-rag-cpu.tar.gz"></label></p>
+    <p><label>模型包 URL（可选）<br><input type="text" name="model_url" id="model_url" value="{_esc(rag_urls['model_url'])}" data-default="{_esc(official_urls.get('model_url', ''))}" oninput="toggleShaFields()" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-m3.tar.gz"></label></p>
+    <p id="addon_sha_row" style="display:{'block' if addon_custom else 'none'}"><label>addon sha256（可选；仅自定义 URL 时用于校验）<br><input type="text" name="addon_sha256" style="width:100%;padding:8px"></label></p>
+    <p id="model_sha_row" style="display:{'block' if model_custom else 'none'}"><label>模型 sha256（可选；仅自定义 URL 时用于校验）<br><input type="text" name="model_sha256" style="width:100%;padding:8px"></label></p>
+    <p class="small">使用默认 release URL 时会在后台自动校验 SHA-256；修改 URL 后才显示可选的手填校验值。</p>
     <p><button type="button" onclick="startDownload()">开始下载</button></p>
     <progress id="dl_progress" value="0" max="100" style="width:100%"></progress>
     <p id="dl_text" class="small">尚未下载</p>
@@ -391,6 +409,12 @@ function toggleRagMode(){{
   document.getElementById('rag_offline').style.display=online?'none':'block';
   document.getElementById('rag_online').style.display=online?'block':'none';
 }}
+function toggleShaFields(){{
+  const a=document.getElementById('addon_url'), m=document.getElementById('model_url');
+  const custom=(el)=>el.value.trim() && el.value.trim()!==(el.dataset.default||'');
+  document.getElementById('addon_sha_row').style.display=custom(a)?'block':'none';
+  document.getElementById('model_sha_row').style.display=custom(m)?'block':'none';
+}}
 async function browseFile(kind){{
   const token=document.querySelector('input[name=token]').value;
   const body='token='+encodeURIComponent(token)+'&kind='+encodeURIComponent(kind);
@@ -403,7 +427,8 @@ async function startDownload(){{
   const token=document.querySelector('input[name=token]').value;
   const body=new URLSearchParams({{token, addon_url:document.getElementById('addon_url').value,
     model_url:document.getElementById('model_url').value,
-    addon_sha256:document.querySelector('input[name=addon_sha256]').value}});
+    addon_sha256:document.querySelector('input[name=addon_sha256]').value,
+    model_sha256:document.querySelector('input[name=model_sha256]').value}});
   const r=await fetch('/download-rag',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body}});
   const j=await r.json();
   if(!j.ok){{alert(j.error||'下载启动失败');return;}}
@@ -488,7 +513,7 @@ def create_installer_server(
     token = token or secrets.token_urlsafe(24)
     state: dict = {"checked": None, "rag": None, "download": None, "repair_result": None}
 
-    def _start_download(addon_url: str, model_url: str, addon_sha: str) -> tuple[bool, str]:
+    def _start_download(addon_url: str, model_url: str, addon_sha: str, model_sha: str = "") -> tuple[bool, str]:
         if state.get("download") and state["download"].get("running"):
             return False, "已有下载任务在运行"
         state["download"] = {
@@ -534,7 +559,7 @@ def create_installer_server(
                 if model_url:
                     model_path = with_failover(
                         _download_candidates(model_url, "model"),
-                        "",
+                        model_sha,
                         progress("model"),
                     )
                     state["download"]["model_path"] = str(model_path)
@@ -641,11 +666,19 @@ def create_installer_server(
             if path == "/download-rag":
                 addon_url = str(form.get("addon_url") or "").strip()
                 model_url = str(form.get("model_url") or "").strip()
-                addon_sha = str(form.get("addon_sha256") or "").strip()
+                official = _release_rag_urls()
+                addon_sha = _effective_sha(
+                    addon_url, str(form.get("addon_sha256") or ""),
+                    official.get("addon_url", ""), RAG_ADDON_SHA256,
+                )
+                model_sha = _effective_sha(
+                    model_url, str(form.get("model_sha256") or ""),
+                    official.get("model_url", ""), RAG_MODEL_SHA256,
+                )
                 if not addon_url:
                     self._send_json(400, {"ok": False, "error": "addon_url is required"})
                     return
-                ok, error = _start_download(addon_url, model_url, addon_sha)
+                ok, error = _start_download(addon_url, model_url, addon_sha, model_sha)
                 self._send_json(200 if ok else 409, {"ok": ok, "error": error})
                 return
 

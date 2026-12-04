@@ -266,6 +266,19 @@ def test_step2_prefills_release_rag_urls(installer):
     assert status == 200
     assert f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz" in body
     assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
+    # 默认 URL 自动校验：sha 行默认隐藏，URL 带 data-default 供前端切换。
+    assert 'id="addon_sha_row" style="display:none"' in body
+    assert 'id="model_sha_row" style="display:none"' in body
+    assert f'data-default="{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"' in body
+
+
+def test_effective_sha_only_applies_to_official_urls():
+    from aiflow.tools import installer_server as srv
+
+    official = "https://example.test/addon.tar.gz"
+    assert srv._effective_sha(official, "", official, srv.RAG_ADDON_SHA256) == srv.RAG_ADDON_SHA256
+    assert srv._effective_sha("https://mirror.test/x", "", official, srv.RAG_ADDON_SHA256) == ""
+    assert srv._effective_sha("https://mirror.test/x", " ABC ", official, srv.RAG_ADDON_SHA256) == "abc"
 
 
 def test_rag_url_env_overrides_release(installer, monkeypatch):
@@ -274,9 +287,11 @@ def test_rag_url_env_overrides_release(installer, monkeypatch):
     port, _home, _root = installer
     assert _post(port, "/check", {"token": TOKEN})[0] == 200
     _status, body = _get(port, "/install/step2")
-    assert "https://example.test/custom-addon.tar.gz" in body
-    assert "https://example.test/custom-model.tar.gz" in body
-    assert "releases/download/v0.1.0/aiflow-0.1.0-rag-addon" not in body
+    assert 'value="https://example.test/custom-addon.tar.gz"' in body
+    assert 'value="https://example.test/custom-model.tar.gz"' in body
+    # 自定义 URL：sha 行显示（可选手填）。
+    assert 'id="addon_sha_row" style="display:block"' in body
+    assert 'id="model_sha_row" style="display:block"' in body
 
 
 def test_rag_url_defaults_yaml_overrides_release(installer, monkeypatch, tmp_path):
@@ -359,6 +374,30 @@ def test_download_switches_to_faster_fallback(installer, monkeypatch):
         assert len(state.get("probes") or []) >= 2
         downloaded = home / ".aiflow" / "downloads" / "addon.tar.gz"
         assert downloaded.read_bytes() == b"fast-addon"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_download_rejects_bad_user_sha(installer, monkeypatch):
+    from aiflow.tools import installer_server
+
+    port, home, _root = installer
+    httpd, base = _serve_rag_sources()
+    monkeypatch.setattr(installer_server, "RELEASE_BASE_URL", "http://127.0.0.1:1/releases")
+    try:
+        assert _post(port, "/check", {"token": TOKEN})[0] == 200
+        status, _body = _post(port, "/download-rag", {
+            "token": TOKEN,
+            "addon_url": f"{base}/fast/addon.tar.gz",
+            "addon_sha256": "deadbeef",
+        })
+        assert status == 200
+        state = _wait_download(port)
+        assert state.get("done") is not True
+        assert "sha256" in (state.get("error") or "").lower()
+        downloads = home / ".aiflow" / "downloads"
+        assert not downloads.exists() or not list(downloads.iterdir())
     finally:
         httpd.shutdown()
         httpd.server_close()
