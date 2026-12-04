@@ -316,7 +316,7 @@ dist/
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 74,690,764 B | `4852fa3690b033aa725a23846529d3dae9c0d7086fa38509f2d94e7c62809af9` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 74,692,148 B | `7dc5f597472cc0b364899a3912a8d1cb4456c2223bee9c8972a1c6bd74d8892a` |
 
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD `cdf2746`）。
 - 补传：在 Linux 侧把 zip + `.sha256` 放进 `dist/`，重生成 `SHA256SUMS` 后上传；当前 release 仍只有 Linux 资产。

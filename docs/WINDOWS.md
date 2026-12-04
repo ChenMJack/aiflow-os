@@ -8,7 +8,7 @@
 
 ## 1. 当前结论
 
-- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页构建开发 runtime（`--os windows --dev --unpack-to runtime`）；`scripts\test.ps1 full` → **1802 passed + 51 skipped, 0 failed**（124.10s，HEAD `cdf2746`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（74,690,764 B，sha256 `4852fa36…`，不含 pytest）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页构建开发 runtime（`--os windows --dev --unpack-to runtime`）；`scripts\test.ps1 full` → **1802 passed + 51 skipped, 0 failed**（124.10s，HEAD `cdf2746`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（74,692,148 B，sha256 `7dc5f597…`，不含 pytest，HEAD `5c48abe`，内置脚本/文档一致）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
 - **仍未发布**：GitHub release `v0.1.0` 目前只有 Linux 资产；Windows zip 已在 Windows 侧构建/验收，待按 §3.3 补传。
 - **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
