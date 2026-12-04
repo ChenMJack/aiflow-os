@@ -149,7 +149,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 25. ✅ 卸载清单/勾选移除（2026-12-04）：列出 MCP/skills/UI/本体/vault/data；至少勾一项；vault/data 默认保留；完成提示删本体；Linux 1888+1。
 26. ✅ 绿色运行时重建验证（2026-12-04）：`--from-runtime --skip-deps` 重建 Linux 包；`aiflow-installer --help` 正常；包内向导 `/check` 通过（app/ 布局修复）；Linux 1889+1。
 27. ✅ 在线 RAG 下载（2026-12-04）：安装第 2 步可填 addon/模型 URL 与 sha256，后台下载+字节进度；完成后进入第 3 步安装；Linux 1890+1。
-28. **下一轮（新对话）**：用户在 GitHub 建仓库并发布 release 资产（core/runtime/rag-addon/models/wheels + `.sha256`/`SHA256SUMS`）→ 安装器改用固定默认 URL；再做镜像自动测速与失败切换。
+28. **下一轮（新对话）**：用户在 GitHub 建 **`aiflow-os`** 仓库并发布 release 资产（core/runtime/rag-addon/models/wheels + `.sha256`/`SHA256SUMS`）→ 安装器改用固定默认 URL；再做镜像自动测速与失败切换。
 29. **多 harness**：先 CC；Codex/Cursor/Workbuddy/Codebuddy 的 MCP 配置模板与勾选在 release 稳定后做。
 30. **Windows**：Linux 收口后再跑全量测试与安装器真机验收（当前基线未含本轮 43 条）。
 

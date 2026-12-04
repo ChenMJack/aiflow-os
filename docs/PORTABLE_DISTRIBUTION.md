@@ -263,6 +263,18 @@ dist/
 
 > 目的：给在线安装一个**固定默认 URL**，用户不需要手填；镜像测速只用于 pip/模型备用源。
 
+**仓库规划（2026-12-04 确认）**
+
+| 仓库 | 可见性 | 内容 |
+|---|---|---|
+| `aiflow-os` | 公开/私有 | 代码、docs、scripts、release 资产（runtime/RAG/models） |
+| `aiflow-vault` | **私有** | `vault/` 角色/剧本/项目记忆/个人知识 |
+| `aiflow-addons`（可选） | 公开/私有 | RAG/模型等大包单独管理 |
+
+- 主仓库名定为 **`aiflow-os`**：与已有 AIFlow 项目区分，强调“个人项目操作系统”。
+- CLI/import 仍叫 `aiflow`；若以后发布 PyPI 包，包名用 `aiflow-os`（`aiflow` 已被占用），import 不变。
+- 默认 URL 形态使用 `https://github.com/<owner>/aiflow-os/releases/download/<tag>/<asset>`。
+
 **待发布资产（本地 `dist/`）**
 
 | 资产 | 本地文件 | 大小 | 用途 |

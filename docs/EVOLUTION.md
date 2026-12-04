@@ -195,7 +195,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **未完成/下一轮**
 
-1. **用户创建 GitHub 仓库并发布 release 资产**：`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`；然后给稳定 URL。
+1. **用户创建 GitHub 仓库 `aiflow-os` 并发布 release 资产**：`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`；然后给稳定 URL。
 2. 安装器把 RAG 默认源切到 release 固定 URL；当前在线 RAG 的 URL 输入只作 fallback。
 3. 安装器自动镜像测速（华为 PyPI / hf-mirror / ModelScope / PyTorch CPU / codeload），失败再切换；不在脚本里偷偷测速。
 4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。

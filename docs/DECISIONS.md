@@ -785,4 +785,18 @@
 
 ---
 
-_最后更新：2026-12-03｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-096：GitHub 主仓库名定为 `aiflow-os`
+
+- **背景**：PyPI 的 `aiflow` 已被占用（2026-12-04 查得 HTTP 200）；GitHub 已有 `aiflowy/aiflowy`、`m5stack/AIFlow`、`epfl-dlab/aiflows` 等近似项目。用户个人仓库需要一个不混、能长期用的名字。
+- **选择**：
+  1. 主仓库 **`aiflow-os`**：代码、docs、scripts、release 资产（runtime/RAG/models）。
+  2. `aiflow-vault` 私有仓库保存 vault 资产；`aiflow-addons` 可选，用于单独管理大包。
+  3. CLI/import 保持 `aiflow`；若未来发布 PyPI 包，包名用 `aiflow-os`，import 不变。
+  4. Release URL 形态：`https://github.com/<owner>/aiflow-os/releases/download/<tag>/<asset>`。
+- **否决**：`aiflow`（PyPI 冲突/搜索混）、`aiflow-green`/`aiflow-windows`/`aiflow-v4`（锁平台/版本）、`cc-aiflow`（锁 harness）、`aiflow-rag`（覆盖不全）。
+- **后果**：仓库名与产品定位一致；不改变现有命令/模块名；vault 与代码分离。
+- **复评**：若未来 PyPI 包名/组织命名变化，再评估，不改 CLI/import。
+
+---
+
+_最后更新：2026-12-04｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
