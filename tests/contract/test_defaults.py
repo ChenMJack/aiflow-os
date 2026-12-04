@@ -109,6 +109,36 @@ def test_setup_ui_autostart_writes_defaults(tmp_path, monkeypatch, capsys):
     assert payload["ui"]["autostart"] is False
 
 
+def test_rag_url_settings_reads_nested_rag(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "defaults.yaml").write_text(
+        yaml.safe_dump({
+            "vault_root": "/tmp/vault",
+            "rag": {
+                "addon_url": " https://example.test/addon.tar.gz ",
+                "model_url": "https://example.test/model.tar.gz",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    assert defaults.rag_url_settings() == {
+        "addon_url": "https://example.test/addon.tar.gz",
+        "model_url": "https://example.test/model.tar.gz",
+    }
+
+
+def test_rag_url_settings_ignores_bad_shape(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "defaults.yaml").write_text("rag: not-a-mapping\n", encoding="utf-8")
+
+    assert defaults.rag_url_settings() == {}
+
+
 def test_ui_settings_reads_autostart_and_port(tmp_path, monkeypatch):
     monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
     defaults.set_ui_autostart(True, port=8777)

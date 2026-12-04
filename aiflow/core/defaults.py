@@ -109,6 +109,24 @@ def workspace_defaults(workspace: str | Path) -> tuple[Path, Path]:
     return root / "vault", root / "data"
 
 
+def rag_url_settings() -> dict[str, str]:
+    """读取 defaults.yaml 的 rag.addon_url / rag.model_url（只读候选项）。"""
+    path = defaults_path()
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    rag = raw.get("rag") if isinstance(raw.get("rag"), dict) else {}
+    out: dict[str, str] = {}
+    for key in ("addon_url", "model_url"):
+        value = rag.get(key)
+        if isinstance(value, str) and value.strip():
+            out[key] = value.strip()
+    return out
+
+
 def ui_settings() -> dict[str, int | bool]:
     """读取 defaults.yaml 的 ui.autostart / ui.port（只读候选项）。"""
     path = defaults_path()

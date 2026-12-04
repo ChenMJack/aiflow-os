@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import platform
+import sys
 import threading
 import urllib.error
 import urllib.parse
@@ -44,6 +46,9 @@ def installer(tmp_path, monkeypatch):
     (root / "cc_skills" / "manifest.yaml").write_text("version: 1\nskills: []\n", encoding="utf-8")
     (root / "pyproject.toml").write_text('[project]\nname = "aiflow"\nversion = "0.1.0"\n', encoding="utf-8")
     monkeypatch.setenv("AIFLOW_VAULT_ROOT", str(tmp_path / "vault"))
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "aiflow-home"))
+    monkeypatch.delenv("AIFLOW_RAG_ADDON_URL", raising=False)
+    monkeypatch.delenv("AIFLOW_RAG_MODEL_URL", raising=False)
     server, token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
     assert err is None and server is not None
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
@@ -240,6 +245,62 @@ def test_uninstall_requires_selection(installer):
     port, _home, _root = installer
     status, body = _post(port, "/uninstall", {"token": TOKEN})
     assert status == 400 and "至少勾选一项" in body
+
+
+RELEASE_BASE = "https://github.com/ChenMJack/aiflow-os/releases/download/v0.1.0"
+
+
+@pytest.mark.skipif(
+    not (sys.platform.startswith("linux") and platform.machine().lower() in {"x86_64", "amd64"}),
+    reason="release addon default is Linux x86_64 only",
+)
+def test_step2_prefills_release_rag_urls(installer):
+    port, _home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    status, body = _get(port, "/install/step2")
+    assert status == 200
+    assert f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz" in body
+    assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
+
+
+def test_rag_url_env_overrides_release(installer, monkeypatch):
+    monkeypatch.setenv("AIFLOW_RAG_ADDON_URL", "https://example.test/custom-addon.tar.gz")
+    monkeypatch.setenv("AIFLOW_RAG_MODEL_URL", "https://example.test/custom-model.tar.gz")
+    port, _home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    _status, body = _get(port, "/install/step2")
+    assert "https://example.test/custom-addon.tar.gz" in body
+    assert "https://example.test/custom-model.tar.gz" in body
+    assert "releases/download/v0.1.0/aiflow-0.1.0-rag-addon" not in body
+
+
+def test_rag_url_defaults_yaml_overrides_release(installer, monkeypatch, tmp_path):
+    cfg = tmp_path / "cfg-home"
+    cfg.mkdir()
+    (cfg / "defaults.yaml").write_text(
+        "rag:\n  addon_url: https://example.test/yaml-addon.tar.gz\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("AIFLOW_HOME", str(cfg))
+    port, _home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    _status, body = _get(port, "/install/step2")
+    assert "https://example.test/yaml-addon.tar.gz" in body
+    # 未配置的 model 仍回退到 release 默认。
+    assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
+
+
+def test_release_addon_url_is_linux_x86_64_only(monkeypatch):
+    from aiflow.tools import installer_server
+
+    monkeypatch.setenv("AIFLOW_HOME", "/nonexistent-aiflow-home")
+    monkeypatch.delenv("AIFLOW_RAG_ADDON_URL", raising=False)
+    monkeypatch.delenv("AIFLOW_RAG_MODEL_URL", raising=False)
+    monkeypatch.setattr(installer_server.sys, "platform", "win32")
+    monkeypatch.setattr(installer_server.platform, "machine", lambda: "AMD64")
+    urls = installer_server.resolve_rag_urls()
+    assert urls["addon_url"] == ""
+    assert urls["model_url"] == f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz"
 
 
 def test_online_rag_download(installer, tmp_path):

@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import secrets
 import shutil
 import subprocess
@@ -20,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from aiflow.core.defaults import set_ui_autostart, ui_settings
+from aiflow.core.defaults import rag_url_settings, set_ui_autostart, ui_settings
 from aiflow.core.paths import DATA_DIR, default_vault_root
 from aiflow.core.vault_seed import seed_vault
 from aiflow.tools import cc_skills
@@ -28,6 +29,31 @@ from aiflow.tools.installer_integrity import check_integrity, repair_integrity, 
 
 TOOL_NAME = "installer"
 _MAX_BODY = 64 * 1024
+
+# 固定默认源：GitHub release v0.1.0（见 docs/PORTABLE_DISTRIBUTION.md §12）。
+RELEASE_TAG = "v0.1.0"
+RELEASE_BASE_URL = f"https://github.com/ChenMJack/aiflow-os/releases/download/{RELEASE_TAG}"
+RAG_ADDON_ASSET = "aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"
+RAG_MODEL_ASSET = "aiflow-0.1.0-models-bge-m3.tar.gz"
+
+
+def _release_rag_urls() -> dict[str, str]:
+    """内置默认：addon 仅 Linux x86_64，模型包跨平台。"""
+    addon = ""
+    if sys.platform.startswith("linux") and platform.machine().lower() in {"x86_64", "amd64"}:
+        addon = f"{RELEASE_BASE_URL}/{RAG_ADDON_ASSET}"
+    return {"addon_url": addon, "model_url": f"{RELEASE_BASE_URL}/{RAG_MODEL_ASSET}"}
+
+
+def resolve_rag_urls() -> dict[str, str]:
+    """RAG URL 优先级：环境变量 > ~/.aiflow/defaults.yaml rag.* > release 内置默认。"""
+    urls = _release_rag_urls()
+    configured = rag_url_settings()
+    env_addon = os.environ.get("AIFLOW_RAG_ADDON_URL", "").strip()
+    env_model = os.environ.get("AIFLOW_RAG_MODEL_URL", "").strip()
+    urls["addon_url"] = env_addon or configured.get("addon_url", "") or urls["addon_url"]
+    urls["model_url"] = env_model or configured.get("model_url", "") or urls["model_url"]
+    return urls
 
 
 def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
@@ -304,6 +330,7 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
 <div class="actions"><a class="btn" href="/" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">取消</a><button class="primary" type="submit">下一步 →</button></div></form></div>
 """
     elif step == 2:
+        rag_urls = resolve_rag_urls()
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
@@ -320,8 +347,9 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
     <button type="button" onclick="browseFile('model')">浏览…</button></label></p>
   </div>
   <div id="rag_online" style="display:none">
-    <p><label>RAG addon URL<br><input type="text" name="addon_url" id="addon_url" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-rag-cpu.tar.gz"></label></p>
-    <p><label>模型包 URL（可选）<br><input type="text" name="model_url" id="model_url" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-m3.tar.gz"></label></p>
+    {f'<p class="small">默认使用 GitHub release {RELEASE_TAG} 资产；可用环境变量 AIFLOW_RAG_ADDON_URL / AIFLOW_RAG_MODEL_URL 或 ~/.aiflow/defaults.yaml 的 rag.addon_url / rag.model_url 覆盖。</p>' if rag_urls['addon_url'] else '<p class="small">当前平台没有内置 addon 默认包，请手填 URL 或改用离线包。</p>'}
+    <p><label>RAG addon URL<br><input type="text" name="addon_url" id="addon_url" value="{_esc(rag_urls['addon_url'])}" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-rag-cpu.tar.gz"></label></p>
+    <p><label>模型包 URL（可选）<br><input type="text" name="model_url" id="model_url" value="{_esc(rag_urls['model_url'])}" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-m3.tar.gz"></label></p>
     <p><label>addon sha256（可选）<br><input type="text" name="addon_sha256" style="width:100%;padding:8px"></label></p>
     <p><button type="button" onclick="startDownload()">开始下载</button></p>
     <progress id="dl_progress" value="0" max="100" style="width:100%"></progress>
