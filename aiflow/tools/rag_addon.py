@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from aiflow.core.proc import decode_output
 from aiflow.core.result import Status, make_failure, make_success
 
 TOOL_NAME = "rag_addon"
@@ -317,29 +319,96 @@ def _verify_wheel_sums(wheels_dir: Path) -> str | None:
     return None
 
 
+def _norm_dist(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", str(name)).strip().lower()
+
+
+def _installed_versions(pylib: Path) -> dict[str, str]:
+    """读取 runtime pylib 里已安装的 (name -> version)。"""
+    versions: dict[str, str] = {}
+    for dist in pylib.glob("*.dist-info"):
+        meta = dist / "METADATA"
+        if not meta.is_file():
+            continue
+        name = version = ""
+        try:
+            for line in meta.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.startswith("Name: "):
+                    name = line[6:].strip()
+                elif line.startswith("Version: "):
+                    version = line[9:].strip()
+                if name and version:
+                    break
+        except OSError:
+            continue
+        if name and version:
+            versions[_norm_dist(name)] = version
+    return versions
+
+
+def _wheel_name_version(wheel: Path) -> tuple[str, str] | None:
+    parts = wheel.name.split("-")
+    if len(parts) < 2:
+        return None
+    return _norm_dist(parts[0]), parts[1]
+
+
+def _newer_or_equal(installed: str, candidate: str) -> bool:
+    try:
+        from packaging.version import Version
+
+        return Version(installed) >= Version(candidate)
+    except Exception:  # noqa: BLE001 - 非标准版本号时退化为相等判断
+        return installed == candidate
+
+
+def _pending_wheels(wheels: list[Path], pylib: Path) -> list[Path]:
+    """跳过 runtime 已满足（同版本或更新）的 wheel，避免覆盖正在使用的 .pyd。
+
+    Windows 上 pyyaml 等扩展模块被当前进程加载后无法覆盖；addon 里常有
+    与基础 runtime 同版本的 wheel（如 pyyaml 6.0.4），必须跳过。
+    """
+    installed = _installed_versions(pylib)
+    pending: list[Path] = []
+    for wheel in wheels:
+        parsed = _wheel_name_version(wheel)
+        if parsed is None:
+            pending.append(wheel)
+            continue
+        name, version = parsed
+        current = installed.get(name)
+        if current and _newer_or_equal(current, version):
+            continue
+        pending.append(wheel)
+    return pending
+
+
 def _install_with_pip(
     runtime: dict[str, Any], wheels: list[Path], pylib: Path, *, timeout: int
 ) -> str:
     python = Path(runtime["python_executable"])
     if not python.is_file():
         raise RuntimeError(f"runtime python not found: {python}")
+    pending = _pending_wheels(wheels, pylib)
+    if not pending:
+        return "all addon wheels already satisfied"
     command = [
-        str(python), "-m", "pip", "install", "--no-index",
+        str(python), "-m", "pip", "install", "--no-index", "--no-deps",
         "--disable-pip-version-check", "--no-cache-dir", "--no-warn-script-location",
-        "--target", str(pylib), "--upgrade", *[str(wheel) for wheel in wheels],
+        "--target", str(pylib), "--upgrade", *[str(wheel) for wheel in pending],
     ]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run(command, capture_output=True, timeout=timeout)
     if result.returncode != 0:
-        tail = (result.stderr or result.stdout or "")[-2000:]
+        tail = decode_output(result.stderr or result.stdout)[-2000:]
         raise RuntimeError(f"pip install failed: {tail}")
-    return result.stdout[-2000:]
+    return decode_output(result.stdout)[-2000:]
 
 
 def _install_by_unpack(wheels: list[Path], pylib: Path) -> list[str]:
     """纯 zip 解压回退；不执行包代码，不处理 scripts/headers。"""
     installed: list[str] = []
     root = pylib.resolve()
-    for wheel in wheels:
+    for wheel in _pending_wheels(wheels, pylib):
         with zipfile.ZipFile(wheel) as archive:
             for info in archive.infolist():
                 if info.is_dir():

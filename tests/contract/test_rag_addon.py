@@ -480,3 +480,28 @@ def test_build_packs_model_separately(tmp_path: Path):
     assert model_archive.is_file()
     with tarfile.open(model_archive, "r:gz") as tar:
         assert "models/bge-m3/config.json" in set(tar.getnames())
+
+def test_pending_wheels_skips_satisfied_and_keeps_newer(tmp_path):
+    """避免覆盖正在使用的 .pyd：已满足的 wheel 不重装，缺的/更新的才装。"""
+    pylib = tmp_path / "pylib"
+    pyyaml_dist = pylib / "pyyaml-6.0.4.dist-info"
+    pyyaml_dist.mkdir(parents=True)
+    (pyyaml_dist / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: PyYAML\nVersion: 6.0.4\n", encoding="utf-8"
+    )
+    crypto_dist = pylib / "cryptography-51.0.1.dist-info"
+    crypto_dist.mkdir()
+    (crypto_dist / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: cryptography\nVersion: 51.0.1\n", encoding="utf-8"
+    )
+
+    same = tmp_path / "pyyaml-6.0.4-cp311-cp311-win_amd64.whl"
+    older = tmp_path / "cryptography-50.0.2-cp311-abi3-win_amd64.whl"
+    newer = tmp_path / "cryptography-52.0.0-cp311-abi3-win_amd64.whl"
+    missing = tmp_path / "lancedb-0.20.0-py3-none-any.whl"
+    for path in (same, older, newer, missing):
+        path.write_bytes(b"x")
+
+    pending = rag_addon._pending_wheels([same, older, newer, missing], pylib)
+
+    assert {path.name for path in pending} == {newer.name, missing.name}

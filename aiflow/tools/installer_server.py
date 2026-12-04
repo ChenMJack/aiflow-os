@@ -39,18 +39,38 @@ _MAX_BODY = 64 * 1024
 RELEASE_TAG = "v0.1.0"
 RELEASE_BASE_URL = f"https://github.com/ChenMJack/aiflow-os/releases/download/{RELEASE_TAG}"
 RAG_ADDON_ASSET = "aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"
+RAG_ADDON_ASSET_WINDOWS = "aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz"
 RAG_MODEL_ASSET = "aiflow-0.1.0-models-bge-m3.tar.gz"
 # 与 release v0.1.0 资产一致；重传 addon/model 时必须同步更新。
 RAG_ADDON_SHA256 = "e7d843298c714a7dcbf507b4ef68e5094544310ad6f5e405f6603bb963d89d09"
+RAG_ADDON_SHA256_WINDOWS = "c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04"
 RAG_MODEL_SHA256 = "c8f2de08a6e8fd81d96c82ab028046f2f3a84d1b5a0a16e786a92182a3f06499"
 
 
+def _is_x86_64() -> bool:
+    return platform.machine().lower() in {"x86_64", "amd64"}
+
+
+def _release_addon_asset() -> tuple[str, str]:
+    """当前平台的内置 addon (asset, sha256)；没有内置资产时返回空串。"""
+    if not _is_x86_64():
+        return "", ""
+    if sys.platform.startswith("linux"):
+        return RAG_ADDON_ASSET, RAG_ADDON_SHA256
+    if sys.platform == "win32":
+        return RAG_ADDON_ASSET_WINDOWS, RAG_ADDON_SHA256_WINDOWS
+    return "", ""
+
+
 def _release_rag_urls() -> dict[str, str]:
-    """内置默认：addon 仅 Linux x86_64，模型包跨平台。"""
-    addon = ""
-    if sys.platform.startswith("linux") and platform.machine().lower() in {"x86_64", "amd64"}:
-        addon = f"{RELEASE_BASE_URL}/{RAG_ADDON_ASSET}"
+    """内置默认：addon 按平台（Linux/Windows x86_64），模型包跨平台。"""
+    asset, _ = _release_addon_asset()
+    addon = f"{RELEASE_BASE_URL}/{asset}" if asset else ""
     return {"addon_url": addon, "model_url": f"{RELEASE_BASE_URL}/{RAG_MODEL_ASSET}"}
+
+
+def _addon_sha256() -> str:
+    return _release_addon_asset()[1]
 
 
 def resolve_rag_urls() -> dict[str, str]:
@@ -669,7 +689,7 @@ def create_installer_server(
                 official = _release_rag_urls()
                 addon_sha = _effective_sha(
                     addon_url, str(form.get("addon_sha256") or ""),
-                    official.get("addon_url", ""), RAG_ADDON_SHA256,
+                    official.get("addon_url", ""), _addon_sha256(),
                 )
                 model_sha = _effective_sha(
                     model_url, str(form.get("model_sha256") or ""),

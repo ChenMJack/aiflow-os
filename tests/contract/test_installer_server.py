@@ -256,20 +256,25 @@ RELEASE_BASE = "https://github.com/ChenMJack/aiflow-os/releases/download/v0.1.0"
 
 
 @pytest.mark.skipif(
-    not (sys.platform.startswith("linux") and platform.machine().lower() in {"x86_64", "amd64"}),
-    reason="release addon default is Linux x86_64 only",
+    not (
+        (sys.platform.startswith("linux") or sys.platform == "win32")
+        and platform.machine().lower() in {"x86_64", "amd64"}
+    ),
+    reason="release addon defaults exist for Linux/Windows x86_64",
 )
 def test_step2_prefills_release_rag_urls(installer):
     port, _home, _root = installer
     assert _post(port, "/check", {"token": TOKEN})[0] == 200
     status, body = _get(port, "/install/step2")
     assert status == 200
-    assert f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz" in body
+    platform_name = "windows" if sys.platform == "win32" else "linux"
+    addon = f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-{platform_name}-x86_64-cp311-cpu.tar.gz"
+    assert addon in body
     assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
     # 默认 URL 自动校验：sha 行默认隐藏，URL 带 data-default 供前端切换。
     assert 'id="addon_sha_row" style="display:none"' in body
     assert 'id="model_sha_row" style="display:none"' in body
-    assert f'data-default="{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"' in body
+    assert f'data-default="{addon}"' in body
 
 
 def test_effective_sha_only_applies_to_official_urls():
@@ -310,17 +315,29 @@ def test_rag_url_defaults_yaml_overrides_release(installer, monkeypatch, tmp_pat
     assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
 
 
-def test_release_addon_url_is_linux_x86_64_only(monkeypatch):
+def test_release_addon_url_selects_platform(monkeypatch):
     from aiflow.tools import installer_server
 
     monkeypatch.setenv("AIFLOW_HOME", "/nonexistent-aiflow-home")
     monkeypatch.delenv("AIFLOW_RAG_ADDON_URL", raising=False)
     monkeypatch.delenv("AIFLOW_RAG_MODEL_URL", raising=False)
+
     monkeypatch.setattr(installer_server.sys, "platform", "win32")
     monkeypatch.setattr(installer_server.platform, "machine", lambda: "AMD64")
     urls = installer_server.resolve_rag_urls()
-    assert urls["addon_url"] == ""
+    assert urls["addon_url"] == (
+        f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz"
+    )
+    assert installer_server._addon_sha256() == installer_server.RAG_ADDON_SHA256_WINDOWS
     assert urls["model_url"] == f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz"
+
+    monkeypatch.setattr(installer_server.sys, "platform", "linux")
+    monkeypatch.setattr(installer_server.platform, "machine", lambda: "x86_64")
+    urls = installer_server.resolve_rag_urls()
+    assert urls["addon_url"] == (
+        f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"
+    )
+    assert installer_server._addon_sha256() == installer_server.RAG_ADDON_SHA256
 
 
 class _RagSourceHandler(BaseHTTPRequestHandler):
