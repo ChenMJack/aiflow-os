@@ -25,7 +25,7 @@
 ### 2.1 安装
 
 ```bash
-git clone <aiflow 仓库> ~/aiflow
+git clone https://github.com/ChenMJack/aiflow-os.git ~/aiflow
 cd ~/aiflow
 ./install.sh                 # Linux/macOS：core+dev
 # 可选 RAG：./install.sh --with-rag --cpu-torch

@@ -271,9 +271,9 @@ dist/
 | `aiflow-vault` | **私有** | `vault/` 角色/剧本/项目记忆/个人知识 |
 | `aiflow-addons`（可选） | 公开/私有 | RAG/模型等大包单独管理 |
 
-- 主仓库名定为 **`aiflow-os`**：与已有 AIFlow 项目区分，强调“个人项目操作系统”。
+- 主仓库：[`ChenMJack/aiflow-os`](https://github.com/ChenMJack/aiflow-os)，与已有 AIFlow 项目区分，强调“个人项目操作系统”。
 - CLI/import 仍叫 `aiflow`；若以后发布 PyPI 包，包名用 `aiflow-os`（`aiflow` 已被占用），import 不变。
-- 默认 URL 形态使用 `https://github.com/<owner>/aiflow-os/releases/download/<tag>/<asset>`。
+- 默认 URL 形态使用 `https://github.com/ChenMJack/aiflow-os/releases/download/<tag>/<asset>`。
 
 **待发布资产（本地 `dist/`）**
 
@@ -290,7 +290,7 @@ dist/
 **建议默认 URL 形态**
 
 ```text
-https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>
+https://github.com/ChenMJack/aiflow-os/releases/download/<tag>/<asset>
 ```
 
 安装器读取顺序（规划）：

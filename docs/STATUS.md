@@ -42,7 +42,7 @@
 ## 1. 当前断点（2026-12-03）
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
-- **Git 分支（2026-12-03）**：仅 `master`，已 fast-forward 到 `ed61190`；远端清理后仅剩 `master`；已删除本地合并分支 `feat/defaults-persistent-workspace` 与旧分支 `fix/p4-10-windows-rag`、`perf/windows-baseline`。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
+- **Git 分支（2026-12-04）**：本地仅 `main`，跟踪 `origin/main`；`origin` = `https://github.com/ChenMJack/aiflow-os.git`；本地 bare 仓库已删除；Windows 同样从该远端 clone/pull。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
 - **代码状态**：执行层/角色/剧本/vault/conductor 已落地；最近完成持久 defaults（ADR-085）、派生视图同步（PROJECT.md/profile.name/brief.txt）、真实使用测试 A-E（全 PASS）。
 - **测试基线**：以 §3 为准（Linux 1890 passed + 1 skipped；Windows 1794 passed + 54 skipped 为上一 HEAD，本轮新增 43 条未复跑）。
 - **下一步**：Windows 全量已补测；后续按 `docs/EVOLUTION.md` 或用户指定。
@@ -149,7 +149,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 25. ✅ 卸载清单/勾选移除（2026-12-04）：列出 MCP/skills/UI/本体/vault/data；至少勾一项；vault/data 默认保留；完成提示删本体；Linux 1888+1。
 26. ✅ 绿色运行时重建验证（2026-12-04）：`--from-runtime --skip-deps` 重建 Linux 包；`aiflow-installer --help` 正常；包内向导 `/check` 通过（app/ 布局修复）；Linux 1889+1。
 27. ✅ 在线 RAG 下载（2026-12-04）：安装第 2 步可填 addon/模型 URL 与 sha256，后台下载+字节进度；完成后进入第 3 步安装；Linux 1890+1。
-28. **下一轮（新对话）**：用户在 GitHub 建 **`aiflow-os`** 仓库并发布 release 资产（core/runtime/rag-addon/models/wheels + `.sha256`/`SHA256SUMS`）→ 安装器改用固定默认 URL；再做镜像自动测速与失败切换。
+28. ✅ GitHub 仓库 **`ChenMJack/aiflow-os`** 已建立并推送历史（571 commits，HEAD `ed632b9`）；下一轮发布 release 资产（core/runtime/rag-addon/models/wheels + `.sha256`/`SHA256SUMS`）→ 安装器改用固定默认 URL；再做镜像自动测速与失败切换。
 29. **多 harness**：先 CC；Codex/Cursor/Workbuddy/Codebuddy 的 MCP 配置模板与勾选在 release 稳定后做。
 30. **Windows**：Linux 收口后再跑全量测试与安装器真机验收（当前基线未含本轮 43 条）。
 

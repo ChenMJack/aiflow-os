@@ -185,7 +185,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 ### 4.2 体验层进度与交接（2026-12-04）
 
-**已完成（当前 master 可用）**
+**已完成（当前 main 可用）**
 
 - **CC 选路/索引**：`playbook list`/`role list` 输出 description/stages/roles；aiflow 不选路线。
 - **可视化**：`/session/<p>` 实时页（阶段/角色/时间线/事件/handoff；2s 刷新、stage 耗时/工具调用）；`ui ensure --open --project`；`ui.autostart=true` 时 `conductor start` 自动拉起；会话页 iframe 嵌入状态/角色/剧本编辑。
@@ -195,7 +195,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **未完成/下一轮**
 
-1. **用户创建 GitHub 仓库 `aiflow-os` 并发布 release 资产**：`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`；然后给稳定 URL。
+1. ✅ GitHub 仓库 `ChenMJack/aiflow-os` 已建立并推送完整历史；下一步发布 release 资产（`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`），然后给稳定 URL。
 2. 安装器把 RAG 默认源切到 release 固定 URL；当前在线 RAG 的 URL 输入只作 fallback。
 3. 安装器自动镜像测速（华为 PyPI / hf-mirror / ModelScope / PyTorch CPU / codeload），失败再切换；不在脚本里偷偷测速。
 4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。

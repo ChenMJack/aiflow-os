@@ -10,7 +10,7 @@
 
 | 包 | 内容 | 放哪 |
 |---|---|---|
-| 本体包 | aiflow 代码 + 文档 + 脚本 | 私有仓库/U 盘/云盘 |
+| 本体包 | aiflow 代码 + 文档 + 脚本 | `https://github.com/ChenMJack/aiflow-os` / U 盘/云盘 |
 | 资产包 | `vault/`：角色、剧本、项目记忆、个人知识、导出 | 单独私有仓库/U 盘（git-ignored） |
 | 配件包（可选） | wheels / RAG 模型 | U 盘/云盘；在线安装可不带 |
 
@@ -124,7 +124,9 @@ aiflow company purge --company <X> --confirm
 
 - 先确认公司项目 `git status` 干净；aiflow 不写公司项目。
 - `vault/` 单独备份；`data/` 可删。
-- 卸载：`aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色运行时直接删 runtime 目录。
+- **GitHub 凭证**：撤销 PAT / 删除 deploy key / 移除 SSH key；删除 `~/.config/aiflow/github-token`、`~/.ssh/id_ed25519_github*`；不要在公司项目里留个人 remote。
+- **vault 不要上传个人 GitHub**：公司项目记忆可能含公司数据；用加密 U 盘/本地保存，离开前 `aiflow company purge` 或手动清理。
+- 卸载：`aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色运行时直接删 runtime 目录；必要时 `aiflow clean --purge --global-cache --yes`。
 
 ---
 
