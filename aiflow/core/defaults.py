@@ -109,21 +109,52 @@ def workspace_defaults(workspace: str | Path) -> tuple[Path, Path]:
     return root / "vault", root / "data"
 
 
-def rag_url_settings() -> dict[str, str]:
-    """读取 defaults.yaml 的 rag.addon_url / rag.model_url（只读候选项）。"""
+def _load_raw_defaults() -> dict:
     path = defaults_path()
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {}
-    if not isinstance(raw, dict):
-        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _url_list(value: object) -> list[str]:
+    items: list[str] = []
+    if isinstance(value, str):
+        items = value.replace(",", " ").split()
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            if isinstance(item, str):
+                items.extend(item.replace(",", " ").split())
+    out: list[str] = []
+    for item in items:
+        url = item.strip()
+        if url and url not in out:
+            out.append(url)
+    return out
+
+
+def rag_url_settings() -> dict[str, str]:
+    """读取 defaults.yaml 的 rag.addon_url / rag.model_url（只读候选项）。"""
+    raw = _load_raw_defaults()
     rag = raw.get("rag") if isinstance(raw.get("rag"), dict) else {}
     out: dict[str, str] = {}
     for key in ("addon_url", "model_url"):
         value = rag.get(key)
         if isinstance(value, str) and value.strip():
             out[key] = value.strip()
+    return out
+
+
+def rag_fallback_urls() -> dict[str, list[str]]:
+    """读取 defaults.yaml 的 rag.addon_fallback_urls / rag.model_fallback_urls。"""
+    raw = _load_raw_defaults()
+    rag = raw.get("rag") if isinstance(raw.get("rag"), dict) else {}
+    out: dict[str, list[str]] = {}
+    for key in ("addon_fallback_urls", "model_fallback_urls"):
+        urls = _url_list(rag.get(key))
+        if urls:
+            out[key] = urls
     return out
 
 

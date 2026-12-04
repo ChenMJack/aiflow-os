@@ -175,10 +175,11 @@ dist/
 
 ## 8. 镜像与下载
 
-- 不在脚本里偷偷测速/切换；用显式优先级：
+- 除安装器在线下载外，不在脚本里偷偷测速/切换；用显式优先级：
   - `PIP_INDEX_URL` 环境变量优先；
   - 否则 pip 自身配置/默认源；
   - 失败时打印备用镜像列表，让用户/CC 选。
+- 安装器在线下载例外：对候选 URL 只做 Range 1KB 小探测（短超时），按延迟选择并在页面显示结果；下载失败自动切下一个候选，全部不可用则不留半成品（见 §12）。
 - RAG 模型：`HF_ENDPOINT` / ModelScope 可配置；默认 hf-mirror。
 - **2026-12-03 本机连通性实测**：`git clone`、`api.github.com`、`codeload.github.com` 可用；`raw.githubusercontent.com` 超时，`github.com` HTTP/2 curl 超时但 HTTP/1.1 可用。在线修复优先 `git`，下载压缩包优先 `codeload`，不要依赖 raw host。
 - **2026-12-04 本机文件选择器**：`zenity` 因 snap `libpthread` 冲突报 symbol lookup error；Linux 文件选择改为优先 tkinter，zenity/kdialog 仅作回退。
@@ -307,7 +308,14 @@ https://github.com/ChenMJack/aiflow-os/releases/download/<tag>/<asset>
 3. release 固定默认 URL（`v0.1.0` 已写死；addon 仅 Linux x86_64，模型包跨平台）；
 4. URL 输入框始终可编辑：页面预填解析结果，全部缺失时显示空输入作为 fallback。
 
-**镜像测速（已手动验证，待集成）**
+**镜像测速与失败切换（2026-12-04 已集成）**
+
+- 候选顺序：主 URL → 环境变量 `AIFLOW_RAG_ADDON_FALLBACK_URLS` / `AIFLOW_RAG_MODEL_FALLBACK_URLS` → `~/.aiflow/defaults.yaml` 的 `rag.addon_fallback_urls` / `rag.model_fallback_urls` → release 官方 URL 兜底（自动去重）。
+- 探测：Range `bytes=0-1023`、单源 3s 超时；按延迟排序，选最快可达源；页面显示当前源。
+- 下载：按排序依次尝试；`.part` 临时文件，失败/校验不过即删除并切下一个；全部失败报“所有候选源…”，不进入下一步。
+- 内置备用源：目前只有 release 官方资产；其它镜像需通过上述 env/defaults 显式配置（不偷偷全量下载）。
+
+**手动实测（2026-12-04）**
 
 - 华为云 PyPI：`https://repo.huaweicloud.com/repository/pypi/simple` — 页面 0.10s，1MB 约 0.2s（~1MB/s）。
 - hf-mirror：`https://hf-mirror.com` — config 0.80s；bge-m3 1MB 2.78s（~377KB/s）。

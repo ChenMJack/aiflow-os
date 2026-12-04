@@ -5,7 +5,9 @@ import json
 import platform
 import sys
 import threading
+import time
 import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -49,6 +51,8 @@ def installer(tmp_path, monkeypatch):
     monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "aiflow-home"))
     monkeypatch.delenv("AIFLOW_RAG_ADDON_URL", raising=False)
     monkeypatch.delenv("AIFLOW_RAG_MODEL_URL", raising=False)
+    monkeypatch.delenv("AIFLOW_RAG_ADDON_FALLBACK_URLS", raising=False)
+    monkeypatch.delenv("AIFLOW_RAG_MODEL_FALLBACK_URLS", raising=False)
     server, token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
     assert err is None and server is not None
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
@@ -303,12 +307,88 @@ def test_release_addon_url_is_linux_x86_64_only(monkeypatch):
     assert urls["model_url"] == f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz"
 
 
-def test_online_rag_download(installer, tmp_path):
+class _RagSourceHandler(BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        if self.path.startswith("/slow"):
+            time.sleep(0.35)
+        body = b"fast-addon" if self.path.startswith("/fast") else b"slow-addon"
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+def _serve_rag_sources():
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _RagSourceHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
+
+
+def _wait_download(port: int, attempts: int = 200) -> dict:
+    state: dict = {}
+    for _ in range(attempts):
+        _status, body = _get(port, "/download-status")
+        state = json.loads(body)
+        if state.get("done") or state.get("error"):
+            break
+        time.sleep(0.05)
+    return state
+
+
+def test_download_switches_to_faster_fallback(installer, monkeypatch):
+    from aiflow.tools import installer_server
+
+    port, home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    httpd, base = _serve_rag_sources()
+    monkeypatch.setenv("AIFLOW_RAG_ADDON_FALLBACK_URLS", f"{base}/fast/addon.tar.gz")
+    monkeypatch.setattr(installer_server, "RELEASE_BASE_URL", "http://127.0.0.1:1/releases")
+    try:
+        assert _post(port, "/check", {"token": TOKEN})[0] == 200
+        status, _body = _post(port, "/download-rag", {
+            "token": TOKEN, "addon_url": f"{base}/slow/addon.tar.gz",
+        })
+        assert status == 200
+        state = _wait_download(port)
+        assert state.get("done") is True, state
+        assert str(state.get("source") or "").endswith("/fast/addon.tar.gz")
+        assert len(state.get("probes") or []) >= 2
+        downloaded = home / ".aiflow" / "downloads" / "addon.tar.gz"
+        assert downloaded.read_bytes() == b"fast-addon"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_download_all_sources_dead_does_not_half_install(installer, monkeypatch):
+    from aiflow.tools import installer_server
+
+    port, home, _root = installer
+    monkeypatch.setattr(installer_server, "RELEASE_BASE_URL", "http://127.0.0.1:1/releases")
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    status, _body = _post(port, "/download-rag", {
+        "token": TOKEN, "addon_url": "http://127.0.0.1:1/addon.tar.gz",
+    })
+    assert status == 200
+    state = _wait_download(port)
+    assert state.get("done") is not True
+    assert "所有候选源" in (state.get("error") or "")
+    downloads = home / ".aiflow" / "downloads"
+    assert not downloads.exists() or not list(downloads.iterdir())
+
+
+def test_online_rag_download(installer, tmp_path, monkeypatch):
     import functools
     import http.server
     import time
 
+    from aiflow.tools import installer_server
+
     port, home, root = installer
+    monkeypatch.setattr(installer_server, "RELEASE_BASE_URL", "http://127.0.0.1:1/releases")
     (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
     payload = tmp_path / "addon.tar.gz"
     payload.write_bytes(b"fake-addon")

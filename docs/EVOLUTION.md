@@ -190,16 +190,16 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **CC 选路/索引**：`playbook list`/`role list` 输出 description/stages/roles；aiflow 不选路线。
 - **可视化**：`/session/<p>` 实时页（阶段/角色/时间线/事件/handoff；2s 刷新、stage 耗时/工具调用）；`ui ensure --open --project`；`ui.autostart=true` 时 `conductor start` 自动拉起；会话页 iframe 嵌入状态/角色/剧本编辑。
 - **记忆索引**：`project index build/show` 生成 `knowledge/index.json`；`recall` 可查 `index-task`/`index-file`；`brief` read_first 置顶。
-- **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过。
+- **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过；release v0.1.0 默认 URL 预填；在线下载候选 Range 1KB 测速 + 失败切换（env/defaults 可加备用源）。
 - **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
 
 **未完成/下一轮**
 
-1. ✅ GitHub 仓库 `ChenMJack/aiflow-os` 已建立并推送完整历史；下一步发布 release 资产（`core` / `runtime` / `rag-addon` / `models-bge-m3` / `wheels` + `.sha256` / `SHA256SUMS`），然后给稳定 URL。
-2. 安装器把 RAG 默认源切到 release 固定 URL；当前在线 RAG 的 URL 输入只作 fallback。
-3. 安装器自动镜像测速（华为 PyPI / hf-mirror / ModelScope / PyTorch CPU / codeload），失败再切换；不在脚本里偷偷测速。
+1. ✅ GitHub release `v0.1.0` 已发布（2026-12-04）：13 资产（core/runtime/rag-addon/models/wheels + `.sha256` + `SHA256SUMS`），公网抽检通过。
+2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 仅 Linux x86_64）。
+3. ✅ 安装器镜像测速/失败切换已接入（2026-12-04）：主 URL + env/defaults 备用源 + release 兜底；Range 1KB 探测、按延迟排序、失败切下一个、不留半成品。
 4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。
-5. Windows 全量/安装器真机验收：Linux 收口后再做；当前 Windows 基线未含本轮 43 条测试。
+5. Windows 全量/安装器真机验收：Linux 收口后再做；当前 Windows 基线未含本轮 56 条测试。
 
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
 
@@ -214,7 +214,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 | Phase C | 调试/测试/架构 | developer(debug)、tester、architect；debug_crash/architecture_review |
 | Phase D | 长期/学习 | mentor、tech_lead、manager；career_learning / 季度复盘 |
 | 体验层 4.1 | 全部（横向） | 主 CC + conductor/UI/记忆/安装器；不新增角色 |
-| 体验层 4.2 | 分发/可视化/记忆（已推进） | 安装器/UI/索引；下一步 GitHub release + 默认 RAG 源 + 镜像测速 |
+| 体验层 4.2 | 分发/可视化/记忆（已推进） | 安装器/UI/索引；下一步 Windows 全量 + 多 harness |
 
 ---
 

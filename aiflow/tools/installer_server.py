@@ -21,10 +21,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from aiflow.core.defaults import rag_url_settings, set_ui_autostart, ui_settings
+from aiflow.core.defaults import (
+    rag_fallback_urls,
+    rag_url_settings,
+    set_ui_autostart,
+    ui_settings,
+)
 from aiflow.core.paths import DATA_DIR, default_vault_root
 from aiflow.core.vault_seed import seed_vault
-from aiflow.tools import cc_skills
+from aiflow.tools import cc_skills, mirrors
 from aiflow.tools.installer_integrity import check_integrity, repair_integrity, tool_root
 
 TOOL_NAME = "installer"
@@ -54,6 +59,15 @@ def resolve_rag_urls() -> dict[str, str]:
     urls["addon_url"] = env_addon or configured.get("addon_url", "") or urls["addon_url"]
     urls["model_url"] = env_model or configured.get("model_url", "") or urls["model_url"]
     return urls
+
+
+def _download_candidates(primary: str, kind: str) -> list[str]:
+    """主 URL + env/defaults 备用源 + release 官方源（最后兜底）。"""
+    env_key = f"AIFLOW_RAG_{kind.upper()}_FALLBACK_URLS"
+    extra = mirrors.normalize_urls(os.environ.get(env_key, ""))
+    extra += rag_fallback_urls().get(f"{kind}_fallback_urls", [])
+    official = _release_rag_urls().get(f"{kind}_url", "")
+    return mirrors.normalize_urls([primary, *extra, official])
 
 
 def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
@@ -386,8 +400,8 @@ async function pollDownload(){{
   const r=await fetch('/download-status'); const j=await r.json();
   const bar=document.getElementById('dl_progress'), text=document.getElementById('dl_text');
   if(j.error){{text.textContent='下载失败：'+j.error; bar.value=0; return;}}
-  if(j.running){{bar.value=j.percent||0; text.textContent=(j.label||'下载中')+' '+(j.percent||0)+'%'; setTimeout(pollDownload,500); return;}}
-  if(j.done){{bar.value=100; text.textContent='下载完成：'+(j.addon_path||'')+' '+(j.model_path||'');}}
+  if(j.running){{bar.value=j.percent||0; text.textContent=(j.label||'下载中')+' '+(j.percent||0)+'%'+(j.source?' · '+j.source:''); setTimeout(pollDownload,500); return;}}
+  if(j.done){{bar.value=100; text.textContent='下载完成：'+(j.addon_path||'')+' '+(j.model_path||'')+(j.source?'（最后源：'+j.source+'）':'');}}
 }}
 </script></div>
 """
@@ -467,8 +481,26 @@ def create_installer_server(
         state["download"] = {
             "running": True, "done": False, "error": "", "label": "addon",
             "bytes": 0, "total": 0, "percent": 0, "addon_path": "", "model_path": "",
+            "source": "", "probes": [],
         }
         dest_dir = home_path / ".aiflow" / "downloads"
+
+        def with_failover(urls: list[str], sha: str, progress_cb) -> Path:
+            ranked, probes = mirrors.rank_urls(urls)
+            state["download"]["probes"] = probes
+            if not ranked:
+                details = "; ".join(
+                    f"{p['url']} ({p['error']})" for p in probes
+                ) or "无候选源"
+                raise RuntimeError(f"所有候选源均不可用: {details}")
+            errors: list[str] = []
+            for url in ranked:
+                state["download"]["source"] = url
+                path, error = _download_file(url, sha, dest_dir, progress_cb)
+                if path is not None:
+                    return path
+                errors.append(f"{url}: {error}")
+            raise RuntimeError("所有候选源下载失败: " + "; ".join(errors))
 
         def progress(label: str):
             def cb(received: int, total: int) -> None:
@@ -480,14 +512,18 @@ def create_installer_server(
 
         def run() -> None:
             try:
-                addon_path, err = _download_file(addon_url, addon_sha, dest_dir, progress("addon"))
-                if err or addon_path is None:
-                    raise RuntimeError(err or "addon download failed")
+                addon_path = with_failover(
+                    _download_candidates(addon_url, "addon"),
+                    addon_sha,
+                    progress("addon"),
+                )
                 state["download"]["addon_path"] = str(addon_path)
                 if model_url:
-                    model_path, err = _download_file(model_url, "", dest_dir, progress("model"))
-                    if err or model_path is None:
-                        raise RuntimeError(err or "model download failed")
+                    model_path = with_failover(
+                        _download_candidates(model_url, "model"),
+                        "",
+                        progress("model"),
+                    )
                     state["download"]["model_path"] = str(model_path)
                 state["download"].update({"running": False, "done": True, "percent": 100, "label": "完成"})
             except Exception as exc:  # noqa: BLE001

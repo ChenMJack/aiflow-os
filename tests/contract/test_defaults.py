@@ -130,6 +130,26 @@ def test_rag_url_settings_reads_nested_rag(tmp_path, monkeypatch):
     }
 
 
+def test_rag_fallback_urls_accepts_string_and_list(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "defaults.yaml").write_text(
+        yaml.safe_dump({
+            "rag": {
+                "addon_fallback_urls": "https://a/x.tar.gz, https://b/y.tar.gz",
+                "model_fallback_urls": ["https://a/model.tar.gz"],
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    assert defaults.rag_fallback_urls() == {
+        "addon_fallback_urls": ["https://a/x.tar.gz", "https://b/y.tar.gz"],
+        "model_fallback_urls": ["https://a/model.tar.gz"],
+    }
+
+
 def test_rag_url_settings_ignores_bad_shape(tmp_path, monkeypatch):
     monkeypatch.setenv("AIFLOW_HOME", str(tmp_path / "home"))
     home = tmp_path / "home"
