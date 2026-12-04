@@ -1,6 +1,6 @@
 # 当前状态（唯一状态源）
 
-> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-03
+> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-04
 > 本文只写**当前真实状态**；历史快照在 `docs/archive/`。其他文档不重复测试数/平台状态。
 
 ---
@@ -50,7 +50,7 @@
 - **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 理解原话、读索引、选剧本/角色，不要求用户背命令；aiflow 只提供索引/状态/工具/存储，不做语义分析或路线决策。体验层（CC 选路 + 紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）写入 `docs/EVOLUTION.md` §4.1，均为 Target。硬红线不变；原“不做清单”改为“硬红线 + 阶段性不做”。
 - **三层子 CC 测试（2026-12-03）**：总 CC → 子 CC → 孙 CC 协议 A/B/E PASS；项目零写入；E 真开 Explore 孙 CC 做 risks 复审，结论 changes_requested（F0：P5/P6 `fd` 未初始化就 close）；发现 `reviewer` outputs 与 stage 输出不一致（已补文档）、lab 副本非 git（协议改用文件哈希）。`brief` 已合并 vault 项目 knowledge（2026-12-03 修复）。后续 F0 收口、risks Round 2 approved、ADR-20261203-01 accepted、task done；5 条记忆候选已确认（`candidates_pending=0`，`knowledge=14`）。详见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md` 追加节。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
-- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。RAG addon（524M）与 bge-m3 模型（1.3G）只有本地 `dist/` 产物，**尚未发布默认 URL**；在线 RAG 当前需 URL fallback。下一步：用户创建 GitHub 仓库并发布 release 资产 → 固定默认源 → 镜像自动测速 → 多 harness。
+- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。GitHub release **`v0.1.0` 已发布（2026-12-04）**：13 个资产（core/runtime/rag-addon/models/wheels + 单文件 `.sha256` + `SHA256SUMS`），公网下载抽检 200；在线 RAG 目前仍需手填 URL。下一步：安装器写死 release 默认 URL → 镜像自动测速 → 多 harness。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
 
@@ -97,7 +97,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
 | 记忆索引（需求→文件/文档/结论） | 第一步已实现（2026-12-03） | `project index build/show` + `recall` 检索 `index-task`/`index-file`；brief read_first 置顶；跨任务图谱/RAG 融合仍 Target |
 | 可视化安装/卸载 | Phase 1 已实现（2026-12-04） | 双启动器 + 引导式向导；git 在线修复；RAG 勾选+文件选择器/在线 URL 下载+进度+sha256；卸载清单/勾选移除；Linux 绿色运行时已重建并验证；重克隆/Core 在线下载/多 harness 仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
-| RAG 默认源/发布 | 待办 | 本地 dist 有 addon 524M + 模型 1.3G；尚未发布 GitHub release/固定 URL；在线 RAG 当前需 URL fallback |
+| RAG 默认源/发布 | ✅ release 已发布（2026-12-04） | `v0.1.0` 13 资产已公开可下载；安装器尚未写死默认 URL，在线 RAG 仍需手填/URL fallback |
 | 镜像自动测速 | 手动已测/未集成 | 华为 PyPI ~1MB/s、hf-mirror 1MB ~377KB/s、ModelScope/PyTorch/codeload/API 可达；安装器自动 probe/切换仍待做（结果见 `PORTABLE_DISTRIBUTION.md` §12） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
@@ -149,10 +149,10 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 25. ✅ 卸载清单/勾选移除（2026-12-04）：列出 MCP/skills/UI/本体/vault/data；至少勾一项；vault/data 默认保留；完成提示删本体；Linux 1888+1。
 26. ✅ 绿色运行时重建验证（2026-12-04）：`--from-runtime --skip-deps` 重建 Linux 包；`aiflow-installer --help` 正常；包内向导 `/check` 通过（app/ 布局修复）；Linux 1889+1。
 27. ✅ 在线 RAG 下载（2026-12-04）：安装第 2 步可填 addon/模型 URL 与 sha256，后台下载+字节进度；完成后进入第 3 步安装；Linux 1890+1。
-28. ✅ GitHub 仓库 **`ChenMJack/aiflow-os`** 已建立并推送历史（571 commits，HEAD `ed632b9`）；下一轮发布 release 资产（core/runtime/rag-addon/models/wheels + `.sha256`/`SHA256SUMS`）→ 安装器改用固定默认 URL；再做镜像自动测速与失败切换。
+28. ✅ GitHub release **`v0.1.0`** 已发布（2026-12-04）：tag 指向 `2d69848`，13 个资产（core/runtime/rag-addon/models/wheels + 单文件 `.sha256` + `SHA256SUMS`），公网抽检 200；`SHA256SUMS` 六项全部校验通过。**下一步**：安装器写死 `https://github.com/ChenMJack/aiflow-os/releases/download/v0.1.0/<asset>` 默认 URL；再做镜像自动测速与失败切换。
 29. **多 harness**：先 CC；Codex/Cursor/Workbuddy/Codebuddy 的 MCP 配置模板与勾选在 release 稳定后做。
 30. **Windows**：Linux 收口后再跑全量测试与安装器真机验收（当前基线未含本轮 43 条）。
 
 ---
 
-_最后更新：2026-12-04｜体验层/安装器 Phase 1 已合并（引导式检查/安装/卸载、git 在线修复、RAG 离线/在线 fallback、卸载清单、Linux 绿色运行时重建验证）；基线 Linux 1890 passed + 1 skipped、Windows 1794 passed + 54 skipped（未含本轮 43 条）；下一轮先发布 GitHub release 资产并固定 RAG 默认源/镜像测速；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-04｜GitHub release v0.1.0 已发布（13 资产，tag 2d69848，公网抽检通过）；基线 Linux 1890 passed + 1 skipped、Windows 1794 passed + 54 skipped（未含本轮 43 条）；下一轮安装器写死默认 URL + 镜像自动测速；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_

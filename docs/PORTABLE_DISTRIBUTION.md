@@ -1,6 +1,6 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）；可视化安装器为 Target（§11）｜最后更新：2026-12-03
+> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）；可视化安装器为 Target（§11）；GitHub release v0.1.0 已发布（§12）｜最后更新：2026-12-04
 > **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
 > 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/ONBOARDING.md`。
 > 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
@@ -248,7 +248,7 @@ dist/
 - **在线修复（git 包）**：检查失败且检测到 git 时，检查页提供“在线修复”：`git fetch --all --prune` 后只 `git checkout -- <缺失的跟踪文件>`，不改用户已有改动；无 git/zip 包提示重新下载解压。
 - **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（**勾选后才显示**；离线包用“浏览…”调用当前系统文件选择器：Windows PowerShell、Linux tkinter（回退 zenity/kdialog）、macOS osascript；在线下载可填 addon URL（可选模型 URL/sha256），后台下载并显示进度；未勾选默认跳过；离线/在线 RAG 均需绿色运行时）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
 - **卸载页**：列出 MCP 条目、CC skills、UI autostart、本体、vault、data；勾选要移除的 MCP/skills（至少一项），vault/data 默认保留；完成页提示手动删除 aiflow 本体文件夹，并给出 data 清理命令。
-- 未做：损坏 git 的重克隆、在线下载 core、下载解压进度（当前是字节进度）、模型选择、多 harness 配置；在线 RAG 需要用户提供稳定 URL（仓库尚未发布 GitHub release）。
+- 未做：损坏 git 的重克隆、在线下载 core、下载解压进度（当前是字节进度）、模型选择、多 harness 配置；在线 RAG 仍需手填 URL（release v0.1.0 已发布，默认 URL 待接入）。
 - RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
 
 **不做**
@@ -286,6 +286,13 @@ dist/
 | wheels | `aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz` / `...-rag-cpu.tar.gz` | 17M / 1.8G | venv/离线兜底 |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
+
+**已发布（2026-12-04）**
+
+- Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0` → `2d69848`）。
+- 资产：上表 6 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 13 个；公网 `curl` 抽检 HTTP 200，`SHA256SUMS` 六项全部校验通过。
+- 当前安装器仍要求手填 URL；下一轮把固定默认 URL 写死到安装器。
+- 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
 **建议默认 URL 形态**
 
