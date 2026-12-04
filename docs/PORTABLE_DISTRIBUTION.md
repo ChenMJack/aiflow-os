@@ -300,7 +300,7 @@ dist/
 
 **已发布（2026-12-04，已收敛）**
 
-- Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0` → `2d69848`）。
+- Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0` → `674a943`）。
 - 资产：3 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 7 个；公网抽检 HTTP 200，`SHA256SUMS` 三项全部校验通过。
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - Windows 绿色纯净版需在 Windows 上构建后补传；当前 release 仅 Linux。

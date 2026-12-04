@@ -149,7 +149,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 25. ✅ 卸载清单/勾选移除（2026-12-04）：列出 MCP/skills/UI/本体/vault/data；至少勾一项；vault/data 默认保留；完成提示删本体；Linux 1888+1。
 26. ✅ 绿色纯净版重建验证（2026-12-04）：`--from-runtime --skip-deps` 重建 Linux 包；`aiflow-installer --help` 正常；包内向导 `/check` 通过（app/ 布局修复）；Linux 1889+1。
 27. ✅ 在线 RAG 下载（2026-12-04）：安装第 2 步可填 addon/模型 URL 与 sha256，后台下载+字节进度；完成后进入第 3 步安装；Linux 1890+1。
-28. ✅ GitHub release **`v0.1.0`** 已收敛为绿色纯净版（2026-12-04）：tag `2d69848`，7 个资产（green-pure/rag-addon/models + 单文件 `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200，`SHA256SUMS` 三项全部校验通过。✅ 安装器默认 URL 已接入（`resolve_rag_urls`：env > `defaults.yaml rag.*` > release；addon 仅 Linux x86_64，模型跨平台）。✅ 镜像测速/失败切换已接入（候选 Range 1KB、按延迟排序、`.part` 失败即删并切下一个）。**下一步**：Windows 绿色纯净版构建/全量测试、多 harness。
+28. ✅ GitHub release **`v0.1.0`** 已收敛为绿色纯净版（2026-12-04）：tag `674a943`，7 个资产（green-pure/rag-addon/models + 单文件 `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200，`SHA256SUMS` 三项全部校验通过。✅ 安装器默认 URL 已接入（`resolve_rag_urls`：env > `defaults.yaml rag.*` > release；addon 仅 Linux x86_64，模型跨平台）。✅ 镜像测速/失败切换已接入（候选 Range 1KB、按延迟排序、`.part` 失败即删并切下一个）。**下一步**：Windows 绿色纯净版构建/全量测试、多 harness。
 29. **多 harness**：先 CC；Codex/Cursor/Workbuddy/Codebuddy 的 MCP 配置模板与勾选在 release 稳定后做。
 30. **Windows**：在 Windows 上构建绿色纯净版（`scripts/bundle_runtime.py --os windows --dev`）→ 全量测试/安装器真机验收；当前 release 仅 Linux 资产。
 31. ✅ 在线修复补 remote HEAD（2026-12-04）：`refs/remotes/origin/HEAD` 指向不存在的 `origin/master` 时，`_repair_remote_head` 改指 `origin/main`（或首个远端分支/删除）；`/check` 回显修复动作与结果；Linux 1904+1。
@@ -157,4 +157,4 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ---
 
-_最后更新：2026-12-04｜v0.1.0 已收敛为绿色纯净版（7 资产，tag 2d69848，公网抽检通过）；开发/测试也走绿色纯净版 runtime，不再使用 .venv；基线 Linux 1891 passed + 2 skipped、Windows 1794 passed + 54 skipped（本轮未复跑）；下一轮 Windows 绿色纯净版构建/全量测试与多 harness；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-04｜v0.1.0 已收敛为绿色纯净版（7 资产，tag 674a943，公网抽检通过）；开发/测试也走绿色纯净版 runtime，不再使用 .venv；基线 Linux 1891 passed + 2 skipped、Windows 1794 passed + 54 skipped（本轮未复跑）；下一轮 Windows 绿色纯净版构建/全量测试与多 harness；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
