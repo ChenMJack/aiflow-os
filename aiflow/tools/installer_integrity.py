@@ -139,8 +139,69 @@ def check_integrity(root: str | Path | None = None) -> dict:
     }
 
 
+def _git_ref_exists(git: str, base: Path, ref: str) -> bool:
+    proc = subprocess.run(
+        [git, "rev-parse", "--verify", "--quiet", ref], cwd=str(base),
+        capture_output=True, text=True, timeout=15, check=False,
+    )
+    return proc.returncode == 0
+
+
+def _repair_remote_head(base: Path) -> list[str]:
+    """修复失效的 refs/remotes/origin/HEAD（指向已不存在的远端分支）。
+
+    `git fsck` 会把它报成 "invalid sha1 pointer 0000…"；普通 fetch 不会修。
+    只在本地改符号引用，不删任何分支；优先指向 origin/main，其次 origin/master
+    或第一个远端分支，都没有则删除该便利引用。
+    """
+    git = shutil.which("git")
+    if not git:
+        return []
+    ref = "refs/remotes/origin/HEAD"
+    proc = subprocess.run(
+        [git, "symbolic-ref", "-q", ref], cwd=str(base),
+        capture_output=True, text=True, timeout=15, check=False,
+    )
+    if proc.returncode == 0:
+        target = proc.stdout.strip()
+        if target and _git_ref_exists(git, base, target):
+            return []
+
+    candidates = ["refs/remotes/origin/main", "refs/remotes/origin/master"]
+    branches = subprocess.run(
+        [git, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/"],
+        cwd=str(base), capture_output=True, text=True, timeout=15, check=False,
+    )
+    for line in branches.stdout.splitlines():
+        name = line.strip()
+        if name and not name.endswith("/HEAD") and name not in candidates:
+            candidates.append(name)
+
+    chosen = next((c for c in candidates if _git_ref_exists(git, base, c)), None)
+    if chosen:
+        set_proc = subprocess.run(
+            [git, "symbolic-ref", ref, chosen], cwd=str(base),
+            capture_output=True, text=True, timeout=15, check=False,
+        )
+        if set_proc.returncode == 0:
+            return [f"git symbolic-ref {ref} -> {chosen}"]
+    delete_proc = subprocess.run(
+        [git, "symbolic-ref", "--delete", ref], cwd=str(base),
+        capture_output=True, text=True, timeout=15, check=False,
+    )
+    if delete_proc.returncode == 0:
+        return [f"git symbolic-ref --delete {ref}"]
+    reset_proc = subprocess.run(
+        [git, "update-ref", "-d", ref], cwd=str(base),
+        capture_output=True, text=True, timeout=15, check=False,
+    )
+    if reset_proc.returncode == 0:
+        return [f"git update-ref -d {ref}"]
+    return []
+
+
 def repair_integrity(root: str | Path | None = None) -> dict:
-    """在线修复 git 包：fetch 后只补回缺失的跟踪文件，不改用户改动。"""
+    """在线修复 git 包：修 remote HEAD + fetch，只补回缺失的跟踪文件，不改用户改动。"""
     base = Path(root).expanduser().resolve() if root else tool_root()
     if not (base / ".git").is_dir():
         return {
@@ -151,7 +212,7 @@ def repair_integrity(root: str | Path | None = None) -> dict:
     git = shutil.which("git")
     if not git:
         return {"ok": False, "error": "git not found", "root": str(base)}
-    actions: list[str] = []
+    actions: list[str] = _repair_remote_head(base)
     try:
         fetch = subprocess.run(
             [git, "fetch", "--all", "--prune"], cwd=str(base),

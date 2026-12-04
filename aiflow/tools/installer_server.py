@@ -308,14 +308,24 @@ def _menu_page(status: dict, integrity: dict | None, root: Path) -> str:
 """
     return _layout("主页", body, step="主页")
 
-def _check_page(integrity: dict | None, token: str, root: Path) -> str:
+def _check_page(integrity: dict | None, token: str, root: Path, repair: dict | None = None) -> str:
     ok = bool(integrity and integrity.get("ok"))
     next_link = '<p class="center"><a href="/install/step1">下一步：安装 →</a></p>' if ok else f'<p class="small">{_esc((integrity or {}).get("next_actions") or "")}</p>'
+    repair_html = ""
+    if repair:
+        if repair.get("repaired"):
+            repair_html = '<p class="center ok">✅ 修复完成</p>'
+        elif repair.get("error"):
+            repair_html = f'<p class="center bad">修复失败：{_esc(repair.get("error"))}</p>'
+        else:
+            acts = "；".join(repair.get("actions") or []) or "无可用动作"
+            repair_html = f'<p class="center bad">修复已执行，但仍有未通过项。动作：{_esc(acts)}</p>'
     body = f"""
 <div class="card"><h2>第 1 步：完整性检查</h2>
 <p class="small">root: <code>{_esc(root)}</code>。通过后才会解锁安装。</p>
 <div class="center"><form method="post" action="/check"><input type="hidden" name="token" value="{_esc(token)}"><button class="primary" type="submit">开始检查</button></form></div>
 <p class="center">{'<b class="ok">✅ 通过</b>' if ok else '<b class="bad">未通过/未检查</b>'}</p>
+{repair_html}
 <table><thead><tr><th></th><th>项</th><th>详情</th></tr></thead><tbody>{_check_rows(integrity)}</tbody></table>
 {('<form method="post" action="/repair" class="center"><input type="hidden" name="token" value="' + _esc(token) + '"><button type="submit">在线修复（git fetch + 补缺失文件）</button></form>') if (not ok and (integrity or {}).get('can_online_repair')) else ''}
 {'' if ok or (integrity or {}).get('can_online_repair') else '<p class="small center">离线包/无 git：请重新下载压缩包并解压。</p>'}
@@ -473,7 +483,7 @@ def create_installer_server(
     home_path = Path(home) if home else Path.home()
     root_path = Path(root).expanduser().resolve() if root else tool_root()
     token = token or secrets.token_urlsafe(24)
-    state: dict = {"checked": None, "rag": None, "download": None}
+    state: dict = {"checked": None, "rag": None, "download": None, "repair_result": None}
 
     def _start_download(addon_url: str, model_url: str, addon_sha: str) -> tuple[bool, str]:
         if state.get("download") and state["download"].get("running"):
@@ -590,7 +600,7 @@ def create_installer_server(
                 self._send(200, _menu_page(_status(home_path), state["checked"], root_path))
                 return
             if path == "/check":
-                self._send(200, _check_page(state["checked"], token, root_path))
+                self._send(200, _check_page(state["checked"], token, root_path, state.get("repair_result")))
                 return
             if path == "/download-status":
                 self._send_json(200, state.get("download") or {"running": False, "done": False, "error": ""})
@@ -647,11 +657,14 @@ def create_installer_server(
 
             if path == "/check":
                 state["checked"] = check_integrity(root_path)
+                state["repair_result"] = None
                 self._redirect("/check")
                 return
 
             if path == "/repair":
-                state["checked"] = repair_integrity(root_path)
+                result = repair_integrity(root_path)
+                state["checked"] = result
+                state["repair_result"] = result
                 self._redirect("/check")
                 return
 

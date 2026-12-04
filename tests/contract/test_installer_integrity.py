@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aiflow.tools.installer_integrity import check_integrity, tool_root
+from aiflow.tools.installer_integrity import check_integrity, repair_integrity, tool_root
 
 
 def _pkg(tmp_path: Path) -> Path:
@@ -62,12 +62,50 @@ def test_repair_restores_missing_tracked_file(tmp_path):
     assert "aiflow/x.py" in broken["missing_files"]
     assert broken["can_online_repair"] is True
 
-    from aiflow.tools.installer_integrity import repair_integrity
-
     repaired = repair_integrity(root)
     assert repaired["ok"], repaired
     assert repaired["repaired"] is True
     assert (root / "aiflow" / "x.py").read_text(encoding="utf-8") == "VALUE = 1\n"
+
+
+def test_repair_fixes_stale_remote_head(tmp_path):
+    """origin/HEAD 指向不存在的 origin/master 时，fsck 报错；在线修复应改指 origin/main。"""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    root = _pkg(tmp_path)
+    (root / "aiflow" / "x.py").write_text("VALUE = 1\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=root, check=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", sha], cwd=root, check=True)
+    subprocess.run(
+        ["git", "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/master"],
+        cwd=root, check=True,
+    )
+
+    broken = check_integrity(root)
+    assert broken["ok"] is False
+    assert any(c["name"] == "git-fsck" and not c["ok"] for c in broken["checks"])
+
+    repaired = repair_integrity(root)
+    assert repaired["ok"] is True, repaired
+    assert repaired["repaired"] is True
+    assert any("origin/HEAD" in action for action in repaired["actions"])
+    head = subprocess.run(
+        ["git", "symbolic-ref", "refs/remotes/origin/HEAD"],
+        cwd=root, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    assert head == "refs/remotes/origin/main"
 
 
 def test_integrity_green_runtime_layout(tmp_path):

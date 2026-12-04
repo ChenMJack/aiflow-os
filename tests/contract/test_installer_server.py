@@ -155,6 +155,7 @@ def test_online_repair_route(tmp_path, monkeypatch):
         assert status == 200 and "在线修复" in body
         status, body = _post(port, "/repair", {"token": TOKEN})
         assert status == 200 and "✅ 通过" in body
+        assert "修复完成" in body
         assert (root / "aiflow" / "x.py").is_file()
     finally:
         server.shutdown()
