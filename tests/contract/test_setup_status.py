@@ -42,6 +42,8 @@ def test_after_install_reports_skills_and_mcp_mismatch(tmp_path):
 
 def test_cli_status_json(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HOME", str(tmp_path))
+    # Windows: pathlib.Path.home() 用 USERPROFILE，不是 HOME
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     rc = main(["setup", "--status", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert rc == 0

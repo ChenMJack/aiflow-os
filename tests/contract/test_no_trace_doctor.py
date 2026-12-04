@@ -23,6 +23,8 @@ def test_doctor_does_not_modify_pip_conf(tmp_path, monkeypatch):
     before_mtime = pip_conf.stat().st_mtime_ns
 
     monkeypatch.setenv("HOME", str(fake_home))
+    # Windows: pathlib.Path.home() 用 USERPROFILE，不是 HOME
+    monkeypatch.setenv("USERPROFILE", str(fake_home))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
 
     # 强制走 except ImportError 分支

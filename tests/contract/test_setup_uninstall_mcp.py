@@ -135,6 +135,8 @@ def test_cli_uninstall_mcp_dry_run_does_not_register_or_write(tmp_path):
     before = path.read_bytes()
     env = os.environ.copy()
     env["HOME"] = str(home)
+    # Windows: Path.home() 用 USERPROFILE，不是 HOME
+    env["USERPROFILE"] = str(home)
 
     r = subprocess.run(
         [sys.executable, "-m", "aiflow.cli", "setup", "--uninstall-mcp", "--dry-run"],
@@ -155,6 +157,8 @@ def test_cli_uninstall_mcp_does_not_add_when_missing(tmp_path):
     before = path.read_bytes()
     env = os.environ.copy()
     env["HOME"] = str(home)
+    # Windows: Path.home() 用 USERPROFILE，不是 HOME
+    env["USERPROFILE"] = str(home)
 
     r = subprocess.run(
         [sys.executable, "-m", "aiflow.cli", "setup", "--uninstall-mcp"],
@@ -172,6 +176,8 @@ def test_cli_mutually_exclusive_flags(tmp_path):
     home = tmp_path / "home"
     env = os.environ.copy()
     env["HOME"] = str(home)
+    # Windows: Path.home() 用 USERPROFILE，不是 HOME
+    env["USERPROFILE"] = str(home)
 
     r = subprocess.run(
         [sys.executable, "-m", "aiflow.cli", "setup", "--install-cc-skills", "--uninstall-mcp"],

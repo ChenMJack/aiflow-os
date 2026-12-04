@@ -20,8 +20,14 @@ if (-not $py) {
         exit 2
     }
     $env:AIFLOW_DEV_REPO = $Root
-    $env:PYTHONPATH = (Join-Path $devRuntime "pylib")
-    $env:PATH = "$devRuntime;$env:PATH"
+    # 与 aiflow.cmd 保持一致：pywin32 的 pywintypes.py 需要 win32/lib 在
+    # PYTHONPATH 上才能通过 pywin32_system32 包定位 DLL（.pth 在 PYTHONPATH 下不生效）。
+    $env:PYTHONPATH = @(
+        (Join-Path $devRuntime "pylib"),
+        (Join-Path $devRuntime "pylib\win32"),
+        (Join-Path $devRuntime "pylib\win32\lib")
+    ) -join ";"
+    $env:PATH = "$(Join-Path $devRuntime "pylib\pywin32_system32");$devRuntime;$env:PATH"
     $py = $devPython
 }
 

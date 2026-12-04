@@ -174,7 +174,7 @@ try {
     New-Item -ItemType Directory -Force -Path $userSkill | Out-Null
     Set-Content -Path (Join-Path $userSkill "SKILL.md") -Value "keep me"
 
-    $uninstaller = Join-Path $installDir "scripts\uninstall.ps1"
+    $uninstaller = Join-Path $runtimeApp "scripts\uninstall.ps1"
     if (!(Test-Path $uninstaller)) {
         Pop-Location
         Fail "scripts\uninstall.ps1 missing in runtime app"

@@ -96,6 +96,7 @@ def _run_guard(tmp_path: Path, payload: dict, policy_path: Path | None, *extra_a
     env = os.environ.copy()
     # isolate Path.home() so a real ~/.aiflow policy can never affect tests
     env["HOME"] = str(tmp_path / "guard-home")
+    env["USERPROFILE"] = env["HOME"]
     if policy_path is not None:
         env["AIFLOW_WRITE_POLICY"] = str(policy_path)
     else:

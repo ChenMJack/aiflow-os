@@ -24,7 +24,11 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.slow
+pytestmark = [
+    pytest.mark.slow,
+    # uninstall.sh 是 POSIX 专用；Windows 上跳过（见 docs/STATUS.md §3 的 8 条 skip）。
+    pytest.mark.skipif(sys.platform == "win32", reason="uninstall.sh is POSIX-only"),
+]
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "uninstall.sh"
@@ -53,6 +57,7 @@ def _prepare(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     home.mkdir()
     env = os.environ.copy()
     env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)
     r = subprocess.run(
         [str(AIFLOW), "setup", "--install-cc-skills"],
         cwd=REPO,
@@ -78,6 +83,7 @@ def _prepare(tmp_path: Path) -> tuple[Path, dict[str, str]]:
 def _run(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)
     return subprocess.run(
         ["bash", str(SCRIPT), "--aiflow", str(AIFLOW), *args],
         cwd=REPO,
