@@ -36,7 +36,7 @@
 | **公司规则/记忆分层 + rules stage** | 📝 计划（草案） | 见 [COMPANY_CONTEXT_MODEL.md](COMPANY_CONTEXT_MODEL.md)；个人默认/公司/项目/任务优先级、`vault/companies/`、docs-first 规则提取、角色 skill 组合、UI 规则检查器 |
 | **角色库/流程图数据模型** | 部分 | `stages` 可枚举；显式 `edges`/版本/dry-run 未定 |
 | **VS Code 集成** | 待评估 | 本地网页够用 |
-| **内嵌 Python 运行时** | ✅ 已实现 | P4-4 绿色运行时（python-build-standalone） |
+| **内嵌 Python 运行时** | ✅ 已实现 | P4-4 绿色纯净版（python-build-standalone） |
 | **多 Agent 并行（只读/有界）** | 部分 | P4-5 `fanout plan` 只做规划，不自动起 agent |
 | **全自动 UI 测试** | 待评估 | 半自动脚本稳定后再考虑 |
 | **OCR** | 待评估 | 扫描版手册成为常态时 |
@@ -52,7 +52,7 @@
 | **qmake `CONFIG -= qt` 类型/工作流细分** | ✅ 已做 | ADR-083：`c-qmake` + `c_qmake_debug_crash` |
 | **onboarding → requirement/architect 路由桥接** | ✅ 已做 | ADR-084：playbook `next` 路由 + conductor 1.1 |
 | **中文语义检索/RAG 代码索引** | 待评估 | retrieve 仍是词法；中文问法难命中英文注释 |
-| **完全不 pip/零安装** | ✅ 已实现 | P4-4 绿色运行时 |
+| **完全不 pip/零安装** | ✅ 已实现 | P4-4 绿色纯净版 |
 | **Python 3.14 tarfile.extract filter** | 待评估 | 仅 7 条 DeprecationWarning；warning 变 error 时处理 |
 
 ### 2.1 体验层/分发（2026-12-03 用户提出，待评估）
@@ -63,7 +63,7 @@
 | 自然语言意图 → 剧本选择 | ❌ 不属于 aiflow | 由主 CC 读索引 + 原话推理完成；aiflow 只提供紧凑索引。不在 aiflow 里做关键词表/分类器（2026-12-03 边界确认） |
 | 可视化自动拉起 + 实时页面 | 待评估 | `ui ensure` 已有；加 `--open`、conduct 自动 ensure、stage 耗时/角色产物；Web 优先 |
 | 记忆索引（需求→文件/文档/结论） | 待评估 | 先结构化 evidence_refs + knowledge/index + recall；图谱后置 |
-| 可视化安装/卸载器 | 待评估 | 绿色运行时/离线包已有；GUI 向导后置（`PORTABLE_DISTRIBUTION.md` §11） |
+| 可视化安装/卸载器 | 待评估 | 绿色纯净版/离线包已有；GUI 向导后置（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | 待评估 | 先保证 MCP+CLI；skills/conductor 逐 harness 适配 |
 | GitHub 开源项目语料测试 | 待评估 | 先 MCU/Linux 代表项目；隔离 lab、零写入、记录摩擦 |
 | 纯 Makefile build adapter | 待评估 | 当前 generic-make 只识别不构建；真实项目重复触发时补 |

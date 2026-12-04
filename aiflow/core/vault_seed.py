@@ -1,7 +1,7 @@
 """Seed a vault root with the default roles/playbooks.
 
 The personal vault (`vault/`) is git-ignored and is the user's editable asset
-store. A fresh machine, a green runtime, or an isolated `--vault-root` may not
+store. A fresh machine, a green-pure runtime, or an isolated `--vault-root` may not
 have `roles/` or `playbooks/` yet. `vault_seed/` in the tool root is the
 tracked template; this module copies missing assets into the target vault.
 

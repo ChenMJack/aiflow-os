@@ -72,7 +72,7 @@ def _download_candidates(primary: str, kind: str) -> list[str]:
 
 def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
     if not (root / "RUNTIME.json").is_file():
-        return False, {"error": "green runtime not found; RAG addon requires a runtime package"}
+        return False, {"error": "green-pure runtime not found; RAG addon requires a runtime package"}
     addon_path = Path(addon).expanduser()
     if not addon_path.is_file():
         return False, {"error": f"addon archive not found: {addon_path}"}
@@ -361,7 +361,7 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
-<p class="small">不勾选则跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。</p>
+<p class="small">不勾选则跳过；RAG/模型包需要绿色纯净版（含 RUNTIME.json）。</p>
 <form method="post" action="/install/step2"><input type="hidden" name="token" value="{_esc(token)}">
 <p><label><input type="checkbox" name="rag_enabled" value="1" id="rag_enabled" onchange="toggleRag()"> 安装 RAG 配件包</label></p>
 <div id="rag_paths" style="display:none">

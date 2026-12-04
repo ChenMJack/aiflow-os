@@ -1,4 +1,4 @@
-"""安装向导完整性检查：repo / green runtime 包。只读。"""
+"""安装向导完整性检查：repo / green-pure runtime 包。只读。"""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ TOOL_NAME = "installer_integrity"
 
 
 def tool_root(start: Path | None = None) -> Path:
-    """找 pyproject.toml（repo）或 RUNTIME.json（green runtime）所在目录。"""
+    """找 pyproject.toml（repo）或 RUNTIME.json（green-pure runtime）所在目录。"""
     here = (start or Path(__file__)).resolve()
     for parent in [here, *here.parents]:
         if (parent / "RUNTIME.json").is_file() or (parent / "pyproject.toml").is_file():

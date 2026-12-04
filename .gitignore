@@ -12,6 +12,9 @@ __pycache__/
 .eggs/
 .venv/
 .venv*/
+# 绿色纯净版开发运行时（本地构建，不入 git）
+/runtime/
+/dist-dev/
 build/
 dist/
 *.egg

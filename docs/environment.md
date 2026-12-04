@@ -137,7 +137,7 @@ A：**不建议**。aiflow 是本地工具。请在 Linux 环境下安装一份 
 ### 6. 全新机器一键部署实战
 
 1. **pip 大包下载提速**：
-   - 默认的清华源常常无法下载 `torch` / `lancedb` 等大包。`install.ps1` 在未设置 `PIP_INDEX_URL` 时，本次安装使用**华为云镜像**（实测满速 10MB/s+）；只通过 `pip install -i` 传参，不覆盖全局环境。RAG 依赖需 `.\install.ps1 -WithRag` 显式启用。
+   - 默认的清华源常常无法下载 `torch` / `lancedb` 等大包。构建绿色纯净版/开发 runtime 时，未设置 `PIP_INDEX_URL` 会使用**华为云镜像**（只影响本次 pip 调用，不覆盖全局环境）。RAG 依赖由安装器或 `runtime add-rag` 显式安装。
    - Windows 打包 >2GB：PS 5.1 `Compress-Archive` 会报“流太长”；`bundle_wheels.ps1` / `bundle_core.ps1` 已改用 `scripts/zip_util.ps1`（`tar.exe`/Zip64）。
 2. **bge-m3 大模型极速下载**：
    - 工具已内置 `modelscope`，优先从阿里云内网拉取模型，**严禁在 Windows 下依赖 HuggingFace 直连**。
@@ -198,7 +198,7 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 2. **正确的模型搬家姿势**：
    - 必须使用 `cp -rL` 命令（解引用），将真实的物理文件拷贝到 `data/models/bge-m3` 下。**禁止使用 `cp -r`，会导致软链接断裂报错**。
 3. **容错机制**：`embedder.py` 若发现离线模型损坏，会自动降级为在线下载或 ModelScope 下载。
-4. **RAG 配件包**：`install.sh --offline --with-rag` / `install.ps1 -Offline -WithRag` 会把 `wheels/rag/models/bge-m3` 复制到 `data/models/bge-m3`（已存在则保留）；`--cpu-torch` 生成 CPU-only wheels，不拉 nvidia/triton。
+4. **RAG 配件包**：在安装器第 2 步在线下载或选择离线 addon/模型；也可用 `runtime/aiflow runtime add-rag --from <addon> --model-from <models> --yes`。模型会落到 `data/models/bge-m3`（已存在则保留）；addon 仅 CPU wheels，不拉 nvidia/triton。
 
 ---
 

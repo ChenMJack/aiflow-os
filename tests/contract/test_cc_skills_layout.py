@@ -146,7 +146,7 @@ def test_skill_bodies_do_not_hardcode_company_knowledge():
 def test_onboarding_covers_install_register_restart():
     text = (CC_SKILLS / "onboarding" / "SKILL.md").read_text(encoding="utf-8")
     for phrase in (
-        "install.sh",
+        "aiflow-installer",
         "aiflow setup",
         "--install-cc-skills",
         "serve --check",

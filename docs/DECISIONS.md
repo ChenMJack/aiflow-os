@@ -455,7 +455,7 @@
 
 ---
 
-## ADR-076：P4-4 Linux 绿色运行时用 python-build-standalone
+## ADR-076：P4-4 Linux 绿色纯净版用 python-build-standalone
 
 - **背景**：`install.sh --offline` 仍需要系统 Python 3.10+；公司电脑可能无 Python/禁装。GitHub release 下载慢但可用，需支持预下载。
 - **选择**：
@@ -535,12 +535,12 @@
 
 ---
 
-## ADR-081：RAG 作为绿色运行时可选外挂包（默认关闭）
+## ADR-081：RAG 作为绿色纯净版可选外挂包（默认关闭）
 
 - **背景**：
   1. RAG 依赖已是可选 extras（`pyproject.toml` 的 `[rag]`），CLI/retrieve 懒加载；未装依赖时 doctor 只 warn，10 工具不受影响。
   2. 已有离线 RAG 配件包 `aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag-cpu.tar.gz`（Linux 1.8G / Windows 1.7G），走 `install.sh --with-rag` 装进 `.venv`，2026-11-24/25 双平台验收。
-  3. P4-4 绿色运行时（python-build-standalone 3.11 + `runtime/pylib/`，不依赖系统 Python）**只含 core**；现有 cp310 RAG 包无法用于该运行时，公司电脑无 Python 时 RAG 实际不可用。
+  3. P4-4 绿色纯净版（python-build-standalone 3.11 + `runtime/pylib/`，不依赖系统 Python）**只含 core**；现有 cp310 RAG 包无法用于该运行时，公司电脑无 Python 时 RAG 实际不可用。
 - **选择**：
   1. 新增**独立外挂包**，不把 RAG 并入 core runtime：`aiflow-<ver>-rag-addon-<os>-<arch>-cp311-cpu.tar.gz`（wheels + `rag/ADDON.json`）与可选的 `aiflow-<ver>-models-bge-m3.tar.gz`（模型单独，约 2.2G）。
   2. 安装入口 `aiflow runtime add-rag --from <addon> [--model-from <models>] [--runtime DIR] [--dry-run] [--remove]`：用运行时自带 Python + `pip --no-index --find-links` 装进 `runtime/pylib/`，模型放 `runtime/app/data/models/bge-m3`（或 `AIFLOW_DATA_DIR/models/bge-m3`）；写 `RAG.json` 清单，可重复执行/卸载。
@@ -554,7 +554,7 @@
   - 默认构建即产 RAG 包；
   - 为 RAG 拆出第二个 Python 包/插件框架（当前代码小，extras 已够）。
 - **后果**：
-  - 绿色运行时保持小且默认无 RAG；需要时用户显式安装外挂包，卸载后回到 core 行为。
+  - 绿色纯净版保持小且默认无 RAG；需要时用户显式安装外挂包，卸载后回到 core 行为。
   - 构建/验收需联网下载 cp311 wheels；网络与约 2GB 体积需用户确认。
   - 现有 venv RAG 路径（`install.sh --with-rag`）保持不变，两条路径并存。
   - **实施记录（2026-11-30，Linux）**：runtime 48MB、addon 524MB/74 wheels、模型 1.3GB；安装 38,676 文件；HC32/SI24R1 106 页/164 块/1024 维，检索命中 C6 基线；卸载后 pylib 2.0GB→49MB、10 工具正常。期间修复 runtime 嵌套 `rag/` 误排除、embedder 模型路径、doctor 提示、cp311 下载参数。Windows 待做。
@@ -799,4 +799,18 @@
 
 ---
 
-_最后更新：2026-12-04｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-097：收敛为唯一“绿色纯净版”，移除 .venv/core/wheels 路线
+
+- **背景**：同时存在 `.venv` 安装、core+wheels 离线包、内嵌 Python runtime 三种运行方式，文档/Release/排错都要分叉；用户明确要求“彻底不要 .venv，只要绿色”。
+- **选择**：
+  1. 对外唯一运行方式：**绿色纯净版**（English: **green-pure**）。中文解释“为什么叫绿色”：自带 Python、解压即用、不写系统 Python/注册表/全局 pip、可整体复制、删除目录即卸载。
+  2. GitHub release 只发布 `green-pure` + 可选 RAG addon + bge-m3 模型 + 校验文件；core/wheels/旧 runtime 资产删除（2026-12-04）。
+  3. 开发/测试也使用同一 green-pure runtime：构建加 `--dev`（含 pytest），`scripts/test.sh|ps1` 使用 `runtime/python`，不再使用 `.venv`；归档根固定为 `runtime/`。
+  4. Windows green-pure 需在 Windows 上构建并验收后再发布；未发布前不宣称 Windows 可用。
+- **否决**：只改文案但保留多套安装脚本；继续维护 core/wheels 与 venv 安装；为开发单独保留 `.venv`（会重新制造第二种模式）。
+- **后果**：文档/Release/安装器只有一个入口；旧的 `install.sh/install.ps1` 与 core/wheels 打包测试将逐步移除；Windows 资产暂时缺失，需补构建。
+- **复评**：若 green-pure 开发构建过重，允许拆“dev 依赖包”，但仍保持用户侧只有一种运行方式。
+
+---
+
+_最后更新：2026-12-04｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）、ADR-097（收敛为绿色纯净版）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

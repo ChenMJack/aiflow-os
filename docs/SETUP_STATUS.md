@@ -17,7 +17,7 @@ aiflow setup --status --strict # 有 issue 时退出码 1（CI/脚本）
 
 ## 2. 报告内容
 
-- **python/runtime**：当前解释器、是否绿色 runtime、期望的 MCP 启动器；
+- **python/runtime**：当前解释器、是否绿色纯净版 runtime、期望的 MCP 启动器；
 - **MCP**：`~/.claude.json` 是否注册、命令是否存在、是否指向当前 runtime、serve 状态（pid/fingerprint/stale）；
 - **skills**：已安装数量、缺失、过期（按 manifest 源文件 sha256 对比）；
 - **RAG**：`lancedb` / `sentence_transformers` 是否可用；
@@ -27,13 +27,13 @@ aiflow setup --status --strict # 有 issue 时退出码 1（CI/脚本）
 
 ```text
 aiflow setup status (v0.1.0)
-python: 3.10.12 /home/embedsky/aiflow/.venv/bin/python
-runtime: /home/embedsky/aiflow/.venv/bin/aiflow
+python: 3.11.18 /home/user/aiflow/runtime/python/bin/python3
+runtime: /home/user/aiflow/runtime/aiflow
 
 MCP: registered=True command_exists=True matches_expected=True stale=True
-  config: /home/embedsky/.claude.json
-  command: /home/embedsky/aiflow/.venv/bin/aiflow
-  expected: /home/embedsky/aiflow/.venv/bin/aiflow
+  config: /home/user/.claude.json
+  command: /home/user/aiflow/runtime/aiflow
+  expected: /home/user/aiflow/runtime/aiflow
 
 skills: installed=7 missing=[] outdated=[]
   root: /home/embedsky/.claude/skills

@@ -139,7 +139,7 @@ def show_playbook(name: str, *, vault_root: str | Path | None = None):
             f"playbook not found: {path}",
             actions=[
                 "run `aiflow playbook list` to see available playbooks",
-                "if using green runtime, set AIFLOW_VAULT_ROOT or pass --vault-root",
+                "if using green-pure runtime, set AIFLOW_VAULT_ROOT or pass --vault-root",
             ],
         )
     pb, err = _load_playbook(path)

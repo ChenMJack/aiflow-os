@@ -13,7 +13,7 @@ A/B 第一轮发现：agent 在 25 次预算下会跳过 `analyze/retrieve/playb
 ## 2. 用法
 
 ```bash
-# 绿色运行时
+# 绿色纯净版
 ~/aiflow-green/runtime/aiflow conductor start --intent onboard
 
 # 开发/venv

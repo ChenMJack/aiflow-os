@@ -22,31 +22,36 @@
 
 ## 2. 快速上手
 
-### 2.1 安装
+### 2.1 安装（绿色纯净版，唯一方式）
+
+从 [GitHub Releases](https://github.com/ChenMJack/aiflow-os/releases) 下载对应平台的绿色纯净版压缩包，解压后运行安装器：
 
 ```bash
-git clone https://github.com/ChenMJack/aiflow-os.git ~/aiflow
-cd ~/aiflow
-./install.sh                 # Linux/macOS：core+dev
-# 可选 RAG：./install.sh --with-rag --cpu-torch
+tar -xzf aiflow-<版本>-green-pure-linux-x86_64-cp311.tar.gz
+./runtime/aiflow-installer
 ```
 
 ```powershell
-cd aiflow
-.\install.ps1                # Windows：core+dev
-# 可选 RAG：.\install.ps1 -WithRag -CpuTorch
+Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationPath .
+.\runtime\aiflow-installer.cmd
 ```
 
-aiflow **不调用任何 LLM/API**；不需要 API key。RAG 可选，不默认装。
+- **不依赖系统 Python**，不创建 `.venv`，不写系统目录/全局 pip。
+- 浏览器会打开本地安装向导（`127.0.0.1:8768`）：检查 → 安装 → 注册 MCP/skills。
+- 删除解压目录即卸载运行时；项目、vault、data 不受影响。
+- RAG 可选：安装第 2 步在线下载或选择离线 addon/模型包。
 
-> 绿色运行时（无系统 Python）与“普通 CC 自举”流程：`docs/ONBOARDING.md`；完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
+> 为什么叫“绿色”：解压即用、不污染系统、可整体复制到 U 盘/换机器、删除目录即移除。详细步骤见 `docs/ONBOARDING.md`；Windows 说明见 `docs/WINDOWS.md`。
+> aiflow **不调用任何 LLM/API**，不需要 API key；RAG 不默认安装。
 
 ### 2.2 注册到 CC
 
+安装器已完成注册；如需手动执行：
+
 ```bash
-aiflow setup                 # 写 ~/.claude.json 的 MCP 条目
-aiflow setup --seed-vault    # 空 vault 时补齐 roles/playbooks（conductor start 也会自动补）
-aiflow serve --check         # 10 tools + stale
+./runtime/aiflow setup                 # 写 ~/.claude.json 的 MCP 条目
+./runtime/aiflow setup --seed-vault    # 空 vault 时补齐 roles/playbooks（conductor start 也会自动补）
+./runtime/aiflow serve --check         # 10 tools + stale
 ```
 
 重启 CC / 重载窗口后，`/mcp` 可见 aiflow。

@@ -59,7 +59,7 @@ def test_rag_model_falls_back_to_legacy_home_path(tmp_path, monkeypatch):
     assert str(legacy) in item.message
 
 def test_rag_deps_hint_mentions_runtime_addon(tmp_path, monkeypatch):
-    """P4-10：绿色运行时缺少 RAG 依赖时，提示 runtime add-rag 而不是 pip -e。"""
+    """P4-10：绿色纯净版缺少 RAG 依赖时，提示 runtime add-rag 而不是 pip -e。"""
     for name in ("lancedb", "sentence_transformers"):
         monkeypatch.setitem(sys.modules, name, None)
     monkeypatch.setattr("aiflow.tools.rag_addon.detect_runtime_root", lambda: tmp_path)

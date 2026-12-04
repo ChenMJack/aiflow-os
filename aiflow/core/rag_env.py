@@ -56,7 +56,7 @@ def _in_runtime() -> bool:
         from aiflow.tools.rag_addon import detect_runtime_root
 
         return detect_runtime_root() is not None
-    except Exception:  # pragma: no cover - 绿色运行时探测失败按非绿色处理
+    except Exception:  # pragma: no cover - 绿色纯净版探测失败按非绿色处理
         return False
 
 

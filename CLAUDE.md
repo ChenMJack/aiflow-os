@@ -30,10 +30,10 @@
 ## A2. sanity check
 
 ```bash
-cd ~/aiflow && source .venv/bin/activate
+cd ~/aiflow
 git status --porcelain             # 除预期外应为空
-pytest -q                          # 与 STATUS §3 基线一致
-aiflow serve --check               # 10 工具 + stale
+scripts/test.sh full               # 绿色纯净版开发运行时；与 STATUS §3 基线一致
+runtime/aiflow serve --check       # 10 工具 + stale
 ```
 
 发现不一致 → 先报告，不擅自改。
@@ -53,16 +53,16 @@ aiflow serve --check               # 10 工具 + stale
 ## A4. 常用命令（默认 Ubuntu）
 
 ```bash
-pytest -q
+scripts/test.sh fast
 git status --porcelain
-aiflow serve --check
-aiflow setup --status
+runtime/aiflow serve --check
+runtime/aiflow setup --status
 git log --oneline -5
 ```
 
 **MCU 调试时切 Windows**：
 ```powershell
-cd E:\aiflow\aiflow-git; .venv\Scripts\activate
+cd E:\aiflow\aiflow-git; .\scripts\test.ps1 full
 ```
 
 **不混写平台**：一旦确定本轮平台，所有命令只给该平台。

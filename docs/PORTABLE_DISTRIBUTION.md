@@ -1,9 +1,19 @@
 # 便携分发与离线包
 
-> 层级：L2 操作｜状态：✅ 已实现（C3；Linux/Windows core+wheels+RAG 实测；P4-10 绿色 RAG 外挂 Linux + Windows 真实验收 PASS）；可视化安装器为 Target（§11）；GitHub release v0.1.0 已发布（§12）｜最后更新：2026-12-04
+> 层级：L2 操作｜状态：✅ 当前有效（v4.3：唯一“绿色纯净版”运行方式；RAG 可选外挂）｜最后更新：2026-12-04
 > **v4 说明**：可移植的第一优先级是 `vault/`（角色/剧本/记忆），不是 Python 运行时。RAG 改为**可选独立包**，不再默认 1.8G；本体包保持小。旧 C3/C6 标签为历史。
 > 上位：`docs/BLUEPRINT.md`、`docs/VAULT.md`、`docs/ONBOARDING.md`。
-> 目标：**用户在任意公司电脑上，用本体包 + 对应平台配件包，不联网也能装好；不污染系统；可一键卸载。**
+> 目标：**用户在任意公司电脑上，用绿色纯净版 + 可选配件包，不联网也能装好；不污染系统；删除目录即卸载。**
+
+---
+
+## 0. 当前唯一方式（2026-12-04 收敛）
+
+- 用户只需要 **绿色纯净版**：GitHub Releases → 解压 → 运行 `runtime/aiflow-installer`。
+- **不再提供 `.venv` / core / wheels 安装路线**；§2A、§3、§4-§10 中相关 venv/wheels 内容保留为历史记录。
+- 发布资产：`green-pure`（按平台）、RAG addon、bge-m3 模型、`SHA256SUMS`。
+- 为什么叫“绿色”：自带 Python、解压即用、不写系统 Python/注册表/全局 pip、可整体复制、删除目录即卸载。
+- 开发/测试也用绿色纯净版：构建时加 `--dev`（含 pytest），运行 `scripts/test.sh` / `scripts/test.ps1`。
 
 ---
 
@@ -25,18 +35,19 @@
 
 ## 2. 两层方案
 
-### A. 离线 wheels + 本地 venv（已实现，推荐）
+### A. 离线 wheels + 本地 venv（历史，已停用）
 - 组件：本体源码 + `wheels/`（平台相关）+ 安装脚本。
 - 安装：`./install.sh --offline` / `.\install.ps1 -Offline`。
 - 特点：仍会 pip，但**只装进工具目录的 `.venv`**，无网络、不碰系统 pip/配置；`PIP_CACHE_DIR` 也指向 `.venv/.pip-cache`。
 - 适合：公司电脑有 Python 3.10+、无外网；体积可控。
 
-### B. 内嵌 Python（Linux 已实现，极致）
+### B. 绿色纯净版：内嵌 Python（唯一方式）
 - 组件：python-build-standalone 3.11（Linux）+ app 源码 + core 依赖 + 启动脚本。
 - 构建：`scripts/bundle_runtime.sh --out dist`（联网）；慢网/离线用 `--asset-file <install_only_stripped.tar.gz>`。
 - **完全离线重建**：已有解压 runtime 时用 `--from-runtime <dir> --skip-deps`（复用其 pylib，不访问 PyPI）；只刷新 app 并重打包。
-- 产物：`aiflow-<ver>-runtime-linux-x86_64-cp311.tar.gz`（48MB，解压 154MB）+ `.sha256`。
-- 使用：解压后 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
+- 产物：`aiflow-<ver>-green-pure-linux-x86_64-cp311.tar.gz`（约 50MB，解压 150-200MB）+ `.sha256`。
+- 使用：解压后 `./runtime/aiflow-installer` 或 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
+- 开发：`scripts/bundle_runtime.py --dev --unpack-to runtime` 构建含 pytest 的运行时；`scripts/test.sh` 直接用 `runtime/python`，不再使用 `.venv`。
 - 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
 - **P4-10 RAG 外挂包（Linux + Windows 实机验收 PASS）**：`aiflow runtime add-rag --from <addon> [--model-from <models>] --yes`；构建 `scripts/bundle_rag_addon.sh`（默认不产、CPU-only、约 2GB + 2.2GB 模型单独包）。见 `docs/archive/phases/PHASE4_P4-10_REPORT.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`、ADR-081。
 - **普通 CC 自举/绿色流程**：`docs/ONBOARDING.md`（解压 → 打开 runtime 根目录 → 复制提示词 → 重启）；完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
@@ -44,15 +55,15 @@
 
 ---
 
-## 3. 三包模型（用户实际操作）
+## 3. 当前发布包（用户实际操作）
 
 | 包 | 内容 | 大小 | 放置 |
 |---|---|---|---|
-| **本体包** | 源码（含 docs/templates/scripts）、版本文件、安装/卸载脚本 | 约 0.7MB | GitHub/Gitee/U 盘/云盘 |
-| **Windows 配件包** | Windows wheels；内嵌 Python 已实现（P4-4）；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
-| **Linux 配件包** | Linux wheels；内嵌 Python 已实现（`bundle_runtime.sh`）；可选 RAG wheels + bge-m3 | 中/大 | U 盘/云盘/在线 |
+| **绿色纯净版** | 自带 Python + app + 安装器 + core 依赖 | 约 50MB | GitHub Releases / U 盘/云盘 |
+| **RAG addon** | RAG wheels（CPU） | 约 550MB | release / U 盘/云盘；可选 |
+| **bge-m3 模型** | 嵌入模型 | 约 1.3GB | release / U 盘/云盘；可选 |
 
-RAG 作为**第三层可选包**：`aiflow-<ver>-wheels-<os>-<arch>-cp<py>-rag`（CUDA）或 `...-rag-cpu`（CPU，推荐），与 core 配件分开；默认不产。
+历史包（core 源码包 / wheels venv 包）已从发布与文档主路径移除，仅保留在 git 历史与归档中。
 
 ---
 
@@ -183,7 +194,7 @@ dist/
 - RAG 模型：`HF_ENDPOINT` / ModelScope 可配置；默认 hf-mirror。
 - **2026-12-03 本机连通性实测**：`git clone`、`api.github.com`、`codeload.github.com` 可用；`raw.githubusercontent.com` 超时，`github.com` HTTP/2 curl 超时但 HTTP/1.1 可用。在线修复优先 `git`，下载压缩包优先 `codeload`，不要依赖 raw host。
 - **2026-12-04 本机文件选择器**：`zenity` 因 snap `libpthread` 冲突报 symbol lookup error；Linux 文件选择改为优先 tkinter，zenity/kdialog 仅作回退。
-- **2026-12-04 绿色运行时重建验证**：用现有 runtime `--from-runtime --skip-deps` 重建 Linux 包（48MB，655 files，smoke `aiflow 0.1.0`）；包内 `aiflow-installer --help` 正常，安装向导 `/check` 通过（package-marker/aiflow-package/cc-skills-manifest/version）。
+- **2026-12-04 绿色纯净版重建验证**：用现有 runtime `--from-runtime --skip-deps` 重建 Linux 包（48MB，655 files，smoke `aiflow 0.1.0`）；包内 `aiflow-installer --help` 正常，安装向导 `/check` 通过（package-marker/aiflow-package/cc-skills-manifest/version）。
 - 公司网络策略可能禁止外网；离线包是第一选择。
 
 ---
@@ -219,7 +230,7 @@ dist/
 
 ## 11. 可视化安装/卸载（Target，2026-12-03 用户澄清）
 
-> 现状：CLI 脚本 + 绿色运行时已可用；**可视化安装器 MVP 已实现（2026-12-03）**：`aiflow installer --open` 启动本地 loopback 向导，可注册/卸载 MCP、安装/卸载 CC skills、补 vault、开关 UI autostart；RAG addon 仍走 `aiflow runtime add-rag`，在线下载/进度条尚未做。
+> 现状：CLI 脚本 + 绿色纯净版已可用；**可视化安装器 MVP 已实现（2026-12-03）**：`aiflow installer --open` 启动本地 loopback 向导，可注册/卸载 MCP、安装/卸载 CC skills、补 vault、开关 UI autostart；RAG addon 仍走 `aiflow runtime add-rag`，在线下载/进度条尚未做。
 
 **目标形态**
 
@@ -242,12 +253,12 @@ dist/
 
 **当前 MVP（2026-12-03，Phase 1）**
 
-- 两个启动器：Linux/macOS `aiflow-installer`、Windows `aiflow-installer.cmd`；绿色运行时包根目录也会生成对应启动器。
+- 两个启动器：Linux/macOS `aiflow-installer`、Windows `aiflow-installer.cmd`；绿色纯净版包根目录也会生成对应启动器。
 - `aiflow installer --open`：本地 `127.0.0.1:8768` 引导式向导；POST 需要 token。
 - **主页面三个入口**：完整性检查 / 安装 / 卸载；安装必须先检查，卸载可直接进入。
 - **检查页**：repo 用 `git fsck` + 缺失跟踪文件；runtime/zip 用 `RUNTIME.json`/`aiflow`/`cc_skills`/`SHA256SUMS`；通过后出现“下一步：安装”。
 - **在线修复（git 包）**：检查失败且检测到 git 时，检查页提供“在线修复”：`git fetch --all --prune` 后只 `git checkout -- <缺失的跟踪文件>`，不改用户已有改动；无 git/zip 包提示重新下载解压。
-- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（**勾选后才显示**；离线包用“浏览…”调用当前系统文件选择器：Windows PowerShell、Linux tkinter（回退 zenity/kdialog）、macOS osascript；在线下载可填 addon URL（可选模型 URL/sha256），后台下载并显示进度；未勾选默认跳过；离线/在线 RAG 均需绿色运行时）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
+- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（**勾选后才显示**；离线包用“浏览…”调用当前系统文件选择器：Windows PowerShell、Linux tkinter（回退 zenity/kdialog）、macOS osascript；在线下载可填 addon URL（可选模型 URL/sha256），后台下载并显示进度；未勾选默认跳过；离线/在线 RAG 均需绿色纯净版）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
 - **卸载页**：列出 MCP 条目、CC skills、UI autostart、本体、vault、data；勾选要移除的 MCP/skills（至少一项），vault/data 默认保留；完成页提示手动删除 aiflow 本体文件夹，并给出 data 清理命令。
 - 未做：损坏 git 的重克隆、在线下载 core、下载解压进度（当前是字节进度）、模型选择、多 harness 配置；在线 RAG 默认预填 release v0.1.0 URL（env/defaults 可覆盖；addon 仅 Linux x86_64）。
 - RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
@@ -268,7 +279,7 @@ dist/
 
 | 仓库 | 可见性 | 内容 |
 |---|---|---|
-| `aiflow-os` | 公开/私有 | 代码、docs、scripts、release 资产（runtime/RAG/models） |
+| `aiflow-os` | 公开/私有 | 代码、docs、scripts、release 资产（green-pure/RAG/models） |
 | `aiflow-vault` | **私有** | `vault/` 角色/剧本/项目记忆/个人知识 |
 | `aiflow-addons`（可选） | 公开/私有 | RAG/模型等大包单独管理 |
 
@@ -276,23 +287,23 @@ dist/
 - CLI/import 仍叫 `aiflow`；若以后发布 PyPI 包，包名用 `aiflow-os`（`aiflow` 已被占用），import 不变。
 - 默认 URL 形态使用 `https://github.com/ChenMJack/aiflow-os/releases/download/<tag>/<asset>`。
 
-**待发布资产（本地 `dist/`）**
+**当前资产（本地 `dist/`）**
 
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
-| core | `aiflow-0.1.0-core.tar.gz` | 720K | 本体源码/脚本 |
-| runtime | `aiflow-0.1.0-runtime-linux-x86_64-cp311.tar.gz` | 49M | Linux 绿色运行时（含安装器启动器） |
+| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 48M | Linux 解压即用（含 Python + 安装器） |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
-| wheels | `aiflow-0.1.0-wheels-linux-x86_64-cp310.tar.gz` / `...-rag-cpu.tar.gz` | 17M / 1.8G | venv/离线兜底 |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
+历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
 
-**已发布（2026-12-04）**
+**已发布（2026-12-04，已收敛）**
 
 - Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0` → `2d69848`）。
-- 资产：上表 6 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 13 个；公网 `curl` 抽检 HTTP 200，`SHA256SUMS` 六项全部校验通过。
-- 当前安装器仍要求手填 URL；下一轮把固定默认 URL 写死到安装器。
+- 资产：3 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 7 个；公网抽检 HTTP 200，`SHA256SUMS` 三项全部校验通过。
+- Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
+- Windows 绿色纯净版需在 Windows 上构建后补传；当前 release 仅 Linux。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
 **建议默认 URL 形态**

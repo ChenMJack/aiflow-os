@@ -28,7 +28,7 @@
 | 构建/部署/调试/RAG | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md` | `docs/environment.md`、`docs/WINDOWS.md` |
 | 部署前预检/policy/半部署 | `docs/DEPLOY_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/DECISIONS.md` ADR-092 |
 | 路线/优先级/后置项 | `docs/EVOLUTION.md`、`docs/FUTURE_BACKLOG.md` | `docs/DECISIONS.md`、`docs/STATUS.md` §7 |
-| 安装/绿色运行时/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
+| 安装/绿色纯净版/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
 | 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
 | 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`docs/ARCHITECTURE.md` §4 |
 | 查规则来源/优先级 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` | `aiflow rules show --project <p>` |
@@ -44,7 +44,7 @@
 | 部署/烧写/SSH/重启服务/preflight | `docs/PROFILES.md`、`docs/DEPLOY_PREFLIGHT.md`、`docs/WINDOWS.md` |
 | RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
-| 安装/绿色运行时/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
+| 安装/绿色纯净版/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | 角色/role.yaml/SKILL/工具白名单/skill 组合 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
 | role_start/role_end/角色时间线/dashboard | `docs/CONDUCTOR.md` §11、`docs/UI_WORKBENCH.md` |
 | stage 锁/pending/ui daemon/ui.autostart | `docs/UI_WORKBENCH.md`、`docs/CONDUCTOR.md` |

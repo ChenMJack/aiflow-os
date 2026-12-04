@@ -33,6 +33,7 @@ from typing import Any
 
 RELEASE_API = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
 CORE_REQUIREMENTS = ("pyyaml>=6.0", "mcp>=2.3,<3", "pyserial>=3.5")
+DEV_REQUIREMENTS = ("pytest>=7.0",)
 APP_EXCLUDES = (
     "data/", "dist/", "rag/", ".venv/", "wheels/", ".git/", "vault/",
     "__pycache__/", ".pytest_cache/", ".claude/",
@@ -207,12 +208,19 @@ def copy_app(repo_root: str | Path, app_dir: str | Path, *, version: str) -> int
     return copied
 
 
-def install_deps(python_bin: str | Path, pylib: str | Path, *, timeout: int = 900) -> str:
+def install_deps(
+    python_bin: str | Path,
+    pylib: str | Path,
+    *,
+    timeout: int = 900,
+    dev: bool = False,
+) -> str:
     target = Path(pylib)
     target.mkdir(parents=True, exist_ok=True)
+    requirements = CORE_REQUIREMENTS + (DEV_REQUIREMENTS if dev else ())
     command = [
         str(python_bin), "-m", "pip", "install", "--no-cache-dir",
-        "--disable-pip-version-check", "--target", str(target), *CORE_REQUIREMENTS,
+        "--disable-pip-version-check", "--target", str(target), *requirements,
     ]
     result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
     if result.returncode != 0 and "No module named pip" in (result.stderr or ""):
@@ -234,7 +242,9 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
         path.write_text(
             "@echo off\r\n"
             "set \"ROOT=%~dp0\"\r\n"
-            "set \"PYTHONPATH=%ROOT%app;%ROOT%pylib;%ROOT%pylib\\win32;%ROOT%pylib\\win32\\lib\"\r\n"
+            "set \"APP=%ROOT%app\"\r\n"
+            "if defined AIFLOW_DEV_REPO set \"APP=%AIFLOW_DEV_REPO%\"\r\n"
+            "set \"PYTHONPATH=%APP%;%ROOT%pylib;%ROOT%pylib\\win32;%ROOT%pylib\\win32\\lib\"\r\n"
             "set \"PATH=%ROOT%pylib\\pywin32_system32;%PATH%\"\r\n"
             "\"%ROOT%python\\python.exe\" -P -m aiflow.cli %*\r\n",
             encoding="utf-8",
@@ -245,7 +255,9 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        'export PYTHONPATH="$ROOT/app:$ROOT/pylib"\n'
+        # 开发模式：AIFLOW_DEV_REPO 指向仓库根，直接跑当前源码而不是打包时复制的 app。
+        'APP="${AIFLOW_DEV_REPO:-$ROOT/app}"\n'
+        'export PYTHONPATH="$APP:$ROOT/pylib"\n'
         'exec "$ROOT/python/bin/python3" -P -m aiflow.cli "$@"\n',
         encoding="utf-8",
     )
@@ -296,13 +308,14 @@ def _version(repo_root: Path) -> str:
 
 
 def _package(runtime_dir: Path, out_dir: Path, version: str, os_name: str, arch: str, python_version: str) -> Path:
-    name = f"aiflow-{version}-runtime-{os_name}-{arch}-cp{python_version.replace('.', '')}.tar.gz"
+    name = f"aiflow-{version}-green-pure-{os_name}-{arch}-cp{python_version.replace('.', '')}.tar.gz"
     archive = out_dir / name
     archive.unlink(missing_ok=True)
-    subprocess.run(
-        ["tar", "-czf", str(archive), "-C", str(runtime_dir.parent), runtime_dir.name],
-        check=True,
-    )
+    # 固定归档根为 runtime/：无论源目录叫什么，用户解压后路径一致。
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in sorted(runtime_dir.rglob("*")):
+            arcname = str(PurePosixPath("runtime") / path.relative_to(runtime_dir).as_posix())
+            tar.add(path, arcname=arcname, recursive=False)
     digest = _sha256(archive)
     (archive.with_suffix(archive.suffix + ".sha256")).write_text(
         f"{digest}  {archive.name}\n", encoding="utf-8"
@@ -324,6 +337,8 @@ def build(
     skip_smoke: bool = False,
     skip_deps: bool = False,
     keep_work: bool = False,
+    dev: bool = False,
+    unpack_to: str | Path | None = None,
 ) -> dict[str, Any]:
     root = Path(repo_root).resolve()
     out = Path(out_dir).resolve()
@@ -386,7 +401,7 @@ def build(
             # 复用已有 runtime 时，pylib 已包含 core 依赖；离线环境不再访问 index。
             pip_log = "skipped (--skip-deps)"
         else:
-            pip_log = install_deps(python_bin, pylib_dir)
+            pip_log = install_deps(python_bin, pylib_dir, dev=dev)
         launcher = write_launcher(runtime_dir, os_name=os_name)
         installer_launcher = write_installer_launcher(runtime_dir, os_name=os_name)
         manifest = {
@@ -419,6 +434,11 @@ def build(
         manifest["archive"] = str(archive)
         manifest["archive_sha256"] = _sha256(archive)
         manifest["smoke"] = smoke
+        if unpack_to:
+            target = Path(unpack_to).expanduser().resolve()
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(runtime_dir, target, dirs_exist_ok=True)
+            manifest["unpacked_to"] = str(target)
         return {**plan, "manifest": manifest, "pip_log_tail": pip_log[-1000:]}
     finally:
         if not keep_work:
@@ -442,6 +462,14 @@ def main(argv: list[str] | None = None) -> int:
         help="reuse the runtime's existing pylib instead of pip install (offline rebuilds)",
     )
     parser.add_argument("--keep-work", action="store_true")
+    parser.add_argument(
+        "--dev", action="store_true",
+        help="include dev dependencies (pytest) so the runtime can run the test suite",
+    )
+    parser.add_argument(
+        "--unpack-to", default=None,
+        help="also unpack the built runtime into this directory (e.g. ./runtime)",
+    )
     args = parser.parse_args(argv)
     try:
         release = None if (args.from_runtime or args.asset_file) else fetch_release(args.release_url)
@@ -458,6 +486,8 @@ def main(argv: list[str] | None = None) -> int:
             skip_smoke=args.skip_smoke,
             skip_deps=args.skip_deps,
             keep_work=args.keep_work,
+            dev=args.dev,
+            unpack_to=args.unpack_to,
         )
     except Exception as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))

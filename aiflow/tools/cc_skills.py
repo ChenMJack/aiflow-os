@@ -423,7 +423,7 @@ def uninstall_cc_skills(
 
 
 def _runtime_launcher() -> Path | None:
-    """绿色运行时：启动器在 runtime 根，不在 python/bin。"""
+    """绿色纯净版：启动器在 runtime 根，不在 python/bin。"""
     here = Path(__file__).resolve()
     candidates: list[Path] = []
     env = os.environ.get("AIFLOW_RUNTIME_ROOT")

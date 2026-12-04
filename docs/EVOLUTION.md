@@ -32,7 +32,7 @@
 - 12 个角色、7 条剧本、5 个行业包；`role.yaml` + `SKILL.md` + `evals`。
 - 10 个 MCP 工具 + 45+ CLI 子命令；build/run/deploy/serial/debug/logs/collect/RAG/adapter。
 - `vault/projects` 记忆、`handoffs/`、`state.yaml`、`events.jsonl`；write guard；export/import。
-- Linux + Windows 绿色运行时；离线/可移植；当前测试基线见 `docs/STATUS.md` §3。
+- Linux + Windows 绿色纯净版；离线/可移植；当前测试基线见 `docs/STATUS.md` §3。
 
 **已经验证的**
 - lab 项目接入、build、部署；`architecture_review` 端到端；三轮 A/B。
@@ -170,7 +170,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 1. **CC 选路 + aiflow 紧凑索引**：用户说“帮我分析这个项目/设计架构/遇到这个 bug”，主 CC 读 aiflow 提供的紧凑索引（名称、何时用、stage 链、角色、产物、不适用），结合原话和项目状态自己选剧本，再加载选中的 `playbook.yaml` / `role.yaml`；不要每次读全部 YAML。**aiflow 只陈述目录，不给“你应该选哪个”的结论**。
 2. **可视化工作台**：正式会话可自动拉起后台 daemon 和前台页面；实时显示当前 playbook/stage/角色、角色中间产物、事件、工具调用、耗时；stage 运行中只读，结束后可切换编辑角色/剧本。Web 优先；PyQt/Tauri 作为后续可选壳。
 3. **记忆索引**：记录“哪个需求/任务分析过哪些文件/文档/代码行、得出什么结论”，供下次按需召回；RAG 是其中一层，不是全部。目标是减少新会话重复扫描，而不是自动捕获 CC 的所有读取。
-4. **分发体验**：绿色运行时 + 可视化安装/卸载；RAG 作为 mod 式可选包（在线/离线、镜像、进度）；同一套 aiflow 可通过 MCP/CLI 服务 CC 之外的 harness（Codex/Workbuddy/DeepSeek harness 等），skills 层需按 harness 适配。
+4. **分发体验**：绿色纯净版 + 可视化安装/卸载；RAG 作为 mod 式可选包（在线/离线、镜像、进度）；同一套 aiflow 可通过 MCP/CLI 服务 CC 之外的 harness（Codex/Workbuddy/DeepSeek harness 等），skills 层需按 harness 适配。
 
 **实现原则**
 
@@ -190,16 +190,17 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **CC 选路/索引**：`playbook list`/`role list` 输出 description/stages/roles；aiflow 不选路线。
 - **可视化**：`/session/<p>` 实时页（阶段/角色/时间线/事件/handoff；2s 刷新、stage 耗时/工具调用）；`ui ensure --open --project`；`ui.autostart=true` 时 `conductor start` 自动拉起；会话页 iframe 嵌入状态/角色/剧本编辑。
 - **记忆索引**：`project index build/show` 生成 `knowledge/index.json`；`recall` 可查 `index-task`/`index-file`；`brief` read_first 置顶。
-- **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色运行时重建并验证启动器/检查通过；release v0.1.0 默认 URL 预填；在线下载候选 Range 1KB 测速 + 失败切换（env/defaults 可加备用源）。
+- **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过；release v0.1.0 默认 URL 预填；在线下载候选 Range 1KB 测速 + 失败切换（env/defaults 可加备用源）。
+- **单一运行方式**：对外只保留绿色纯净版；开发/测试使用含 pytest 的绿色纯净版 runtime（`--dev`），不再使用 `.venv`；release 只发布 green-pure + RAG addon + 模型。
 - **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
 
 **未完成/下一轮**
 
-1. ✅ GitHub release `v0.1.0` 已发布（2026-12-04）：13 资产（core/runtime/rag-addon/models/wheels + `.sha256` + `SHA256SUMS`），公网抽检通过。
+1. ✅ GitHub release `v0.1.0` 已收敛为绿色纯净版（2026-12-04）：7 资产（green-pure/rag-addon/models + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除，引导重写。
 2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 仅 Linux x86_64）。
 3. ✅ 安装器镜像测速/失败切换已接入（2026-12-04）：主 URL + env/defaults 备用源 + release 兜底；Range 1KB 探测、按延迟排序、失败切下一个、不留半成品。
 4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。
-5. Windows 全量/安装器真机验收：Linux 收口后再做；当前 Windows 基线未含本轮 56 条测试。
+5. Windows 绿色纯净版构建/全量/安装器真机验收：需在 Windows 上执行；当前 Windows 基线未含本轮改动。
 
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
 

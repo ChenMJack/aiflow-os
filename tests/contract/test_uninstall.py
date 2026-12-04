@@ -28,7 +28,8 @@ pytestmark = pytest.mark.slow
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "uninstall.sh"
-AIFLOW = Path(sys.executable).parent / "aiflow"
+_AIFLOW_EXE = shutil.which("aiflow")
+AIFLOW = Path(_AIFLOW_EXE) if _AIFLOW_EXE else Path(sys.executable).parent / "aiflow"
 
 BASH_MISSING = pytest.mark.skipif(
     shutil.which("bash") is None, reason="uninstall.sh requires bash"

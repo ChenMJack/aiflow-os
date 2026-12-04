@@ -10,37 +10,47 @@
 
 | 包 | 内容 | 放哪 |
 |---|---|---|
-| 本体包 | aiflow 代码 + 文档 + 脚本 | `https://github.com/ChenMJack/aiflow-os` / U 盘/云盘 |
+| 绿色纯净版 | 自带 Python + aiflow + 安装器；解压即用 | GitHub Releases / U 盘/云盘 |
 | 资产包 | `vault/`：角色、剧本、项目记忆、个人知识、导出 | 单独私有仓库/U 盘（git-ignored） |
-| 配件包（可选） | wheels / RAG 模型 | U 盘/云盘；在线安装可不带 |
+| 配件包（可选） | RAG addon + bge-m3 模型 | GitHub Releases / U 盘/云盘；在线安装可不带 |
 
-- `vault/` 是资产；`data/` 是缓存，可重建。
-- 大包外置；本体包小；aiflow 不调用 LLM/API，不需要 API key。
+- 只有一种运行方式：绿色纯净版；不需要系统 Python，不创建 `.venv`。
+- 为什么叫“绿色”：运行所需文件都在解压目录内，不写系统 Python/注册表/全局 pip；删除目录即卸载。
+- `vault/` 是资产；`data/` 是缓存，可重建；大包外置。
+- aiflow 不调用 LLM/API，不需要 API key。
 
 ---
 
 ## 1. 第一个对话：工具准备
 
-在 aiflow 仓库（或解压后的 runtime 目录）打开 CC。
+解压绿色纯净版后，在解压目录（含 `runtime/aiflow` + `runtime/RUNTIME.json`）打开 CC。
 
 ### 1.1 检查
 
-- OS/架构、Python ≥3.10（绿色运行时不需要系统 Python）、git、磁盘（RAG 约 4-6GB）。
-- 是否已有 `.venv`、`wheels/`、`data/models/bge-m3`。
+- OS/架构、磁盘（RAG 约 4-6GB）；不需要系统 Python。
+- 是否已有 RAG addon/模型包（可选）。
+- `git` 仅在源码校验/在线修复时需要。
 
-### 1.2 安装路线
+### 1.2 安装（唯一路线：绿色纯净版）
 
-- **绿色运行时（推荐）**：解压即用；Windows/Linux 均已验收。完整构建/解压步骤见 `docs/PORTABLE_DISTRIBUTION.md` 与 `docs/WINDOWS.md`。
-- **`.venv`**：`./install.sh`（Linux）或 `.\install.ps1`（Windows）；RAG 加 `--with-rag` / `-WithRag`。
-- 离线：`./install.sh --offline` / `.\install.ps1 -Offline`，配件包解压到 `wheels/`。
-- 镜像：默认华为云；失败给备用；不偷偷测速。
+1. 从 GitHub Releases 下载对应平台压缩包（Linux `.tar.gz` / Windows `.zip`）。
+2. 解压到任意目录（可放 U 盘/用户目录；不写系统目录）。
+3. 运行 `runtime/aiflow-installer`（Linux）或 `runtime\aiflow-installer.cmd`（Windows）。
+4. 浏览器打开 `127.0.0.1:8768` 向导：完整性检查 → 安装 → 注册 MCP/skills。
+5. RAG 可选：第 2 步在线下载，或选择离线 addon/模型包。
+
+- 卸载：停止向导 → 删除整个解压目录；项目、`vault/`、`data/` 不受影响。
+- 内网/公司网络：把绿色纯净版 + 可选 RAG 包拷到 U 盘；不需要 pip、不需要系统 Python。
+- Windows 绿色纯净版需在 Windows 上构建后发布；构建/验收见 `docs/WINDOWS.md`。
 
 ### 1.3 注册 MCP + skills
 
+安装器会完成注册；手动执行用解压目录里的启动器：
+
 ```bash
-aiflow setup                         # 写 ~/.claude.json 的 aiflow MCP 条目（opt-in、可卸载）
-aiflow setup --install-cc-skills     # 安装 cc_skills/manifest.yaml（含 v4 conductor/usage/router/角色）
-aiflow setup --status                # 只读：MCP/skills/RAG/stale + 下一步
+./runtime/aiflow setup                         # 写 ~/.claude.json 的 aiflow MCP 条目（opt-in、可卸载）
+./runtime/aiflow setup --install-cc-skills     # 安装 cc_skills/manifest.yaml（含 v4 conductor/usage/router/角色）
+./runtime/aiflow setup --status                # 只读：MCP/skills/RAG/stale + 下一步
 ```
 
 不写公司项目目录；不建 `.mcp.json`/`.aiflow/`/项目 `CLAUDE.md`。
@@ -58,9 +68,8 @@ aiflow setup --show-defaults
 ### 1.5 自检与重启
 
 ```bash
-aiflow --version
-aiflow serve --check                  # 10 tools + stale
-# 测试：Linux ./scripts/test.sh full；Windows .\scripts\test.ps1 full
+./runtime/aiflow --version
+./runtime/aiflow serve --check        # 10 tools + stale
 ```
 
 结束语：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
@@ -126,7 +135,7 @@ aiflow company purge --company <X> --confirm
 - `vault/` 单独备份；`data/` 可删。
 - **GitHub 凭证**：撤销 PAT / 删除 deploy key / 移除 SSH key；删除 `~/.config/aiflow/github-token`、`~/.ssh/id_ed25519_github*`；不要在公司项目里留个人 remote。
 - **vault 不要上传个人 GitHub**：公司项目记忆可能含公司数据；用加密 U 盘/本地保存，离开前 `aiflow company purge` 或手动清理。
-- 卸载：`aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色运行时直接删 runtime 目录；必要时 `aiflow clean --purge --global-cache --yes`。
+- 卸载：`aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色纯净版直接删 runtime 目录；必要时 `aiflow clean --purge --global-cache --yes`。
 
 ---
 
@@ -138,13 +147,13 @@ aiflow company purge --company <X> --confirm
 | `serve --check` stale | 重载窗口/新 CC 会话；或先用 `aiflow` CLI 跑新代码 |
 | 找不到 vault/data | `aiflow setup --show-defaults`；设 `AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` 或 `setup --default-workspace` |
 | Windows 特有问题 | `docs/WINDOWS.md` |
-| RAG 依赖缺失 | `aiflow doctor`；绿色运行时用 addon；venv 用 `--with-rag` |
+| RAG 依赖缺失 | `./runtime/aiflow doctor`；用安装器或 `runtime add-rag` 安装 addon |
 
 ---
 
 ## 5. 历史
 
-- 完整安装/绿色运行时命令：`docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
+- 完整安装/绿色纯净版命令：`docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
 - 旧新公司流程：`docs/archive/onboarding-legacy/PLAYBOOK_NEW_COMPANY.md`。
 - 当前状态/基线：`docs/STATUS.md` §0/§3。
 

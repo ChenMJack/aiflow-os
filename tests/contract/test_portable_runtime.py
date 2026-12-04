@@ -255,3 +255,64 @@ def test_build_skip_deps_reuses_pylib_without_pip(tmp_path, monkeypatch):
     assert calls == [], "skip_deps must not invoke pip"
     assert result["pip_log_tail"] == "skipped (--skip-deps)"
     assert result["skip_deps"] is True
+
+
+def test_install_deps_dev_includes_pytest(tmp_path, monkeypatch):
+    import aiflow.tools.portable_runtime as pr
+
+    captured: dict = {}
+
+    class _Result:
+        returncode = 0
+        stdout = "installed"
+        stderr = ""
+
+    def fake_run(command, **kwargs):
+        captured["command"] = command
+        return _Result()
+
+    monkeypatch.setattr(pr.subprocess, "run", fake_run)
+    pr.install_deps(tmp_path / "python", tmp_path / "pylib", dev=True)
+
+    command = captured["command"]
+    assert "pyyaml>=6.0" in command
+    assert "pytest>=7.0" in command
+
+
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="fake python is a POSIX shebang script",
+)
+def test_build_unpack_to_writes_runtime_dir(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "aiflow").mkdir(parents=True)
+    (repo / "aiflow" / "cli.py").write_text("print('x')\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('version = "0.1.0"\n', encoding="utf-8")
+
+    runtime = tmp_path / "green-pure-release-src"
+    python_bin = runtime / "python" / "bin" / "python3"
+    python_bin.parent.mkdir(parents=True)
+    python_bin.write_text("#!/usr/bin/env bash\necho 'aiflow 0.1.0'\nexit 0\n", encoding="utf-8")
+    python_bin.chmod(0o755)
+
+    unpacked = tmp_path / "dev-runtime"
+    result = build(
+        repo_root=repo,
+        out_dir=tmp_path / "dist",
+        from_runtime=runtime,
+        skip_deps=True,
+        skip_smoke=True,
+        unpack_to=unpacked,
+    )
+
+    assert result["manifest"]["unpacked_to"] == str(unpacked.resolve())
+    assert (unpacked / "RUNTIME.json").is_file()
+    assert (unpacked / "aiflow").is_file()
+    archive = Path(result["manifest"]["archive"])
+    assert archive.name.startswith("aiflow-0.1.0-green-pure-")
+    import tarfile
+
+    with tarfile.open(archive, "r:gz") as tar:
+        names = tar.getnames()
+    assert names and all(n == "runtime" or n.startswith("runtime/") for n in names)
+    assert "runtime/RUNTIME.json" in names

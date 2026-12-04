@@ -17,7 +17,7 @@ def __getattr__(name: str):
     """惰性暴露 policy。
 
     `aiflow.cli` 在启动时只应加载轻量模块：policy 会 import yaml，而 Windows
-    上绿色运行时启动后再覆盖 `pylib/yaml/_yaml.*.pyd` 会被文件锁拒绝。
+    上绿色纯净版启动后再覆盖 `pylib/yaml/_yaml.*.pyd` 会被文件锁拒绝。
     保留属性访问（测试会 monkeypatch `ping.policy`），但不随 import 加载。
     """
     if name == "policy":
