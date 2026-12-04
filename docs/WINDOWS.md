@@ -1,6 +1,6 @@
 # Windows 支持与验收（当前）
 
-> 层级：L2 操作｜状态：✅ 绿色纯净版已于 2026-12-04 重新构建/全量测试/验收 PASS；Windows 资产待上传 release｜最后更新：2026-12-04
+> 层级：L2 操作｜状态：✅ 绿色纯净版已于 2026-12-04 重新构建/全量测试/验收 PASS；Windows 资产已上传 release｜最后更新：2026-12-04
 > 本文合并旧 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` 的当前结论；完整历史日志在 `docs/archive/windows-legacy/`。
 > 基线数字以 `docs/STATUS.md` §3 为准；本文不重复维护测试计数。
 
@@ -8,8 +8,8 @@
 
 ## 1. 当前结论
 
-- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1809 passed + 51 skipped, 0 failed**（140.35s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,790,677 B，sha256 `3860179a…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
-- **仍未发布**：GitHub release `v0.1.0` 目前只有 Linux 资产；Windows zip 已在 Windows 侧构建/验收，待按 §3.3 补传。
+- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1810 passed + 51 skipped, 0 failed**（131.36s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,792,560 B，sha256 `19a78299…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure/addon/models 同时存在。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
 - **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。

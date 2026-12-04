@@ -328,14 +328,14 @@ dist/
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
-**Windows 绿色纯净版（已构建/验收，待上传）**
+**Windows 绿色纯净版（已发布 2026-12-04）**
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,790,677 B | `3860179a9fa56e86d43faf603339acca7d6e4267fdb51fe569c819b97103b82f` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,792,560 B | `19a782996e45e2024ce2f31f1d4a43446240247083a6bec34518722d8138ef87` |
 
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
-- 补传：在 Linux 侧把 zip + `.sha256` 放进 `dist/`，重生成 `SHA256SUMS` 后上传；当前 release 仍只有 Linux 资产。
+- 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux addon、models。
 
 **建议默认 URL 形态**
 
