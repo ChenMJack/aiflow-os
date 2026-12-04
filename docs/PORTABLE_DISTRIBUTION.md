@@ -332,10 +332,12 @@ dist/
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,792,560 B | `19a782996e45e2024ce2f31f1d4a43446240247083a6bec34518722d8138ef87` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,795,871 B | `28ee46909031e0122170bbba7dee58a6e6122514ec3d0bfab0f12466a6db0b7d` |
+| Windows RAG addon | `aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz` | 436,460,269 B | `c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04` |
 
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
-- 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux addon、models。
+- 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux/Windows addon、models。
+- RAG：`accept_windows.ps1 -WithRag -RagAddon ... -RagModel ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 已按平台选择。
 
 **Linux 绿色纯净版重发（待办，2026-12-04）**
 
@@ -382,8 +384,8 @@ dist/
    p.write_text("\n".join(out) + "\n", encoding="utf-8")
    print(p.read_text(encoding="utf-8"))
    PY
-   grep -c . SHA256SUMS                        # 必须是 4 行
-   grep windows-x86_64 SHA256SUMS              # 必须仍是 19a78299…，不要改
+   grep -c . SHA256SUMS                        # 必须是 5 行
+   grep windows-x86_64 SHA256SUMS              # 必须仍是 28ee4690…，不要改（Windows 本体 + addon 两行）
    ```
 5. **上传**（`gh` 需已登录；`--clobber` 替换同名资产）：
    ```bash

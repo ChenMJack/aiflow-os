@@ -8,12 +8,13 @@
 
 ## 1. 当前结论
 
-- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1810 passed + 51 skipped, 0 failed**（131.36s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,792,560 B，sha256 `19a78299…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
-- **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure/addon/models 同时存在。
+- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1812 passed + 50 skipped, 0 failed**（140.54s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,795,871 B，sha256 `28ee4690…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure、Linux/Windows addon、models 同时存在。
+- **RAG 已完整**：Windows addon 已重建/上传；`accept_windows.ps1 -WithRag ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 按平台选择。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
-- **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest。
+- **本轮修复**：`test.ps1` 补 pywin32 路径；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest；RAG 安装跳过已满足/更新的 wheel，避免覆盖正在使用的 `.pyd`。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
-- **可选 RAG**：Windows addon 仍需在本机重建（见 §3.2），本轮未做。
+- **可选 RAG**：Windows addon 已发布并可在线下载；模型包跨平台。离线构建/验收见 §3.2。
 - **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档；`test_host.py::test_localhost_run_timeout` 满载偶发属同类。
 
 ---
@@ -110,7 +111,7 @@ python scripts\bundle_runtime.py --os windows --out dist
 # 产物：dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip + .sha256
 ```
 
-可选 RAG（Windows addon 需本机重建；模型包可复用 release 的 `models-bge-m3`）：
+可选 RAG（Windows addon 已发布；安装器会按平台预填默认 URL。离线构建/验收如下）：
 
 ```powershell
 python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version 2.14.1 --out dist

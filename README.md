@@ -56,7 +56,7 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 - 浏览器会打开本地安装向导（`127.0.0.1:8768`）：检查 → 安装 → 注册 MCP/skills。
 - 绿包自带 pytest：同一个 runtime 可直接跑 `scripts/test.ps1 full` / `scripts/test.sh full`。
 - 离线/内网：`./aiflow-installer --runtime-zip <本地 runtime 包>`；GitHub 不可达时也可用。
-- RAG 可选：安装第 2 步在线下载或选择离线 addon/模型包（Windows addon 目前需离线/手填 URL）。
+- RAG 可选：安装第 2 步按平台自动预填 Linux/Windows addon 与模型 URL，也可选择离线包。
 
 > 为什么叫“绿色”：解压即用、不污染系统、可整体复制到 U 盘/换机器、删除目录即移除。详细步骤见 `docs/ONBOARDING.md`；Windows 说明见 `docs/WINDOWS.md`。
 > aiflow **不调用任何 LLM/API**，不需要 API key；RAG 不默认安装。
