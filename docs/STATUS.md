@@ -156,6 +156,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 32. ✅ 收敛为绿色纯净版（2026-12-04）：对外只保留“下载→解压→aiflow-installer”；开发/测试改用含 pytest 的绿色纯净版 runtime（`--dev`），`scripts/test.sh|ps1` 不再使用 `.venv`；release 旧 core/runtime/wheels 资产已删除，引导重写；仓库内 install.sh/install.ps1、core/wheels 打包脚本与对应测试已删除。
 33. ✅ Windows 绿色纯净版测试/验收修复（2026-12-04，HEAD `cdf2746`）：`test.ps1` 补 pywin32 的 `win32`/`win32\lib`/`pywin32_system32` 路径；测试隔离 `USERPROFILE`，防止误写真实 `~/.claude.json`；8 条 POSIX `uninstall.sh` 测试在 Windows 显式 skip；`accept_windows.ps1` uninstaller 路径改为 `runtime\app\scripts`。
 34. ✅ **git clone 即用 + 开发同体（2026-12-04）**：仓库根 `aiflow-installer` / `.cmd` 首次自动从 release 下载对应平台 runtime、校验 SHA-256、解压到 `./runtime`，再进向导（`--runtime-zip` 支持离线包，`--print-plan` 只打印计划）；runtime 启动器自动识别 `<repo>/runtime` 并运行仓库源码（`AIFLOW_DEV_REPO` 显式覆盖优先）；runtime 默认包含 pytest，同一个目录既能使用也能跑测试；`vault/`、`data/` 在仓库根且 gitignore。Windows 1810+51，新增 8 条测试。
+35. **Linux 资产重发（待办）**：Linux 侧 `git pull` 最新 `main` → `python3 scripts/bundle_runtime.py --os linux --out dist --unpack-to runtime`（默认含 pytest）→ `scripts/test.sh full` → 合并 `SHA256SUMS`（保留 Windows `19a78299…`）→ `gh release upload v0.1.0 ... --clobber` → 更新 release 说明与本文 §3。完整步骤见 `docs/PORTABLE_DISTRIBUTION.md` §12「Linux 绿色纯净版重发」。
 
 ---
 

@@ -337,6 +337,82 @@ dist/
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
 - 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux addon、models。
 
+**Linux 绿色纯净版重发（待办，2026-12-04）**
+
+> 为什么重发：当前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest，Linux 侧重拉 `main` 后重建一次即可。Windows 资产不要动。
+
+1. **同步**（Linux 仓库）：
+   ```bash
+   git remote -v          # origin 必须是 https://github.com/ChenMJack/aiflow-os.git
+   git switch main
+   git pull --ff-only
+   git log --oneline -3   # 必须包含 529513c 或更新提交
+   git status --porcelain # 应为空
+   ```
+2. **构建 + 解压到 ./runtime**（需要系统 Python 3.10+ 和网络；不创建 `.venv`）：
+   ```bash
+   export PYTHONIOENCODING=utf-8
+   python3 --version
+   if [ -e runtime ]; then mv runtime "runtime.bak-$(date +%Y%m%d-%H%M%S)"; fi
+   python3 scripts/bundle_runtime.py --os linux --out dist --unpack-to runtime
+   ./runtime/aiflow --version
+   ./runtime/aiflow serve --check            # 应显示 10 tools
+   ./runtime/python/bin/python3 -m pytest --version   # 必须成功（确认 pytest 已包含）
+   ```
+   离线可用 `--asset-file <python-build-standalone>`；若用 `--from-runtime --skip-deps` 复用旧 pylib，必须确认 `runtime/pylib/pytest` 存在，否则测试会失败。
+3. **全量测试**：
+   ```bash
+   scripts/test.sh full                       # 0 failed；记下 passed/skipped 汇总行
+   ```
+4. **生成 Linux 资产 + 合并 SHA256SUMS**：
+   ```bash
+   cd dist
+   sha256sum aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz \
+     > aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz.sha256
+   curl -fsSL https://github.com/ChenMJack/aiflow-os/releases/download/v0.1.0/SHA256SUMS -o SHA256SUMS
+   NEW=$(awk '{print $1}' aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz.sha256)
+   python3 - "$NEW" <<'PY'
+   import sys, pathlib
+   new = sys.argv[1]
+   p = pathlib.Path("SHA256SUMS")
+   lines = p.read_text(encoding="utf-8").splitlines()
+   out = [f"{new}  aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz"
+          if line.endswith("  aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz") else line
+          for line in lines]
+   p.write_text("\n".join(out) + "\n", encoding="utf-8")
+   print(p.read_text(encoding="utf-8"))
+   PY
+   grep -c . SHA256SUMS                        # 必须是 4 行
+   grep windows-x86_64 SHA256SUMS              # 必须仍是 19a78299…，不要改
+   ```
+5. **上传**（`gh` 需已登录；`--clobber` 替换同名资产）：
+   ```bash
+   gh release upload v0.1.0 \
+     dist/aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz \
+     dist/aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz.sha256 \
+     dist/SHA256SUMS --clobber
+   ```
+6. **更新 release 说明**：把正文中的
+   “Windows 包已含 pytest；Linux 资产为旧构建，下次重建后同样包含。”
+   改为 “Windows 与 Linux 包均已含 pytest。”，并同步 Linux 资产大小。
+   ```bash
+   gh release view v0.1.0 --json body -q .body > release-body.md
+   # 编辑 release-body.md 后：
+   gh release edit v0.1.0 --notes-file release-body.md
+   ```
+7. **更新仓库文档并提交**（按分支纪律）：
+   - `docs/STATUS.md` §3 Linux 基线（用实际汇总行）、§7 把“Linux 资产重发”标完成、页脚；
+   - 本文 §12 的 Linux 资产哈希/大小；
+   - 短分支 → ff-only 合回 `main` → `git push origin main`。
+8. **公网校验**：
+   ```bash
+   curl -fL -o /tmp/linux.tar.gz \
+     https://github.com/ChenMJack/aiflow-os/releases/download/v0.1.0/aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz
+   sha256sum /tmp/linux.tar.gz
+   grep linux-x86_64 dist/SHA256SUMS
+   ```
+   两者必须一致。
+
 **建议默认 URL 形态**
 
 ```text
