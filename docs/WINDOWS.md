@@ -1,6 +1,6 @@
 # Windows 支持与验收（当前）
 
-> 层级：L2 操作｜状态：✅ 已验收（2026-11-30），后续改动待复跑｜最后更新：2026-12-02
+> 层级：L2 操作｜状态：⚠️ 需按绿色纯净版重新构建/复跑（2026-12-04 收敛后）｜最后更新：2026-12-04
 > 本文合并旧 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` 的当前结论；完整历史日志在 `docs/archive/windows-legacy/`。
 > 基线数字以 `docs/STATUS.md` §3 为准；本文不重复维护测试计数。
 
@@ -8,21 +8,25 @@
 
 ## 1. 当前结论
 
-- **绿色纯净版**：P4-4 Windows 重建包通过（10 工具、中文/空格路径）；P4-10 Windows 实机验收 PASS。
-- **RAG 外挂包**：Windows 实机安装 → 索引 → 检索 → 卸载 PASS（106 页/164 块/1024 维，6/6 检索命中）。
-- **已修缺陷**：
-  - F1：绿色启动器因模块级 yaml 导入锁住 `pylib\yaml\_yaml.cp311-win_amd64.pyd` → 相关入口改惰性 yaml。
-  - F2：Windows 本机构建 addon 漏 `overrides` marker 依赖 → 构建器按目标 Python 3.11 做 marker 闭包补齐（73 wheels）。
-  - F3：既有测试 120s 超时 → 空闲主机复跑消除（不是代码回归）。
-- **待补**：自 P5-1 / P0 / defaults / 文档改动后，Windows 全量测试尚未复跑；完成声明前必须补测或明确标注未测。
+- **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS；但那是在 `.venv`/core+wheels 并存时期构建的。
+- **2026-12-04 收敛后**：仓库只保留绿色纯净版，旧的 Windows 包/验收流程需要按本页重新构建与复跑；
+  当前 GitHub release **只有 Linux 资产**，Windows 绿色纯净版尚未发布。
+- **需要重新验证**：
+  - `scripts/bundle_runtime.py --os windows --dev --unpack-to runtime` 能构建；
+  - `scripts/test.ps1 full` 全量 0 failed；
+  - `scripts/accept_windows.ps1` 输出 `RESULT: PASS`；
+  - 可选 RAG：Windows addon 需在本机重建（见 §3.2）。
+- **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档。
 
 ---
 
 ## 2. 前提
 
 - Windows 10/11 x64；PowerShell 5+；解压后的 runtime 目录可写。
-- 不要求系统 Python；绿色纯净版自带 Python 3.11。
-- 路径允许中文/空格（已验收）。
+- **运行**不要求系统 Python；绿色纯净版自带 Python 3.11。
+- **构建**需要一个系统 Python（3.10+）和网络下载 python-build-standalone / 依赖；离线可用 `--asset-file`。
+- 路径允许中文/空格（历史已验收）。
+- 远端：`https://github.com/ChenMJack/aiflow-os.git`（public，pull 不需要账号）。
 
 ---
 
@@ -53,38 +57,118 @@ RAG（可选）：
 
 ## 3.1 一条命令验收（脚本）
 
-`scripts/accept_windows.ps1` 使用隔离的 `USERPROFILE`/`HOME`，覆盖安装→`serve --check`（10 tools）→卸载：
+先换远端并同步。**旧的 Windows 克隆是从本地 bare 仓库拉下来的**，bare 已删除；不改远端会拉取失败。
+仓库是 public，`fetch/pull` 不需要账号。
 
 ```powershell
-git status --porcelain          # 必须为空
+git remote -v
+# 如果 origin 不是 https://github.com/ChenMJack/aiflow-os.git：
+git remote set-url origin https://github.com/ChenMJack/aiflow-os.git
+
+git branch --show-current
+# 如果还是 master：
+git fetch origin
+git switch -c main --track origin/main
+
+git status --porcelain          # 有本地改动先报告，不要直接 reset
 git pull --ff-only
 git log --oneline -3            # 记下 HEAD
-# 绿色纯净版开发运行时：解压发布包/构建到 .\runtime（含 python\python.exe）
-.\scripts\test.ps1 full
-.\scripts\accept_windows.ps1    # 成功输出 RESULT: PASS
 ```
 
-无网/只验安装/RAG：
+准备绿色纯净版开发运行时（含 pytest）：
 
 ```powershell
-.\scripts\accept_windows.ps1 -WheelsDir C:\path\to\wheels
-.\scripts\accept_windows.ps1 -SkipTests
-.\scripts\accept_windows.ps1 -WithRag -TorchVersion 2.14.1
+chcp 65001
+$env:PYTHONIOENCODING = "utf-8"
+if (Test-Path runtime) { Rename-Item runtime ("runtime.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss")) }
+python scripts\bundle_runtime.py --os windows --dev --unpack-to runtime
+.\runtime\aiflow.cmd --version
+.\runtime\aiflow.cmd serve --check          # 10 tools + stale
+```
+
+测试与验收：
+
+```powershell
+.\scripts\test.ps1 full                     # 全量；日常 fast
+.\scripts\accept_windows.ps1                # 用 .\runtime，默认先跑测试；成功 RESULT: PASS
+
+# 或验收已构建的发布 zip（不再跑测试）：
+.\scripts\accept_windows.ps1 -RuntimeZip dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip -SkipTests
+```
+
+构建发布包（不含 pytest）：
+
+```powershell
+python scripts\bundle_runtime.py --os windows --out dist
+# 产物：dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip + .sha256
+```
+
+可选 RAG（Windows addon 需本机重建；模型包可复用 release 的 `models-bge-m3`）：
+
+```powershell
+python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version 2.14.1 --out dist
+.\scripts\accept_windows.ps1 -SkipTests -WithRag `
+  -RagAddon dist\aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz `
+  -RagModel dist\aiflow-0.1.0-models-bge-m3.tar.gz
 ```
 
 ## 3.2 给 Windows CC 的直接提示词
 
 ```text
-在 Windows 仓库打开 CC。先读 docs/READING_MAP.md、docs/STATUS.md §0/§3、docs/WINDOWS.md。
-执行：
-1. chcp 65001; $env:PYTHONIOENCODING="utf-8"
-2. git status --porcelain（必须为空）→ git pull --ff-only → 记下 HEAD
-3. 准备 .\runtime 绿色纯净版开发运行时（解压发布包或构建）
-4. .\scripts\test.ps1 full（无 FAIL 即可；bash 测试会 skip）
-5. .\scripts\accept_windows.ps1（RAG：先放 data\models\bge-m3，再加 -WithRag -TorchVersion <ver>）
-6. 把 HEAD、pytest 汇总行、RESULT/失败步骤和完整报错贴回来。
-约束：不要改脚本、不改公司项目、不写真实 %USERPROFILE%\.claude.json；不 push；失败先报告。
+在 Windows 仓库打开 CC。先读 docs/READING_MAP.md、docs/STATUS.md §0/§3/§7、docs/WINDOWS.md。
+
+0. 远端/同步
+   - git remote -v：origin 必须是 https://github.com/ChenMJack/aiflow-os.git；不是就
+     git remote set-url origin https://github.com/ChenMJack/aiflow-os.git
+   - git branch --show-current：必须是 main；如果还是 master：
+     git fetch origin; git switch -c main --track origin/main
+   - git status --porcelain：有本地改动先报告，不要 reset
+   - git pull --ff-only; git log --oneline -3（记下 HEAD）
+
+1. 环境
+   chcp 65001; $env:PYTHONIOENCODING="utf-8"
+   确认有系统 Python 3.10+（仅构建需要；运行不需要）
+
+2. 构建开发 runtime（含 pytest）
+   如果已有 runtime，先重命名备份，不要直接删
+   python scripts\bundle_runtime.py --os windows --dev --unpack-to runtime
+   .\runtime\aiflow.cmd --version
+   .\runtime\aiflow.cmd serve --check         （应显示 10 tools）
+
+3. 全量测试
+   .\scripts\test.ps1 full                    （无 FAIL；RAG datasheet 会 skip）
+
+4. 发布包
+   python scripts\bundle_runtime.py --os windows --out dist
+   记下 dist\aiflow-<ver>-green-pure-windows-x86_64-cp311.zip 和 .sha256
+
+5. 发布包验收
+   .\scripts\accept_windows.ps1 -RuntimeZip <上一步 zip> -SkipTests
+   期望输出 RESULT: PASS
+
+6. 可选 RAG（只有用户要求时才做）
+   python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version <ver> --out dist
+   .\scripts\accept_windows.ps1 -SkipTests -WithRag -RagAddon <addon> -RagModel <模型包>
+
+7. 回报
+   贴回：HEAD、pytest 汇总行、accept_windows 的 RESULT/失败步骤、zip 路径 + sha256、完整报错。
+
+约束：不要改脚本；不改公司项目；验收脚本已隔离 USERPROFILE/HOME，不要写真实配置文件；
+不要 push；失败先报告，不要自行 reset/强推。
 ```
+
+## 3.3 发布 Windows 资产
+
+推荐在 Linux 上上传（`gh` 已登录）：
+
+1. 把 `dist\aiflow-...-green-pure-windows-x86_64-cp311.zip` 和 `.sha256` 拷到 Linux 仓库的 `dist/`。
+2. 重新生成 `SHA256SUMS`（Linux green-pure + Windows zip + addon + model），再：
+   ```bash
+   gh release upload v0.1.0 <windows.zip> <windows.zip>.sha256 SHA256SUMS --clobber
+   ```
+3. 更新 `docs/PORTABLE_DISTRIBUTION.md` §12 的资产表/说明。
+
+Windows 本机也可安装 `gh` 登录后上传，但需要账号凭据；仓库 public 只保证拉取不需要凭据。
 
 ---
 
@@ -116,4 +200,4 @@ git log --oneline -3            # 记下 HEAD
 
 ---
 
-_最后更新：2026-12-02｜合并当前结论；历史日志在 archive。_
+_最后更新：2026-12-04｜已改为绿色纯净版构建/验收流程；补充 GitHub 远端切换与 Windows 发布说明；历史日志在 archive。_

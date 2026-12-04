@@ -36,6 +36,8 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 .\runtime\aiflow-installer.cmd
 ```
 
+> Windows 绿色纯净版资产需在 Windows 上构建后发布；当前 release 仍只有 Linux 资产，构建/验收见 `docs/WINDOWS.md`。
+
 - **不依赖系统 Python**，不创建 `.venv`，不写系统目录/全局 pip。
 - 浏览器会打开本地安装向导（`127.0.0.1:8768`）：检查 → 安装 → 注册 MCP/skills。
 - 删除解压目录即卸载运行时；项目、vault、data 不受影响。
