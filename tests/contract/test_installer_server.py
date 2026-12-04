@@ -99,7 +99,7 @@ def test_guided_install_and_uninstall(installer):
     assert "aiflow" in config["mcpServers"]
     assert (home / ".claude" / "skills").is_dir()
 
-    status, body = _post(port, "/uninstall", {"token": TOKEN})
+    status, body = _post(port, "/uninstall", {"token": TOKEN, "remove_mcp": "1", "remove_skills": "1"})
     assert status == 200 and "卸载完成" in body
     assert "手动删除 aiflow 本体文件夹" in body
     config = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
@@ -215,3 +215,28 @@ def test_rag_unchecked_skips_even_with_path(installer, tmp_path):
         "token": TOKEN, "rag_addon": str(addon),
     })
     assert status == 200 and "未选择 RAG 配件包" in body
+
+
+def test_uninstall_inventory_and_partial_remove(installer):
+    port, home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step2", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step3", {"token": TOKEN})[0] == 200
+
+    status, body = _get(port, "/uninstall")
+    assert status == 200
+    assert "MCP 条目" in body and "CC skills" in body
+    assert "vault" in body and "data" in body
+
+    status, body = _post(port, "/uninstall", {"token": TOKEN, "remove_skills": "1"})
+    assert status == 200 and "卸载完成" in body
+    config = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+    assert "aiflow" in config["mcpServers"]
+    assert not (home / ".claude" / "skills" / "aiflow-conductor").exists()
+
+
+def test_uninstall_requires_selection(installer):
+    port, _home, _root = installer
+    status, body = _post(port, "/uninstall", {"token": TOKEN})
+    assert status == 400 and "至少勾选一项" in body

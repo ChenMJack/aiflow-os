@@ -16,8 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from aiflow.core.defaults import set_ui_autostart
-from aiflow.core.paths import default_vault_root
+from aiflow.core.defaults import set_ui_autostart, ui_settings
+from aiflow.core.paths import DATA_DIR, default_vault_root
 from aiflow.core.vault_seed import seed_vault
 from aiflow.tools import cc_skills
 from aiflow.tools.installer_integrity import check_integrity, repair_integrity, tool_root
@@ -307,21 +307,43 @@ async function browseFile(kind){{
     return _layout("安装", body, step=f"安装 {min(step,3)}/3")
 
 def _uninstall_page(status: dict, token: str, root: Path, result: dict | None = None, done: bool = False) -> str:
+    mcp = status.get("mcp") if isinstance(status.get("mcp"), dict) else {}
+    skills = status.get("skills") if isinstance(status.get("skills"), dict) else {}
+    installed = list(skills.get("installed") or [])
+    ui = ui_settings()
+    vault = default_vault_root()
+    data = DATA_DIR
     if done:
         body = f"""<div class="card center"><h2>卸载完成</h2>
-<p>已移除 aiflow 注册的 MCP 条目和 CC skills（其他用户 skills 保留）。</p>
+<p>已按选择移除 aiflow 注册项；其他用户 skills 保留。</p>
 {('<pre style="text-align:left">' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
-<p class="bad">请手动删除 aiflow 本体文件夹：<code>{_esc(root)}</code></p><p><a href="/">返回主页</a></p></div>"""
+<p class="bad">请手动删除 aiflow 本体文件夹：<code>{_esc(root)}</code></p>
+<p class="small">vault（项目记忆）保留在：<code>{_esc(vault)}</code><br>
+data（缓存/执行配置）保留在：<code>{_esc(data)}</code><br>
+确认不再需要时可手动删除，或运行 <code>aiflow clean --purge --global-cache --yes</code> 清理 data。</p>
+<p><a href="/">返回主页</a></p></div>"""
         return _layout("卸载完成", body, step="卸载完成")
     body = f"""
 <div class="card"><h2>卸载</h2>
-<p>卸载会移除 aiflow 注册的 MCP 条目和 CC skills；不会删除项目或 vault。</p>
-<div class="center"><form method="post" action="/uninstall"><input type="hidden" name="token" value="{_esc(token)}">
-<button class="primary" type="submit">开始卸载</button></form></div>
+{('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
+<p>选择要移除的 aiflow 注册项；不会自动删除项目、vault 或 data。</p>
+<table>
+<tr><td>MCP 条目</td><td>{'已注册' if mcp.get('registered') else '未注册'}</td></tr>
+<tr><td>CC skills</td><td>{len(installed)} 个：{_esc(', '.join(installed)) if installed else '（无）'}</td></tr>
+<tr><td>UI autostart</td><td>{'开启' if ui.get('autostart') else '关闭'}</td></tr>
+<tr><td>aiflow 本体</td><td><code>{_esc(root)}</code>（完成页提示手动删除）</td></tr>
+<tr><td>vault</td><td><code>{_esc(vault)}</code>（保留）</td></tr>
+<tr><td>data</td><td><code>{_esc(data)}</code>（保留）</td></tr>
+</table>
+<form method="post" action="/uninstall"><input type="hidden" name="token" value="{_esc(token)}">
+<p><label><input type="checkbox" name="remove_mcp" value="1" checked> 移除 MCP 条目</label><br>
+<label><input type="checkbox" name="remove_skills" value="1" checked> 移除 aiflow CC skills</label></p>
+<div class="center"><button class="primary" type="submit">开始卸载</button></div></form>
 <p class="center"><a href="/">← 返回主页</a></p></div>
 <details class="card"><summary>当前状态（点击展开）</summary><table>{_status_rows(status)}</table></details>
 """
     return _layout("卸载", body, step="卸载")
+
 
 def create_installer_server(
     *,
@@ -499,8 +521,21 @@ def create_installer_server(
                 return
 
             if path == "/uninstall":
+                remove_mcp = str(form.get("remove_mcp") or "") == "1"
+                remove_skills = str(form.get("remove_skills") or "") == "1"
+                if not (remove_mcp or remove_skills):
+                    self._send(400, _uninstall_page(
+                        _status(home_path), token, root_path,
+                        result={"error": "至少勾选一项要卸载的内容"},
+                    ))
+                    return
                 results = []
-                for action in ("uninstall-mcp", "uninstall-skills"):
+                for action, enabled in (
+                    ("uninstall-mcp", remove_mcp),
+                    ("uninstall-skills", remove_skills),
+                ):
+                    if not enabled:
+                        continue
                     ok, result = _run_action(action, home_path)
                     results.append({"action": action, "ok": ok, "result": result})
                 state["uninstall_result"] = {"results": results}
