@@ -82,8 +82,9 @@ def check_integrity(root: str | Path | None = None) -> dict:
     runtime = (base / "RUNTIME.json").is_file()
     repo = (base / "pyproject.toml").is_file()
     checks.append(_check("package-marker", runtime or repo, "RUNTIME.json" if runtime else ("pyproject.toml" if repo else "missing")))
-    checks.append(_check("aiflow-package", (base / "aiflow").is_dir(), str(base / "aiflow")))
-    checks.append(_check("cc-skills-manifest", (base / "cc_skills" / "manifest.yaml").is_file(), str(base / "cc_skills" / "manifest.yaml")))
+    app_dir = base / "app" if (base / "app").is_dir() else base
+    checks.append(_check("aiflow-package", (app_dir / "aiflow").is_dir(), str(app_dir / "aiflow")))
+    checks.append(_check("cc-skills-manifest", (app_dir / "cc_skills" / "manifest.yaml").is_file(), str(app_dir / "cc_skills" / "manifest.yaml")))
 
     kind = "runtime" if runtime else ("git-repo" if (base / ".git").is_dir() else "directory")
     can_online_repair = False
@@ -103,7 +104,8 @@ def check_integrity(root: str | Path | None = None) -> dict:
             continue
         try:
             if path.suffix == ".json":
-                version = str(json.loads(path.read_text(encoding="utf-8")).get("version") or "")
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                version = str(raw.get("aiflow_version") or raw.get("version") or "")
             else:
                 version = path.read_text(encoding="utf-8").strip()
         except (OSError, ValueError):

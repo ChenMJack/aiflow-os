@@ -182,6 +182,7 @@ dist/
 - RAG 模型：`HF_ENDPOINT` / ModelScope 可配置；默认 hf-mirror。
 - **2026-12-03 本机连通性实测**：`git clone`、`api.github.com`、`codeload.github.com` 可用；`raw.githubusercontent.com` 超时，`github.com` HTTP/2 curl 超时但 HTTP/1.1 可用。在线修复优先 `git`，下载压缩包优先 `codeload`，不要依赖 raw host。
 - **2026-12-04 本机文件选择器**：`zenity` 因 snap `libpthread` 冲突报 symbol lookup error；Linux 文件选择改为优先 tkinter，zenity/kdialog 仅作回退。
+- **2026-12-04 绿色运行时重建验证**：用现有 runtime `--from-runtime --skip-deps` 重建 Linux 包（48MB，655 files，smoke `aiflow 0.1.0`）；包内 `aiflow-installer --help` 正常，安装向导 `/check` 通过（package-marker/aiflow-package/cc-skills-manifest/version）。
 - 公司网络策略可能禁止外网；离线包是第一选择。
 
 ---

@@ -68,3 +68,15 @@ def test_repair_restores_missing_tracked_file(tmp_path):
     assert repaired["ok"], repaired
     assert repaired["repaired"] is True
     assert (root / "aiflow" / "x.py").read_text(encoding="utf-8") == "VALUE = 1\n"
+
+
+def test_integrity_green_runtime_layout(tmp_path):
+    root = tmp_path / "runtime"
+    (root / "app" / "aiflow").mkdir(parents=True)
+    (root / "app" / "cc_skills").mkdir()
+    (root / "app" / "cc_skills" / "manifest.yaml").write_text("version: 1\nskills: []\n", encoding="utf-8")
+    (root / "RUNTIME.json").write_text('{"aiflow_version": "0.1.0"}', encoding="utf-8")
+    r = check_integrity(root)
+    assert r["ok"] is True, r
+    assert r["kind"] == "runtime"
+    assert r["version"] == "0.1.0"
