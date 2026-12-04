@@ -86,6 +86,30 @@ def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
             return None, str(exc)
         path = (proc.stdout or "").strip()
         return (path, None) if path else (None, "未选择文件")
+    tk_script = (
+        "import sys, tkinter as tk\n"
+        "from tkinter import filedialog\n"
+        "root=tk.Tk(); root.withdraw(); root.attributes('-topmost', True)\n"
+        "title=sys.argv[1] if len(sys.argv)>1 else '选择文件'\n"
+        "kind=sys.argv[2] if len(sys.argv)>2 else 'addon'\n"
+        "types=[('Archives','*.tar.gz *.tgz *.zip'),('All files','*.*')] if kind=='addon' else [('All files','*.*')]\n"
+        "path=filedialog.askopenfilename(title=title, filetypes=types)\n"
+        "print(path or '')\n"
+        "root.destroy()\n"
+    )
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", "-c", tk_script, title, kind],
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        tk_error = str(exc)
+    else:
+        if proc.returncode == 0:
+            path = (proc.stdout or "").strip()
+            return (path, None) if path else (None, "未选择文件")
+        tk_error = (proc.stderr or proc.stdout or "tkinter dialog failed")[-300:]
+
     for cmd in (
         ["zenity", "--file-selection", "--title", title],
         ["kdialog", "--getopenfilename", str(Path.home()), "*.tar.gz *.tgz *.zip"],
@@ -96,9 +120,11 @@ def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
         except (OSError, subprocess.SubprocessError) as exc:
             return None, str(exc)
+        if proc.returncode != 0:
+            continue
         path = (proc.stdout or "").strip()
         return (path, None) if path else (None, "未选择文件")
-    return None, "系统没有可用的文件选择器（zenity/kdialog）；请手动输入路径"
+    return None, f"系统文件选择器不可用（tkinter/zenity/kdialog）；tkinter: {tk_error}；请手动输入路径"
 
 
 def _esc(value: object) -> str:

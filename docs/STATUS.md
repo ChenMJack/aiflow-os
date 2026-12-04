@@ -95,7 +95,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单/模型 token 仍 Target（`UI_WORKBENCH.md` §9.1/P5） |
 | 记忆索引（需求→文件/文档/结论） | 第一步已实现（2026-12-03） | `project index build/show` + `recall` 检索 `index-task`/`index-file`；brief read_first 置顶；跨任务图谱/RAG 融合仍 Target |
-| 可视化安装/卸载 | Phase 1 已实现（2026-12-03） | 双启动器 + 引导式向导：检查/安装/卸载；git 在线修复；安装第 2 步“勾选 RAG 后显示系统文件选择器”（PowerShell/zenity/kdialog/osascript），离线 addon/模型路径；在线下载/进度/重克隆仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
+| 可视化安装/卸载 | Phase 1 已实现（2026-12-03） | 双启动器 + 引导式向导：检查/安装/卸载；git 在线修复；安装第 2 步“勾选 RAG 后显示系统文件选择器”（Windows PowerShell / Linux tkinter→zenity/kdialog / macOS osascript），离线 addon/模型路径；在线下载/进度/重克隆仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
 | 多 harness（Codex/Workbuddy/DeepSeek） | Target | MCP/CLI 是公共面；CC skills/conductor 需各自适配，不承诺零成本 |
 | `brief` 项目记忆 | ✅ 已修（2026-12-03） | `brief` 按 code_root 找到 vault 项目，合并 `vault/projects/<p>/knowledge` 为 `## Vault memory`；read_first 先 vault 后 workspace；新增 1 条测试 |
 | write guard 绕过 | 已硬化（仍 best-effort） | 三层测试 adr 阶段 `summary.md` 被拦截后子 CC 用 shell 写入；ADR-095/协议定“绕过=FAIL”；Bash 模式已扩展；10 分钟窗口内同路径重试直接拒绝，后续写操作日志标 `bypass: true`（状态在 `~/.aiflow/logs/write-guard-state/`） |
