@@ -69,6 +69,9 @@ git branch --show-current
 # 如果还是 master：
 git fetch origin
 git switch -c main --track origin/main
+# 如果本地 main 已存在但没跟踪远端：
+git switch main
+git branch --set-upstream-to=origin/main main
 
 git status --porcelain          # 有本地改动先报告，不要直接 reset
 git pull --ff-only
@@ -122,6 +125,7 @@ python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version 2.
      git remote set-url origin https://github.com/ChenMJack/aiflow-os.git
    - git branch --show-current：必须是 main；如果还是 master：
      git fetch origin; git switch -c main --track origin/main
+     如果本地 main 已存在但没跟踪：git switch main; git branch --set-upstream-to=origin/main main
    - git status --porcelain：有本地改动先报告，不要 reset
    - git pull --ff-only; git log --oneline -3（记下 HEAD）
 
