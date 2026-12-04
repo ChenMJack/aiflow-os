@@ -1,17 +1,17 @@
-# aiflow Windows acceptance (C3)
-# 一条命令验收：pytest -> bundle_core/bundle_wheels -> 解压 -> install.ps1 -Offline
-# -> serve --check(10 tools) -> setup/uninstall(隔离 USERPROFILE) -> 真实配置未变。
+# aiflow Windows acceptance（绿色纯净版）
+# 一条命令验收：pytest -> 准备 green-pure runtime -> 隔离 USERPROFILE/HOME
+# -> serve --check(10 tools) -> 可选 RAG -> setup/uninstall -> 真实配置未变。
 # 用法:
 #   .\scripts\accept_windows.ps1
-#   .\scripts\accept_windows.ps1 -WheelsDir C:\path\to\wheels   # 无网时用已有 wheels
+#   .\scripts\accept_windows.ps1 -RuntimeZip C:\path\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip
 #   .\scripts\accept_windows.ps1 -SkipTests -KeepTemp
-#   .\scripts\accept_windows.ps1 -WithRag -TorchVersion 2.14.1
+#   .\scripts\accept_windows.ps1 -WithRag -RagAddon C:\path\rag-addon.zip -RagModel C:\path\models-bge-m3.tar.gz
 param(
     [string]$RepoRoot = "",
-    [string]$PythonVersion = "",
-    [string]$WheelsDir = "",
+    [string]$RuntimeZip = "",
     [switch]$WithRag,
-    [string]$TorchVersion = "",
+    [string]$RagAddon = "",
+    [string]$RagModel = "",
     [switch]$SkipEmbed,
     [switch]$SkipTests,
     [switch]$KeepTemp
@@ -41,12 +41,6 @@ if (!$RepoRoot) {
 $RepoRoot = (Resolve-Path $RepoRoot).Path
 Set-Location $RepoRoot
 
-foreach ($f in @("pyproject.toml", "install.ps1", "scripts\bundle_core.ps1", "scripts\bundle_wheels.ps1")) {
-    if (!(Test-Path (Join-Path $RepoRoot $f))) {
-        Fail "missing required file: $f"
-    }
-}
-
 $dirty = & git status --porcelain
 if ($LASTEXITCODE -ne 0) {
     Fail "git not available"
@@ -55,116 +49,63 @@ if ($dirty) {
     Fail "working tree is dirty; commit or stash first:`n$dirty"
 }
 $head = (& git rev-parse --short HEAD).Trim()
-Write-Host "=== aiflow Windows acceptance (C3) ===" -ForegroundColor Green
+Write-Host "=== aiflow Windows acceptance (green-pure) ===" -ForegroundColor Green
 Write-Host "repo: $RepoRoot"
 Write-Host "HEAD: $head"
 
-$venvPy = Join-Path $RepoRoot ".venv\Scripts\python.exe"
-$py = if (Test-Path $venvPy) { $venvPy } else { "python" }
+$devRuntime = Join-Path $RepoRoot "runtime"
+$devPython = Join-Path $devRuntime "python\python.exe"
+if (!$SkipTests -and !(Test-Path $devPython)) {
+    Fail "pytest needs .\runtime\python\python.exe; build/extract green-pure dev runtime or pass -SkipTests"
+}
 
 # 1) tests
 if (!$SkipTests) {
-    Step "1/7" "pytest -q (bash-dependent tests skip without Git Bash)"
-    & $py -m pytest -q
+    Step "1/7" "scripts\test.ps1 full (green-pure dev runtime)"
+    & (Join-Path $RepoRoot "scripts\test.ps1") full
     if ($LASTEXITCODE -ne 0) {
-        Fail "pytest failed"
+        Fail "tests failed"
     }
 } else {
-    Step "1/7" "pytest skipped (-SkipTests)"
+    Step "1/7" "tests skipped (-SkipTests)"
 }
 
-# 2) build bundles
-if (!$PythonVersion) {
-    # PS 5.1 drops embedded double quotes when passing to a native exe; avoid them.
-    $pyFull = (& $py -c 'import sys; print(sys.version.split()[0])').Trim()
-    if ($LASTEXITCODE -ne 0 -or !$pyFull) {
-        Fail "cannot determine Python version from $py"
-    }
-    $pyParts = $pyFull -split '\.'
-    if ($pyParts.Count -lt 2) {
-        Fail "cannot parse Python version: $pyFull"
-    }
-    $PythonVersion = "$($pyParts[0]).$($pyParts[1])"
-}
-$pyParts = $PythonVersion -split '\.'
-if ($pyParts.Count -lt 2) {
-    Fail "invalid -PythonVersion: $PythonVersion"
-}
-$PythonVersion = "$($pyParts[0]).$($pyParts[1])"
-$pyverNodot = $PythonVersion -replace '\.', ''
-$dist = Join-Path $RepoRoot "dist"
-Step "2/7" "building core + windows wheels$(if ($WithRag) { ' + RAG CPU' }) (python $PythonVersion)"
-if ($WheelsDir) {
-    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -FromDir $WheelsDir -PythonVersion $PythonVersion -NoVerify -Out $dist
-} else {
-    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -Os windows -PythonVersion $PythonVersion -Extras "core,dev" -Out $dist
-}
-if ($LASTEXITCODE -ne 0) {
-    Fail "bundle_wheels.ps1 failed"
-}
-if ($WithRag) {
-    if ($WheelsDir) {
-        Fail "-WithRag does not support -WheelsDir; run online or produce the RAG zip manually"
-    }
-    $model = Join-Path $RepoRoot "data\models\bge-m3"
-    if (!(Test-Path $model)) {
-        Fail "WithRag requires data\models\bge-m3; copy it from Linux/USB first"
-    }
-    if (!$TorchVersion) {
-        $tv = (& $py -c 'import torch; print(torch.__version__.split(chr(43))[0])' 2>$null).Trim()
-        if ($LASTEXITCODE -ne 0 -or !$tv) {
-            Fail "WithRag needs -TorchVersion (e.g. 2.14.1) because .venv has no torch"
-        }
-        $TorchVersion = $tv
-    }
-    & (Join-Path $RepoRoot "scripts\bundle_wheels.ps1") -RepoRoot $RepoRoot -Os windows -PythonVersion $PythonVersion -Extras "core,dev" -WithRag -CpuTorch -TorchVersion $TorchVersion -Out $dist
-    if ($LASTEXITCODE -ne 0) {
-        Fail "bundle_wheels.ps1 (RAG) failed"
-    }
-}
-& (Join-Path $RepoRoot "scripts\bundle_core.ps1") -RepoRoot $RepoRoot -Out $dist
-if ($LASTEXITCODE -ne 0) {
-    Fail "bundle_core.ps1 failed"
-}
-
-# 3) extract to isolated temp dir
-$ver = (Select-String -Path (Join-Path $RepoRoot "pyproject.toml") -Pattern '^\s*version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-$coreZip = Join-Path $dist ("aiflow-" + $ver + "-core.zip")
-$wheelPattern = "aiflow-" + $ver + "-wheels-windows-*-cp" + $pyverNodot + ".zip"
-$wheelCandidates = @(Get-ChildItem -Path $dist -Filter $wheelPattern -File -ErrorAction SilentlyContinue)
-if ($wheelCandidates.Count -ne 1) {
-    Fail "expected exactly one windows wheels zip matching $wheelPattern, found $($wheelCandidates.Count)"
-}
-$wheelsZip = $wheelCandidates[0].FullName
-if (!(Test-Path $coreZip)) {
-    Fail "core zip not found: $coreZip"
-}
-$ragZip = ""
-if ($WithRag) {
-    $ragPattern = "aiflow-" + $ver + "-wheels-windows-*-cp" + $pyverNodot + "-rag-cpu.zip"
-    $ragCandidates = @(Get-ChildItem -Path $dist -Filter $ragPattern -File -ErrorAction SilentlyContinue)
-    if ($ragCandidates.Count -ne 1) {
-        Fail "expected exactly one RAG zip matching $ragPattern, found $($ragCandidates.Count)"
-    }
-    $ragZip = $ragCandidates[0].FullName
-}
-
+# 2) prepare an isolated copy of the green-pure runtime
 $script:TempDir = Join-Path $env:TEMP ("aiflow-accept-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force -Path $script:TempDir | Out-Null
-$coreDir = Join-Path $script:TempDir ("aiflow-" + $ver)
-Step "3/7" "extracting bundles to $script:TempDir"
-Expand-Archive -Path $coreZip -DestinationPath $script:TempDir -Force
-Expand-Archive -Path $wheelsZip -DestinationPath $coreDir -Force
-if ($WithRag) {
-    Expand-Archive -Path $ragZip -DestinationPath $coreDir -Force
+$installDir = Join-Path $script:TempDir "runtime"
+Step "2/7" "preparing green-pure runtime in $installDir"
+if ($RuntimeZip) {
+    if (!(Test-Path $RuntimeZip)) {
+        Fail "RuntimeZip not found: $RuntimeZip"
+    }
+    $extractDir = Join-Path $script:TempDir "pkg"
+    Expand-Archive -Path $RuntimeZip -DestinationPath $extractDir -Force
+    $extractedRuntime = Join-Path $extractDir "runtime"
+    if (!(Test-Path $extractedRuntime)) {
+        Fail "RuntimeZip must contain runtime/ (green-pure layout)"
+    }
+    Move-Item -Path $extractedRuntime -Destination $installDir
+} else {
+    if (!(Test-Path $devRuntime)) {
+        Fail "missing .\runtime; pass -RuntimeZip or build/extract green-pure dev runtime"
+    }
+    New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+    Copy-Item -Path (Join-Path $devRuntime "*") -Destination $installDir -Recurse -Force
 }
-if (!(Test-Path (Join-Path $coreDir "install.ps1"))) {
-    Fail "core extraction failed"
+$aiflowCmd = Join-Path $installDir "aiflow.cmd"
+if (!(Test-Path $aiflowCmd)) {
+    Fail "aiflow.cmd missing in runtime"
 }
+$runtimePython = Join-Path $installDir "python\python.exe"
+$runtimePylib = Join-Path $installDir "pylib"
+$runtimeApp = Join-Path $installDir "app"
+$env:PYTHONPATH = "$runtimeApp;$runtimePylib"
 
-# 4-7) install + verify + uninstall with an isolated USERPROFILE
+# 3) isolated HOME/USERPROFILE
 $realUserProfile = $env:USERPROFILE
 $realHome = $env:HOME
+$realPyPath = $env:PYTHONPATH
 $realClaude = Join-Path $realUserProfile ".claude.json"
 $realBefore = if (Test-Path $realClaude) { (Get-FileHash -Path $realClaude -Algorithm SHA256).Hash } else { "" }
 $env:USERPROFILE = Join-Path $script:TempDir "home"
@@ -172,27 +113,11 @@ $env:HOME = $env:USERPROFILE
 New-Item -ItemType Directory -Force -Path $env:USERPROFILE | Out-Null
 
 try {
-    Push-Location $coreDir
+    Push-Location $installDir
 
-    Step "4/7" "install.ps1 -Offline$(if ($WithRag) { ' -WithRag' })"
-    $installArgs = @("-Offline")
-    if ($WithRag) { $installArgs += "-WithRag" }
-    # PS 5.1 array splatting does not bind named switch parameters; pass them explicitly.
-    & (Join-Path $coreDir "install.ps1") -Offline:($installArgs -contains "-Offline") -WithRag:($installArgs -contains "-WithRag")
-    if ($LASTEXITCODE -ne 0) {
-        Pop-Location
-        Fail "install.ps1 failed"
-    }
-
-    $aiflowExe = Join-Path $coreDir ".venv\Scripts\aiflow.exe"
-    if (!(Test-Path $aiflowExe)) {
-        Pop-Location
-        Fail "aiflow.exe missing after install"
-    }
-
-    Step "5/7" "aiflow --version + serve --check (expect 10 tools)"
-    & $aiflowExe --version
-    $check = (& $aiflowExe serve --check) -join "`n"
+    Step "3/7" "aiflow --version + serve --check (expect 10 tools)"
+    & $aiflowCmd --version
+    $check = (& $aiflowCmd serve --check) -join "`n"
     Write-Host $check
     if ($check -notmatch "10 tool") {
         Pop-Location
@@ -200,27 +125,31 @@ try {
     }
 
     if ($WithRag) {
-        Step "5b/7" "RAG checks: model + torch +cpu + no nvidia + embed"
-        $modelFile = Join-Path $coreDir "data\models\bge-m3\model.safetensors"
-        if (!(Test-Path $modelFile)) {
+        Step "4/7" "RAG addon + model + CPU torch + embed"
+        if (!$RagAddon) {
             Pop-Location
-            Fail "RAG model missing: $modelFile"
+            Fail "-WithRag requires -RagAddon <zip/tar.gz>"
         }
-        $venvPython = Join-Path $coreDir ".venv\Scripts\python.exe"
-        $torchVer = (& $venvPython -c 'import torch; print(torch.__version__)').Trim()
+        $addonArgs = @("runtime", "add-rag", "--from", $RagAddon, "--yes")
+        if ($RagModel) { $addonArgs += @("--model-from", $RagModel) }
+        & $aiflowCmd @addonArgs
+        if ($LASTEXITCODE -ne 0) {
+            Pop-Location
+            Fail "runtime add-rag failed"
+        }
+        $torchVer = (& $runtimePython -c 'import torch; print(torch.__version__)').Trim()
         Write-Host "torch: $torchVer"
         if ($torchVer -notmatch "\+cpu") {
             Pop-Location
             Fail "torch is not CPU build: $torchVer"
         }
-        $nv = & $venvPython -m pip list 2>$null | Select-String -Pattern '^(nvidia|triton)'
+        $nv = & $runtimePython -m pip list 2>$null | Select-String -Pattern '^(nvidia|triton)'
         if ($nv) {
             Pop-Location
             Fail "CUDA packages present in RAG install: $nv"
         }
         if (!$SkipEmbed) {
-            # PS 5.1 strips embedded double quotes from native args; feed text via stdin.
-            $dim = ("hello" | & $venvPython -c 'from aiflow.cognition.rag.embedder import embed_texts; print(len(embed_texts([input()])[0]))').Trim()
+            $dim = ("hello" | & $runtimePython -c 'from aiflow.cognition.rag.embedder import embed_texts; print(len(embed_texts([input()])[0]))').Trim()
             Write-Host "embedding_dim: $dim"
             if ($dim -ne "1024") {
                 Pop-Location
@@ -229,24 +158,33 @@ try {
         } else {
             Write-Host "[skip] embed check (-SkipEmbed)"
         }
+    } else {
+        Step "4/7" "RAG skipped"
     }
 
-    Step "6/7" "seed MCP/skills, then uninstall (isolated profile)"
-    & $aiflowExe setup --install-cc-skills
+    Step "5/7" "setup --install-cc-skills (isolated profile)"
+    & $aiflowCmd setup --install-cc-skills
     if ($LASTEXITCODE -ne 0) {
         Pop-Location
         Fail "setup --install-cc-skills failed"
     }
+
+    Step "6/7" "uninstall dry-run + -Yes (isolated profile)"
     $userSkill = Join-Path $env:USERPROFILE ".claude\skills\user-skill"
     New-Item -ItemType Directory -Force -Path $userSkill | Out-Null
     Set-Content -Path (Join-Path $userSkill "SKILL.md") -Value "keep me"
 
-    & (Join-Path $coreDir "scripts\uninstall.ps1") -Aiflow $aiflowExe
+    $uninstaller = Join-Path $installDir "scripts\uninstall.ps1"
+    if (!(Test-Path $uninstaller)) {
+        Pop-Location
+        Fail "scripts\uninstall.ps1 missing in runtime app"
+    }
+    & $uninstaller -Aiflow $aiflowCmd
     if ($LASTEXITCODE -ne 0) {
         Pop-Location
         Fail "uninstall dry-run failed"
     }
-    & (Join-Path $coreDir "scripts\uninstall.ps1") -Aiflow $aiflowExe -Yes
+    & $uninstaller -Aiflow $aiflowCmd -Yes
     if ($LASTEXITCODE -ne 0) {
         Pop-Location
         Fail "uninstall -Yes failed"
@@ -279,6 +217,7 @@ try {
 } finally {
     $env:USERPROFILE = $realUserProfile
     $env:HOME = $realHome
+    $env:PYTHONPATH = $realPyPath
     Set-Location $RepoRoot
 }
 

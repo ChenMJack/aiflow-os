@@ -27,6 +27,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -308,14 +309,21 @@ def _version(repo_root: Path) -> str:
 
 
 def _package(runtime_dir: Path, out_dir: Path, version: str, os_name: str, arch: str, python_version: str) -> Path:
-    name = f"aiflow-{version}-green-pure-{os_name}-{arch}-cp{python_version.replace('.', '')}.tar.gz"
+    suffix = ".zip" if os_name == "windows" else ".tar.gz"
+    name = f"aiflow-{version}-green-pure-{os_name}-{arch}-cp{python_version.replace('.', '')}{suffix}"
     archive = out_dir / name
     archive.unlink(missing_ok=True)
     # 固定归档根为 runtime/：无论源目录叫什么，用户解压后路径一致。
-    with tarfile.open(archive, "w:gz") as tar:
-        for path in sorted(runtime_dir.rglob("*")):
-            arcname = str(PurePosixPath("runtime") / path.relative_to(runtime_dir).as_posix())
-            tar.add(path, arcname=arcname, recursive=False)
+    if os_name == "windows":
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+            for path in sorted(runtime_dir.rglob("*")):
+                arcname = str(PurePosixPath("runtime") / path.relative_to(runtime_dir).as_posix())
+                zf.write(path, arcname)
+    else:
+        with tarfile.open(archive, "w:gz") as tar:
+            for path in sorted(runtime_dir.rglob("*")):
+                arcname = str(PurePosixPath("runtime") / path.relative_to(runtime_dir).as_posix())
+                tar.add(path, arcname=arcname, recursive=False)
     digest = _sha256(archive)
     (archive.with_suffix(archive.suffix + ".sha256")).write_text(
         f"{digest}  {archive.name}\n", encoding="utf-8"

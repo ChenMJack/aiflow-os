@@ -20,7 +20,7 @@ Options:
   --yes, -y             actually apply (default: dry-run)
   --dry-run             show planned actions only (default)
   --force               remove modified aiflow skills as well
-  --aiflow PATH         aiflow executable (default: PATH or <repo>/.venv/bin/aiflow)
+  --aiflow PATH         aiflow executable (default: PATH or <repo>/runtime/aiflow)
   --remove-tool-dir DIR delete an aiflow tool dir (absolute path; guarded)
   -h, --help            show this help
 
@@ -46,10 +46,10 @@ done
 if [[ -z "$AIFLOW_BIN" ]]; then
   if command -v aiflow >/dev/null 2>&1; then
     AIFLOW_BIN="$(command -v aiflow)"
-  elif [[ -x "$REPO_ROOT/.venv/bin/aiflow" ]]; then
-    AIFLOW_BIN="$REPO_ROOT/.venv/bin/aiflow"
-  elif [[ -x "$REPO_ROOT/.venv/Scripts/aiflow.exe" ]]; then
-    AIFLOW_BIN="$REPO_ROOT/.venv/Scripts/aiflow.exe"
+  elif [[ -x "$REPO_ROOT/runtime/aiflow" ]]; then
+    AIFLOW_BIN="$REPO_ROOT/runtime/aiflow"
+  elif [[ -x "$REPO_ROOT/runtime/aiflow.cmd" ]]; then
+    AIFLOW_BIN="$REPO_ROOT/runtime/aiflow.cmd"
   else
     echo "error: aiflow executable not found; pass --aiflow <path>" >&2
     exit 1

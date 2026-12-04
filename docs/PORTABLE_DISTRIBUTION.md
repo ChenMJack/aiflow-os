@@ -67,9 +67,16 @@
 
 ---
 
-## 4. 构建脚本（已实现）
+## 4. 构建脚本
 
-### 4.0 `scripts/make_bundle.sh` / `make_bundle.ps1`（推荐入口）
+> 历史（2026-12-04）：§4.0-§4.3 的 core/wheels/make_bundle 脚本已删除（ADR-097）；以下保留为历史记录。
+> 当前构建/验收入口：
+> - `scripts/bundle_runtime.py` / `.sh`：绿色纯净版（`--dev` 含 pytest，`--unpack-to` 解压到 `runtime/`）
+> - `scripts/bundle_rag_addon.sh` / `.py`：RAG addon
+> - `scripts/uninstall.sh|ps1`：卸载 MCP/skills 注册项
+> - `scripts/accept_windows.ps1`：Windows 绿色纯净版验收
+
+### 4.0 `scripts/make_bundle.sh` / `make_bundle.ps1`（历史）
 - **一条命令产齐当前平台的包**：
   - Linux/macOS：`./scripts/make_bundle.sh --out dist` → core + 当前平台 wheels + RAG CPU（`data/models/bge-m3` 存在时）。
   - Windows：`.\scripts\make_bundle.ps1 -Out dist`。2026-11-25 实测：`-NoRag` 产 core+wheels；默认产 RAG CPU 1.7G；`SHA256SUMS`/`DEPLOY.txt` 齐全。

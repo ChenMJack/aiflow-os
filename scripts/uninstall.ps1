@@ -19,8 +19,10 @@ if (!$Aiflow) {
     $cmd = Get-Command aiflow -ErrorAction SilentlyContinue
     if ($cmd) {
         $Aiflow = $cmd.Source
-    } elseif (Test-Path ".\.venv\Scripts\aiflow.exe") {
-        $Aiflow = (Resolve-Path ".\.venv\Scripts\aiflow.exe").Path
+    } elseif (Test-Path ".\runtime\aiflow.cmd") {
+        $Aiflow = (Resolve-Path ".\runtime\aiflow.cmd").Path
+    } elseif (Test-Path ".\runtime\aiflow") {
+        $Aiflow = (Resolve-Path ".\runtime\aiflow").Path
     } else {
         Write-Host "ERROR: aiflow executable not found; pass -Aiflow <path>" -ForegroundColor Red
         exit 1

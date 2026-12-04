@@ -1,8 +1,8 @@
 # Offline / air-gapped 审计（Phase 3 P3-8）
 
-> 层级：L2 审计｜状态：✅ 完成｜日期：2026-11-27
+> 层级：L2 审计｜状态：📜 历史（venv/wheels 路线已删除）｜日期：2026-11-27｜最后更新：2026-12-04
+> 历史说明：2026-12-04 起只保留绿色纯净版（ADR-097）；本文的 `install.sh`/`install.ps1`/`bundle_core`/`bundle_wheels`/`make_bundle` 已删除。当前安装见 `PORTABLE_DISTRIBUTION.md` §0/§2B/§12。
 > 上位：`docs/PORTABLE_DISTRIBUTION.md`、`docs/VAULT.md`、`docs/archive/phases/PHASE3_PLAN.md`
-> 结论：offline 安装与打包能力**已实现**；P3-8 只补审计、回归测试与边界说明，不重复造轮子。
 
 ---
 

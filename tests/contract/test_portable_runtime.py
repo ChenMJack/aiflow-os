@@ -316,3 +316,21 @@ def test_build_unpack_to_writes_runtime_dir(tmp_path):
         names = tar.getnames()
     assert names and all(n == "runtime" or n.startswith("runtime/") for n in names)
     assert "runtime/RUNTIME.json" in names
+
+
+def test_package_windows_zip_uses_runtime_root(tmp_path):
+    import zipfile
+
+    import aiflow.tools.portable_runtime as pr
+
+    runtime = tmp_path / "src"
+    runtime.mkdir()
+    (runtime / "aiflow.cmd").write_text("x\n", encoding="utf-8")
+    (tmp_path / "dist").mkdir()
+
+    archive = pr._package(runtime, tmp_path / "dist", "0.1.0", "windows", "x86_64", "3.11")
+
+    assert archive.name == "aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip"
+    with zipfile.ZipFile(archive) as zf:
+        names = zf.namelist()
+    assert "runtime/aiflow.cmd" in names

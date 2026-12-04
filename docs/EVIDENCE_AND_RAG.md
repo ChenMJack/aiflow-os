@@ -175,6 +175,8 @@ data/
 
 ### 6.5 离线 RAG 包
 
+> 历史（2026-12-04）：venv/wheels 路线已删除（ADR-097）。当前使用 release 的 `rag-addon` + `models-bge-m3`，通过安装器第 2 步或 `runtime/aiflow runtime add-rag --from ... --model-from ... --yes` 安装。以下命令仅作历史记录。
+
 - 生成（CPU-only，推荐；aiflow embedder 固定 `device="cpu"`）：
 
   ```bash
