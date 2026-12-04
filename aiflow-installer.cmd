@@ -5,8 +5,8 @@ if exist "%ROOT%aiflow.cmd" (
   call "%ROOT%aiflow.cmd" installer --root "%ROOT%" --open %*
   exit /b %errorlevel%
 )
-if exist "%ROOT%.venv\Scripts\aiflow.exe" (
-  "%ROOT%.venv\Scripts\aiflow.exe" installer --root "%ROOT%" --open %*
+if exist "%ROOT%runtime\aiflow.cmd" (
+  call "%ROOT%runtime\aiflow.cmd" installer --root "%ROOT%runtime" --open %*
   exit /b %errorlevel%
 )
 echo aiflow launcher not found; unzip the package first.

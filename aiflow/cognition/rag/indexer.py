@@ -613,7 +613,7 @@ def build_datasheet_index(profile_path: str, pdf_path: str | None = None, force:
             "rag_index_datasheet",
             errors=[{
                 "type": "env",
-                "message": "RAG 依赖未安装（pymupdf）。请运行 ./install.sh 或安装 rag extras。",
+                "message": "RAG 依赖未安装（pymupdf）。请用安装器安装 RAG addon，或运行 runtime add-rag。",
             }],
         )
 

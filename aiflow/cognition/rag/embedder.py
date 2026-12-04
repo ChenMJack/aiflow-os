@@ -45,8 +45,8 @@ def _load_model() -> Any:
     except ModuleNotFoundError:
         raise RuntimeError(
             "当前环境缺少 RAG 依赖包 (sentence-transformers 等)。\n"
-            "【有网环境】请在 aiflow 根目录运行: ./install.sh 重新安装依赖\n"
-            "【无网环境】请使用辅助离线包安装。"
+            "【安装】在绿色纯净版根目录运行: ./aiflow runtime add-rag --from <rag-addon> --model-from <models> --yes；\n"
+            "或使用安装器第 2 步选择在线/离线 RAG 包。"
         ) from None
 
     # 优先检查离线模型目录（与 doctor 的 MODELS_DIR 同源）
