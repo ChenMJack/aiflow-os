@@ -6,12 +6,16 @@ RAG addon 仍提示用 `aiflow runtime add-rag`；不在这里下载大包。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
 import shutil
 import subprocess
 import sys
+import threading
+import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -54,6 +58,41 @@ def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
         "errors": [e.message for e in r.errors],
         "warnings": list(r.warnings or []),
     }
+
+
+def _download_file(url: str, sha256: str, dest_dir: Path, progress) -> tuple[Path | None, str | None]:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in {"http", "https"}:
+        return None, f"unsupported URL scheme: {parts.scheme or '(none)'}"
+    name = Path(parts.path).name or "download.bin"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / name
+    if dest.exists():
+        dest = dest_dir / f"{dest.stem}-{secrets.token_hex(3)}{dest.suffix}"
+    tmp = dest.with_name(dest.name + ".part")
+    digest = hashlib.sha256()
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "aiflow-installer"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            total = int(response.headers.get("Content-Length") or 0)
+            received = 0
+            with tmp.open("wb") as handle:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    digest.update(chunk)
+                    received += len(chunk)
+                    progress(received, total)
+    except Exception as exc:  # noqa: BLE001
+        tmp.unlink(missing_ok=True)
+        return None, str(exc)
+    if sha256 and digest.hexdigest().lower() != sha256.strip().lower():
+        tmp.unlink(missing_ok=True)
+        return None, "sha256 mismatch"
+    os.replace(tmp, dest)
+    return dest, None
 
 
 def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
@@ -268,18 +307,35 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
-<p class="small">不勾选则跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。在线下载为 Phase 2。</p>
+<p class="small">不勾选则跳过；RAG/模型包需要绿色运行时（含 RUNTIME.json）。</p>
 <form method="post" action="/install/step2"><input type="hidden" name="token" value="{_esc(token)}">
-<p><label><input type="checkbox" name="rag_enabled" value="1" id="rag_enabled" onchange="toggleRag()"> 安装离线 RAG 配件包</label></p>
+<p><label><input type="checkbox" name="rag_enabled" value="1" id="rag_enabled" onchange="toggleRag()"> 安装 RAG 配件包</label></p>
 <div id="rag_paths" style="display:none">
-  <p><label>RAG addon 压缩包<br><input type="text" name="rag_addon" id="rag_addon" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
-  <button type="button" onclick="browseFile('addon')">浏览…</button></label></p>
-  <p><label>bge-m3 模型包（可选）<br><input type="text" name="rag_model" id="rag_model" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
-  <button type="button" onclick="browseFile('model')">浏览…</button></label></p>
+  <p><label><input type="radio" name="rag_mode" value="offline" checked onchange="toggleRagMode()"> 离线包</label>
+     <label><input type="radio" name="rag_mode" value="online" onchange="toggleRagMode()"> 在线下载</label></p>
+  <div id="rag_offline">
+    <p><label>RAG addon 压缩包<br><input type="text" name="rag_addon" id="rag_addon" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
+    <button type="button" onclick="browseFile('addon')">浏览…</button></label></p>
+    <p><label>bge-m3 模型包（可选）<br><input type="text" name="rag_model" id="rag_model" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
+    <button type="button" onclick="browseFile('model')">浏览…</button></label></p>
+  </div>
+  <div id="rag_online" style="display:none">
+    <p><label>RAG addon URL<br><input type="text" name="addon_url" id="addon_url" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-rag-cpu.tar.gz"></label></p>
+    <p><label>模型包 URL（可选）<br><input type="text" name="model_url" id="model_url" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-m3.tar.gz"></label></p>
+    <p><label>addon sha256（可选）<br><input type="text" name="addon_sha256" style="width:100%;padding:8px"></label></p>
+    <p><button type="button" onclick="startDownload()">开始下载</button></p>
+    <progress id="dl_progress" value="0" max="100" style="width:100%"></progress>
+    <p id="dl_text" class="small">尚未下载</p>
+  </div>
 </div>
 <div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button type="submit" name="skip" value="1">跳过并继续 →</button><button class="primary" type="submit">下一步（安装所选）→</button></div></form>
 <script>
 function toggleRag(){{document.getElementById('rag_paths').style.display=document.getElementById('rag_enabled').checked?'block':'none';}}
+function toggleRagMode(){{
+  const online=document.querySelector('input[name=rag_mode]:checked').value==='online';
+  document.getElementById('rag_offline').style.display=online?'none':'block';
+  document.getElementById('rag_online').style.display=online?'block':'none';
+}}
 async function browseFile(kind){{
   const token=document.querySelector('input[name=token]').value;
   const body='token='+encodeURIComponent(token)+'&kind='+encodeURIComponent(kind);
@@ -287,6 +343,23 @@ async function browseFile(kind){{
   const j=await r.json();
   if(j.ok){{document.getElementById(kind==='addon'?'rag_addon':'rag_model').value=j.path;}}
   else{{alert(j.error||'无法打开文件选择器');}}
+}}
+async function startDownload(){{
+  const token=document.querySelector('input[name=token]').value;
+  const body=new URLSearchParams({{token, addon_url:document.getElementById('addon_url').value,
+    model_url:document.getElementById('model_url').value,
+    addon_sha256:document.querySelector('input[name=addon_sha256]').value}});
+  const r=await fetch('/download-rag',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body}});
+  const j=await r.json();
+  if(!j.ok){{alert(j.error||'下载启动失败');return;}}
+  pollDownload();
+}}
+async function pollDownload(){{
+  const r=await fetch('/download-status'); const j=await r.json();
+  const bar=document.getElementById('dl_progress'), text=document.getElementById('dl_text');
+  if(j.error){{text.textContent='下载失败：'+j.error; bar.value=0; return;}}
+  if(j.running){{bar.value=j.percent||0; text.textContent=(j.label||'下载中')+' '+(j.percent||0)+'%'; setTimeout(pollDownload,500); return;}}
+  if(j.done){{bar.value=100; text.textContent='下载完成：'+(j.addon_path||'')+' '+(j.model_path||'');}}
 }}
 </script></div>
 """
@@ -358,7 +431,42 @@ def create_installer_server(
     home_path = Path(home) if home else Path.home()
     root_path = Path(root).expanduser().resolve() if root else tool_root()
     token = token or secrets.token_urlsafe(24)
-    state: dict = {"checked": None, "rag": None}
+    state: dict = {"checked": None, "rag": None, "download": None}
+
+    def _start_download(addon_url: str, model_url: str, addon_sha: str) -> tuple[bool, str]:
+        if state.get("download") and state["download"].get("running"):
+            return False, "已有下载任务在运行"
+        state["download"] = {
+            "running": True, "done": False, "error": "", "label": "addon",
+            "bytes": 0, "total": 0, "percent": 0, "addon_path": "", "model_path": "",
+        }
+        dest_dir = home_path / ".aiflow" / "downloads"
+
+        def progress(label: str):
+            def cb(received: int, total: int) -> None:
+                state["download"].update({
+                    "label": label, "bytes": received, "total": total,
+                    "percent": int(received * 100 / total) if total else 0,
+                })
+            return cb
+
+        def run() -> None:
+            try:
+                addon_path, err = _download_file(addon_url, addon_sha, dest_dir, progress("addon"))
+                if err or addon_path is None:
+                    raise RuntimeError(err or "addon download failed")
+                state["download"]["addon_path"] = str(addon_path)
+                if model_url:
+                    model_path, err = _download_file(model_url, "", dest_dir, progress("model"))
+                    if err or model_path is None:
+                        raise RuntimeError(err or "model download failed")
+                    state["download"]["model_path"] = str(model_path)
+                state["download"].update({"running": False, "done": True, "percent": 100, "label": "完成"})
+            except Exception as exc:  # noqa: BLE001
+                state["download"].update({"running": False, "error": str(exc), "label": "失败"})
+
+        threading.Thread(target=run, daemon=True).start()
+        return True, ""
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "aiflow-installer/0.1"
@@ -420,6 +528,9 @@ def create_installer_server(
             if path == "/check":
                 self._send(200, _check_page(state["checked"], token, root_path))
                 return
+            if path == "/download-status":
+                self._send_json(200, state.get("download") or {"running": False, "done": False, "error": ""})
+                return
             if path == "/install/step1":
                 self._send(200, _install_page(1, state["checked"], _status(home_path), token, root_path))
                 return
@@ -448,6 +559,17 @@ def create_installer_server(
                 return
             if not self._token_ok(form):
                 self._forbidden()
+                return
+
+            if path == "/download-rag":
+                addon_url = str(form.get("addon_url") or "").strip()
+                model_url = str(form.get("model_url") or "").strip()
+                addon_sha = str(form.get("addon_sha256") or "").strip()
+                if not addon_url:
+                    self._send_json(400, {"ok": False, "error": "addon_url is required"})
+                    return
+                ok, error = _start_download(addon_url, model_url, addon_sha)
+                self._send_json(200 if ok else 409, {"ok": ok, "error": error})
                 return
 
             if path == "/browse":
@@ -479,6 +601,20 @@ def create_installer_server(
                 if path == "/install/step2":
                     if str(form.get("skip") or "") == "1" or str(form.get("rag_enabled") or "") != "1":
                         state["rag"] = None
+                        self._redirect("/install/step3")
+                        return
+                    if str(form.get("rag_mode") or "offline") == "online":
+                        download = state.get("download") or {}
+                        if not (download.get("done") and download.get("addon_path")):
+                            self._send(400, _install_page(
+                                2, state["checked"], _status(home_path), token, root_path,
+                                result={"error": "请先完成在线下载，再进入下一步"},
+                            ))
+                            return
+                        state["rag"] = {
+                            "addon": download["addon_path"],
+                            "model": download.get("model_path") or "",
+                        }
                         self._redirect("/install/step3")
                         return
                     addon = str(form.get("rag_addon") or "").strip()

@@ -246,9 +246,9 @@ dist/
 - **主页面三个入口**：完整性检查 / 安装 / 卸载；安装必须先检查，卸载可直接进入。
 - **检查页**：repo 用 `git fsck` + 缺失跟踪文件；runtime/zip 用 `RUNTIME.json`/`aiflow`/`cc_skills`/`SHA256SUMS`；通过后出现“下一步：安装”。
 - **在线修复（git 包）**：检查失败且检测到 git 时，检查页提供“在线修复”：`git fetch --all --prune` 后只 `git checkout -- <缺失的跟踪文件>`，不改用户已有改动；无 git/zip 包提示重新下载解压。
-- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（**勾选后才显示路径**；支持“浏览…”调用当前系统文件选择器：Windows PowerShell、Linux tkinter（回退 zenity/kdialog）、macOS osascript；未勾选默认跳过；离线 RAG addon + 模型包需绿色运行时；在线下载为 Phase 2）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
+- **安装三步**：1) 选择目标（CC 默认勾选，其他 harness 灰置）；2) 可选配件包（**勾选后才显示**；离线包用“浏览…”调用当前系统文件选择器：Windows PowerShell、Linux tkinter（回退 zenity/kdialog）、macOS osascript；在线下载可填 addon URL（可选模型 URL/sha256），后台下载并显示进度；未勾选默认跳过；离线/在线 RAG 均需绿色运行时）；3) 确认并执行注册 MCP、安装 CC skills、补 vault seed、可选 RAG/UI autostart。每步可回上一步。
 - **卸载页**：列出 MCP 条目、CC skills、UI autostart、本体、vault、data；勾选要移除的 MCP/skills（至少一项），vault/data 默认保留；完成页提示手动删除 aiflow 本体文件夹，并给出 data 清理命令。
-- 未做：损坏 git 的重克隆、在线下载 RAG/core、下载/解压进度条、模型选择、完整卸载清单、多 harness 配置。
+- 未做：损坏 git 的重克隆、在线下载 core、下载解压进度（当前是字节进度）、模型选择、多 harness 配置；在线 RAG 需要用户提供稳定 URL（仓库尚未发布 GitHub release）。
 - RAG addon 仍用 `aiflow runtime add-rag --from ... --yes`；安装器只显示状态，不下载大包。
 
 **不做**

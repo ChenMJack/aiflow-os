@@ -240,3 +240,41 @@ def test_uninstall_requires_selection(installer):
     port, _home, _root = installer
     status, body = _post(port, "/uninstall", {"token": TOKEN})
     assert status == 400 and "至少勾选一项" in body
+
+
+def test_online_rag_download(installer, tmp_path):
+    import functools
+    import http.server
+    import time
+
+    port, home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    payload = tmp_path / "addon.tar.gz"
+    payload.write_bytes(b"fake-addon")
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/addon.tar.gz"
+    try:
+        assert _post(port, "/check", {"token": TOKEN})[0] == 200
+        assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+        status, body = _post(port, "/download-rag", {"token": TOKEN, "addon_url": url})
+        assert status == 200 and json.loads(body)["ok"] is True
+        for _ in range(100):
+            status, body = _get(port, "/download-status")
+            state = json.loads(body)
+            if state.get("done") or state.get("error"):
+                break
+            time.sleep(0.05)
+        assert state.get("done") is True, state
+        downloaded = home / ".aiflow" / "downloads" / "addon.tar.gz"
+        assert downloaded.read_bytes() == b"fake-addon"
+
+        status, body = _post(port, "/install/step2", {
+            "token": TOKEN, "rag_enabled": "1", "rag_mode": "online",
+        })
+        assert status == 200 and "RAG 离线包" in body
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
