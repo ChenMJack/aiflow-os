@@ -310,8 +310,16 @@ dist/
 - Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0`）。
 - 资产：3 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 7 个；公网抽检 HTTP 200，`SHA256SUMS` 三项全部校验通过。
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
-- Windows 绿色纯净版需在 Windows 上构建后补传；当前 release 仅 Linux。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
+
+**Windows 绿色纯净版（已构建/验收，待上传）**
+
+| 资产 | 本地文件 | 大小 | SHA-256 |
+|---|---|---|---|
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 74,690,764 B | `4852fa3690b033aa725a23846529d3dae9c0d7086fa38509f2d94e7c62809af9` |
+
+- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD `cdf2746`）。
+- 补传：在 Linux 侧把 zip + `.sha256` 放进 `dist/`，重生成 `SHA256SUMS` 后上传；当前 release 仍只有 Linux 资产。
 
 **建议默认 URL 形态**
 

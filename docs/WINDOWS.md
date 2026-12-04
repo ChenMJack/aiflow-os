@@ -1,6 +1,6 @@
 # Windows 支持与验收（当前）
 
-> 层级：L2 操作｜状态：⚠️ 需按绿色纯净版重新构建/复跑（2026-12-04 收敛后）｜最后更新：2026-12-04
+> 层级：L2 操作｜状态：✅ 绿色纯净版已于 2026-12-04 重新构建/全量测试/验收 PASS；Windows 资产待上传 release｜最后更新：2026-12-04
 > 本文合并旧 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` 的当前结论；完整历史日志在 `docs/archive/windows-legacy/`。
 > 基线数字以 `docs/STATUS.md` §3 为准；本文不重复维护测试计数。
 
@@ -8,15 +8,12 @@
 
 ## 1. 当前结论
 
-- **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS；但那是在 `.venv`/core+wheels 并存时期构建的。
-- **2026-12-04 收敛后**：仓库只保留绿色纯净版，旧的 Windows 包/验收流程需要按本页重新构建与复跑；
-  当前 GitHub release **只有 Linux 资产**，Windows 绿色纯净版尚未发布。
-- **需要重新验证**：
-  - `scripts/bundle_runtime.py --os windows --dev --unpack-to runtime` 能构建；
-  - `scripts/test.ps1 full` 全量 0 failed；
-  - `scripts/accept_windows.ps1` 输出 `RESULT: PASS`；
-  - 可选 RAG：Windows addon 需在本机重建（见 §3.2）。
-- **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档。
+- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页构建开发 runtime（`--os windows --dev --unpack-to runtime`）；`scripts\test.ps1 full` → **1802 passed + 51 skipped, 0 failed**（124.10s，HEAD `cdf2746`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（74,690,764 B，sha256 `4852fa36…`，不含 pytest）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **仍未发布**：GitHub release `v0.1.0` 目前只有 Linux 资产；Windows zip 已在 Windows 侧构建/验收，待按 §3.3 补传。
+- **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`。
+- **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
+- **可选 RAG**：Windows addon 仍需在本机重建（见 §3.2），本轮未做。
+- **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档；`test_host.py::test_localhost_run_timeout` 满载偶发属同类。
 
 ---
 
