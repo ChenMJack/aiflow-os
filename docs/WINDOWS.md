@@ -8,9 +8,10 @@
 
 ## 1. 当前结论
 
-- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页构建开发 runtime（`--os windows --dev --unpack-to runtime`）；`scripts\test.ps1 full` → **1802 passed + 51 skipped, 0 failed**（124.10s，HEAD `cdf2746`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（74,692,148 B，sha256 `7dc5f597…`，不含 pytest，HEAD `5c48abe`，内置脚本/文档一致）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1809 passed + 51 skipped, 0 failed**（140.35s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,790,677 B，sha256 `3860179a…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
 - **仍未发布**：GitHub release `v0.1.0` 目前只有 Linux 资产；Windows zip 已在 Windows 侧构建/验收，待按 §3.3 补传。
-- **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`。
+- **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
+- **本轮修复**：`test.ps1` 补 pywin32 路径（`pylib\win32`、`pylib\win32\lib`、`pywin32_system32`）；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
 - **可选 RAG**：Windows addon 仍需在本机重建（见 §3.2），本轮未做。
 - **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档；`test_host.py::test_localhost_run_timeout` 满载偶发属同类。
@@ -75,7 +76,11 @@ git pull --ff-only
 git log --oneline -3            # 记下 HEAD
 ```
 
-准备绿色纯净版开发运行时（含 pytest）：
+准备运行环境（两种方式，选一）：
+
+**只使用（推荐）**：仓库根运行 `.\aiflow-installer.cmd`。首次会自动从 release 下载对应 runtime、校验 SHA-256、解压到 `.\runtime`，不需要系统 Python。
+
+**开发 / 离线构建**：需要系统 Python 3.10+ 和网络（或 `--asset-file`）：
 
 ```powershell
 chcp 65001
@@ -85,6 +90,8 @@ python scripts\bundle_runtime.py --os windows --dev --unpack-to runtime
 .\runtime\aiflow.cmd --version
 .\runtime\aiflow.cmd serve --check          # 10 tools + stale
 ```
+
+> runtime 现在默认包含 pytest（`--dev` 仅为兼容保留）；同一个 runtime 可直接跑测试。
 
 测试与验收：
 
@@ -130,9 +137,9 @@ python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version 2.
    chcp 65001; $env:PYTHONIOENCODING="utf-8"
    确认有系统 Python 3.10+（仅构建需要；运行不需要）
 
-2. 构建开发 runtime（含 pytest）
-   如果已有 runtime，先重命名备份，不要直接删
-   python scripts\bundle_runtime.py --os windows --dev --unpack-to runtime
+2. 准备 runtime
+   只使用：仓库根 .\aiflow-installer.cmd（首次自动下载/校验/解压，无需系统 Python）
+   离线构建：python scripts\bundle_runtime.py --os windows --dev --unpack-to runtime
    .\runtime\aiflow.cmd --version
    .\runtime\aiflow.cmd serve --check         （应显示 10 tools）
 

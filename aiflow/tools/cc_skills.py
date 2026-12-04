@@ -432,6 +432,8 @@ def _runtime_launcher() -> Path | None:
     if len(here.parents) > 3:
         candidates.append(here.parents[3])
     candidates.append(here.parents[2])
+    # 开发模式：从仓库源码运行（APP=<repo>）时，runtime 在 <repo>/runtime。
+    candidates.append(here.parents[2] / "runtime")
     name = "aiflow.cmd" if sys.platform == "win32" else "aiflow"
     for root in candidates:
         if not (root / "RUNTIME.json").is_file():

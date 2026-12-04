@@ -33,8 +33,10 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 RELEASE_API = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
-CORE_REQUIREMENTS = ("pyyaml>=6.0", "mcp>=2.3,<3", "pyserial>=3.5")
-DEV_REQUIREMENTS = ("pytest>=7.0",)
+# pytest 默认随 runtime 安装：同一个绿色纯净版既能日常使用，也能直接跑测试，
+# 不再区分“发布 runtime / 开发 runtime”。--dev 仅为兼容旧命令保留。
+CORE_REQUIREMENTS = ("pyyaml>=6.0", "mcp>=2.3,<3", "pyserial>=3.5", "pytest>=7.0")
+DEV_REQUIREMENTS = ()
 APP_EXCLUDES = (
     "data/", "dist/", "rag/", ".venv/", "wheels/", ".git/", "vault/",
     "__pycache__/", ".pytest_cache/", ".claude/",
@@ -247,6 +249,10 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
             "@echo off\r\n"
             "set \"ROOT=%~dp0\"\r\n"
             "set \"APP=%ROOT%app\"\r\n"
+            # 绿色纯净版放在 git 仓库内（<repo>/runtime）时，自动跑仓库源码，
+            # 这样同一份目录既能日常使用，也能直接改 aiflow 后重启生效。
+            "for %%I in (\"%ROOT%..\") do set \"REPOROOT=%%~fI\"\r\n"
+            "if exist \"%REPOROOT%\\pyproject.toml\" if exist \"%REPOROOT%\\aiflow\\cli.py\" set \"APP=%REPOROOT%\"\r\n"
             "if defined AIFLOW_DEV_REPO set \"APP=%AIFLOW_DEV_REPO%\"\r\n"
             "set \"PYTHONPATH=%APP%;%ROOT%pylib;%ROOT%pylib\\win32;%ROOT%pylib\\win32\\lib\"\r\n"
             "set \"PATH=%ROOT%pylib\\pywin32_system32;%PATH%\"\r\n"
@@ -259,8 +265,12 @@ def write_launcher(runtime_dir: str | Path, *, os_name: str = "linux") -> Path:
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        # 开发模式：AIFLOW_DEV_REPO 指向仓库根，直接跑当前源码而不是打包时复制的 app。
-        'APP="${AIFLOW_DEV_REPO:-$ROOT/app}"\n'
+        # 放在仓库内（<repo>/runtime）时自动跑仓库源码；独立解压时跑 app/ 快照。
+        'REPO="$(cd "$ROOT/.." && pwd)"\n'
+        'APP="$ROOT/app"\n'
+        'if [[ -f "$REPO/pyproject.toml" && -f "$REPO/aiflow/cli.py" ]]; then APP="$REPO"; fi\n'
+        # 显式覆盖优先：AIFLOW_DEV_REPO 指向仓库根时直接跑当前源码。
+        'APP="${AIFLOW_DEV_REPO:-$APP}"\n'
         'export PYTHONPATH="$APP:$ROOT/pylib"\n'
         'exec "$ROOT/python/bin/python3" -P -m aiflow.cli "$@"\n',
         encoding="utf-8",
@@ -475,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep-work", action="store_true")
     parser.add_argument(
         "--dev", action="store_true",
-        help="include dev dependencies (pytest) so the runtime can run the test suite",
+        help="compat flag; pytest is now always included so the runtime can run tests",
     )
     parser.add_argument(
         "--unpack-to", default=None,

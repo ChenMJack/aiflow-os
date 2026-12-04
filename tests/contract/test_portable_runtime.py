@@ -146,6 +146,9 @@ def test_launcher_and_manifest(tmp_path):
     assert "PYTHONPATH" in body and "python/bin/python3" in body and "aiflow.cli" in body
     assert "-P" in body
     assert 'cd "$ROOT"' not in body
+    # 放在仓库内（<repo>/runtime）时自动跑仓库源码；AIFLOW_DEV_REPO 显式覆盖。
+    assert "pyproject.toml" in body and "aiflow/cli.py" in body
+    assert "AIFLOW_DEV_REPO" in body
 
     manifest = write_manifest(runtime, {"schema": "aiflow-runtime/v1"})
     assert json.loads(manifest.read_text(encoding="utf-8"))["schema"] == "aiflow-runtime/v1"
@@ -162,6 +165,8 @@ def test_windows_launcher_has_pywin32_paths(tmp_path):
     assert "pywin32_system32" in body
     assert "-P" in body and "-m aiflow.cli" in body
     assert "cd /d" not in body
+    assert "pyproject.toml" in body and "aiflow\\cli.py" in body
+    assert "AIFLOW_DEV_REPO" in body
 
 
 def test_installer_launchers(tmp_path):
@@ -277,6 +282,27 @@ def test_install_deps_dev_includes_pytest(tmp_path, monkeypatch):
     command = captured["command"]
     assert "pyyaml>=6.0" in command
     assert "pytest>=7.0" in command
+
+
+def test_install_deps_includes_pytest_by_default(tmp_path, monkeypatch):
+    """同一个 runtime 同时用于使用和开发：不再依赖 --dev。"""
+    import aiflow.tools.portable_runtime as pr
+
+    captured: dict = {}
+
+    class _Result:
+        returncode = 0
+        stdout = "installed"
+        stderr = ""
+
+    def fake_run(command, **kwargs):
+        captured["command"] = command
+        return _Result()
+
+    monkeypatch.setattr(pr.subprocess, "run", fake_run)
+    pr.install_deps(tmp_path / "python", tmp_path / "pylib")
+
+    assert "pytest>=7.0" in captured["command"]
 
 
 @pytest.mark.skipif(

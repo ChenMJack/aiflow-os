@@ -13,7 +13,8 @@
 - **不再提供 `.venv` / core / wheels 安装路线**；§2A、§3、§4-§10 中相关 venv/wheels 内容保留为历史记录。
 - 发布资产：`green-pure`（按平台）、RAG addon、bge-m3 模型、`SHA256SUMS`。
 - 为什么叫“绿色”：自带 Python、解压即用、不写系统 Python/注册表/全局 pip、可整体复制、删除目录即卸载。
-- 开发/测试也用绿色纯净版：构建时加 `--dev`（含 pytest），运行 `scripts/test.sh` / `scripts/test.ps1`。
+- 开发/测试也用绿色纯净版：runtime **默认包含 pytest**（`--dev` 仅为兼容保留），运行 `scripts/test.sh` / `scripts/test.ps1`。
+- **git clone 即用（2026-12-04 起）**：仓库根 `aiflow-installer` 首次自动下载/校验/解压对应平台 runtime 到 `./runtime`；runtime 启动器自动识别仓库源码，同一个目录既能使用也能开发。
 
 ---
 
@@ -47,11 +48,26 @@
 - **完全离线重建**：已有解压 runtime 时用 `--from-runtime <dir> --skip-deps`（复用其 pylib，不访问 PyPI）；只刷新 app 并重打包。
 - 产物：`aiflow-<ver>-green-pure-linux-x86_64-cp311.tar.gz`（约 50MB，解压 150-200MB）+ `.sha256`。
 - 使用：解压后 `./runtime/aiflow-installer` 或 `./runtime/aiflow ...`；不依赖系统 Python、不需要 pip。
-- 开发：`scripts/bundle_runtime.py --dev --unpack-to runtime` 构建含 pytest 的运行时；`scripts/test.sh` 直接用 `runtime/python`，不再使用 `.venv`。
+- 开发：`scripts/bundle_runtime.py --dev --unpack-to runtime` 构建运行时；runtime 默认含 pytest，`scripts/test.sh|ps1` 直接用 `runtime/python`，不再使用 `.venv`。
 - 边界：只含 core；RAG/models 仍走独立配件包；**Windows `.cmd` 已实机验收（2026-11-28，P4-4 PASS）**。
 - **P4-10 RAG 外挂包（Linux + Windows 实机验收 PASS）**：`aiflow runtime add-rag --from <addon> [--model-from <models>] --yes`；构建 `scripts/bundle_rag_addon.sh`（默认不产、CPU-only、约 2GB + 2.2GB 模型单独包）。见 `docs/archive/phases/PHASE4_P4-10_REPORT.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md`、ADR-081。
 - **普通 CC 自举/绿色流程**：`docs/ONBOARDING.md`（解压 → 打开 runtime 根目录 → 复制提示词 → 重启）；完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
 - 证据：`docs/archive/phases/PHASE4_P4-4_REPORT.md`、`docs/archive/phases/PHASE4_P4-10_REPORT.md`、ADR-076。
+
+### C. 本体包 vs 配置包（跨平台边界）
+
+| 内容 | 跨平台？ | 说明 |
+|---|---|---|
+| `app/`（aiflow 源码、cc_skills、packs、docs） | ✅ 同一份 | 所有平台共用同一仓库源码 |
+| `python/`（内嵌解释器） | ❌ 每平台一份 | python-build-standalone 按 OS 下载 |
+| `pylib/`（依赖 wheel） | ❌ 每平台一份 | 如 Windows 的 pywin32 |
+| 启动器 / 安装器 | ❌ 每平台一份 | `aiflow.cmd`/`aiflow` + `aiflow-installer.cmd`/`aiflow-installer` |
+| RAG addon | ❌ 平台相关 | 目前只有 Linux 有默认资产 |
+| bge-m3 模型 | ✅ 跨平台 | release 只发一份 |
+
+**结论**：源码通用，但**发布产物按平台各一份**；用户下载自己系统的包即可。Windows 与 Linux 都必须各自构建/测试/验收（跨平台门，见 `docs/STATUS.md` §3）。
+
+**git clone 模式**：仓库根 `aiflow-installer` 首次自动下载对应平台 runtime 到 `./runtime`；runtime 启动器自动识别 `<repo>/runtime` 并运行仓库源码，所以同一个目录既能日常使用也能开发。`vault/`、`data/` 在仓库根且被 gitignore。
 
 ---
 
@@ -316,9 +332,9 @@ dist/
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 74,692,148 B | `7dc5f597472cc0b364899a3912a8d1cb4456c2223bee9c8972a1c6bd74d8892a` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,790,677 B | `3860179a9fa56e86d43faf603339acca7d6e4267fdb51fe569c819b97103b82f` |
 
-- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD `cdf2746`）。
+- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
 - 补传：在 Linux 侧把 zip + `.sha256` 放进 `dist/`，重生成 `SHA256SUMS` 后上传；当前 release 仍只有 Linux 资产。
 
 **建议默认 URL 形态**

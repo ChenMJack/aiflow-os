@@ -10,7 +10,7 @@
 
 | 包 | 内容 | 放哪 |
 |---|---|---|
-| 绿色纯净版 | 自带 Python + aiflow + 安装器；解压即用 | GitHub Releases / U 盘/云盘 |
+| 绿色纯净版 | 自带 Python + aiflow + 安装器；git clone 后由根安装器自动获取 runtime，或直接下载 release 解压 | GitHub Releases / U 盘/云盘 |
 | 资产包 | `vault/`：角色、剧本、项目记忆、个人知识、导出 | 单独私有仓库/U 盘（git-ignored） |
 | 配件包（可选） | RAG addon + bge-m3 模型 | GitHub Releases / U 盘/云盘；在线安装可不带 |
 
@@ -33,15 +33,28 @@
 
 ### 1.2 安装（唯一路线：绿色纯净版）
 
+**A. git clone（推荐；日常使用 + 想改 aiflow 时用同一份）**
+
+```bash
+git clone https://github.com/ChenMJack/aiflow-os.git
+cd aiflow-os
+./aiflow-installer            # Windows: 双击 aiflow-installer.cmd
+```
+
+首次运行会自动从 release 下载对应系统的 runtime（含 Python），校验 SHA-256 后解压到 `./runtime`，再打开向导。之后 `runtime/` 直接跑仓库源码；改 aiflow 后重启 CC 即生效。
+
+**B. 只下载 release（不开发）**
+
 1. 从 GitHub Releases 下载对应平台压缩包（Linux `.tar.gz` / Windows `.zip`）。
 2. 解压到任意目录（可放 U 盘/用户目录；不写系统目录）。
 3. 运行 `runtime/aiflow-installer`（Linux）或 `runtime\aiflow-installer.cmd`（Windows）。
 4. 浏览器打开 `127.0.0.1:8768` 向导：完整性检查 → 安装 → 注册 MCP/skills。
 5. RAG 可选：第 2 步在线下载，或选择离线 addon/模型包。
 
-- 卸载：停止向导 → 删除整个解压目录；项目、`vault/`、`data/` 不受影响。
-- 内网/公司网络：把绿色纯净版 + 可选 RAG 包拷到 U 盘；不需要 pip、不需要系统 Python。
-- Windows 绿色纯净版需在 Windows 上构建后发布；构建/验收见 `docs/WINDOWS.md`。
+> **数据位置**：仓库模式下 `vault/`、`data/` 在仓库根；release 模式下在 `runtime/app/vault`、`runtime/app/data`。两者都在 `.gitignore` 里，`git pull` 不会动；只有**替换/删除整个目录**时才会丢。需要换包时先备份这两个目录，或用 `aiflow setup --default-workspace <目录>` 外置。
+> **卸载**：向导移除 MCP/skills；git 模式删除仓库目录，release 模式删除解压目录。外置的 vault/data 保留。
+> **内网/公司网络**：把 runtime 包 + 可选 RAG 包拷到 U 盘，用 `./aiflow-installer --runtime-zip <包>`；不需要 pip、不需要系统 Python。
+> **Windows**：构建/验收见 `docs/WINDOWS.md`；RAG addon 目前需离线包或手填 URL。
 
 ### 1.3 注册 MCP + skills
 

@@ -199,6 +199,25 @@ def test_register_mcp_uses_runtime_launcher(cc, tmp_path, monkeypatch):
     assert data["mcpServers"]["aiflow"]["command"] == str(launcher)
 
 
+def test_runtime_launcher_finds_repo_runtime(cc, tmp_path, monkeypatch):
+    """开发模式从仓库源码运行时，runtime 在 <repo>/runtime。"""
+    repo = tmp_path / "repo"
+    (repo / "aiflow" / "tools").mkdir(parents=True)
+    fake_module = repo / "aiflow" / "tools" / "cc_skills.py"
+    fake_module.write_text("", encoding="utf-8")
+
+    runtime = repo / "runtime"
+    runtime.mkdir()
+    (runtime / "RUNTIME.json").write_text("{}", encoding="utf-8")
+    launcher = runtime / ("aiflow.cmd" if sys.platform == "win32" else "aiflow")
+    launcher.write_text("", encoding="utf-8")
+
+    monkeypatch.delenv("AIFLOW_RUNTIME_ROOT", raising=False)
+    monkeypatch.setattr(cc, "__file__", str(fake_module))
+
+    assert cc._runtime_launcher() == launcher
+
+
 def test_register_mcp_dry_run_writes_nothing(cc, tmp_path):
     home = tmp_path / "home"
     home.mkdir()

@@ -24,7 +24,23 @@
 
 ### 2.1 安装（绿色纯净版，唯一方式）
 
-从 [GitHub Releases](https://github.com/ChenMJack/aiflow-os/releases) 下载对应平台的绿色纯净版压缩包，解压后运行安装器：
+**方式 A：git clone（推荐；日常使用 + 想改 aiflow 时用同一份）**
+
+```bash
+git clone https://github.com/ChenMJack/aiflow-os.git
+cd aiflow-os
+./aiflow-installer            # Windows: 双击 aiflow-installer.cmd
+```
+
+首次运行会自动从 release 下载对应系统的 runtime（含 Python），校验 SHA-256 后解压到 `./runtime`，然后打开本地安装向导。之后：
+
+- `runtime/` 自动使用**仓库源码**（`aiflow/`），改代码后重启 CC 即生效；
+- `vault/`、`data/` 在仓库根，已被 `.gitignore` 忽略，个人记忆不会被 push；
+- `git pull` 只更新源码，不动 `runtime/`、`vault/`、`data/`。
+
+**方式 B：只下载 release（不开发）**
+
+从 [GitHub Releases](https://github.com/ChenMJack/aiflow-os/releases) 下载对应平台压缩包，解压后运行：
 
 ```bash
 tar -xzf aiflow-<版本>-green-pure-linux-x86_64-cp311.tar.gz
@@ -36,12 +52,11 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 .\runtime\aiflow-installer.cmd
 ```
 
-> Windows 绿色纯净版资产需在 Windows 上构建后发布；当前 release 仍只有 Linux 资产，构建/验收见 `docs/WINDOWS.md`。
-
 - **不依赖系统 Python**，不创建 `.venv`，不写系统目录/全局 pip。
 - 浏览器会打开本地安装向导（`127.0.0.1:8768`）：检查 → 安装 → 注册 MCP/skills。
-- 删除解压目录即卸载运行时；项目、vault、data 不受影响。
-- RAG 可选：安装第 2 步在线下载或选择离线 addon/模型包。
+- 绿包自带 pytest：同一个 runtime 可直接跑 `scripts/test.ps1 full` / `scripts/test.sh full`。
+- 离线/内网：`./aiflow-installer --runtime-zip <本地 runtime 包>`；GitHub 不可达时也可用。
+- RAG 可选：安装第 2 步在线下载或选择离线 addon/模型包（Windows addon 目前需离线/手填 URL）。
 
 > 为什么叫“绿色”：解压即用、不污染系统、可整体复制到 U 盘/换机器、删除目录即移除。详细步骤见 `docs/ONBOARDING.md`；Windows 说明见 `docs/WINDOWS.md`。
 > aiflow **不调用任何 LLM/API**，不需要 API key；RAG 不默认安装。

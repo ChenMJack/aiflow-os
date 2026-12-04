@@ -1,12 +1,92 @@
 #!/usr/bin/env bash
 # aiflow 安装向导启动器（Linux/macOS）
+# 在仓库根运行：首次自动下载/校验/解压绿色纯净版 runtime 到 ./runtime，然后进入向导。
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "$ROOT/aiflow" && -x "$ROOT/aiflow" ]]; then
-  exec "$ROOT/aiflow" installer --root "$ROOT" --open "$@"
+RUNTIME="$ROOT/runtime"
+PASS=()
+ZIP="${AIFLOW_RUNTIME_ZIP:-}"
+PRINT_PLAN=0
+NO_VERIFY=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --print-plan) PRINT_PLAN=1; shift ;;
+    --runtime-zip) ZIP="${2:-}"; shift 2 ;;
+    --no-verify) NO_VERIFY=1; shift ;;
+    *) PASS+=("$1"); shift ;;
+  esac
+done
+
+VER="$(grep -E '^version[[:space:]]*=' "$ROOT/pyproject.toml" | head -1 | sed -E 's/^[^=]*=[[:space:]]*"?([^"]+)"?.*/\1/')"
+if [[ -z "$VER" ]]; then
+  echo "ERROR: cannot read version from $ROOT/pyproject.toml" >&2
+  exit 1
 fi
-if [[ -f "$ROOT/runtime/aiflow" && -x "$ROOT/runtime/aiflow" ]]; then
-  exec "$ROOT/runtime/aiflow" installer --root "$ROOT/runtime" --open "$@"
+ASSET="aiflow-$VER-green-pure-linux-x86_64-cp311.tar.gz"
+URL="https://github.com/ChenMJack/aiflow-os/releases/download/v$VER/$ASSET"
+
+if [[ $PRINT_PLAN -eq 1 ]]; then
+  echo "runtime: $RUNTIME"
+  echo "asset:   $ASSET"
+  echo "url:     $URL"
+  exit 0
 fi
-echo "aiflow launcher not found; unzip the package first." >&2
-exit 1
+
+if [[ -x "$RUNTIME/aiflow" ]]; then
+  if [[ ${#PASS[@]} -gt 0 ]]; then
+    exec "$RUNTIME/aiflow" installer --root "$RUNTIME" --open "${PASS[@]}"
+  fi
+  exec "$RUNTIME/aiflow" installer --root "$RUNTIME" --open
+fi
+
+echo "[aiflow] runtime not found: $RUNTIME"
+if [[ -z "$ZIP" ]]; then
+  ZIP="${TMPDIR:-/tmp}/aiflow-runtime-$VER.tar.gz"
+fi
+if [[ ! -f "$ZIP" ]]; then
+  echo "[aiflow] downloading $URL"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --retry 3 --connect-timeout 20 -o "$ZIP" "$URL"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -O "$ZIP" "$URL"
+  else
+    echo "ERROR: curl/wget not found; download $URL manually and pass --runtime-zip" >&2
+    exit 1
+  fi
+fi
+
+if [[ $NO_VERIFY -eq 0 ]]; then
+  SHAFILE="$ZIP.sha256"
+  if [[ ! -f "$SHAFILE" ]]; then
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL -o "$SHAFILE" "$URL.sha256" || true
+    elif command -v wget >/dev/null 2>&1; then
+      wget -qO "$SHAFILE" "$URL.sha256" || true
+    fi
+  fi
+  if [[ ! -f "$SHAFILE" ]]; then
+    echo "ERROR: cannot fetch $URL.sha256; use --no-verify for a trusted local zip." >&2
+    exit 1
+  fi
+  EXPECTED="$(awk '{print $1; exit}' "$SHAFILE")"
+  ACTUAL="$(sha256sum "$ZIP" | awk '{print $1}')"
+  if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+    echo "ERROR: sha256 mismatch for $ZIP" >&2
+    echo "       expected: $EXPECTED" >&2
+    echo "       actual:   $ACTUAL" >&2
+    exit 1
+  fi
+  echo "[aiflow] sha256 OK"
+fi
+
+mkdir -p "$RUNTIME"
+tar -xzf "$ZIP" -C "$ROOT"
+if [[ ! -x "$RUNTIME/aiflow" ]]; then
+  echo "ERROR: archive does not contain runtime/aiflow" >&2
+  exit 1
+fi
+if [[ ${#PASS[@]} -gt 0 ]]; then
+  exec "$RUNTIME/aiflow" installer --root "$RUNTIME" --open "${PASS[@]}"
+fi
+exec "$RUNTIME/aiflow" installer --root "$RUNTIME" --open
