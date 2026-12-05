@@ -675,7 +675,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_s_finish.add_argument(
         "--allow-budget", action="store_true",
-        help="accept tool_calls over the role budget (otherwise finish is rejected)",
+        help="accept tool_calls/tokens over the role+mode budget (otherwise finish is rejected)",
     )
     sp_s_finish.add_argument(
         "--allow-loop", action="store_true",

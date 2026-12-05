@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from aiflow.core.budgets import effective_budget
 from aiflow.core.handoff_gate import read_frontmatter
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
@@ -222,19 +223,6 @@ def _next_stage_role(
     return str(nxt.get("id") or "") or None, str(nxt.get("role") or "") or None
 
 
-def _role_budget(vault: Path, role: str) -> int | None:
-    path = vault / "roles" / role / "role.yaml"
-    if not path.is_file():
-        return None
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError):
-        return None
-    raw = (data.get("stop_rules") or {}).get("max_tool_calls")
-    try:
-        return int(raw) if raw is not None else None
-    except (TypeError, ValueError):
-        return None
 
 
 def _session_review(
@@ -308,7 +296,12 @@ def _session_review(
         )
     for stage, item in stages.items():
         for role in item["roles"]:
-            budget = _role_budget(vault, role)
+            eff = effective_budget(
+                vault, role=role,
+                mode=str((state or {}).get("mode") or ""),
+                industry=str((state or {}).get("industry") or ""),
+            )
+            budget = eff.get("max_tool_calls")
             if budget is not None and item["tool_calls"] > budget:
                 suggestions.append(
                     f"{stage}/{role} 用了 {item['tool_calls']} 次工具调用（预算 {budget}）；"

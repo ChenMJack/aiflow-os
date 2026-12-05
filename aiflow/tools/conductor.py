@@ -19,6 +19,7 @@ import yaml
 
 from aiflow.cognition.analyze import analyze_project
 from aiflow.cognition.retrieve import retrieve_context
+from aiflow.core.budgets import effective_budget
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
@@ -620,17 +621,6 @@ def _frontmatter(text: str) -> tuple[dict, str]:
     return (fm if isinstance(fm, dict) else {}), parts[2]
 
 
-def _role_budget(vault: Path, role: str) -> dict:
-    path = vault / "roles" / role / "role.yaml"
-    if not path.is_file():
-        return {}
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError):
-        return {}
-    return (data.get("stop_rules") or {}) if isinstance(data, dict) else {}
-
-
 def _prior_tool_calls(
     project_dir: Path, task_id: str, role: str, stage_id: str
 ) -> int:
@@ -652,6 +642,30 @@ def _prior_tool_calls(
         if row.get("stage") == stage_id:
             continue
         total += int(row.get("tool_calls") or 0)
+    return total
+
+
+def _prior_tokens(
+    project_dir: Path, task_id: str, role: str, stage_id: str
+) -> int:
+    """同一 task + role 其他 stage 已上报的 tokens 之和（重跑本 stage 不计旧值）。"""
+    total = 0
+    try:
+        lines = (project_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict) or row.get("event") != "stage_end":
+            continue
+        if row.get("task_id") != task_id or row.get("role") != role:
+            continue
+        if row.get("stage") == stage_id:
+            continue
+        total += int(row.get("tokens") or 0)
     return total
 
 
@@ -797,7 +811,10 @@ def conductor_stage_start(
             vault=vault,
         )
 
-    budget = _role_budget(vault, role)
+    budget = effective_budget(
+        vault, role=role,
+        mode=str(state.get("mode") or ""), industry=str(state.get("industry") or ""),
+    )
     if not dry_run:
         _append_event(project_dir, {
             "ts": now,
@@ -1036,8 +1053,12 @@ def conductor_stage_finish(
             data={"stage": stage_id, "files": updated},
         )
 
-    budget = _role_budget(vault, role)
+    budget = effective_budget(
+        vault, role=role,
+        mode=str(state.get("mode") or ""), industry=str(state.get("industry") or ""),
+    )
     max_calls = budget.get("max_tool_calls")
+    max_tokens = budget.get("max_tokens")
     prior_calls = _prior_tool_calls(project_dir, task_id, role, stage_id)
     cumulative_calls = (
         prior_calls + tool_calls if tool_calls is not None else None
@@ -1047,17 +1068,32 @@ def conductor_stage_finish(
         and isinstance(max_calls, int)
         and cumulative_calls > max_calls
     )
-    if over_budget and not allow_budget:
+    prior_tokens = _prior_tokens(project_dir, task_id, role, stage_id)
+    cumulative_tokens = (
+        prior_tokens + tokens_value if tokens_value is not None else None
+    )
+    over_token_budget = (
+        cumulative_tokens is not None
+        and isinstance(max_tokens, int)
+        and cumulative_tokens > max_tokens
+    )
+    if (over_budget or over_token_budget) and not allow_budget:
+        messages: list[str] = []
+        if over_budget:
+            messages.append(
+                f"cumulative tool_calls {cumulative_calls} "
+                f"(prior {prior_calls} + this {tool_calls}) "
+                f"> budget {max_calls} for role {role}"
+            )
+        if over_token_budget:
+            messages.append(
+                f"cumulative tokens {cumulative_tokens} "
+                f"(prior {prior_tokens} + this {tokens_value}) "
+                f"> budget {max_tokens} for role {role}"
+            )
         return make_failure(
             TOOL_NAME,
-            errors=[{
-                "type": "contract",
-                "message": (
-                    f"cumulative tool_calls {cumulative_calls} "
-                    f"(prior {prior_calls} + this {tool_calls}) "
-                    f"> role budget {max_calls} for role {role}"
-                ),
-            }],
+            errors=[{"type": "contract", "message": "; ".join(messages)}],
             next_actions=[
                 "rerun with --allow-budget to accept the overrun, or split the stage work",
             ],
@@ -1068,6 +1104,10 @@ def conductor_stage_finish(
                 "prior_tool_calls": prior_calls,
                 "cumulative_tool_calls": cumulative_calls,
                 "max_tool_calls": max_calls,
+                "tokens": tokens_value,
+                "prior_tokens": prior_tokens,
+                "cumulative_tokens": cumulative_tokens,
+                "max_tokens": max_tokens,
                 "files": updated,
             },
         )
@@ -1122,11 +1162,16 @@ def conductor_stage_finish(
     if over_budget:
         warnings.append(
             f"cumulative tool_calls {cumulative_calls} (prior {prior_calls} + "
-            f"this {tool_calls}) > role budget {max_calls} (accepted via --allow-budget)"
+            f"this {tool_calls}) > budget {max_calls} (accepted via --allow-budget)"
         )
     elif tool_calls is None and isinstance(max_calls, int):
         warnings.append(
-            f"tool_calls not provided; role budget {max_calls} not enforced"
+            f"tool_calls not provided; budget {max_calls} not enforced"
+        )
+    if over_token_budget:
+        warnings.append(
+            f"cumulative tokens {cumulative_tokens} (prior {prior_tokens} + "
+            f"this {tokens_value}) > budget {max_tokens} (accepted via --allow-budget)"
         )
     if loop_over:
         warnings.append(
@@ -1169,6 +1214,8 @@ def conductor_stage_finish(
             "tool_calls": tool_calls,
             "tool_calls_cumulative": cumulative_calls,
             "tokens": tokens_value,
+            "tokens_cumulative": cumulative_tokens,
+            "max_tokens": max_tokens,
             "review_loops": review_loops,
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
@@ -1241,6 +1288,10 @@ def conductor_stage_finish(
             "prior_tool_calls": prior_calls,
             "cumulative_tool_calls": cumulative_calls,
             "tokens": tokens_value,
+            "prior_tokens": prior_tokens,
+            "cumulative_tokens": cumulative_tokens,
+            "max_tokens": max_tokens,
+            "token_budget_enforced": tokens_value is not None and isinstance(max_tokens, int),
             "review_loops": review_loops,
             "max_review_loops": max_loops,
             "placeholder_accepted": placeholder_accepted,

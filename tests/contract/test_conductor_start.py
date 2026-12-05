@@ -766,6 +766,29 @@ def test_stage_budget_is_cumulative_per_role(tmp_path):
     assert any("cumulative" in w for w in ok.data["warnings"])
 
 
+def test_mode_budget_blocks_tokens(tmp_path):
+    from aiflow.tools.state import set_state
+
+    vault, _task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+    assert set_state("demo", mode="lite", vault_root=vault).ok
+
+    over = conductor_stage_finish(
+        project="demo", stage_id="scope", tokens=90_000, vault_root=str(vault),
+    )
+    assert not over.ok
+    assert over.data["max_tokens"] == 80_000
+    assert "cumulative tokens" in over.errors[0].message
+
+    accepted = conductor_stage_finish(
+        project="demo", stage_id="scope", tokens=90_000,
+        allow_budget=True, vault_root=str(vault),
+    )
+    assert accepted.ok, accepted.to_dict()
+    assert accepted.data["token_budget_enforced"] is True
+    assert any("cumulative tokens" in w for w in accepted.data["warnings"])
+
+
 def test_stage_finish_without_tool_calls_warns(tmp_path):
     vault, _task, out = _scope_stage(tmp_path)
     _fill_template(out)

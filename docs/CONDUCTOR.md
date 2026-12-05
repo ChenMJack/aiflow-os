@@ -279,7 +279,11 @@ aiflow fanout plan --project <p> --vault-root <v> \
 - 检测“无进展”：同一错误 3 次、同一文件改 3 次仍失败 → 停；
 - 超限写 checkpoint，emit `budget_exceeded`，停下来问；
 - 先靠指令 + aiflow policy；P4-6 PreToolUse write guard 已作为硬限制安装（仅注册项目内生效）。
-- **角色预算硬门禁已接线**：`stage finish --tool-calls` 按 task+role 累计，超限默认拒绝，`--allow-budget` 放行并留 warning/event；任务级 token 已支持 CC 上报（`stage finish --tokens`）；时间统计仍按事件时间戳展示，不做硬预算。
+- **预算硬门禁已接线**：`stage finish --tool-calls` / `--tokens` 按 task+role 累计，超限默认拒绝，`--allow-budget` 放行并留 warning/event。
+- 生效预算是**最严格上限**：`min(role.yaml stop_rules.max_tool_calls, mode 默认, budgets.yaml 的 mode/industry 覆盖)`；token 取 mode/industry 的最小值。
+- 内置 mode 默认：lite 15 calls/80k tokens、standard 30/200k、field 40/250k、architecture 60/400k、compliance 50/350k、consulting 40/300k、personal 20/150k。
+- 覆盖文件：`vault/personal/budgets.yaml`，例如 `modes.lite.max_tokens: 5000`、`industries.mcu.max_tool_calls: 20`；只读，不自动写。
+- 未上报 `--tokens` 时 token 预算不强制（`token_budget_enforced=false`）；时间统计仍按事件时间戳展示，不做硬预算。
 
 ---
 

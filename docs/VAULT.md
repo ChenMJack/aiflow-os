@@ -118,6 +118,7 @@ workspace:
   copy_policy: never_auto      # aiflow 不自动复制；--copy 仅显式
 mode: standard                 # lite | standard | field | architecture | compliance | consulting | personal
 industry: linux                # linux | mcu | automotive | manufacturing | consumer | industrial
+# mode/industry 同时决定默认预算；覆盖：vault/personal/budgets.yaml 的 modes/industries.max_tool_calls/max_tokens（多个上限取最严格）。
 role: developer                # 当前工作角色/帽子；roles_used 是历史。枚举：project-analyst | requirement | developer | debugger | reviewer | architect | tech_lead | mentor | manager | tester | product | user | git
 ```
 
