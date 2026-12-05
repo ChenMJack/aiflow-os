@@ -99,6 +99,8 @@ class ScanResult:
     project_type: str = "unknown"
     toolchain_hints: dict[str, str] = field(default_factory=dict)
     detected_files: list[str] = field(default_factory=list)
+    # 根被自动提升时记录实际使用的根（如 .pro 引用 ../ 源码）
+    root_override: Path | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -218,6 +220,59 @@ def _find_build_markers(
     return out
 
 
+def _read_text_raw_quiet(p: Path, limit: int = 200000) -> str:
+    """读文件前 limit 字节，保留大小写（用于路径解析）。"""
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")[:limit]
+    except Exception:
+        return ""
+
+
+_PARENT_REF_RE = re.compile(r"(?:\.\./)+[^\s\"'\\;]+")
+
+
+def _promote_root_for_parent_sources(project_dir: Path, pro_path: Path) -> Path | None:
+    """根级 .pro 用 ../ 引用外部源码时，把项目根提升到共同父目录。
+
+    这样 analyze/retrieve/RAG 只扫 profile.root 也能覆盖 ../SRC、../../COMMON。
+    只在存在真实目录且共同父目录不是文件系统根时提升。
+    """
+    text = _read_text_raw_quiet(pro_path)
+    if "../" not in text:
+        return None
+    externals: set[Path] = set()
+    for m in _PARENT_REF_RE.finditer(text):
+        token = m.group(0).rstrip("./")
+        if not token:
+            continue
+        target = (pro_path.parent / token).resolve()
+        try:
+            target.relative_to(project_dir)
+            continue  # 仍在当前根内
+        except ValueError:
+            pass
+        parts = Path(os.path.relpath(target, project_dir)).parts
+        prefix: list[str] = []
+        for part in parts:
+            prefix.append(part)
+            if part != "..":
+                break
+        candidate = (project_dir / Path(*prefix)).resolve()
+        if candidate.is_dir():
+            externals.add(candidate)
+    if not externals:
+        return None
+    try:
+        common = Path(os.path.commonpath(
+            [str(project_dir), *[str(e) for e in sorted(externals)]]
+        ))
+    except ValueError:
+        return None
+    if common == project_dir or common == Path(common.anchor):
+        return None
+    return common
+
+
 def _find_nested_pro(root: Path, max_depth: int = 3) -> Path | None:
     """根目录没有 .pro 时，找唯一嵌套 .pro（跳过 build/cache）；多个则不猜。"""
     candidates: list[Path] = []
@@ -320,7 +375,10 @@ def _detect_project_type(root: Path) -> tuple[str, dict[str, str], list[str]]:
 # ---------------------------------------------------------------------------
 
 def _scan(
-    project_dir: Path, scan_hints: dict[str, Any] | None = None
+    project_dir: Path,
+    scan_hints: dict[str, Any] | None = None,
+    *,
+    _allow_promote: bool = True,
 ) -> ScanResult:
     r = ScanResult()
     hints = scan_hints if isinstance(scan_hints, dict) else {}
@@ -382,6 +440,21 @@ def _scan(
                 r.gaps.append(
                     f"根目录无构建文件，子目录发现多种类型入口 {sorted(by_type)}，请手动确认 project.type"
                 )
+
+    # 根级 .pro 引用 ../ 外部源码：提升项目根，保证 analyze/retrieve 覆盖完整。
+    if _allow_promote and r.project_type in ("qt-qmake", "c-qmake"):
+        root_pros = sorted(project_dir.glob("*.pro"))
+        if root_pros:
+            promoted = _promote_root_for_parent_sources(project_dir, root_pros[0])
+            if promoted is not None:
+                sub = _scan(promoted, scan_hints, _allow_promote=False)
+                sub.root_override = promoted
+                sub.gaps.insert(
+                    0,
+                    f"profile root promoted: {project_dir} -> {promoted} "
+                    "(../ sources outside the given root)",
+                )
+                return sub
 
     # README 首行
     for candidate in ("README.md", "README", "README.txt"):
@@ -843,11 +916,12 @@ def init_project(
     scan = _scan(proj, effective_hints)
     if hint_error:
         scan.gaps.append(hint_error)
+    root_used = scan.root_override or proj
     out.mkdir(parents=True, exist_ok=True)
 
-    project_name = proj.name or "unnamed"
+    project_name = root_used.name or "unnamed"
     yaml_text = _render_yaml(
-        project_name, scan, abs_root=proj.resolve().as_posix(),
+        project_name, scan, abs_root=root_used.resolve().as_posix(),
         scan_hints=effective_hints, workspace_dir=str(out),
     )
     md_text = _render_md(project_name, scan)

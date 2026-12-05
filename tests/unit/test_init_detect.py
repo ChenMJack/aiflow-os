@@ -229,12 +229,32 @@ def test_find_build_markers_skips_build_artifact_dirs(tmp_path):
     assert r.data["project_type"] == "c-qmake"
 
 
-def test_init_warns_when_pro_references_parent_sources(tmp_path):
-    root = _p(tmp_path, "fw")
-    (root / "app.pro").write_text("SOURCES += ../SRC/main.c\nCONFIG -= qt\n")
-    r = init_project(str(root), output_dir=str(tmp_path / "ws"))
+def test_init_promotes_root_for_parent_sources(tmp_path):
+    """根级 .pro 引用 ../SRC 时，项目根提升到共同父目录，analyze 覆盖完整。"""
+    import yaml as _yaml
+
+    from aiflow.cognition.analyze import analyze_project
+
+    proj = tmp_path / "proj"
+    fw = proj / "fw"
+    src = proj / "SRC"
+    fw.mkdir(parents=True)
+    src.mkdir()
+    (src / "main.c").write_text("int main(void) { return 0; }\n")
+    (fw / "app.pro").write_text("SOURCES += ../SRC/main.c\nCONFIG -= qt\n")
+
+    r = init_project(str(fw), output_dir=str(tmp_path / "ws"))
     assert r.ok, r.to_dict()
-    assert any("outside the profile root" in g for g in r.data["gaps"])
+    assert r.data["project_type"] == "c-qmake"
+    assert r.data["project_name"] == "proj"
+    assert any("profile root promoted" in g for g in r.data["gaps"])
+    data = _yaml.safe_load(Path(r.data["profile_yaml"]).read_text())
+    assert data["project"]["root"] == str(proj)
+
+    a = analyze_project(r.data["profile_yaml"], force=True)
+    assert a.ok, a.to_dict()
+    assert a.data["files_scanned"] >= 1
+    assert "SRC/main.c" in Path(a.data["index_path"]).read_text(encoding="utf-8")
 
 
 def test_detect_unknown(tmp_path):

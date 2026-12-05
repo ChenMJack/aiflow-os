@@ -69,7 +69,7 @@
 3. ✅ **已修** task id 必须是 `T-...` 格式，普通名字被拒。现在自动补 `T-` 前缀并把非法字符转成 `-`；空 id 仍拒绝。
 4. ✅ **已修** `rules.md` frontmatter 未加引号的冒号被解析成 dict。`normalize_frontmatter_text` 现在会引用含 `: ` 的普通值和列表项。
 5. ✅ **已修** 角色 tool-call 预算按 task+role 累计；首次超限仍需 `--allow-budget`，接受后同一 task+role 的后续 stage 继承，不再重复要 flag。
-6. `aiflow analyze` 只索引 22 个符号：profile 根是 `FIRMWARE/D8007`，大部分源码在 `../SRC`、`../../COMMON`。
+6. ✅ **已修** `aiflow analyze` 只索引 22 个符号：根因是 profile 根太窄。现在根级 `.pro` 引用 `../` 外部源码时，`init` 自动把 `project.root` 提升到共同父目录；同一项目从 22 符号变为 **1868 文件 / 9904 符号**（`COMMON/` 1455、`FIRMWARE/` 413）。
 7. 本机无 bge-m3，RAG 语义检索不可用（预期，非缺陷）。
 8. ◐ **已改进引导** 第二天子 CC 选择不新开 task/handoff，沿用第一天 state；审计链完整但当天产物在 `outA/`。conductor packet 现在明确提示：追问/细化走 `aiflow handoff add`，不新增 stage 也能留痕。
 
