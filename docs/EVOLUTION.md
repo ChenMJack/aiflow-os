@@ -212,6 +212,8 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **2026-12-05 中立复盘校正**：全面只读分析见 `docs/analysis/NEUTRAL_REVIEW_2026-12-05.md`。结论：功能面继续扩张的收益低于风险；当前顺序调整为“修 3 个安全缺口 + 环境对齐 → 真实日更 1–2 周 → 再按摩擦决定是否继续 harness/backlog”。Windows 包重建已完成；状态与下一步以 `docs/STATUS.md` §7.1 为准。
 
+**2026-12-05 A/B 两阶段校正**：D8007 V023b 同任务实测（aiflow conductor vs 纯 CC）。首次分析质量打平（A 57k tokens/45 calls/223s，B 90k/51/208s）；隔天续接纯 CC 更省（A 66k/34/174s，B 52k/18/180s），两臂都 0 重复提问且无需重扫。结论：aiflow 无稳定质量优势，价值在零写入/角色分离/审计/恢复入口，未证明“第二次进入更快”。详见 `docs/analysis/AB_TEST_2026-12-05.md`。下一步仍是真实日更；暂缓新增功能。
+
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
 
 ---
