@@ -22,6 +22,8 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -68,7 +70,26 @@ def _paths(
     }
 
 
-def _command(script: Path, policy: Path) -> str:
+def _command(
+    script: Path,
+    policy: Path,
+    *,
+    os_name: str | None = None,
+    python_exe: str | None = None,
+) -> str:
+    """生成 hook 命令。
+
+    POSIX 继续用 PATH 上的 `python3`（可移动、无需写死 runtime 路径）；
+    Windows 没有 `python3`（绿色 runtime 只有 `python.exe`），必须用当前
+    解释器的绝对路径，否则 write guard 会静默失效。
+    """
+    name = os_name or os.name
+    if name == "nt":
+        exe = python_exe or sys.executable
+        # list2cmdline 按 cmd.exe 规则给含空格的路径加引号。
+        return subprocess.list2cmdline([
+            exe, "-I", str(script), "--policy", str(policy),
+        ])
     return (
         f"python3 -I {shlex.quote(str(script))} "
         f"--policy {shlex.quote(str(policy))}"

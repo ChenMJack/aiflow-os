@@ -682,3 +682,25 @@ def test_guard_bypass_audits_allowed_write_after_denial(tmp_path):
         for line in (tmp_path / "logs" / "write-guard.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert any(row.get("bypass") is True and row["decision"] == "allow" for row in rows)
+
+
+# ---------- hook 命令的平台入口（Windows 无 python3） ----------
+
+def test_hook_command_posix_uses_python3(tmp_path):
+    cmd = hooks_tool._command(
+        tmp_path / "write_guard.py", tmp_path / "write-policy.json",
+        os_name="posix",
+    )
+    assert cmd.startswith("python3 -I ")
+    assert "--policy" in cmd
+
+
+def test_hook_command_windows_uses_absolute_python(tmp_path):
+    exe = r"C:\Green Runtime\python\python.exe"
+    cmd = hooks_tool._command(
+        tmp_path / "write_guard.py", tmp_path / "write-policy.json",
+        os_name="nt", python_exe=exe,
+    )
+    assert cmd.startswith(f'"{exe}"')
+    assert "-I" in cmd and "--policy" in cmd
+    assert not cmd.startswith("python3")

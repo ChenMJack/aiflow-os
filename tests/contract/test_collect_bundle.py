@@ -87,6 +87,31 @@ def test_collect_writes_tool_side_bundle(tmp_path, monkeypatch):
     assert after == before, "collect 不得写项目目录"
 
 
+def test_collect_requests_raw_logs_for_local_bundle(tmp_path, monkeypatch):
+    """本地证据 artifact 保留原文；脱敏边界在模型可见路径（telemetry）。"""
+    collect = _collect_fn()
+    profile = _write_profile(tmp_path)
+
+    import aiflow.tools.collect as collect_mod
+
+    seen: dict[str, object] = {}
+
+    def fake_service(*a, **k):
+        seen["service"] = k.get("redact_logs")
+        return make_success("service_logs", data={}, raw_tail="journal line\n")
+
+    def fake_dmesg(*a, **k):
+        seen["dmesg"] = k.get("redact_logs")
+        return make_success("dmesg", data={}, raw_tail="dmesg line\n")
+
+    monkeypatch.setattr(collect_mod, "service_logs", fake_service)
+    monkeypatch.setattr(collect_mod, "dmesg", fake_dmesg)
+
+    r = collect(str(profile))
+    assert r.ok, r.to_dict()
+    assert seen == {"service": False, "dmesg": False}
+
+
 def test_collect_skips_without_host_or_service(tmp_path):
     collect = _collect_fn()
     p = tmp_path / "profile.yaml"

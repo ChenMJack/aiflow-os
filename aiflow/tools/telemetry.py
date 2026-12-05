@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import shlex
 
+from aiflow.core.redact import redact
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.tools.ssh import ssh_run
 
@@ -35,9 +36,27 @@ def _parse_lines(lines) -> int | None:
     return value
 
 
+def _redact_result(result: ToolResult, enabled: bool) -> ToolResult:
+    """回传给模型/调用方前脱敏。
+
+    `enabled=False` 只用于本地证据 artifact（collect bundle）：设计上本地保留
+    原文，由 redact.py 的“发给模型前脱敏”边界负责；MCP logs / CLI / debug
+    节点等模型可见路径默认开启。
+    """
+    if not enabled:
+        return result
+    if isinstance(result.raw_tail, str) and result.raw_tail:
+        result.raw_tail = redact(result.raw_tail).text
+    for key in ("logs", "stdout", "stderr"):
+        value = result.data.get(key)
+        if isinstance(value, str) and value:
+            result.data[key] = redact(value).text
+    return result
+
+
 def service_logs(
     profile_path: str, service: str, lines: int = 100,
-    since: str | None = None,
+    since: str | None = None, *, redact_logs: bool = True,
 ) -> ToolResult:
     """拉取 systemd 服务的日志。since 非空时只取该时间之后的日志（journalctl --since）。"""
     since_clean = (since or "").strip()
@@ -69,21 +88,23 @@ def service_logs(
             cmd_fallback = f"systemctl status {svc} -n {lines_clean} --no-pager"
             r = ssh_run(profile_path, cmd_fallback)
             if not r.ok:
-                return r
+                return _redact_result(r, redact_logs)
         else:
-            return r
+            return _redact_result(r, redact_logs)
 
     # 无论首发还是回退，都统一包装成 service_logs 结构
-    return make_success(
+    return _redact_result(make_success(
         "service_logs",
         data={"service": service_clean, "lines": lines_clean, "since": since_clean or None,
               "logs": r.data.get("stdout", "")},
         raw_tail=r.raw_tail,
         policy_decision=r.policy_decision,
-    )
+    ), redact_logs)
 
 
-def dmesg(profile_path: str, lines: int = 100) -> ToolResult:
+def dmesg(
+    profile_path: str, lines: int = 100, *, redact_logs: bool = True,
+) -> ToolResult:
     """拉取内核日志。"""
     lines_clean = _parse_lines(lines)
     if lines_clean is None:
@@ -95,11 +116,11 @@ def dmesg(profile_path: str, lines: int = 100) -> ToolResult:
     r = ssh_run(profile_path, cmd)
 
     if not r.ok:
-        return r
+        return _redact_result(r, redact_logs)
 
-    return make_success(
+    return _redact_result(make_success(
         "dmesg",
         data={"lines": lines_clean, "logs": r.data.get("stdout", "")},
         raw_tail=r.raw_tail,
         policy_decision=r.policy_decision,
-    )
+    ), redact_logs)

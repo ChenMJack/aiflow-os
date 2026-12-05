@@ -11,6 +11,7 @@ propose_fix（10d）、deploy、summarize、locate（二次检索）。
 from __future__ import annotations
 
 import hashlib
+import shlex
 import subprocess
 import time
 from pathlib import Path
@@ -275,8 +276,25 @@ def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
     ctx = policy.ActionContext(action="build", command=command)
     if policy.check(ctx).action == "deny":
         return {"ok": False, "reason": "policy denied native build command"}
+    # 与 tools/build.py 的 command 分支保持一致：拒绝 shell 元字符，
+    # 按 argv 执行（shell=False），多命令构建改用 build.native.steps。
+    from aiflow.tools.build import _find_shell_meta
+
+    meta = _find_shell_meta(str(command))
+    if meta:
+        return {
+            "ok": False,
+            "reason": (
+                f"native command contains shell metacharacter {meta!r}; "
+                "use build.native.steps (argv list) instead of shell chaining"
+            ),
+        }
     try:
-        pr = run_capture(command, cwd=root, shell=True, capture_output=True, timeout=timeout)
+        argv = shlex.split(str(command))
+    except ValueError as e:
+        return {"ok": False, "reason": f"cannot parse native command: {e}"}
+    try:
+        pr = run_capture(argv, cwd=root, shell=False, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"ok": False, "reason": "native command timed out"}
     if pr.returncode != 0:

@@ -133,7 +133,9 @@ def collect(
                     "path": None, "bytes": 0,
                 })
                 continue
-            result = service_logs(profile_path, service, lines=lines)
+            # 本地证据 artifact 保留原文（redact.py 的边界是“发给模型前”）；
+            # collect 返回给模型的是 summary，不含日志正文。
+            result = service_logs(profile_path, service, lines=lines, redact_logs=False)
             if not result.ok:
                 entries.append({
                     "source": source, "ok": False,
@@ -159,7 +161,7 @@ def collect(
                     "path": None, "bytes": 0,
                 })
                 continue
-            result = dmesg(profile_path, lines=lines)
+            result = dmesg(profile_path, lines=lines, redact_logs=False)
             if not result.ok:
                 entries.append({
                     "source": source, "ok": False,

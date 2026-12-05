@@ -83,3 +83,35 @@ def test_service_logs_rejects_bad_lines():
         r = telemetry.service_logs("/p.yaml", "mysvc", lines="10; rm -rf /")
     assert not r.ok
     assert mock_run.call_count == 0
+
+
+# ---------- 日志回传脱敏（模型可见路径） ----------
+
+def test_service_logs_redacts_secrets_by_default():
+    fake = make_success(
+        "ssh_run",
+        data={"stdout": "password=supersecretpassword123\nconnect 192.168.1.7\n"},
+    )
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake):
+        r = telemetry.service_logs("/p.yaml", "mysvc")
+    assert r.ok
+    assert "supersecretpassword123" not in r.data["logs"]
+    assert "192.168.1.7" not in r.data["logs"]
+    assert "<INTERNAL_IP>" in r.data["logs"]
+
+
+def test_service_logs_can_keep_raw_for_local_artifact():
+    fake = make_success("ssh_run", data={"stdout": "password=supersecretpassword123\n"})
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake):
+        r = telemetry.service_logs("/p.yaml", "mysvc", redact_logs=False)
+    assert r.ok
+    assert "supersecretpassword123" in r.data["logs"]
+
+
+def test_dmesg_redacts_private_ip_by_default():
+    fake = make_success("ssh_run", data={"stdout": "[0.0] boot from 10.1.2.3\n"})
+    with patch("aiflow.tools.telemetry.ssh_run", return_value=fake):
+        r = telemetry.dmesg("/p.yaml", lines=20)
+    assert r.ok
+    assert "10.1.2.3" not in r.data["logs"]
+    assert "<INTERNAL_IP>" in r.data["logs"]
