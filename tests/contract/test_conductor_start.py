@@ -690,6 +690,31 @@ def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
     assert f"handoffs/{task}/architecture-scope.md" in last["artifacts"]
 
 
+def test_stage_finish_report_with_frontmatter_does_not_duplicate(tmp_path):
+    """角色报告自带的 frontmatter 不应与 stage-start 的叠加成两份。"""
+    vault, _task, out = _scope_stage(tmp_path)
+    report = tmp_path / "report.md"
+    report.write_text(
+        "---\n"
+        "author_role: architect\n"
+        "status: ready_for_review\n"
+        "report_marker: remove-me\n"
+        "---\n"
+        "# real report\n\nbody\n",
+        encoding="utf-8",
+    )
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    text = out.read_text(encoding="utf-8")
+    assert text.count("---\n") == 2  # 只有一组 frontmatter
+    assert text.startswith("---\n")
+    assert "report_marker" not in text  # 报告自己的 frontmatter 被剥离
+    assert "# real report" in text
+
+
 def test_stage_finish_report_replaces_placeholder_without_flag(tmp_path):
     vault, _task, out = _scope_stage(tmp_path)
     report = tmp_path / "report.md"

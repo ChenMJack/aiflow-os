@@ -1031,8 +1031,11 @@ def conductor_stage_finish(
             body = text
             frontmatter_repaired = True
             notes.append(f"{path.name}: frontmatter missing; repaired with defaults")
-        if path == report_target:
-            body = report_text if report_text is not None else body
+        if path == report_target and report_text is not None:
+            # 角色报告本身可能带 frontmatter；只取其正文，避免与 stage-start
+            # 的 frontmatter 叠加成两份（验收测试发现）。
+            report_fm, report_body = _frontmatter(report_text)
+            body = report_body if report_fm else report_text
         is_ph = status in _REVIEW_STATUSES and _is_placeholder(body)
         if is_ph and not allow_placeholder:
             errors.append(
