@@ -263,3 +263,20 @@ def test_recall_memory_rag_boosts_and_marks_source(tmp_path, monkeypatch):
     assert memory
     assert "memory-rag" in memory[0]["sources"]
     assert memory[0]["vector_score"] == 0.9
+
+
+def test_recall_skips_superseded_memory(tmp_path):
+    from aiflow.tools.memory_store import append_memory, supersede_memory
+
+    vault, data, _workspace = _setup(tmp_path)
+    record = append_memory(
+        "proj", type="risk", summary="UART R1", anchors=["uart"],
+        vault_root=vault,
+    ).data["record"]
+
+    first = recall("proj", "uart", vault_root=vault, data_root=data)
+    assert any(m.get("memory_id") == record["id"] for m in first.data["results"])
+
+    supersede_memory("proj", record["id"], vault_root=vault, dry_run=False)
+    second = recall("proj", "uart", vault_root=vault, data_root=data)
+    assert not any(m.get("memory_id") == record["id"] for m in second.data["results"])

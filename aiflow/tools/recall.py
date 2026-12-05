@@ -458,6 +458,8 @@ def _memory_matches(
         path = project_dir / "knowledge" / "memory.jsonl"
         records = _memory_records(project_dir)
         for index, record in enumerate(records):
+            if str(record.get("status") or "active") == "superseded":
+                continue
             anchors = [str(a).lower() for a in (record.get("anchors") or [])]
             evidence = [str(e).lower() for e in (record.get("evidence_refs") or [])]
             text = " ".join(

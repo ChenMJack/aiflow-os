@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from aiflow.core.paths import default_vault_root
@@ -99,6 +100,15 @@ def _read_records(path: Path) -> list[dict]:
     return records
 
 
+def _default_review_at(memory_type: str, created: datetime) -> str:
+    days = 90 if memory_type in {"decision", "risk"} else 180
+    return (created + timedelta(days=days)).date().isoformat()
+
+
+def _is_active(record: dict) -> bool:
+    return str(record.get("status") or "active") != "superseded"
+
+
 def _record_hash(record: dict) -> str:
     payload = "|".join(
         [
@@ -123,6 +133,8 @@ def append_memory(
     role: str = "",
     evidence_refs: list[str] | None = None,
     confidence: str = "inferred",
+    review_at: str | None = None,
+    status: str = "active",
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
@@ -150,6 +162,8 @@ def append_memory(
         "evidence_refs": [str(x) for x in (evidence_refs or []) if str(x).strip()],
         "created_at": now.isoformat(timespec="seconds"),
         "confidence": confidence,
+        "status": status,
+        "review_at": review_at or _default_review_at(type, now),
     }
     record["hash"] = _record_hash(record)
 
@@ -186,19 +200,26 @@ def recent_memory(
     *,
     limit: int = 8,
     vault_root: str | Path | None = None,
+    include_superseded: bool = False,
 ):
-    """最近 N 条记忆（新→旧）。"""
+    """最近 N 条记忆（新→旧）；默认跳过 superseded。"""
     project_dir, err = _project_dir(project, vault_root)
     if err:
         return _failure(err)
     assert project_dir is not None
     path = project_dir / "knowledge" / "memory.jsonl"
-    records = _read_records(path)
+    all_records = _read_records(path)
+    records = all_records if include_superseded else [r for r in all_records if _is_active(r)]
     limit = max(0, int(limit))
     selected = list(reversed(records[-limit:])) if limit else []
     return make_success(
         TOOL_NAME,
-        data={"path": str(path), "count": len(records), "records": selected},
+        data={
+            "path": str(path),
+            "count": len(records),
+            "total": len(all_records),
+            "records": selected,
+        },
     )
 
 _SECTION_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
@@ -346,4 +367,105 @@ def load_memory(project: str, *, vault_root: str | Path | None = None):
     return make_success(
         TOOL_NAME,
         data={"path": str(path), "count": len(records), "records": records},
+    )
+
+
+def _rewrite_records(path: Path, records: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def supersede_memory(
+    project: str,
+    memory_id: str,
+    *,
+    by: str | None = None,
+    reason: str = "",
+    vault_root: str | Path | None = None,
+    dry_run: bool = True,
+):
+    """把一条记忆标记为 superseded；默认 dry-run，--yes 才写。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    path = project_dir / "knowledge" / "memory.jsonl"
+    records = _read_records(path)
+    ids = {str(r.get("id") or "") for r in records}
+    if memory_id not in ids:
+        return _failure(
+            f"memory id not found: {memory_id}",
+            actions=[f"check {path}"],
+        )
+    if by and by not in ids:
+        return _failure(
+            f"replacement memory id not found: {by}",
+            actions=[f"check {path}"],
+        )
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    updated: dict | None = None
+    for record in records:
+        if str(record.get("id") or "") == memory_id:
+            record["status"] = "superseded"
+            record["superseded_by"] = by or ""
+            record["superseded_at"] = now
+            record["supersede_reason"] = reason
+            updated = record
+            break
+    assert updated is not None
+    if dry_run:
+        return make_success(
+            TOOL_NAME,
+            data={"path": str(path), "record": updated, "dry_run": True},
+        )
+    _rewrite_records(path, records)
+    return make_success(
+        TOOL_NAME,
+        data={"path": str(path), "record": updated, "dry_run": False},
+    )
+
+
+def due_memory(
+    project: str,
+    *,
+    today: str | None = None,
+    vault_root: str | Path | None = None,
+):
+    """列出 review_at 已到期（<= today）的 active 记忆。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    path = project_dir / "knowledge" / "memory.jsonl"
+    if today:
+        try:
+            cutoff = date.fromisoformat(today)
+        except ValueError:
+            return _failure(f"invalid --today date: {today!r}; expected YYYY-MM-DD")
+    else:
+        cutoff = datetime.now().astimezone().date()
+
+    due: list[dict] = []
+    for record in _read_records(path):
+        if not _is_active(record):
+            continue
+        review = str(record.get("review_at") or "").strip()
+        if not review:
+            try:
+                created = datetime.fromisoformat(str(record.get("created_at") or ""))
+                review = _default_review_at(str(record.get("type") or "summary"), created)
+            except (TypeError, ValueError):
+                continue
+        try:
+            if date.fromisoformat(review) <= cutoff:
+                due.append(record)
+        except ValueError:
+            continue
+    due.sort(key=lambda r: str(r.get("review_at") or ""))
+    return make_success(
+        TOOL_NAME,
+        data={"path": str(path), "today": cutoff.isoformat(), "count": len(due), "records": due},
     )

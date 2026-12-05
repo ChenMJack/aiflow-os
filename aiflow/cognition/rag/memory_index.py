@@ -43,7 +43,10 @@ def build_memory_index(
     source = load_memory(project, vault_root=vault_root)
     if not source.ok:
         return source
-    records = source.data.get("records") or []
+    records = [
+        r for r in (source.data.get("records") or [])
+        if str(r.get("status") or "active") != "superseded"
+    ]
     path = memory_db_path(project)
     if not records:
         return make_success(
