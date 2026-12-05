@@ -71,6 +71,11 @@ class DoctorReport:
             return True
         return bool(self.ready.get("fully_ready", True))
 
+    @property
+    def blocking_items(self) -> list[str]:
+        """warn/fail 项名；用于解释 `fully_ready=true` 但整体仍需注意。"""
+        return [i.name for i in self.items if i.status in ("warn", "fail")]
+
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
             "ok": self.ok,
@@ -514,6 +519,9 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         "optional": optional,
         "unknown": unknowns,
         "fully_ready": len(missing) == 0,
+        # fully_ready 只表示 profile 字段齐全；环境 warn/fail 仍会让
+        # ready_ok=False。列出阻断项，避免 JSON 看起来自相矛盾。
+        "blocked_by": report.blocking_items,
     }
 
 

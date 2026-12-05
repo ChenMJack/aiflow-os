@@ -102,3 +102,28 @@ def test_suggest_resumes_active_stage(tmp_path):
     assert rec["role"] == "architect"
     assert "--intent" not in rec["command"]
     assert r.data["detected"]["active_stage"] == "scope"
+
+
+def test_suggest_project_resolves_profile_from_state(tmp_path, monkeypatch):
+    """`--project` 已 attach 时，无需再传 --profile。"""
+    root, data, profile = _profile(tmp_path)
+    vault = tmp_path / "vault"
+    seed_vault(vault)
+    attached = attach_project(
+        root, name="proj", vault_root=vault, data_root=data,
+        profile_path=profile,
+    )
+    assert attached.ok, attached.to_dict()
+
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    r = conductor_suggest(
+        project="proj",
+        vault_root=str(vault),
+        data_root=str(tmp_path / "empty_data"),
+    )
+    assert r.ok, r.to_dict()
+    assert r.data["recommended"]["action"] == "start"
+    assert r.data["recommended"]["playbook"] == "existing_code_onboarding"

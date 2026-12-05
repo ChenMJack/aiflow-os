@@ -34,6 +34,29 @@ from aiflow.tools.installer_integrity import check_integrity, repair_integrity, 
 
 TOOL_NAME = "installer"
 _MAX_BODY = 64 * 1024
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _host_name(host_header: str) -> str:
+    host = (host_header or "").strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end != -1 else host
+    return host.split(":", 1)[0]
+
+
+def _host_allowed(host_header: str) -> bool:
+    """防 DNS rebinding：只接受 loopback Host。"""
+    return _host_name(host_header) in _LOOPBACK_HOSTS
+
+
+def _origin_allowed(origin: str) -> bool:
+    """有 Origin 时只接受 loopback 来源（无 Origin 的表单提交放行）。"""
+    origin = (origin or "").strip().lower()
+    if not origin:
+        return True
+    parts = urllib.parse.urlsplit(origin)
+    return parts.scheme in {"http", "https"} and (parts.hostname or "") in _LOOPBACK_HOSTS
 
 # 固定默认源：GitHub release v0.1.0（见 docs/PORTABLE_DISTRIBUTION.md §12）。
 RELEASE_TAG = "v0.1.0"
@@ -647,6 +670,11 @@ def create_installer_server(
             self._send(403, _layout("无权限", '<div class="card"><p class="bad">token 无效或缺失。</p></div>'))
 
         def do_GET(self):  # noqa: N802
+            if not _host_allowed(self.headers.get("Host", "")) or not _origin_allowed(
+                self.headers.get("Origin", "")
+            ):
+                self._send(403, _layout("无权限", '<div class="card"><p class="bad">仅允许本机访问。</p></div>'))
+                return
             path = urlsplit(self.path).path
             if path == "/healthz":
                 self._send(200, '{"ok": true}')
@@ -681,6 +709,11 @@ def create_installer_server(
             self._send(404, _layout("未找到", '<div class="card"><p>页面不存在。</p><p><a href="/">返回主页</a></p></div>'))
 
         def do_POST(self):  # noqa: N802
+            if not _host_allowed(self.headers.get("Host", "")) or not _origin_allowed(
+                self.headers.get("Origin", "")
+            ):
+                self._send(403, _layout("无权限", '<div class="card"><p class="bad">仅允许本机访问。</p></div>'))
+                return
             path = urlsplit(self.path).path
             form = self._form()
             if form is None:

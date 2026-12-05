@@ -47,6 +47,11 @@ def _render_ready(rd: dict) -> list[str]:
         lines.append("  Unknown:")
         for u in unknown:
             lines.append(f"    - {u}")
+    blocked = rd.get("blocked_by", [])
+    if blocked:
+        lines.append("  Blocked by (warn/fail):")
+        for name in blocked:
+            lines.append(f"    - {name}")
     return lines
 
 

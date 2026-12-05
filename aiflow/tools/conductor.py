@@ -27,7 +27,7 @@ from aiflow.core.result import make_failure, make_success
 from aiflow.core.role_guard import check_action, load_role
 from aiflow.core.schema_lite import validate as validate_schema
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
-from aiflow.core.vault_seed import ensure_vault_seeded
+from aiflow.core.vault_seed import ensure_vault_seeded, seed_source_dir
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.brief import brief
 from aiflow.tools.handoff import init_handoff
@@ -198,6 +198,16 @@ def _load_playbook(name: str, vault: Path) -> tuple[dict | None, str | None]:
     if not _PLAYBOOK_RE.fullmatch(name or ""):
         return None, f"invalid playbook name: {name!r}"
     path = vault / "playbooks" / f"{name}.yaml"
+    if not path.is_file():
+        # 首次使用 / --dry-run：vault 还没有 playbooks 时，从只读模板读取，
+        # 让 packet 能产出；真正落盘仍由 ensure_vault_seeded 负责。
+        seed_path = seed_source_dir() / "playbooks" / f"{name}.yaml"
+        vault_playbooks = vault / "playbooks"
+        vault_has_playbooks = vault_playbooks.is_dir() and any(
+            vault_playbooks.glob("*.yaml")
+        )
+        if seed_path.is_file() and not vault_has_playbooks:
+            path = seed_path
     if not path.is_file():
         return None, (
             f"playbook not found: {path} (vault root: {vault}; "
@@ -1773,6 +1783,20 @@ def conductor_suggest(
     else:
         found = resolve_profile_path(Path.cwd())
         pp = Path(found) if found else None
+        if pp is None and project:
+            # `--project` 已在 vault 里 attach 过时，从 state.execution.profile
+            # 解析，避免要求用户再传 --profile（与 conductor status 的体验一致）。
+            vault = _vault_root(vault_root)
+            st = load_state(project, vault_root=vault)
+            if st.ok:
+                execution = ((st.data["state"].get("project") or {}).get("execution") or {})
+                raw = str(execution.get("profile") or "").strip()
+                if raw:
+                    candidate = Path(raw).expanduser()
+                    if not candidate.is_absolute():
+                        candidate = (vault / "projects" / project / candidate).resolve()
+                    if candidate.is_file():
+                        pp = candidate
         if pp is None:
             pp = _profile_in_data_root(data_root, Path.cwd())
     if pp is None or not pp.is_file():

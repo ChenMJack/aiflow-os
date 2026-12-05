@@ -218,6 +218,28 @@ def test_ready_ok_false_when_item_warns():
     assert r.ready_ok is False
 
 
+def test_blocking_items_explains_fully_ready_but_not_ready():
+    r = DoctorReport()
+    r.add("python", "ok", "")
+    r.add("toolchain", "warn", "no toolchain configured")
+    r.add("profile", "fail", "profile not found")
+    assert r.blocking_items == ["toolchain", "profile"]
+
+
+def test_render_ready_shows_blocked_by():
+    from aiflow.doctor.report import render
+
+    r = DoctorReport()
+    r.add("toolchain", "warn", "no toolchain configured")
+    r.ready = {
+        "missing": [], "optional": [], "unknown": [], "fully_ready": True,
+        "blocked_by": ["toolchain"],
+    }
+    text = render(r)
+    assert "Blocked by (warn/fail):" in text
+    assert "toolchain" in text
+
+
 def test_render_summary_uses_ready_not_items():
     r = DoctorReport()
     r.add("python", "ok", "Python 3.11")

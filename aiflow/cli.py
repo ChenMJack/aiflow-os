@@ -535,6 +535,8 @@ def _build_parser() -> argparse.ArgumentParser:
     role_sub = sp_role.add_subparsers(dest="role_cmd", metavar="<subcommand>", required=True)
     sp_role_list = role_sub.add_parser("list", help="list roles under vault/roles")
     sp_role_list.add_argument("--vault-root", default=None)
+    sp_role_list.add_argument("--json", action="store_true",
+                              help="accepted for consistency (list always emits JSON)")
     sp_role_show = role_sub.add_parser("show", help="show one role.yaml")
     sp_role_show.add_argument("name")
     sp_role_show.add_argument("--vault-root", default=None)
@@ -574,6 +576,8 @@ def _build_parser() -> argparse.ArgumentParser:
     playbook_sub = sp_playbook.add_subparsers(dest="playbook_cmd", metavar="<subcommand>", required=True)
     sp_pb_list = playbook_sub.add_parser("list", help="list playbooks under vault/playbooks")
     sp_pb_list.add_argument("--vault-root", default=None)
+    sp_pb_list.add_argument("--json", action="store_true",
+                            help="accepted for consistency (list always emits JSON)")
     sp_pb_show = playbook_sub.add_parser("show", help="show one playbook yaml")
     sp_pb_show.add_argument("name")
     sp_pb_show.add_argument("--vault-root", default=None)
@@ -821,6 +825,8 @@ def _build_parser() -> argparse.ArgumentParser:
     pack_sub = sp_pack.add_subparsers(dest="pack_cmd", metavar="<subcommand>", required=True)
     sp_pack_list = pack_sub.add_parser("list", help="list packs under packs/")
     sp_pack_list.add_argument("--root", default=None)
+    sp_pack_list.add_argument("--json", action="store_true",
+                              help="accepted for consistency (list always emits JSON)")
     sp_pack_show = pack_sub.add_parser("show", help="show one pack.yaml")
     sp_pack_show.add_argument("name")
     sp_pack_show.add_argument("--root", default=None)

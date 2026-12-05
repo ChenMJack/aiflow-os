@@ -1,6 +1,7 @@
 """体验层：引导式本地安装/卸载向导。"""
 from __future__ import annotations
 
+import http.client
 import json
 import platform
 import sys
@@ -506,3 +507,43 @@ def test_online_rag_download(installer, tmp_path, monkeypatch):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+# ---------- Host / Origin 防 DNS rebinding ----------
+
+def test_host_and_origin_guard_helpers():
+    from aiflow.tools.installer_server import _host_allowed, _origin_allowed
+
+    assert _host_allowed("127.0.0.1:8768")
+    assert _host_allowed("localhost:8768")
+    assert _host_allowed("[::1]:8768")
+    assert not _host_allowed("evil.example:8768")
+
+    assert _origin_allowed("")
+    assert _origin_allowed("http://127.0.0.1:8768")
+    assert _origin_allowed("http://localhost:8768")
+    assert not _origin_allowed("http://evil.example")
+
+
+def test_get_rejects_non_loopback_host(installer):
+    port, _home, _root = installer
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.request("GET", "/", headers={"Host": "evil.example:8768"})
+        response = conn.getresponse()
+        assert response.status == 403
+        response.read()
+    finally:
+        conn.close()
+
+
+def test_post_rejects_cross_origin(installer):
+    port, _home, _root = installer
+    body = urllib.parse.urlencode({"token": TOKEN}).encode()
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/check", data=body, method="POST",
+        headers={"Origin": "http://evil.example"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        urllib.request.urlopen(req, timeout=5)
+    assert exc.value.code == 403

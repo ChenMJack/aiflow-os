@@ -982,3 +982,17 @@ def test_conductor_start_autostarts_ui_when_enabled(tmp_path, monkeypatch):
     assert calls["open_browser"] is True
     assert calls["port"] == 8777
     assert r.data["ui"]["open_url"].endswith("/session/demo")
+
+
+def test_dry_run_on_fresh_vault_uses_seed_template(tmp_path):
+    """空 vault + --dry-run：不落盘，但能读到 seed 模板并产出 packet。"""
+    _root, data, profile, _vault = _setup(tmp_path)
+    fresh = tmp_path / "fresh_vault"
+    fresh.mkdir()
+
+    r = _start(profile, data, fresh, dry_run=True)
+
+    assert r.ok, r.to_dict()
+    assert r.data["playbook"] == "existing_code_onboarding"
+    assert "existing_code_onboarding" in r.data["packet"]
+    assert not (fresh / "playbooks" / "existing_code_onboarding.yaml").exists()

@@ -318,6 +318,13 @@ def test_cli_role_and_playbook(tmp_path, capsys):
     assert rc == 0 and payload["data"]["roles"][0]["name"] == "demo"
     assert payload["data"]["roles"][0]["purpose"] == "demo role"
 
+    # `--json` 与默认输出一致（避免与 skills list 的用法冲突）。
+    rc = main(["role", "list", "--vault-root", str(vault), "--json"])
+    assert rc == 0 and json.loads(capsys.readouterr().out.strip())["ok"] is True
+
+    rc = main(["playbook", "list", "--vault-root", str(vault), "--json"])
+    assert rc == 0 and json.loads(capsys.readouterr().out.strip())["ok"] is True
+
     rc = main(["role", "validate", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["ok"] is True
