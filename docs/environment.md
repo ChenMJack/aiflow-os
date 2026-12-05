@@ -200,6 +200,22 @@ aiflow 采用完全便携的绿色架构，所有重型资产（模型、索引�
 3. **容错机制**：`embedder.py` 若发现离线模型损坏，会自动降级为在线下载或 ModelScope 下载。
 4. **RAG 配件包**：在安装器第 2 步在线下载或选择离线 addon/模型；也可用 `runtime/aiflow runtime add-rag --from <addon> --model-from <models> --yes`。模型会落到 `data/models/bge-m3`（已存在则保留）；addon 仅 CPU wheels，不拉 nvidia/triton。
 
+### 10. RAG/模型内存安全（2026-12-05）
+
+> 背景：本机是 VMware 虚拟机，7.7G 内存 + 1.4G swap；VS Code/Pylance + QtCreator + bge-m3（约 2.2–2.5G）同时存在时会接近上限。上一轮出现 snapd watchdog/VM 输入卡顿，没有 OOM 记录；需要先控制 aiflow 这边的内存峰值。
+
+1. **加载前护栏**：`aiflow/cognition/rag/embedder.py` 在导入 torch/sentence-transformers 前读取 `MemAvailable`；低于阈值直接拒绝，不加载模型。默认 `AIFLOW_RAG_MIN_FREE_MB=4000`；`0` 关闭（不建议）。Linux 有 `/proc/meminfo` 时检查；Windows 暂不阻塞（仍受限线程设置）。
+2. **线程限制**：默认 `AIFLOW_RAG_THREADS=2`，同时设置 `OMP/MKL/OPENBLAS/NUMEXPR_NUM_THREADS` 与 `torch.set_num_threads`，降低加载/编码的 CPU 峰值。
+3. **重操作**：`aiflow project memory index`、`aiflow recall --rag`、`aiflow rag index` 会加载模型；日常用 `aiflow resume` / 词法 `recall`（秒级、不加载模型）。内存不足时先关 VS Code/QtCreator。
+4. **现场采样**（手动启动，低开销）：
+   ```bash
+   nohup nice -n 19 ionice -c3 scripts/sysmon.sh >/dev/null 2>&1 &
+   tail -f ~/sysmon.log
+   ```
+   每 5 秒记录 `free/vmstat/top ps/snap changes/journal -k`；卡死后重启看 `~/sysmon.log`，判断是内存、swap、CPU、IO 还是某个进程。
+5. **持久 journal**：重启后先看 `journalctl -b -1 -k | grep -iE 'oom|hung|blocked|panic|watchdog'` 与 `journalctl -b -1 -p err`。
+6. **系统层**：snap 自动刷新可用 `sudo snap refresh --hold` 暂停；VM 加内存到 12–16G 或加 swap 是更根本的缓解；NetworkManager 的 `networking off` 需确认来源（13:44/13:47/14:22/14:25 有 root 进程发起）。
+
 ---
 
-_最后更新：2026-12-02｜P4-10 跨平台防复发清单；Current 布局为 vault/projects（记忆）+ data/workspaces（执行配置）；其余 §0 环境快照保持 2026-11-19。历史（2026-11-12）：合并自 `multi-system.md` 和 `env-and-testing.md`。_
+_最后更新：2026-12-05｜新增 §10 RAG/模型内存安全（护栏/线程/采样）；Current 布局为 vault/projects（记忆）+ data/workspaces（执行配置）；其余 §0 环境快照保持 2026-11-19。_

@@ -42,7 +42,8 @@
 |---|---|
 | 编译/build/qmake/交叉编译/工具链 | `docs/PROFILES.md`、`docs/environment.md` |
 | 部署/烧写/SSH/重启服务/preflight | `docs/PROFILES.md`、`docs/DEPLOY_PREFLIGHT.md`、`docs/WINDOWS.md` |
-| RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` |
+| RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` | `docs/environment.md` §10（内存护栏/线程/现场采样） |
+| 内存护栏/模型内存/sysmon/卡死现场 | `docs/environment.md` §10、`docs/STATUS.md` §5 | `scripts/sysmon.sh` |
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
 | git clone/根安装器/自动获取 runtime/开发即用 | `docs/ONBOARDING.md` §1.2、`docs/WINDOWS.md` §3.1、`docs/PORTABLE_DISTRIBUTION.md` §2C |
 | 本体包/配置包/跨平台发布/为什么两边都要测 | `docs/PORTABLE_DISTRIBUTION.md` §2C、`docs/STATUS.md` §3 |
