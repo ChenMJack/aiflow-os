@@ -107,7 +107,7 @@
 ## 6. 代码面
 
 - `aiflow/` 39,954 行；`tools/` 25,415 行，但执行原语只占约 18%。
-- 热点：`cli.py` 3,587（`_build_parser` 约 1,180 行、181 个 add_parser/55 个顶层命令）、`conductor.py` 2,318、`edit_server.py` 1,832、`dashboard.py` 1,047、`career.py` 1,007。
+- 热点：`cli.py` 3,587（`_build_parser` 约 1,180 行、181 个 add_parser/55 个顶层命令；之后新增 `resume`，现 56）、`conductor.py` 2,318、`edit_server.py` 1,832、`dashboard.py` 1,047、`career.py` 1,007。
 - 分层穿透：`core/rag_env.py:56` → tools；`cognition/analyze.py:23` → tools 私有；`doctor/checks.py:303` → tools 私有；`tools/conductor.py:20` → cognition/doctor。
 - 重复：`_failure` 28 处、`_vault_root` 20 处、`_atomic_write_text` 13 处；4 套 HTTP 服务各自实现 loopback/token/转义；`installer_server.py:312` 重复 `_esc`。
 - 死代码：旧 autonomous 节点仍注册；`deploy_ssh` 的 rollback_cmd 配置未兑现。

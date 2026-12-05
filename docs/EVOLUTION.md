@@ -30,7 +30,7 @@
 
 **已经有的（功能面）**
 - 12 个角色、7 条剧本、5 个行业包；`role.yaml` + `SKILL.md` + `evals`。
-- 10 个 MCP 工具 + 55 个顶层 CLI 子命令；build/run/deploy/serial/debug/logs/collect/RAG/adapter。
+- 10 个 MCP 工具 + 56 个顶层 CLI 子命令；build/run/deploy/serial/debug/logs/collect/RAG/adapter。
 - `vault/projects` 记忆、`handoffs/`、`state.yaml`、`events.jsonl`；write guard；export/import。
 - Linux + Windows 绿色纯净版；离线/可移植；当前测试基线见 `docs/STATUS.md` §3。
 
@@ -58,7 +58,7 @@
 
 ### J2. 功能面已经过宽，先补闭环与度量
 
-12 角色、7 剧本、55 个顶层 CLI 已经超过“被验证”的范围。继续加角色/剧本/pack 容易变成角色剧场。当前应优先：**自动建议 + 硬状态 + 记忆候选 + 可验证指标**。
+12 角色、7 剧本、56 个顶层 CLI 已经超过“被验证”的范围。继续加角色/剧本/pack 容易变成角色剧场。当前应优先：**自动建议 + 硬状态 + 记忆候选 + 可验证指标**。
 
 ### J3. 编排要“薄而硬”：不做重引擎，但关键状态要硬约束
 
