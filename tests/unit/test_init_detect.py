@@ -229,6 +229,14 @@ def test_find_build_markers_skips_build_artifact_dirs(tmp_path):
     assert r.data["project_type"] == "c-qmake"
 
 
+def test_init_warns_when_pro_references_parent_sources(tmp_path):
+    root = _p(tmp_path, "fw")
+    (root / "app.pro").write_text("SOURCES += ../SRC/main.c\nCONFIG -= qt\n")
+    r = init_project(str(root), output_dir=str(tmp_path / "ws"))
+    assert r.ok, r.to_dict()
+    assert any("outside the profile root" in g for g in r.data["gaps"])
+
+
 def test_detect_unknown(tmp_path):
     root = _p(tmp_path)
     (root / "readme.txt").write_text("hi")

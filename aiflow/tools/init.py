@@ -426,6 +426,13 @@ def _scan(
             r.gaps.append(
                 f"build.host.pro_file auto-detected: {nested.as_posix()} (verify)"
             )
+        # .pro 直接在 profile 根时，`../` 引用会落到根外；
+        # analyze/retrieve 只扫 profile.root，覆盖会不全。
+        if pros and "../" in _read_text_quiet(pros[0]):
+            r.gaps.append(
+                "build.host.pro_file references ../ outside the profile root; "
+                "analyze/retrieve may miss those sources; consider init at a common parent root"
+            )
         doc_qmake = _doc_qmake_candidates(project_dir)
         existing = [p for p in doc_qmake if Path(p).expanduser().is_file()]
         if len(existing) == 1:

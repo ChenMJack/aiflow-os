@@ -66,12 +66,12 @@
 
 1. ✅ **已修** `aiflow init` 只认项目根级构建文件；多版本目录根识别为 unknown。现在递归找构建标记时跳过 `build-*` 产物目录，`armA` 根可识别为 `c-qmake` 并自动填嵌套 `.pro`。
 2. ✅ **已修** `conductor start --dry-run` 缺 profile 直接失败。现在非 dry-run 以 cwd 自动 init；dry-run 返回不落盘的预览（项目类型/构建/剧本/下一步）。
-3. task id 必须是 `T-...` 格式，普通名字被拒（文档已有说明，未改）。
+3. ✅ **已修** task id 必须是 `T-...` 格式，普通名字被拒。现在自动补 `T-` 前缀并把非法字符转成 `-`；空 id 仍拒绝。
 4. ✅ **已修** `rules.md` frontmatter 未加引号的冒号被解析成 dict。`normalize_frontmatter_text` 现在会引用含 `: ` 的普通值和列表项。
 5. ✅ **已修** 角色 tool-call 预算按 task+role 累计；首次超限仍需 `--allow-budget`，接受后同一 task+role 的后续 stage 继承，不再重复要 flag。
 6. `aiflow analyze` 只索引 22 个符号：profile 根是 `FIRMWARE/D8007`，大部分源码在 `../SRC`、`../../COMMON`。
 7. 本机无 bge-m3，RAG 语义检索不可用（预期，非缺陷）。
-8. 第二天子 CC 选择不新开 task/handoff，沿用第一天 state；审计链完整但当天产物在 `outA/`。
+8. ◐ **已改进引导** 第二天子 CC 选择不新开 task/handoff，沿用第一天 state；审计链完整但当天产物在 `outA/`。conductor packet 现在明确提示：追问/细化走 `aiflow handoff add`，不新增 stage 也能留痕。
 
 ---
 
@@ -83,7 +83,7 @@
 4. **没有证明“第二次进入 aiflow 更快”**：第二天 A 更快，但那是因为风险更聚焦，不能单独归因于 aiflow；B 也只需读自己的笔记。
 5. **本轮 dogfooding 发现 7 条 aiflow 摩擦**，其中 `init` 根识别、`--dry-run` 不初始化、frontmatter 冒号、角色预算跨 stage 累计最值得修。
 
-**建议**：不据此加新功能。上述 4 条摩擦已于 2026-12-05 修复（Linux 1965 + 1；新增 6 条测试），未在 Windows 复跑；下一步继续真实项目日更 1–2 周，记录隔天恢复/重复解释/handoff 复用/零写入四指标。
+**建议**：不据此加新功能。上述摩擦已于 2026-12-05 修复（Linux 1968 + 1；新增 9 条测试），未在 Windows 复跑；下一步继续真实项目日更 1–2 周，记录隔天恢复/重复解释/handoff 复用/零写入四指标。
 
 ---
 

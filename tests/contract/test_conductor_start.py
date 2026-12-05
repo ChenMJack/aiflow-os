@@ -111,6 +111,7 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "不要再手工跑 brief/doctor/analyze" in packet
     assert "conductor stage start" in packet
     assert "conductor stage finish" in packet
+    assert "handoff add" in packet
     assert "规则来源" in packet and "built-in" in packet
     assert "role=conductor" in packet
     assert "state.role 保留上一个 worker 角色" in packet
@@ -1070,6 +1071,21 @@ def test_conductor_start_dry_run_previews_without_profile(tmp_path, monkeypatch)
     assert r.data["profile_missing"] is True
     assert not profile.exists()
     assert not (vault / "projects").exists()
+
+
+def test_conductor_start_accepts_user_task_id(tmp_path):
+    """用户给普通 task 名时自动补 T- 前缀，而不是拒绝。"""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, task="session1-onboarding")
+    assert r.ok, r.to_dict()
+    assert r.data["task"] == "T-session1-onboarding"
+
+
+def test_conductor_start_rejects_empty_task_id(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, task="!!!")
+    assert not r.ok
+    assert "invalid task id" in r.errors[0].message
 
 
 def test_conductor_start_does_not_auto_init_unknown_dir(tmp_path, monkeypatch):

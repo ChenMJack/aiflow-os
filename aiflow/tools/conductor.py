@@ -60,6 +60,7 @@ _ROLE_BY_INTENT = {
     "bug": "debugger",
 }
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_TASK_ID_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
 _CONFIDENCE_ALIASES = {
     "verified": "verified",
     "inferred": "inferred",
@@ -240,6 +241,16 @@ def _task_id(intent: str) -> str:
     return f"T-{intent.upper()}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
 
 
+def _normalize_task_id(raw: str) -> str:
+    """用户给的 task 名自动补 T- 前缀；非法字符转成 '-'。"""
+    value = raw.strip()
+    if not value:
+        return ""
+    if not value.startswith("T-"):
+        value = "T-" + re.sub(r"[^0-9A-Za-z-]+", "-", value).strip("-")
+    return value if _TASK_ID_RE.fullmatch(value) else ""
+
+
 def _unique_task_id(intent: str, project_dir: Path) -> str:
     """同秒新建 task 时追加 -2/-3，避免 handoff 目录冲突。"""
     base = _task_id(intent)
@@ -386,6 +397,10 @@ def _render_packet(
             f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
             f"--stage {next_stage.get('id')} --status ready_for_review --tool-calls <n> --tokens <n> --vault-root \"{vault}\"`"
         )
+    lines.append(
+        f"- 追问/细化（不新增 stage）：`aiflow handoff add --project {project_name} "
+        f"--task {task} --file <report> --vault-root \"{vault}\"`"
+    )
     lines.append(
         f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
     )
@@ -2303,6 +2318,15 @@ def conductor_start(
 
     # 5) task / handoff
     task_id = (task or "").strip()
+    if task_id:
+        task_id = _normalize_task_id(task_id)
+        if not task_id:
+            return _failure(
+                f"invalid task id: {task!r}",
+                actions=[
+                    "use letters/digits/hyphen; the T- prefix is added automatically",
+                ],
+            )
     if not task_id:
         active = str(project_state.get("active_task") or "").strip()
         same_playbook = str(project_state.get("playbook") or "").strip() == playbook_name
