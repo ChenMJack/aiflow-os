@@ -62,7 +62,7 @@
 | `python/`（内嵌解释器） | ❌ 每平台一份 | python-build-standalone 按 OS 下载 |
 | `pylib/`（依赖 wheel） | ❌ 每平台一份 | 如 Windows 的 pywin32 |
 | 启动器 / 安装器 | ❌ 每平台一份 | `aiflow.cmd`/`aiflow` + `aiflow-installer.cmd`/`aiflow-installer` |
-| RAG addon | ❌ 平台相关 | 目前只有 Linux 有默认资产 |
+| RAG addon | ❌ 平台相关 | Linux/Windows 各有默认资产，安装器按平台预填 |
 | bge-m3 模型 | ✅ 跨平台 | release 只发一份 |
 
 **结论**：源码通用，但**发布产物按平台各一份**；用户下载自己系统的包即可。Windows 与 Linux 都必须各自构建/测试/验收（跨平台门，见 `docs/STATUS.md` §3）。

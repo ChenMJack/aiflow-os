@@ -1,6 +1,6 @@
 # 新电脑 / 新公司使用手册（当前）
 
-> 层级：L2 操作｜状态：✅ 当前有效｜最后更新：2026-12-02
+> 层级：L2 操作｜状态：✅ 当前有效｜最后更新：2026-12-05
 > 本文合并旧 `docs/archive/onboarding-legacy/PLAYBOOK_NEW_COMPANY.md` + `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md` 的当前流程；完整命令/历史日志在 `docs/archive/onboarding-legacy/`。
 > 目标：用户不敲命令；主 CC 给选项/执行/验证；公司项目零写入。
 
@@ -51,10 +51,10 @@ cd aiflow-os
 4. 浏览器打开 `127.0.0.1:8768` 向导：完整性检查 → 安装 → 注册 MCP/skills。
 5. RAG 可选：第 2 步在线下载，或选择离线 addon/模型包。
 
-> **数据位置**：仓库模式下 `vault/`、`data/` 在仓库根；release 模式下在 `runtime/app/vault`、`runtime/app/data`。两者都在 `.gitignore` 里，`git pull` 不会动；只有**替换/删除整个目录**时才会丢。需要换包时先备份这两个目录，或用 `aiflow setup --default-workspace <目录>` 外置。
+> **数据位置**：仓库模式下 `vault/`、`data/` 在仓库根；release 模式下在 `runtime/app/vault`、`runtime/app/data`。两者都在 `.gitignore` 里，`git pull` 不会动；只有**替换/删除整个目录**时才会丢。需要换包时先备份这两个目录，或用 `./runtime/aiflow setup --default-workspace <目录>` 外置。
 > **卸载**：向导移除 MCP/skills；git 模式删除仓库目录，release 模式删除解压目录。外置的 vault/data 保留。
 > **内网/公司网络**：把 runtime 包 + 可选 RAG 包拷到 U 盘，用 `./aiflow-installer --runtime-zip <包>`；不需要 pip、不需要系统 Python。
-> **Windows**：构建/验收见 `docs/WINDOWS.md`；RAG addon 目前需离线包或手填 URL。
+> **Windows**：绿色纯净版与 Windows RAG addon 均已发布；在线安装会按平台自动预填 addon URL。构建/验收见 `docs/WINDOWS.md`。
 
 ### 1.3 注册 MCP + skills
 
@@ -71,9 +71,9 @@ cd aiflow-os
 ### 1.4 指定持久工作集（推荐）
 
 ```bash
-aiflow setup --default-workspace /path/to/workspace
+./runtime/aiflow setup --default-workspace /path/to/workspace
 # 要求 <workspace>/vault 与 <workspace>/data 存在；写 ~/.aiflow/defaults.yaml
-aiflow setup --show-defaults
+./runtime/aiflow setup --show-defaults
 ```
 
 之后 CLI/MCP 默认使用该 vault/data；已有 MCP 需重启/Reload Window 才生效。
@@ -86,6 +86,20 @@ aiflow setup --show-defaults
 ```
 
 结束语：**“环境已就绪，请重启 CC / 重载窗口，再打开公司项目。”**
+
+### 1.6 在 CC + VS Code 中使用（示例）
+
+1. VS Code 安装 **Claude Code** 扩展（或终端直接用 `claude`）。
+2. 安装器完成后再 **Reload Window** / 新开 CC 会话。
+3. 用 VS Code 打开**公司项目目录**（不是 aiflow 目录）。
+4. 在 CC 里输入 `/mcp`，确认 aiflow 的 10 个工具存在。
+5. 直接说目标，例如：
+   - “用 aiflow brief 看一下这个项目，先只读侦察。”
+   - “给这个项目加一个串口日志功能，先给方案，不要改代码。”
+   - “编译一下；失败就看 logs，再定位。”
+6. 主 CC 调 aiflow MCP 工具，拿证据、给下一步；不需要你背命令。
+
+如果 `/mcp` 没有 aiflow：确认安装器第 3 步完成 → Reload Window → `<runtime>/aiflow serve --check` 应为 10 tools。移动过 aiflow 目录时，重新运行安装器的“安装”更新 MCP 路径。
 
 ---
 
@@ -147,8 +161,8 @@ aiflow company purge --company <X> --confirm
 - 先确认公司项目 `git status` 干净；aiflow 不写公司项目。
 - `vault/` 单独备份；`data/` 可删。
 - **GitHub 凭证**：撤销 PAT / 删除 deploy key / 移除 SSH key；删除 `~/.config/aiflow/github-token`、`~/.ssh/id_ed25519_github*`；不要在公司项目里留个人 remote。
-- **vault 不要上传个人 GitHub**：公司项目记忆可能含公司数据；用加密 U 盘/本地保存，离开前 `aiflow company purge` 或手动清理。
-- 卸载：`aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色纯净版直接删 runtime 目录；必要时 `aiflow clean --purge --global-cache --yes`。
+- **vault 不要上传个人 GitHub**：公司项目记忆可能含公司数据；用加密 U 盘/本地保存，离开前 `./runtime/aiflow company purge` 或手动清理。
+- 卸载：`./runtime/aiflow setup --uninstall-mcp` / `--uninstall-cc-skills`；绿色纯净版直接删解压目录；必要时 `./runtime/aiflow clean --purge --global-cache --yes`。
 
 ---
 
@@ -156,9 +170,9 @@ aiflow company purge --company <X> --confirm
 
 | 症状 | 处理 |
 |---|---|
-| MCP 不出现 | `aiflow setup --status`；重启 CC/Reload Window；确认 command 路径 |
+| MCP 不出现 | `./runtime/aiflow setup --status`；重启 CC/Reload Window；确认 command 路径 |
 | `serve --check` stale | 重载窗口/新 CC 会话；或先用 `aiflow` CLI 跑新代码 |
-| 找不到 vault/data | `aiflow setup --show-defaults`；设 `AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` 或 `setup --default-workspace` |
+| 找不到 vault/data | `./runtime/aiflow setup --show-defaults`；设 `AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` 或 `setup --default-workspace` |
 | Windows 特有问题 | `docs/WINDOWS.md` |
 | RAG 依赖缺失 | `./runtime/aiflow doctor`；用安装器或 `runtime add-rag` 安装 addon |
 
@@ -172,4 +186,4 @@ aiflow company purge --company <X> --confirm
 
 ---
 
-_最后更新：2026-12-02｜合并当前 onboarding 流程；详细历史在 archive。_
+_最后更新：2026-12-05｜补充 CC + VS Code 使用示例；绿色纯净版命令路径；详细历史在 archive。_
