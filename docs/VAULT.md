@@ -348,6 +348,7 @@ review_at: 2027-02-26
 - `aiflow recall --project <p> --query "<file|task|keyword>"` 会同时检索索引里的 `index-task`（任务/阶段/角色/证据）和 `index-file`（文件→任务），可直接问“哪个任务分析过 xTreeView.c”。
 - **跨项目全局索引（2026-12-05）**：`aiflow project index build --all` 汇总所有项目到 `vault/projects/index.json`（projects/tasks/files，缺索引的项目会先补建）；`show --all` 查看。
 - `aiflow recall --all-projects --query "<file|task|project>"` 检索全局索引，结果带 `project`，可直接问“哪个项目/任务看过 uart.c”。未 build 时明确提示先 `project index build --all`。
+- **任务图谱（2026-12-05）**：`aiflow project index graph --project <p> [--format json|mermaid]` 从单项目索引生成 task↔file↔role↔stage 的 nodes/edges；Mermaid 可直接贴到文档。只读，不判断语义。
 - `brief` 的 vault `read_first` 若发现 `knowledge/index.json`，会把它置顶；CC 先看索引，再按需读具体 handoff。
 - 边界：索引只做机械汇总，不做语义判断；不自动写 decisions/sessions。
 

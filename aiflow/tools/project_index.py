@@ -266,6 +266,99 @@ def build_global_index(*, vault_root: str | Path | None = None):
     )
 
 
+def _graph_from_index(project: str, data: dict) -> dict:
+    tasks = data.get("tasks") if isinstance(data.get("tasks"), dict) else {}
+    files = data.get("files") if isinstance(data.get("files"), dict) else {}
+    nodes: dict[str, dict] = {}
+    edges: list[dict] = []
+
+    def add_node(node_id: str, kind: str, label: str) -> None:
+        if node_id not in nodes:
+            nodes[node_id] = {"id": node_id, "type": kind, "label": str(label)}
+
+    def add_edge(source: str, target: str, kind: str) -> None:
+        edge = {"source": source, "target": target, "type": kind}
+        if edge not in edges:
+            edges.append(edge)
+
+    for task, item in sorted(tasks.items()):
+        task_id = f"task:{task}"
+        add_node(task_id, "task", task)
+        if not isinstance(item, dict):
+            continue
+        for role in item.get("roles") or []:
+            role_id = f"role:{role}"
+            add_node(role_id, "role", role)
+            add_edge(task_id, role_id, "role")
+        for stage in item.get("stages") or []:
+            stage_id = f"stage:{stage}"
+            add_node(stage_id, "stage", stage)
+            add_edge(task_id, stage_id, "stage")
+    for ref, task_list in sorted(files.items()):
+        file_id = f"file:{ref}"
+        add_node(file_id, "file", ref)
+        for task in task_list or []:
+            task_id = f"task:{task}"
+            add_node(task_id, "task", task)
+            add_edge(task_id, file_id, "file")
+
+    ordered_nodes = sorted(nodes.values(), key=lambda node: node["id"])
+    return {
+        "version": 1,
+        "kind": "project-memory-graph",
+        "project": project,
+        "nodes": ordered_nodes,
+        "edges": edges,
+        "counts": {"nodes": len(ordered_nodes), "edges": len(edges)},
+    }
+
+
+def _mermaid_graph(graph: dict) -> str:
+    ids = {node["id"]: f"n{index}" for index, node in enumerate(graph["nodes"])}
+    lines = ["graph LR"]
+    for node in graph["nodes"]:
+        label = str(node["label"]).replace('"', "'").replace("\n", " ")
+        lines.append(f'  {ids[node["id"]]}["{node["type"]} {label}"]')
+    for edge in graph["edges"]:
+        lines.append(
+            f'  {ids[edge["source"]]} -->|{edge["type"]}| {ids[edge["target"]]}'
+        )
+    return "\n".join(lines) + "\n"
+
+
+def build_graph(
+    project: str,
+    *,
+    vault_root: str | Path | None = None,
+    fmt: str = "json",
+):
+    """从项目索引生成 task↔file↔role↔stage 图（只读）。"""
+    if fmt not in {"json", "mermaid"}:
+        return _failure(f"unsupported format: {fmt!r}", actions=["choose json or mermaid"])
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    data = _read_project_index(project_dir)
+    if not data:
+        return _failure(
+            f"index not found: {project_dir / 'knowledge' / INDEX_NAME}",
+            actions=[f"run `aiflow project index build --project {project}` first"],
+        )
+    graph = _graph_from_index(project, data)
+    if fmt == "mermaid":
+        return make_success(
+            TOOL_NAME,
+            data={
+                "project": project,
+                "format": "mermaid",
+                "mermaid": _mermaid_graph(graph),
+                "graph": graph,
+            },
+        )
+    return make_success(TOOL_NAME, data={"project": project, "format": "json", "graph": graph})
+
+
 def show_global_index(*, vault_root: str | Path | None = None):
     vault = _vault_root(vault_root)
     path = _global_index_path(vault)

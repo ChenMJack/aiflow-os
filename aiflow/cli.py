@@ -429,6 +429,10 @@ def _build_parser() -> argparse.ArgumentParser:
         _p.add_argument("--project", default=None)
         _p.add_argument("--all", action="store_true", help="use the vault-wide projects/index.json")
         _p.add_argument("--vault-root", default=None)
+    _p = index_sub.add_parser("graph", help="task/file/role/stage graph from the project index")
+    _p.add_argument("--project", required=True)
+    _p.add_argument("--format", choices=["json", "mermaid"], default="json")
+    _p.add_argument("--vault-root", default=None)
     sp_sync_profile = project_sub.add_parser(
         "sync-profile",
         help="align profile.project.name with the vault project name (default dry-run)",
@@ -2258,6 +2262,7 @@ def _cmd_project(args) -> int:
     if args.project_cmd == "index":
         from aiflow.tools.project_index import (
             build_global_index,
+            build_graph,
             build_index,
             show_global_index,
             show_index,
@@ -2279,6 +2284,10 @@ def _cmd_project(args) -> int:
             else:
                 print("error: pass --project <p> or --all", file=sys.stderr)
                 return 2
+        elif args.index_cmd == "graph":
+            r = build_graph(
+                args.project, vault_root=args.vault_root, fmt=args.format,
+            )
         else:
             print("error: project index <subcommand> required (build/show)", file=sys.stderr)
             return 2

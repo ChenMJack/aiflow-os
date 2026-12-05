@@ -106,6 +106,33 @@ def _add_second_project(tmp_path: Path, vault: Path):
     )
 
 
+def test_project_graph_json_and_mermaid(tmp_path):
+    from aiflow.tools.project_index import build_graph
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    assert build_index("proj", vault_root=vault).ok
+
+    result = build_graph("proj", vault_root=vault)
+    assert result.ok, result.to_dict()
+    graph = result.data["graph"]
+    node_ids = {node["id"] for node in graph["nodes"]}
+    assert {"task:T-1", "role:architect", "stage:architecture"} <= node_ids
+    assert any(node_id.startswith("file:") and "main.c" in node_id for node_id in node_ids)
+    edge_pairs = {(edge["source"], edge["target"], edge["type"]) for edge in graph["edges"]}
+    assert ("task:T-1", "role:architect", "role") in edge_pairs
+    assert ("task:T-1", "stage:architecture", "stage") in edge_pairs
+    assert any(
+        source == "task:T-1" and kind == "file" and "main.c" in target
+        for source, target, kind in edge_pairs
+    )
+
+    mermaid = build_graph("proj", vault_root=vault, fmt="mermaid")
+    assert mermaid.ok
+    text = mermaid.data["mermaid"]
+    assert text.startswith("graph LR")
+    assert 'task T-1' in text and "-->|file|" in text
+
+
 def test_build_global_index_and_cross_project_recall(tmp_path):
     from aiflow.tools.project_index import build_global_index, show_global_index
     from aiflow.tools.recall import recall
@@ -167,6 +194,25 @@ def test_cli_project_index_build_show(tmp_path, capsys):
     rc = main(["project", "index", "show", "--project", "proj", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["index"]["project"] == "proj"
+
+
+def test_cli_project_graph(tmp_path, capsys):
+    from aiflow.cli import main
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    assert build_index("proj", vault_root=vault).ok
+
+    rc = main(["project", "index", "graph", "--project", "proj", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["format"] == "json"
+    assert payload["data"]["graph"]["counts"]["nodes"] >= 3
+
+    rc = main([
+        "project", "index", "graph", "--project", "proj",
+        "--format", "mermaid", "--vault-root", str(vault),
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["mermaid"].startswith("graph LR")
 
 
 def test_cli_global_index_and_recall(tmp_path, capsys):

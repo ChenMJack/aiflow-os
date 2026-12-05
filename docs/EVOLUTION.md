@@ -206,7 +206,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 1. **真实项目日更 1-2 周**（用户侧）：用绿色纯净版在真实项目里按天使用，记录摩擦；这是体验层继续加功能的门槛。
 2. **多 harness**：CC 已有；Codex MCP MVP 已做（安装器勾选 + `~/.codex/config.toml` + `AGENTS.md` 模板）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做，skills/conductor 不承诺零成本。
-3. **体验层残余（按摩擦再做）**：模型 token 上报已支持（CC 经 `stage finish --tokens` 上报，dashboard/session 展示）；跨项目全局索引已做（`project index build --all` + `recall --all-projects`）；跨任务图谱/RAG 融合、按模式预算待做。
+3. **体验层残余（按摩擦再做）**：模型 token 上报已支持（CC 经 `stage finish --tokens` 上报，dashboard/session 展示）；跨项目全局索引、任务图谱已做（`project index build --all`、`recall --all-projects`、`project index graph --format mermaid`）；RAG 融合、按模式预算待做。
 4. **按需 backlog**：PDF/Word/Excel/Wiki/BOM 文档 adapter、纯 Makefile build adapter、中文语义检索、图表生成、角色包按阶段。
 
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
