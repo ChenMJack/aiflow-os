@@ -2,8 +2,10 @@
 
 > 版本：v4.3 绿色纯净版｜最后更新：2026-12-05
 > **aiflow 是一个个人跨公司、跨项目的“项目操作系统”**：主 CC 指挥 + 角色子对话 + 项目资产库 + 交接协议 + aiflow 执行层 + 可选看板。
+> **核心不是“单次分析更聪明”**，而是**新对话/第二次进入时更快接手**；项目记忆随使用变厚。
+> **新对话接手**：先读 `docs/STATUS.md` §1.0 + `docs/READING_MAP.md`。
 > **使用形态**：Claude Code（VS Code 扩展或终端）+ aiflow 绿色纯净版；解压即用、不依赖系统 Python、不创建 `.venv`。
-> **Current vs Target**：执行层、`vault/`、角色/剧本、state/handoff、conductor skill 均已实现；残留 Target 见 `docs/STATUS.md` §0。
+> **Current vs Target**：执行层、`vault/`、角色/剧本、state/handoff、conductor skill、记忆闭环均已实现；残留 Target 见 `docs/STATUS.md` §0。
 > **范围**：只做嵌入式相关公司（Linux 优先、MCU 第二、汽车/制造/消费后置）；任务 + 学习并重；不做互联网/Web 通用。
 > 产品见 `docs/BLUEPRINT.md`；架构见 `ARCHITECTURE.md`；当前状态见 `docs/STATUS.md`。
 
@@ -18,7 +20,14 @@
 - **aiflow 执行层**：build/run/deploy/serial/debug/logs/collect/RAG 等；只做执行/证据/存储/校验，不选路线、不调 LLM。
 - **可选看板**：本地只读，显示阶段/角色/时间/token 估算/产物。
 
-**不是**：通用 agent 框架、workflow DSL、RAG 系统、自治多 Agent 蜂群。
+**不是**：通用 agent 框架、workflow DSL、RAG 系统、自治多 Agent 蜂群，也不是“单次分析更聪明”的替代品。
+
+### 1.1 当前重点（2026-12）
+
+- **记忆闭环**：`stage finish` / `handoff add` 自动写 `knowledge/memory.jsonl`；`aiflow resume` 一屏恢复（state + summary + 最近记忆 + 下一步）；`project memory backfill/index`、`recall`/`brief` 接入 + CJK 2-gram + 可选 bge-m3/LanceDB 混合检索；`review_at/supersede/due` 生命周期。
+- **价值定位**：A/B 实测表明 aiflow **没有稳定“分析质量”优势**；它的价值在**零写入、角色分离、审计链、记忆/恢复**，不是替代纯 CC 的推理。
+- **下一阶段**：真实项目日更 1–2 周（用 `resume` + 词法 recall，不加载模型）；Windows 复跑；之后再谈 rerank/冲突合并/扩题集。
+- **边界**：aiflow 不调 LLM；不做语义路由、不做自治多 Agent；记忆由 CC 提议、用户确认。
 
 ---
 
@@ -74,6 +83,7 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
    - “这个 bug：<现象/日志>。先收集证据，再给修复方案。”
    - “按这个需求开发：<需求>。先给方案，我确认后再改。”
    - “编译并运行，失败就看日志定位。”
+   - 新开会话：“继续这个项目。”CC 先跑 `aiflow resume` 恢复一屏，再按需读 handoff。
 4. CC 会说明它选择的路线（哪个剧本/角色/阶段）、准备做什么、需要你确认什么；不可逆动作会先问你。
 5. 你确认后，CC 调用 aiflow 完成执行/证据/记忆；结束时给你结论、diff、产物和下一步。
 
@@ -120,6 +130,7 @@ CC：我选择 debug_crash：澄清 → 证据 → 假设 → 修复 → 验证 
 - CC 读 `vault/playbooks` 和 `vault/roles` 的索引，按目标选择剧本/角色。
 - CC 通过 MCP 调用 aiflow 工具（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
 - 阶段推进、交接、记忆候选由 CC 组织；aiflow 提供状态、校验和存储。
+- 新会话恢复：CC 先跑 `aiflow resume --project <p>`（state + summary + 最近记忆），再按需读 `handoffs/<task>/summary.md`。
 - 这些细节写给 CC 和维护者：`docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`。
 
 ### 2.6 Codex（experimental）
@@ -221,7 +232,7 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 
 唯一文档地图在 [`docs/READING_MAP.md`](docs/READING_MAP.md)：按“任务 → 读哪些”组织，并标明唯一事实源与默认不要读的历史/分析稿。`CLAUDE.md` 是 1 页路由。
 
-旧 P/W/C 路线与历史报告在 `docs/archive/`，不在接手路径。
+**新对话先读** [`docs/STATUS.md`](docs/STATUS.md) §1.0（最新断点）→ §0/§3/§7。旧 P/W/C 路线与历史报告在 `docs/archive/`，不在接手路径。
 
 ---
 
@@ -235,7 +246,7 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 
 ## 10. 当前阶段
 
-Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证阶段。当前状态与下一步只看 `docs/STATUS.md` §0/§7；路线见 `docs/EVOLUTION.md`。
+Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；记忆闭环 P0/P1 + 生命周期已实现；当前处于**真实项目日更验证**阶段。当前状态与下一步只看 `docs/STATUS.md` §1.0/§0/§7；路线见 `docs/EVOLUTION.md`。
 
 ---
 
