@@ -50,8 +50,8 @@
 - **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 理解原话、读索引、选剧本/角色，不要求用户背命令；aiflow 只提供索引/状态/工具/存储，不做语义分析或路线决策。体验层（CC 选路 + 紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）当时写入 `docs/EVOLUTION.md` §4.1 为 Target；2026-12-05 已陆续实现，Current 见 §0/§5。硬红线不变；原“不做清单”改为“硬红线 + 阶段性不做”。
 - **三层子 CC 测试（2026-12-03）**：总 CC → 子 CC → 孙 CC 协议 A/B/E PASS；项目零写入；E 真开 Explore 孙 CC 做 risks 复审，结论 changes_requested（F0：P5/P6 `fd` 未初始化就 close）；发现 `reviewer` outputs 与 stage 输出不一致（已补文档）、lab 副本非 git（协议改用文件哈希）。`brief` 已合并 vault 项目 knowledge（2026-12-03 修复）。后续 F0 收口、risks Round 2 approved、ADR-20261203-01 accepted、task done；5 条记忆候选已确认（`candidates_pending=0`，`knowledge=14`）。详见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md` 追加节。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
-- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。GitHub release **`v0.1.0` 已发布绿色纯净版（2026-12-04/05）**：11 个资产（Linux/Windows 本体 + 双平台 RAG addon + 模型 + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200。Linux/Windows 包均含 pytest，开发/测试不再使用 `.venv`。安装器已预填 release 默认 URL（env/defaults 可覆盖），默认 URL 自动校验 SHA-256、自定义 URL 才显示可选 hash；镜像测速/失败切换已接入（候选 Range 1KB 探测，按延迟切换，不落半成品）。下一步：重建发布包 / 真实项目日更 / 其它 harness。
-- **体验层收口（2026-12-05）**：Codex MCP harness、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁已实现；v0.1.0 发布包尚未包含这些功能，需重建。验证：Linux 1881+2。
+- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。GitHub release **`v0.1.0` 已发布绿色纯净版（2026-12-04/05）**：11 个资产（Linux/Windows 本体 + 双平台 RAG addon + 模型 + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200。Linux/Windows 包均含 pytest，开发/测试不再使用 `.venv`。安装器已预填 release 默认 URL（env/defaults 可覆盖），默认 URL 自动校验 SHA-256、自定义 URL 才显示可选 hash；镜像测速/失败切换已接入（候选 Range 1KB 探测，按延迟切换，不落半成品）。下一步：Windows 发布包重建 / 真实项目日更 / 其它 harness。
+- **体验层收口（2026-12-05）**：Codex MCP harness、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁已实现；v0.1.0 的 Linux 包已按最新 main 重建（含这些功能）；Windows 包仍是 2026-12-04 构建，需重建。验证：Linux 1881+2。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **历史记录**：`docs/analysis/STATUS_HISTORY_2026-12-02.md`（Phase -1~P5-1、A/B、真实使用测试、修复记录）。新变更只在本节留 1 行摘要，详细进 history；不要继续把 §1 写成编年史。
 
@@ -91,7 +91,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
 | deploy preflight | ✅ 已实现 | `deploy --preflight` 只读检查；policy ask/deny 已移到上传前，避免半部署 |
-| Windows 全量测试 | ✅ 已复跑（2026-12-04） | Windows 绿色纯净版 `1812 passed + 50 skipped, 0 failed`；`accept_windows.ps1` PASS；Windows zip + RAG addon 已发布；**2026-12-05 新功能（Codex/token/索引/图谱/RAG/预算）尚未在 Windows 复跑** |
+| Windows 全量测试 | ✅ 已复跑（2026-12-04） | Windows 绿色纯净版 `1812 passed + 50 skipped, 0 failed`；`accept_windows.ps1` PASS；**2026-12-05 新功能（Codex/token/索引/图谱/RAG/预算）尚未在 Windows 复跑，Windows 发布包也需重建** |
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
@@ -170,6 +170,8 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 41. ✅ 按模式预算（2026-12-05）：`vault/personal/budgets.yaml` + 内置 mode 默认；`stage finish` 的 tool_calls/tokens 按 min(role, mode, industry) 硬门禁；`--allow-budget` 放行；未上报 tokens 不强制；Linux 1881+2。
 
+42. ✅ Linux 发布包重建（2026-12-05）：`main` 最新代码重建 green-pure（54,326,130 B，sha256 `5cfe9de6…`），含 Codex/token/跨项目索引/任务图谱/RAG 融合/模式预算；已上传并按 5 行 `SHA256SUMS` 更新；Windows 包待重建。
+
 ---
 
-_最后更新：2026-12-05｜v0.1.0 已发布绿色纯净版（Linux/Windows 本体、双平台 RAG addon、模型与校验）；Codex MCP harness MVP、stage token 上报/展示、跨项目记忆索引、任务图谱、recall+RAG 融合、按模式预算已接入；Windows 绿色纯净版已构建/测试/验收/发布（1812 passed + 50 skipped, 0 failed；accept PASS；release 已含 Linux/Windows 本体与 addon）；开发/测试也走绿色纯净版 runtime，不再使用 .venv；基线 Linux 1881 passed + 2 skipped；下一步 重建发布包 / 真实项目日更 / 其它 harness；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_
+_最后更新：2026-12-05｜v0.1.0 已发布绿色纯净版（Linux/Windows 本体、双平台 RAG addon、模型与校验）；Codex MCP harness MVP、stage token 上报/展示、跨项目记忆索引、任务图谱、recall+RAG 融合、按模式预算已接入；Windows 绿色纯净版已构建/测试/验收/发布（1812 passed + 50 skipped, 0 failed；accept PASS；release 已含 Linux/Windows 本体与 addon）；开发/测试也走绿色纯净版 runtime，不再使用 .venv；基线 Linux 1881 passed + 2 skipped；下一步 Windows 包重建 / 真实项目日更 / 其它 harness；历史见 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。_

@@ -192,7 +192,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **记忆索引**：`project index build/show` 生成 `knowledge/index.json`；`recall` 可查 `index-task`/`index-file`；`brief` read_first 置顶。
 - **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过；release v0.1.0 默认 URL 预填；在线下载候选 Range 1KB 测速 + 失败切换（env/defaults 可加备用源）。
 - **单一运行方式**：对外只保留绿色纯净版；开发/测试使用含 pytest 的绿色纯净版 runtime（`--dev`），不再使用 `.venv`；release 只发布 green-pure + RAG addon + 模型。
-- **体验层收口（2026-12-05）**：Codex MCP harness（安装器勾选 + config.toml managed block + AGENTS.md）、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁。Linux 1881+2；release 尚未重建。
+- **体验层收口（2026-12-05）**：Codex MCP harness（安装器勾选 + config.toml managed block + AGENTS.md）、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁。Linux 1881+2；Linux 包已重建并重传，Windows 包待重建。
 - **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
 
 **未完成/下一轮（2026-12-05 校正）**
@@ -205,7 +205,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **当前剩余路线（按优先级）**
 
-1. **重建发布包**：把 Codex/token/跨项目索引/任务图谱/RAG 融合/模式预算带进 Linux/Windows green-pure 并重发；Windows 需重跑全量+验收。
+1. **Windows 发布包重建**：Linux 包已重建并重传；Windows 需重跑全量+验收后重建 zip/addon。
 2. **真实项目日更 1-2 周**（用户侧）：用绿色纯净版在真实项目里按天使用，记录摩擦；这是继续加功能的门槛。
 3. **其它 harness**：Cursor/Workbuddy/Codebuddy/DeepSeek（Codex MCP MVP 已做）。
 4. **按需 backlog**：PDF/Word/Excel/Wiki/BOM 文档 adapter、纯 Makefile build adapter、中文语义检索、图表生成、角色包按阶段。

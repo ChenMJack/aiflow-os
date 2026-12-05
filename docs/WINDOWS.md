@@ -13,7 +13,7 @@
 - **RAG 已完整**：Windows addon 已重建/上传；`accept_windows.ps1 -WithRag ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 按平台选择。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
 - **本轮修复**：`test.ps1` 补 pywin32 路径；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest；RAG 安装跳过已满足/更新的 wheel，避免覆盖正在使用的 `.pyd`。
-- **2026-12-05 新功能未复跑**：Codex MCP 勾选、stage token、跨项目索引、任务图谱、recall+RAG 融合、按模式预算只在 Linux 验证；Windows 需重跑全量 + `accept_windows.ps1`。
+- **2026-12-05 新功能未复跑**：Codex MCP 勾选、stage token、跨项目索引、任务图谱、recall+RAG 融合、按模式预算只在 Linux 验证；Windows 需重跑全量 + `accept_windows.ps1`，并重建 Windows zip/addon（当前 release 的 Windows 包仍是 2026-12-04 构建）。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
 - **可选 RAG**：Windows addon 已发布并可在线下载；模型包跨平台。离线构建/验收见 §3.2。
 - **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档；`test_host.py::test_localhost_run_timeout` 满载偶发属同类。

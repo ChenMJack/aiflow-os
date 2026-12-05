@@ -330,7 +330,7 @@ dist/
 
 **Windows 绿色纯净版（已发布 2026-12-04；2026-12-05 功能未包含）**
 
-> 注意：v0.1.0 资产早于 2026-12-05 的 Codex/token/索引/图谱/RAG/预算功能；要使用这些功能需按最新 `main` 重建 Linux/Windows 包。
+> 注意：v0.1.0 的 Linux 包已于 2026-12-05 按最新 `main` 重建（含 Codex/token/索引/图谱/RAG/预算）；Windows zip/addon 仍是 2026-12-04 构建，需在 Windows 重建后补传。
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
@@ -343,7 +343,7 @@ dist/
 
 **Linux 绿色纯净版重发（✅ 已完成 2026-12-05）**
 
-> 结果：Linux 包已按最新 `main` 重建并重传，包含 pytest（52 MB，sha256 `3118abdf…`）；Windows zip/addon 未改动。
+> 结果：Linux 包已按最新 `main` 重建并重传（54,326,130 B，sha256 `5cfe9de6…`），包含 pytest 与 2026-12-05 体验层功能；Windows zip/addon 未改动。
 > 背景：此前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest。以下步骤保留为复现记录。
 
 1. **同步**（Linux 仓库）：
