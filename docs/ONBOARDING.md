@@ -58,7 +58,7 @@ cd aiflow-os
 
 ### 1.3 注册 MCP + skills
 
-安装器会完成注册；手动执行用解压目录里的启动器：
+安装器会完成注册。以下命令由主 CC/维护者执行，用户不用敲：
 
 ```bash
 ./runtime/aiflow setup                         # 写 ~/.claude.json 的 aiflow MCP 条目（opt-in、可卸载）
@@ -94,18 +94,18 @@ cd aiflow-os
 3. 用 VS Code 打开**公司项目目录**（不是 aiflow 目录）。
 4. 在 CC 里输入 `/mcp`，确认 aiflow 的 10 个工具存在。
 5. 直接说目标，例如：
-   - “用 aiflow brief 看一下这个项目，先只读侦察。”
-   - “给这个项目加一个串口日志功能，先给方案，不要改代码。”
-   - “编译一下；失败就看 logs，再定位。”
-6. 主 CC 调 aiflow MCP 工具，拿证据、给下一步；不需要你背命令。
+   - “先帮我理解这个项目，只读，不要改代码。”
+   - “给这个项目加一个串口日志功能，先给方案，我确认后再改。”
+   - “编译并运行，失败就看日志定位。”
+6. 主 CC 会说明它选的剧本/角色/阶段，调用 aiflow 工具拿证据、给下一步；不需要你背命令或工具名。
 
-如果 `/mcp` 没有 aiflow：确认安装器第 3 步完成 → Reload Window → `<runtime>/aiflow serve --check` 应为 10 tools。移动过 aiflow 目录时，重新运行安装器的“安装”更新 MCP 路径。
+如果 `/mcp` 没有 aiflow：确认安装器第 3 步完成 → Reload Window → 仍不行就重新打开安装器“完整性检查 → 安装”。移动过 aiflow 目录时也要重跑安装。
 
 ---
 
 ## 2. 第二个对话：项目接管
 
-> 第一次是配置 aiflow；第二次开始才是正式使用。先 `brief`/`doctor`，再按剧本。
+> 第一次是配置 aiflow；第二次开始才是正式使用。先让 CC 只读侦察，再按剧本推进；用户只说要什么和确认路线。
 
 ### 2.1 只有文档
 
@@ -168,10 +168,12 @@ aiflow company purge --company <X> --confirm
 
 ## 4. 故障处理
 
+以下命令由主 CC/维护者执行；用户只需描述现象。
+
 | 症状 | 处理 |
 |---|---|
 | MCP 不出现 | `./runtime/aiflow setup --status`；重启 CC/Reload Window；确认 command 路径 |
-| `serve --check` stale | 重载窗口/新 CC 会话；或先用 `aiflow` CLI 跑新代码 |
+| `serve --check` stale | 重载窗口/新 CC 会话；或先用 `<runtime>/aiflow` 跑新代码 |
 | 找不到 vault/data | `./runtime/aiflow setup --show-defaults`；设 `AIFLOW_VAULT_ROOT`/`AIFLOW_DATA_DIR` 或 `setup --default-workspace` |
 | Windows 特有问题 | `docs/WINDOWS.md` |
 | RAG 依赖缺失 | `./runtime/aiflow doctor`；用安装器或 `runtime add-rag` 安装 addon |

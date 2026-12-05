@@ -11,10 +11,11 @@
 
 ## 1. 它是什么
 
-- **主 CC（Claude Code 主对话）**：指挥官。读状态/剧本，提路线，派角色子对话，收交接，处理回退。
-- **角色子对话**：project-analyst / requirement / developer / reviewer 等；`git` 在 Phase 1 由主 CC 帽子执行，Phase 3 才是独立角色。各自读记忆、提问、产出、退出。
+- **你**：说目标（理解项目、设计架构、修 bug、开发需求），确认路线，审结果；不需要记 aiflow 的命令或工具。
+- **主 CC（Claude Code 主对话）**：理解你的目标，读 aiflow 的剧本/角色索引，选择路线，调用 aiflow 工具，组织证据、交接和记忆。
+- **角色子对话**：project-analyst / requirement / developer / reviewer 等；由主 CC 按剧本派出，读记忆、提问、产出、退出。
 - **Vault**：你的资产库：角色、剧本、项目记忆、个人知识、导出包。
-- **aiflow 执行层**：build/run/deploy/serial/debug/logs/collect/RAG；只做执行/证据/存储/校验。
+- **aiflow 执行层**：build/run/deploy/serial/debug/logs/collect/RAG 等；只做执行/证据/存储/校验，不选路线、不调 LLM。
 - **可选看板**：本地只读，显示阶段/角色/时间/token 估算/产物。
 
 **不是**：通用 agent 框架、workflow DSL、RAG 系统、自治多 Agent 蜂群。
@@ -64,70 +65,62 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 
 ### 2.2 在 CC + VS Code 中使用（示例）
 
-前提：VS Code + Claude Code 扩展（或终端里的 `claude`）；aiflow 绿色纯净版已完成安装向导。
+前提：VS Code + Claude Code 扩展（或终端里的 `claude`）；安装向导已完成“安装”。
 
-1. 安装器完成注册后，在 VS Code 里 **Reload Window**（或开一个新的 CC 会话）。
-2. 用 VS Code 打开你要分析/开发的项目目录（不是 aiflow 目录）。
-3. 在 CC 对话里输入 `/mcp`，应能看到 aiflow 的 10 个工具（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
-4. 直接说目标，例如：
-   - “用 aiflow brief 看一下这个项目，先只读侦察。”
-   - “这个项目要加一个串口日志功能，先给方案，不要改代码。”
-   - “编译一下；失败就看 logs，再定位。”
-5. 主 CC 会调用 aiflow 的 MCP 工具，把证据和下一步给你；不需要你背命令。
+1. Reload Window / 新开 CC 会话。
+2. 用 VS Code 打开你要分析或开发的项目目录（不是 aiflow 目录）。
+3. 直接说目标。示例：
+   - “先帮我理解这个项目，只读，不要改代码。”
+   - “这个 bug：<现象/日志>。先收集证据，再给修复方案。”
+   - “按这个需求开发：<需求>。先给方案，我确认后再改。”
+   - “编译并运行，失败就看日志定位。”
+4. CC 会说明它选择的路线（哪个剧本/角色/阶段）、准备做什么、需要你确认什么；不可逆动作会先问你。
+5. 你确认后，CC 调用 aiflow 完成执行/证据/记忆；结束时给你结论、diff、产物和下一步。
 
-如果 `/mcp` 里没有 aiflow：
+**你不需要记 aiflow 的命令或工具名。** `brief`/`doctor`/`build`/`logs` 等是 CC 调用的 MCP 工具，不是你输入的命令。
 
-- 确认安装器第 3 步“安装”已完成；
+如果 CC 里看不到 aiflow：
+
+- 确认安装向导第 3 步“安装”已完成；
 - Reload Window / 新开 CC 会话；
-- 终端执行 `<你的解压目录>/runtime/aiflow serve --check`（Windows：`.\runtime\aiflow.cmd serve --check`），应显示 10 tools。
+- 仍不行就重新打开安装器 → 完整性检查 → 安装（更新 MCP 路径）。
 
-VS Code 工作区与 aiflow 目录的关系：
+aiflow 的 MCP 注册是全局的（`~/.claude.json`），可在任意 VS Code 工作区使用；项目代码不复制进 aiflow；`vault/`、`data/` 在 aiflow 工具侧；移动 aiflow 目录后重跑安装。
 
-- aiflow 的 MCP 注册是全局的（`~/.claude.json`），可以在任意项目工作区使用；
-- 项目代码不复制进 aiflow；`vault/`、`data/` 在 aiflow 工具侧；
-- 如果移动了 aiflow 解压目录，重新运行安装器的“安装”以更新 MCP 路径。
+### 2.3 协作方式
 
-### 2.3 手动注册与排查（一般不需要）
+- 日常：你说目标、贴需求或日志；CC 读 aiflow 的剧本/角色索引选路线，你确认。
+- 开发：CC 默认 patch-based；它应用 patch、生成权威 diff；build/run 通过后才进入复审。
+- 记忆：每个阶段结束生成记忆候选，你确认后写入 vault。
+- 回退、预算、角色工具白名单由 CC 执行，aiflow 只做校验。
+- 边界：选剧本/角色是 CC 的判断；aiflow 只提供索引、状态、工具和存储，不做语义分析、不做路线推荐、不调 LLM。
 
-安装器已完成注册；如需手动执行：
+### 2.4 第一次进项目（示例对话）
 
-```bash
-./runtime/aiflow setup                 # 写 ~/.claude.json 的 MCP 条目
-./runtime/aiflow setup --seed-vault    # 空 vault 时补齐 roles/playbooks（conductor start 也会自动补）
-./runtime/aiflow serve --check         # 10 tools + stale
+```text
+你：先帮我理解这个项目，只读，不要改代码。
+CC：我选择 project_onboarding_docs 路线：brief → doctor → 代码/文档分析 → teach-back。
+    全程只读，不写项目。可以吗？
+你：可以。
+CC：（给出已验证/推断/未知、关键模块和下一步）
 ```
 
-重启 CC / 重载窗口后，`/mcp` 可见 aiflow。
-
-### 2.4 第一次进项目
-
-这些主要是给主 CC 和排错用；日常直接对 CC 说目标即可。`<runtime>` 指你的绿色纯净版 runtime 目录（Windows 用 `aiflow.cmd`）。
-
-```bash
-cd <your-project>
-<runtime>/aiflow brief                 # 只读侦察
-<runtime>/aiflow init .                # 工具侧生成 profile 草稿
-<runtime>/aiflow doctor                # can_run/missing/unknown
+```text
+你：这个 bug：<现象和日志>。
+CC：我选择 debug_crash：澄清 → 证据 → 假设 → 修复 → 验证 → 复审。
+    先只收集证据，不改代码。
 ```
 
-- 项目目录零写入；profile/DB/记忆在工具侧。
-- 只补工具查不到的字段（板子 IP/串口/探针/服务/工具链路径）。
-- `doctor` 到 Missing 明确后，再提需求。
+- 项目目录零写入；profile/DB/记忆在 aiflow 工具侧。
+- 缺少的信息（板子 IP、串口、探针、服务、工具链路径）CC 会问你。
+- 你只需要确认路线、回答问题和审结果。
 
-### 2.5 v4 使用方式（已可用）
+### 2.5 CC 如何使用 aiflow（你不需要操作）
 
-- **日常不要背命令**：直接说目标（“分析这个项目”“设计架构”“遇到这个 bug，现象是…”），主 CC 按剧本/角色索引选路线；下面的命令主要给主 CC 和排错用。
-- **边界**：选剧本/角色是主 CC 的判断；aiflow 只提供索引、状态、工具和存储，不做语义分析或路线推荐。
-- 不确定路线时先跑 `<runtime>/aiflow conductor suggest --profile <p>`；它只给建议，确认后再 `conductor start`。
-- 每次 `stage finish` 生成 memory candidates；用 `<runtime>/aiflow project candidates list/confirm` 查看/确认（默认 dry-run）。
-- 项目工作台：`<runtime>/aiflow dashboard --project <p>` 一次查看代码根/文档/profile/state/active_stage/handoff/候选/记忆（只读，不复制代码）。
-- 主 CC 加载 conductor skill；读 `vault/projects/<p>/state.yaml` + `vault/playbooks/<name>.yaml`。
-- 提路线（如“需求→开发→编译运行→复审→git”）；你确认/改。
-- 主 CC 开角色子对话；角色读记忆、批量问你、复述确认、产出 handoff。
-- 开发默认 patch：主 CC 应用、生成权威 diff、build/run 通过后复审。
-- 结束：主 CC 汇总，提议记忆归档，你确认。
-
-详见 `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`。
+- CC 读 `vault/playbooks` 和 `vault/roles` 的索引，按目标选择剧本/角色。
+- CC 通过 MCP 调用 aiflow 工具（brief/doctor/build/run/deploy/serial/debug/logs/collect/workflow）。
+- 阶段推进、交接、记忆候选由 CC 组织；aiflow 提供状态、校验和存储。
+- 这些细节写给 CC 和维护者：`docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`。
 
 ---
 
@@ -181,7 +174,9 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 
 ---
 
-## 5. MCP 工具面（10 个）
+## 5. aiflow 给 CC 的能力（你不需要直接调用）
+
+这些是 MCP 工具，由 CC 调用；你只需要说目标。
 
 | 工具 | 用途 |
 |---|---|
@@ -192,7 +187,7 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 | `collect` | 最小现场证据包 |
 | `workflow` | 工作流多路复用 |
 
-低层原语（ssh/scp/git/policy/rag/init/analyze/retrieve）走 CLI；`state/handoff/role/playbook` 等管理命令也已实现（见 `<runtime>/aiflow --help`）。
+低层原语（ssh/scp/git/policy/rag/init/analyze/retrieve）和管理命令走 CLI，仅供 CC、排错和开发使用；日常使用不需要你执行。
 
 ---
 
@@ -202,21 +197,16 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`（本仓库 `.gitignore` 改动走确认档）。
 - 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
-- 公司数据：默认只存派生规则 + 引用；`--copy` 显式；`company purge` 同时清 data 与 vault 项目记忆；不默认云同步。
+- 公司数据：默认只存派生规则 + 引用；复制需显式确认；离开时可让 CC 执行 `company purge` 或手动清理 data/vault 项目记忆；不默认云同步。
 
 ---
 
 ## 7. 卸载
 
 1. 打开安装器主页 → **卸载**，勾选要移除的 MCP/skills（vault/data 默认保留）。
-2. 或手动执行：
-   ```bash
-   <runtime>/aiflow setup --uninstall-mcp --uninstall-cc-skills
-   <runtime>/aiflow clean --purge --global-cache --yes   # 清理 data 缓存（可选）
-   ```
-3. 删除绿色纯净版目录（`runtime/` 或整个解压目录）即移除运行时。
+2. 删除绿色纯净版目录（`runtime/` 或整个解压目录）即移除运行时。
 
-卸载后项目目录保持原样；`vault/`、`data/` 默认保留，aiflow 不生成项目文件。
+卸载后项目目录保持原样；`vault/`、`data/` 默认保留，aiflow 不生成项目文件。命令行卸载/清理只给维护者排错用，见 `docs/ONBOARDING.md`。
 
 ---
 
@@ -228,10 +218,18 @@ vault/                     # git clone 模式在仓库根；release 模式在 ru
 
 ---
 
-## 9. 当前阶段
+## 9. 开发者/维护者（可选）
+
+用户不需要这些；只有改 aiflow、跑测试或排错时用：
+
+- 测试：`scripts/test.sh full` / `scripts/test.ps1 full`（绿色纯净版 runtime 自带 pytest）
+- 自检：`<runtime>/aiflow --help`、`<runtime>/aiflow serve --check`
+- 文档：`TESTING.md`、`ARCHITECTURE.md`、`docs/CONDUCTOR.md`
+
+## 10. 当前阶段
 
 Phase -1 ~ Phase 4、P4-10、P5-1 均已完成；当前处于真实项目验证阶段。当前状态与下一步只看 `docs/STATUS.md` §0/§7；路线见 `docs/EVOLUTION.md`。
 
 ---
 
-_最后更新：2026-12-02｜v4.2；嵌入式范围 + Linux 优先 + Career 层；Current/Target 见 `docs/STATUS.md` §0。_
+_最后更新：2026-12-05｜v4.3 绿色纯净版；用户说目标、CC 选路线/调工具；Current/Target 见 `docs/STATUS.md` §0。_

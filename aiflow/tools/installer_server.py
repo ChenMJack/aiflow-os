@@ -474,7 +474,7 @@ async function pollDownload(){{
 {('<pre>' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}</div>
 """
     else:
-        body = f"""<div class="card center"><h2>安装完成</h2><p>core 配置动作已执行。建议重启/重载 CC 让 MCP 与 skills 生效。</p>
+        body = f"""<div class="card center"><h2>安装完成</h2><p>core 配置动作已执行。请重启/重载 CC 让 MCP 与 skills 生效。</p><p class="small">之后在 VS Code 打开项目，直接说目标即可；CC 会选剧本并调用 aiflow，不需要你输入命令。</p>
 {('<pre style="text-align:left">' + _esc(json.dumps(result, ensure_ascii=False, indent=2)) + '</pre>') if result else ''}
 <p><a href="/">返回主页</a>　<a href="/uninstall">去卸载</a></p></div>"""
     return _layout("安装", body, step=f"安装 {min(step,3)}/3")
