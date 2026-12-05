@@ -344,6 +344,72 @@ def _global_docs(vault: Path) -> tuple[list[dict], list[str]]:
     return docs, []
 
 
+def _rag_matches(
+    workspace: Path | None,
+    project: str,
+    query: str,
+    limit: int,
+) -> tuple[list[dict], dict, list[str]]:
+    """调用代码 RAG；失败只返回 warning，不影响词法 recall。"""
+    if workspace is None:
+        return [], {"ok": False, "reason": "no workspace"}, []
+    profile = workspace / "profile.yaml"
+    if not profile.is_file():
+        return [], {"ok": False, "reason": "profile.yaml not found"}, []
+    import contextlib
+    import io
+
+    try:
+        from aiflow.cognition.rag.retriever import search_code
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            result = search_code(str(profile), query, top_k=limit)
+    except Exception as exc:  # noqa: BLE001 - RAG must not break recall
+        return [], {"ok": False, "reason": str(exc)}, [f"RAG skipped: {exc}"]
+    if not result.ok:
+        message = result.errors[0].message if result.errors else "RAG search failed"
+        return [], {"ok": False, "reason": message}, [f"RAG skipped: {message}"]
+    matches: list[dict] = []
+    for item in result.data.get("results") or []:
+        file = str(item.get("file") or "")
+        if not file:
+            continue
+        matches.append({
+            "kind": "rag-code",
+            "project": project,
+            "title": file,
+            "path": file,
+            "line": 0,
+            "score": 5,
+            "anchors": [],
+            "snippet": str(item.get("snippet") or ""),
+            "distance": item.get("score"),
+            "sources": ["rag"],
+        })
+    return matches, {"ok": True, "count": len(matches)}, []
+
+
+def _merge_rag(matches: list[dict], rag_matches: list[dict]) -> None:
+    """同一文件同时被索引和 RAG 命中时合并，保留来源标记。"""
+    by_title = {
+        str(m.get("title")): m
+        for m in matches
+        if m.get("kind") in {"index-file", "global-index-file"}
+    }
+    for rag in rag_matches:
+        title = str(rag.get("title") or "")
+        existing = by_title.get(title)
+        if existing is not None:
+            sources = existing.setdefault("sources", ["index"])
+            if "rag" not in sources:
+                sources.append("rag")
+            existing["rag_distance"] = rag.get("distance")
+            existing["score"] = int(existing.get("score") or 0) + 1
+            continue
+        matches.append(rag)
+        by_title[title] = rag
+
+
 def recall(
     project: str,
     query: str,
@@ -352,6 +418,7 @@ def recall(
     data_root=None,
     limit: int = 10,
     all_projects: bool = False,
+    with_rag: bool = False,
 ):
     """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。"""
     vault = _vault_root(vault_root)
@@ -420,6 +487,12 @@ def recall(
             "snippet": _snippet(text, [*words, *anchor_filters]),
         })
 
+    rag_info: dict = {"ok": False, "reason": "not requested"}
+    if with_rag:
+        rag_matches, rag_info, rag_warnings = _rag_matches(workspace, project, query, limit)
+        _merge_rag(matches, rag_matches)
+        warnings.extend(rag_warnings)
+
     matches.sort(key=lambda m: (m["score"], m["path"], m["line"]), reverse=True)
     try:
         keep = max(0, int(limit))
@@ -431,6 +504,7 @@ def recall(
         data={
             "project": project if not all_projects else None,
             "all_projects": all_projects,
+            "rag": rag_info,
             "query": query,
             "results": shown,
             "count": len(shown),

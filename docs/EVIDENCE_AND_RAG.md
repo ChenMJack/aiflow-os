@@ -191,6 +191,12 @@ data/
 - `bge-m3` 许可 MIT；CUDA 版用 `--with-rag`（不加 `--cpu-torch`），体积约多 4-5GB。
 - Windows（2026-11-25 实测）：`bundle_wheels.ps1 -WithRag -CpuTorch` 产 1.7G zip；`accept_windows.ps1 -WithRag -TorchVersion 2.14.1` PASS @ `407000a`；`torch 2.14.1+cpu`；`embed_texts` 1024 维；>2GB 归档走 `scripts/zip_util.ps1`（`tar.exe`/Zip64）。
 
+### 6.5.1 recall 与 RAG 融合（2026-12-05）
+
+- `aiflow recall --project <p> --rag --query "<q>"` 先跑词法记忆索引，再合并代码 RAG 命中。
+- 同一文件同时命中索引和 RAG 时合并为一条，标 `sources: ["index","rag"]`；只有 RAG 的条目 `kind=rag-code`。
+- RAG 未建/失败只写 warning，不破坏词法 recall；`--all-projects` 暂不融合 RAG（无单一 workspace）。
+
 ### 6.6 C6 真实 PDF / 离线验收（2026-11-25）
 
 **样本**：HC32L110 中文数据手册 Rev2.6（69 页，文本型）+ SI24R1 英文规格书 Rev1.2（37 页，文本型）。先用 `aiflow reference add --copy` 放入工具侧 `references/`，再索引该目录。

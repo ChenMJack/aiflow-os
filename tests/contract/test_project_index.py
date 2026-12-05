@@ -174,6 +174,58 @@ def test_global_recall_requires_built_index(tmp_path):
     assert "global index not found" in r.errors[0].message
 
 
+def test_recall_merges_rag_hits_and_marks_sources(tmp_path, monkeypatch):
+    from aiflow.cognition.rag import retriever
+    from aiflow.core.result import make_success
+    from aiflow.tools.recall import recall
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    assert build_index("proj", vault_root=vault).ok
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "profile.yaml").write_text("version: 1\nproject:\n  name: proj\n", encoding="utf-8")
+    monkeypatch.setattr("aiflow.tools.recall._workspace", lambda *args: workspace)
+
+    def fake_search(profile, query, top_k=5):
+        assert "profile.yaml" in profile
+        return make_success("rag_search", data={"results": [
+            {"file": "company/proj/main.c", "score": 0.2, "snippet": "main.c"},
+            {"file": "company/proj/uart.c", "score": 0.4, "snippet": "uart"},
+        ]})
+
+    monkeypatch.setattr(retriever, "search_code", fake_search)
+
+    result = recall("proj", "main.c", vault_root=vault, data_root=tmp_path / "data", with_rag=True)
+    assert result.ok, result.to_dict()
+    assert result.data["rag"]["ok"] is True
+    merged = next(r for r in result.data["results"] if r["title"] == "company/proj/main.c")
+    assert "rag" in merged["sources"]
+    assert any(r["kind"] == "rag-code" and r["title"] == "company/proj/uart.c" for r in result.data["results"])
+
+
+def test_recall_with_rag_failure_keeps_lexical_results(tmp_path, monkeypatch):
+    from aiflow.cognition.rag import retriever
+    from aiflow.core.result import make_failure
+    from aiflow.tools.recall import recall
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    assert build_index("proj", vault_root=vault).ok
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "profile.yaml").write_text("version: 1\n", encoding="utf-8")
+    monkeypatch.setattr("aiflow.tools.recall._workspace", lambda *args: workspace)
+    monkeypatch.setattr(
+        retriever, "search_code",
+        lambda *args, **kwargs: make_failure("rag_search", errors=[{"type": "env", "message": "no index"}]),
+    )
+
+    result = recall("proj", "main.c", vault_root=vault, with_rag=True)
+    assert result.ok
+    assert result.data["rag"]["ok"] is False
+    assert any("RAG skipped" in warning for warning in result.data["warnings"])
+    assert any(r["kind"] == "index-file" for r in result.data["results"])
+
+
 def test_show_index_missing(tmp_path):
     _code, vault, _project_dir = _setup(tmp_path)
     (vault / "projects" / "proj" / "knowledge" / "index.json").unlink(missing_ok=True)

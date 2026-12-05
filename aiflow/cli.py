@@ -242,6 +242,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="search the vault-wide projects/index.json (run `project index build --all` first)",
     )
     sp_recall.add_argument("--query", required=True, help="keyword, or anchor:uart / @uart")
+    sp_recall.add_argument(
+        "--rag", action="store_true",
+        help="also merge code RAG hits (requires a built RAG index; failures are warnings)",
+    )
     sp_recall.add_argument("--limit", type=int, default=10)
     sp_recall.add_argument("--vault-root", default=None)
     sp_recall.add_argument("--data-root", default=None)
@@ -1512,6 +1516,7 @@ def _cmd_recall(args) -> int:
         data_root=args.data_root,
         limit=args.limit,
         all_projects=bool(args.all_projects),
+        with_rag=bool(getattr(args, "rag", False)),
     )
     print(result.to_json())
     return 0 if result.ok else 1
