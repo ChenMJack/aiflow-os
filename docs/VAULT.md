@@ -369,12 +369,15 @@ review_at: 2027-02-26
 - **✅ resume（P0，已实现 2026-12-05）**：`aiflow resume --project <p>` 返回一屏恢复包：当前 `state`/阶段、`handoffs/<active_task>/summary.md`、
   最近 N 条记忆、未闭合问题、下一步建议、指针；默认文本，`--json` 机器可读。
   人类入口仍是 `summary.md`；`handoff list` 的 `entry` 字段标出它。
-- **检索（P1）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
-  排序按"新鲜度 + 重要性 + 锚点命中"；结果带来源（task/stage/role/evidence），可回答"为什么召回"。
-- **生命周期（P1）**：去重/合并/`superseded_by`/`review_at`；冲突检测（同一锚点的新旧结论）；
+- **✅ 检索（P1，已实现 2026-12-05）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
+  排序按"新鲜度 + 重要性 + 锚点命中"；中文查询加无依赖 CJK 2-gram 扩展；结果带来源（task/stage/role/evidence）。
+- **✅ 历史导入（P1，已实现 2026-12-05）**：`aiflow project memory backfill --project <p>` 把已有
+  handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash 去重，可重复执行）。
+- **○ 生命周期（P1，待做）**：去重/合并/`superseded_by`/`review_at`；冲突检测（同一锚点的新旧结论）；
   `aiflow memory supersede <id>`；导出/清理沿用 §4.8。
-- **评测（P1）**：10 个真实问题（文件/任务/结论/风险）作为固定集，测 `recall@k`、证据是否正确、是否引用旧结论；
-  记忆库变厚前后对比，避免"看起来更全、实际更难用"。
+- **✅ 评测（P1，首轮 2026-12-05）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
+  d8007-real backfill 后 + CJK 2-gram 达到 10/10（见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；
+  仍需扩题集、做证据正确性判定与向量记忆检索。
 - **边界**：aiflow 不调 LLM；记忆由 CC 提议、用户确认；只存摘要+锚点+证据，不存聊天全文。
 - **简化面**：用户只需 `start / resume / remember / status` 四个动词；其余由 CC skill/MCP 调用。
 

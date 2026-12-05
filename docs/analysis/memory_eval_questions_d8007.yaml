@@ -1,0 +1,40 @@
+# 记忆检索评测问题集（d8007-real，2026-12-05）
+# expect_any: 任一 token 出现在 title/snippet/path/anchors 即算命中
+# expect_all: 必须全部出现
+# expect_kind: memory = 必须由 memory.jsonl 命中（测记忆流，而不是旧文档）
+- id: q1
+  question: D8007 的入口和初始化链是什么？
+  expect_any: ["app_init", "main.c"]
+- id: q2
+  question: 构建工程和部署链是什么？
+  expect_any: ["qmake", "D8007.pro", "target"]
+- id: q3
+  question: 指针/健壮性评审的最高风险是什么？
+  expect_any: ["malloc", "strcpy", "sprintf", "未判空"]
+  expect_kind: memory
+- id: q4
+  question: GUI 主循环和 PLC 扫描的关系？
+  expect_any: ["PrgProcess", "winMain"]
+- id: q5
+  question: 板卡 IP 和部署目录是什么？
+  expect_any: ["192.168.31.78", "Firmware"]
+- id: q6
+  question: 上次 change 任务的验收标准是什么？
+  expect_any: ["AC1", "WLAN设置"]
+  expect_kind: memory
+- id: q7
+  question: P1–P6 补丁的结论是什么？
+  expect_any: ["P1", "fstat", "read", "负长度"]
+  expect_kind: memory
+- id: q8
+  question: 内存安全和指针审计发现了什么？
+  expect_any: ["strcpy", "malloc", "sprintf", "未判空"]
+  expect_kind: memory
+- id: q9
+  question: 上一次 change 任务改的是哪个窗口？
+  expect_any: ["winOtherSetMenu", "KEY_UP"]
+  expect_kind: memory
+- id: q10
+  question: 项目结构和模块分层是什么？
+  expect_any: ["uC-GUI", "FIRMWARE"]
+  expect_kind: memory
