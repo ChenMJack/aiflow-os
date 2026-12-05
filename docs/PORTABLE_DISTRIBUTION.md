@@ -314,7 +314,7 @@ dist/
 
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
-| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 48M | Linux 解压即用（含 Python + 安装器） |
+| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 52M | Linux 解压即用（Python + 安装器 + pytest） |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
 
@@ -324,7 +324,7 @@ dist/
 **已发布（2026-12-04，已收敛）**
 
 - Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0`）。
-- 资产：3 个文件 + 各自 `.sha256` + `SHA256SUMS`，共 7 个；公网抽检 HTTP 200，`SHA256SUMS` 三项全部校验通过。
+- 资产：5 个文件（Linux/Windows 本体、Linux/Windows addon、模型）+ 各自 `.sha256` + `SHA256SUMS`，共 11 个；公网抽检 HTTP 200，`SHA256SUMS` 五项全部校验通过。
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
@@ -339,9 +339,10 @@ dist/
 - 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux/Windows addon、models。
 - RAG：`accept_windows.ps1 -WithRag -RagAddon ... -RagModel ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 已按平台选择。
 
-**Linux 绿色纯净版重发（待办，2026-12-04）**
+**Linux 绿色纯净版重发（✅ 已完成 2026-12-05）**
 
-> 为什么重发：当前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest，Linux 侧重拉 `main` 后重建一次即可。Windows 资产不要动。
+> 结果：Linux 包已按最新 `main` 重建并重传，包含 pytest（52 MB，sha256 `3118abdf…`）；Windows zip/addon 未改动。
+> 背景：此前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest。以下步骤保留为复现记录。
 
 1. **同步**（Linux 仓库）：
    ```bash
