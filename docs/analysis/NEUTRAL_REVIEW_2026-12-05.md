@@ -167,7 +167,8 @@
 - 2026-12-05：已修 3 个安全缺口（hooks 平台入口、qt native argv、telemetry 脱敏），新增 8 条测试；Linux 1889+2。
 - 2026-12-05：MCP 已改指 `runtime/aiflow` + `AIFLOW_DEV_REPO`；停掉遗留 UI demo daemon；`defaults.yaml` 保留真实项目 vault。需 Reload Window 重启 MCP。
 - 2026-12-05：文档收敛第一批（STATUS §0/§7、PORTABLE §12、ADR-047/065/094、`.venv` runbook、45+→55）；补 `scripts/check_docs_links.py` + 3 条契约测试。
-- 2026-12-05：MCP stdio 真实客户端 3 条；`conductor suggest --project` 从 state 解析 profile；`doctor.ready.blocked_by`；空 vault dry-run 读 seed；list `--json` 兼容；安装器 Host/Origin；PyYAML 硬依赖。Linux 1902+2。
+- 2026-12-05：MCP stdio 真实客户端 3 条；`conductor suggest --project` 从 state 解析 profile；`doctor.ready.blocked_by`；空 vault dry-run 读 seed；list `--json` 兼容；安装器 Host/Origin；PyYAML 硬依赖。Linux 1917+1（含 RAG addon；无 addon 1902+2）。
+- 2026-12-05：绿色 runtime 安装本地 RAG addon（`dist/` 包），并把模型/`rag_db` 以符号链接接入 active data root；真实检索 `camera init` 命中 2 条（10.6s）；`setup --status` issues=0。
 - 未做（不阻塞真实测试）：Windows 复跑、自定义 RAG URL 强制 SHA、`.venv` 删除、doc-lint/ADR 索引、结构治理（conductor/cli 拆分、重复 helper）、CI。
 
 _最后更新：2026-12-05｜只读复盘；状态与下一步见 `docs/STATUS.md` §7.1。_
