@@ -1,6 +1,7 @@
 """init.py 阶段 8 项目类型识别单测。"""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -249,12 +250,17 @@ def test_init_promotes_root_for_parent_sources(tmp_path):
     assert r.data["project_name"] == "proj"
     assert any("profile root promoted" in g for g in r.data["gaps"])
     data = _yaml.safe_load(Path(r.data["profile_yaml"]).read_text())
-    assert data["project"]["root"] == str(proj)
+    assert data["project"]["root"] == proj.resolve().as_posix()
 
     a = analyze_project(r.data["profile_yaml"], force=True)
     assert a.ok, a.to_dict()
     assert a.data["files_scanned"] >= 1
-    assert "SRC/main.c" in Path(a.data["index_path"]).read_text(encoding="utf-8")
+    index_entries = [
+        json.loads(line)
+        for line in Path(a.data["index_path"]).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert any(Path(e["file"]).as_posix() == "SRC/main.c" for e in index_entries)
 
 
 def test_detect_unknown(tmp_path):
