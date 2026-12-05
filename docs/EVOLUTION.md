@@ -218,6 +218,40 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 ---
 
+## 4.3 生态痛点与 aiflow 的边界（2026-12-05）
+
+> 结论先行：**aiflow 不在"单次分析质量"上竞争**（A/B 已证明无稳定优势）；它必须在
+> **记忆、状态、证据、零写入、可移植**上竞争。下一阶段的主线是"记忆闭环"，不是再加角色/harness。
+
+| 层 | 生态常见痛点 | aiflow 现在做的 | aiflow 仍没解决的 |
+|---|---|---|---|
+| LLM/上下文 | 窗口有限、注意力漂移、压缩丢信息、重复输入 | 状态/交接/记忆外置到 vault | 恢复仍多文件；无自动压缩质量保证 |
+| Agent | 工具误用、状态丢失、无步骤级归因 | 10 MCP 工具、policy/ledger/events、角色只读 | 角色价值未证明；无 step-level 评测 |
+| Skill | prompt 不是程序、版本漂移、不可回归 | skills manifest/版本/安装 | 仍是 prompt；无 eval/回归门禁 |
+| MCP | 协议层、无状态、生命周期/安全 | 10 tools、stale 检测、write guard | 无自动重载；不管记忆语义 |
+| Memory | 抽取/巩固/检索/新鲜度/去重/冲突/权限/评估 | vault + handoff + candidates + index | 手动、碎片化；无统一 memory layer；无评测 |
+| RAG | chunk/embedding/hybrid/rerank/新鲜度/召回评估 | 可选 addon；代码/datasheet | 不是"记忆 RAG"；真实项目无索引；召回未评测 |
+| Token | 长上下文成本、压缩损失、预算归属 | stage token 上报/展示、模式预算 | 手工上报；任务级归因不完整 |
+| Prompt | 脆弱、模型版本敏感、不可测 | conductor skill/角色契约 | 无版本化 eval/回归 |
+
+**aiflow 自己的痛点**（不粉饰）：
+
+1. 记忆捕获靠手动/候选确认，使用中容易漏；handoff 在长，但没有沉淀成统一记忆层。
+2. handoff/knowledge/index/events/RAG 各管一摊；`recall` 以词法为主，RAG 只覆盖代码/datasheet。
+3. 恢复是"读多个文件"，不是"拿一个紧凑包"；`summary.md` 入口刚补，`resume` 还没有。
+4. 用户面太大（55 CLI/12 角色/7 剧本），与"好用、简单用"冲突。
+5. 没有记忆生命周期（去重/合并/supersede/新鲜度/冲突）与检索评测。
+6. 不调 LLM 是正确边界，但需要把"CC 写记忆"变成低摩擦默认动作。
+
+**记忆闭环（P0，✅ 已实现 2026-12-05）**：`stage finish`/`handoff add` 自动落一条紧凑记忆（摘要+锚点+证据，hash 去重）；
+`aiflow resume --project <p>` 返回一屏恢复包。下一步 P1：生命周期、混合检索与 10 问题评测。
+设计细节见 `docs/VAULT.md` §4.4.2；A/B 证据见 `docs/analysis/AB_TEST_2026-12-05.md`。
+
+**明确定位**：aiflow 是"手 + 记忆 + 审计"，不是"大脑"；它不解决幻觉/推理，只让证据、状态、记忆可追溯。
+下一阶段只证明一件事：**记忆越用越厚、新对话接手越来越快、而且简单。**
+
+---
+
 ## 5. 每条路线服务谁（R-Meta-1）
 
 | 路线 | 服务阶段 | 主要角色/剧本 |

@@ -324,7 +324,7 @@ review_at: 2027-02-26
 
 ### 4.3 检索顺序
 
-`state` → `decisions` → `my-understanding` → `requirements` → `standards` → `handoffs` → `cases` → `references` → 代码/RAG → 网络。
+`state` → `resume` 恢复包（最近 `memory.jsonl` + `summary.md`）→ `decisions` → `my-understanding` → `requirements` → `standards` → `handoffs` → `cases` → `references` → 代码/RAG → 网络。
 
 **先读人做的决定，再读机器索引的片段。**
 
@@ -355,6 +355,28 @@ review_at: 2027-02-26
 - **任务图谱（2026-12-05）**：`aiflow project index graph --project <p> [--format json|mermaid]` 从单项目索引生成 task↔file↔role↔stage 的 nodes/edges；Mermaid 可直接贴到文档。只读，不判断语义。
 - `brief` 的 vault `read_first` 若发现 `knowledge/index.json`，会把它置顶；CC 先看索引，再按需读具体 handoff。
 - 边界：索引只做机械汇总，不做语义判断；不自动写 decisions/sessions。
+
+### 4.4.2 记忆闭环与 resume（2026-12-05 设计）
+
+> 目标：**每次新对话都在同一项目记忆上继续；记忆随使用变厚，检索变快；不依赖聊天上下文。**
+> 这是 aiflow 的核心价值，不是"单次分析更聪明"（A/B 已证明后者无稳定优势）。
+
+**闭环**：对话/角色产出 → handoff（详情）→ **自动记忆记录（摘要+锚点+证据）** → 索引/可选 RAG → **`aiflow resume` 一屏恢复** → 下一次对话继续加深。
+
+- **✅ 自动捕获（P0，已实现 2026-12-05）**：`conductor stage finish` 与 `handoff add` 成功写入后，追加一条紧凑记录到
+  `knowledge/memory.jsonl`：`id/type(summary|decision|risk|evidence|followup)/summary/anchors/task/stage/role/evidence_refs/created_at/confidence/hash`。
+  按 `hash` 去重；决策类仍走 `knowledge/candidates` 由用户确认，风险/证据/会话摘要可自动落盘。
+- **✅ resume（P0，已实现 2026-12-05）**：`aiflow resume --project <p>` 返回一屏恢复包：当前 `state`/阶段、`handoffs/<active_task>/summary.md`、
+  最近 N 条记忆、未闭合问题、下一步建议、指针；默认文本，`--json` 机器可读。
+  人类入口仍是 `summary.md`；`handoff list` 的 `entry` 字段标出它。
+- **检索（P1）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
+  排序按"新鲜度 + 重要性 + 锚点命中"；结果带来源（task/stage/role/evidence），可回答"为什么召回"。
+- **生命周期（P1）**：去重/合并/`superseded_by`/`review_at`；冲突检测（同一锚点的新旧结论）；
+  `aiflow memory supersede <id>`；导出/清理沿用 §4.8。
+- **评测（P1）**：10 个真实问题（文件/任务/结论/风险）作为固定集，测 `recall@k`、证据是否正确、是否引用旧结论；
+  记忆库变厚前后对比，避免"看起来更全、实际更难用"。
+- **边界**：aiflow 不调 LLM；记忆由 CC 提议、用户确认；只存摘要+锚点+证据，不存聊天全文。
+- **简化面**：用户只需 `start / resume / remember / status` 四个动词；其余由 CC skill/MCP 调用。
 
 ### 4.5 Teach-back
 

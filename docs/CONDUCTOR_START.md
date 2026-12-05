@@ -19,6 +19,9 @@ A/B 第一轮发现：agent 在 25 次预算下会跳过 `analyze/retrieve/playb
 # 仓库开发（绿色 runtime + 仓库源码）
 AIFLOW_DEV_REPO=$PWD runtime/aiflow conductor start --intent architecture
 AIFLOW_DEV_REPO=$PWD runtime/aiflow conductor start --intent change --task T-CHANGE-20261201
+
+# 新会话恢复（一屏：state + summary + 最近记忆 + 下一步）
+AIFLOW_DEV_REPO=$PWD runtime/aiflow resume --project <p>
 ```
 
 | 参数 | 说明 |

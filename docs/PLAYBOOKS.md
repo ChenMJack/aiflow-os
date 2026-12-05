@@ -163,18 +163,7 @@ next:
 
 ## 5. 失败分类与回退
 
-| 失败类型 | 回到 | 携带 |
-|---|---|---|
-| 需求缺失/歧义 | requirement | review.md + open questions |
-| 设计缺陷 | developer（或 architect） | review.md + impact.md |
-| 实现缺陷 | developer | review.md + 权威 diff |
-| 规范违反 | developer | review.md + 规范条款 |
-| 构建/运行失败 | developer | build/run 日志 + 证据 |
-| 测试失败（规格错） | requirement | test-run + review |
-| 测试失败（代码错） | developer | test-run |
-| 环境/工具问题 | 主 CC/你 | 错误 + 证据 |
-
-**上限**：每个回退环最多 3 轮；超过 → `blocked`，把问题摆给用户。该上限由 `stage finish --status changes_requested` 按播放本 `max_review_loops` 硬校验（`--allow-loop` 为例外）。
+失败分类、回退上限与换帽子规则以 `docs/CONDUCTOR.md` §9 为唯一源；本节不再复制。
 
 ---
 
