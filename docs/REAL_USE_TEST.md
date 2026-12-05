@@ -108,6 +108,7 @@ cd ~/aiflow && git status --porcelain && git log --oneline -1
 scripts/test.sh full                                 # 与 STATUS §3 基线一致（绿色 runtime）
 AIFLOW_DEV_REPO=$PWD runtime/aiflow setup --status  # MCP/skills/stale
 AIFLOW_DEV_REPO=$PWD runtime/aiflow serve --check   # stale=False 才开子 CC
+AIFLOW_DEV_REPO=$PWD runtime/aiflow resume --project d8007-real  # 一屏恢复
 ls -ld /home/embedsky/aiflow-real-8007/{vault,data} /home/embedsky/aiflow-lab/d8007
 cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 ```

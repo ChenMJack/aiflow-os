@@ -22,7 +22,7 @@
 ## A1. 接手三步（不许跳）
 
 1. 读 `docs/READING_MAP.md`（唯一文档地图；“任务 → 读哪些”）。
-2. 读 `docs/STATUS.md` §0（Current/Target）、§3（基线）、§7（下一步）。
+2. 读 `docs/STATUS.md` §1.0（最新断点）、§0（Current/Target）、§3（基线）、§7（下一步）。
 3. 按任务读 1-3 份文档（READING_MAP §1）；不要先扫全仓库，不要读 `docs/archive/**` 或 `docs/analysis/**` 当基线。
 
 **读完一句话总结“读懂了什么”，再动手。**

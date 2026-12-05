@@ -13,7 +13,7 @@
 | 层 | Current（已实现） | Target（v4，未实现） |
 |---|---|---|
 | 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`rules show`、`company init`、`skills list/resolve`、`deploy --preflight`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色纯净版已 PASS（2026-11-28）；P4-10 RAG 运行时外挂包 Linux 真实构建/验收 PASS（2026-11-30）；P4-10 Windows 实机验收 PASS（2026-11-30；修复 F1/F2 后文档路径 + 功能链路均通过） | Windows RAG 其它实机场景（按需） |
-| 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线 | 长期使用后的索引/清理收敛（按需） |
+| 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线；`knowledge/memory.jsonl` + `aiflow resume` + `project memory backfill/index/supersede/due` + 向量混合检索（2026-12-05） | rerank/查询扩展、冲突检测/合并、跨项目向量、长期清理（按需） |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 剧本；onboarding 两个剧本含 `rules` stage；`vault/skills/*` + role/stage `skills` 组合已实现；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
 | 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI；stage/task token 统计（`stage finish --tokens`）；角色/模式/行业预算硬门禁 | — |
@@ -39,7 +39,17 @@
 
 ---
 
-## 1. 当前断点（2026-12-03）
+## 1. 当前断点（2026-12-05）
+
+### 1.0 最新断点（2026-12-05 晚，新对话先看这里）
+
+- **主线**：记忆闭环 P0/P1 + 生命周期已完成——`knowledge/memory.jsonl`、`aiflow resume`、`project memory backfill/index/supersede/due`、`recall`/`brief` 接入 + CJK 2-gram + bge-m3/LanceDB 混合检索。d8007-real 已 backfill 44 条并建向量索引；固定 10 题 10/10，改写 6 题词法 3/6→混合 4/6。
+- **安全/系统**：3 个安全缺口已修；RAG 加载前要求 `MemAvailable>=4000MB`、线程默认 2；`scripts/sysmon.sh` 手动采样；snap 自动刷新已 hold。本机 swap 偏紧（约 1.2G/1.4G），**暂不跑 `project memory index`/`recall --rag`/全量重操作**。
+- **A/B 结论**：aiflow vs 纯 CC 两阶段实测，质量打平，二次进入纯 CC 更省 tokens/calls；aiflow 的价值在零写入、角色分离、审计链、记忆/恢复，不在“分析更聪明”。详见 `docs/analysis/AB_TEST_2026-12-05.md`。
+- **下一步**：真实项目日更 1–2 周（用 `resume` + 词法 `recall`，不加载模型）；Windows 复跑（63 条新测试待补）；之后 rerank/查询扩展、冲突合并、扩题集。
+- **Git**：本地 `main` 跟踪 `origin/main`；最近提交见 `git log --oneline -3`；本轮文档收尾后 push。
+
+### 1.1 历史断点（2026-12-02 ~ 2026-12-05）
 
 - **当前主线**：文档收敛 Phase 0-4 已提交（57c2109/c7244e0）；Phase 5 新对话演练通过（0 次背景重问，发现 2 处滞后已修）。唯一文档地图 `docs/READING_MAP.md`；`CLAUDE.md` 已瘦成 1 页路由；STATUS 历史在 `docs/analysis/STATUS_HISTORY_2026-12-02.md`。
 - **Git 分支（2026-12-04）**：本地仅 `main`，跟踪 `origin/main`；`origin` = `https://github.com/ChenMJack/aiflow-os.git`；本地 bare 仓库已删除；Windows 同样从该远端 clone/pull。分支纪律见 `CONVERSATION_RULES.md` §3.10 / `CLAUDE.md` A3。
@@ -50,8 +60,8 @@
 - **体验层方向澄清（2026-12-03）**：使用方式是“说目标”，由主 CC 理解原话、读索引、选剧本/角色，不要求用户背命令；aiflow 只提供索引/状态/工具/存储，不做语义分析或路线决策。体验层（CC 选路 + 紧凑索引、可视化自动拉起、记忆索引、可视化安装器、多 harness）当时写入 `docs/EVOLUTION.md` §4.1 为 Target；2026-12-05 已陆续实现，Current 见 §0/§5。硬红线不变；原“不做清单”改为“硬红线 + 阶段性不做”。
 - **三层子 CC 测试（2026-12-03）**：总 CC → 子 CC → 孙 CC 协议 A/B/E PASS；项目零写入；E 真开 Explore 孙 CC 做 risks 复审，结论 changes_requested（F0：P5/P6 `fd` 未初始化就 close）；发现 `reviewer` outputs 与 stage 输出不一致（已补文档）、lab 副本非 git（协议改用文件哈希）。`brief` 已合并 vault 项目 knowledge（2026-12-03 修复）。后续 F0 收口、risks Round 2 approved、ADR-20261203-01 accepted、task done；5 条记忆候选已确认（`candidates_pending=0`，`knowledge=14`）。详见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md` 追加节。
 - **UX 收口（2026-12-03）**：`conductor status`（只读，与 dashboard 同源）、`case` 省略 `--profile` 时按 cwd 自动解析、brief/doctor 共用 RAG 状态提示（缺 RAG 记 `info`，不影响 doctor ok 与 build/deploy）已实现；新增 8 条测试。
-- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。GitHub release **`v0.1.0` 已发布绿色纯净版（2026-12-04/05）**：11 个资产（Linux/Windows 本体 + 双平台 RAG addon + 模型 + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200。Linux/Windows 包均含 pytest，开发/测试不再使用 `.venv`。安装器已预填 release 默认 URL（env/defaults 可覆盖），默认 URL 自动校验 SHA-256、自定义 URL 才显示可选 hash；镜像测速/失败切换已接入（候选 Range 1KB 探测，按延迟切换，不落半成品）。下一步：Windows 发布包重建 / 真实项目日更 / 其它 harness。
-- **体验层收口（2026-12-05）**：Codex MCP harness、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁已实现；v0.1.0 的 Linux 包已按最新 main 重建（含这些功能）；Windows 包仍是 2026-12-04 构建，需重建。验证：Linux 1881+2。
+- **体验层/安装器进度（2026-12-04）**：双启动器（`aiflow-installer` / `.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁、git 在线修复、RAG 勾选+系统文件选择器/在线 URL 下载+进度+sha256、卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过。镜像实测：华为云 PyPI 快（~1MB/s）、hf-mirror 可达（1MB ~377KB/s）、ModelScope/PyTorch CPU/codeload/API 可达、raw host 超时。GitHub release **`v0.1.0` 已发布绿色纯净版（2026-12-04/05）**：11 个资产（Linux/Windows 本体 + 双平台 RAG addon + 模型 + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除；公网抽检 200。Linux/Windows 包均含 pytest，开发/测试不再使用 `.venv`。安装器已预填 release 默认 URL（env/defaults 可覆盖），默认 URL 自动校验 SHA-256、自定义 URL 才显示可选 hash；镜像测速/失败切换已接入（候选 Range 1KB 探测，按延迟切换，不落半成品）。Windows 包已按 12-05 `main` 重建（§7.2 #43）；下一步真实项目日更 / 其它 harness。
+- **体验层收口（2026-12-05）**：Codex MCP harness、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁已实现；v0.1.0 的 Linux 与 Windows 包均已按 12-05 `main` 重建/测试/验收/发布（Windows 见 §7.2 #43）。验证：当时 Linux 1881+2。
 - **真实使用测试 2026-12-03**：A-E 全 PASS；A 123.9s/26 calls/0 重问，B 103.2s/25，C target build+备份+只读验收（用户选 A 不重启），D dry-run 后经确认写 2 条，E architect 9 calls + role 时间线。修了 dashboard Next 口径、`brief` 自动解析 profile、`handoff list --json`、`knowledge add` 落点 warning。结果见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-03.md`；deploy preflight 已实现；下一步 Windows / UX 收口。
 - **中立复盘（2026-12-05，HEAD `25d699a`）**：全面只读分析（文档/代码/功能/测试 + 发布物核对）。结论：工程底座强、核心连续性价值未验证、状态层文档有矛盾、3 个安全缺口（Windows write guard `python3`、`qt_debug` `shell=True`、日志回传未脱敏）；本机 `runtime`/MCP/defaults 已漂移，但 release 包本身是新的。优先级调整为“先修安全缺口 + 环境对齐 → 真实日更 1–2 周”，暂停新增 harness/角色。本轮已修 3 个安全缺口并对齐 MCP/daemon（见 §7.1），下一步真实日更。详见 `docs/analysis/NEUTRAL_REVIEW_2026-12-05.md`。
 - **A/B 实测（2026-12-05，D8007 V023b 两阶段）**：A=aiflow conductor，B=纯 CC；同任务、同模型、两份同哈希副本。首次分析 A 57k tokens/45 calls/223s，B 90k/51/208s，质量打平；隔天续接 A 66k/34/174s，B 52k/18/180s，B 更省、两臂都 0 重复提问且无需重扫。结论：aiflow 无稳定质量优势，价值在零写入/角色分离/审计/恢复入口；未证明“第二次进入更快”。dogfooding 发现并修复 `stage finish --report` 重复 frontmatter；发现 `architecture_review` 缺 ad-hoc 跟进 stage。详见 `docs/analysis/AB_TEST_2026-12-05.md`。
@@ -100,7 +110,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
 | 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/语义推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单仍 Target；token 已支持 CC 上报（`UI_WORKBENCH.md` §9.1/P5） |
-| 记忆索引（需求→文件/文档/结论） | 跨项目索引已实现（2026-12-05） | `project index build --all` 汇总 `vault/projects/index.json`；`recall --all-projects` 按文件/任务/项目跨项目查；`project index graph --format json|mermaid` 输出任务图谱；`recall --rag` 合并代码 RAG 命中并标来源 |
+| 记忆索引（需求→文件/文档/结论） | ✅ P0/P1/生命周期（2026-12-05） | `project index build --all` 汇总全局索引；`recall --all-projects` 跨项目；`project index graph` 任务图谱；`knowledge/memory.jsonl` + `aiflow resume` + `project memory backfill/index/supersede/due`；`recall`/`brief` + CJK 2-gram + bge-m3/LanceDB 混合检索（`recall --rag`）；剩余 rerank/查询扩展、冲突合并、跨项目向量 |
 | 可视化安装/卸载 | Phase 1 已实现（2026-12-04） | 双启动器 + 引导式向导；git 在线修复；RAG 勾选+文件选择器/在线 URL 下载+进度+sha256；卸载清单/勾选移除；Linux 绿色纯净版已重建并验证；重克隆/Core 在线下载/其它 harness 仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
 | RAG 默认源/发布 | ✅ 已发布 + 默认 URL 已接入（2026-12-04） | `v0.1.0` 已收敛为 7 个绿色纯净版相关资产；安装器预填 release 默认 URL（env/defaults 可覆盖；addon 按平台选择，模型跨平台） |
 | 镜像自动测速 | ✅ 安装器已集成（2026-12-04） | 在线下载候选 Range 1KB 探测、按延迟选择、失败切换；内置只有 release 官方源，其它镜像走 env/defaults 显式配置（`PORTABLE_DISTRIBUTION.md` §12） |

@@ -62,7 +62,7 @@
 | 剧本/角色紧凑索引（description/stages/purpose） | ✅ 已实现（2026-12-03） | `playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only；`conductor suggest` 带 description |
 | 自然语言意图 → 剧本选择 | ❌ 不属于 aiflow | 由主 CC 读索引 + 原话推理完成；aiflow 只提供紧凑索引。不在 aiflow 里做关键词表/分类器（2026-12-03 边界确认） |
 | 可视化自动拉起 + 实时页面 | ✅ 已实现（2026-12-03/04） | `ui ensure --open`、conductor 自动 ensure、`/session/<p>` 每 2s 刷新、stage 耗时/工具调用；原生表单/模型 token 仍后置 |
-| 记忆索引（需求→文件/文档/结论） | ✅ 第一步（2026-12-03） | `project index build/show` + `recall` 检索 index-task/index-file；跨任务图谱/RAG 融合后置 |
+| 记忆索引（需求→文件/文档/结论） | ✅ P0/P1/生命周期（2026-12-05） | `project index build/show` + `recall`；`knowledge/memory.jsonl` + `aiflow resume` + `project memory backfill/index/supersede/due`；CJK 2-gram + bge-m3/LanceDB 混合检索；剩余 rerank/查询扩展、冲突合并、跨项目向量 |
 | 可视化安装/卸载器 | ✅ 已实现（2026-12-04） | 绿色纯净版 + 引导式检查/安装/卸载、RAG 在线/离线、自动 SHA-256、镜像测速/失败切换 |
 | 多 harness | Codex MCP MVP ✅（2026-12-05）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做 | Codex 走安装器勾选 + `~/.codex/config.toml` + `AGENTS.md` 模板；其它 harness 按同一模式 |
 | GitHub 开源项目语料测试 | 待评估 | 先 MCU/Linux 代表项目；隔离 lab、零写入、记录摩擦 |
