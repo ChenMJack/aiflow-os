@@ -180,6 +180,19 @@ python scripts\bundle_rag_addon.py --repo-root . --os windows --torch-version 2.
 
 Windows 本机也可安装 `gh` 登录后上传，但需要账号凭据；仓库 public 只保证拉取不需要凭据。
 
+## 3.4 一条命令重建 Windows 发布包
+
+```powershell
+# 先确认 git status 为空、已 pull 最新 main
+.\scripts\rebuild_windows_release.ps1
+# 可选 RAG：
+.\scripts\rebuild_windows_release.ps1 -WithRag -RagTorchVersion 2.14.1 `
+  -RagModel C:\path\aiflow-0.1.0-models-bge-m3.tar.gz
+```
+
+脚本依次执行：构建 dev runtime（含 pytest）→ `scripts\test.ps1 full` → 构建发布 zip → `accept_windows.ps1 -RuntimeZip <zip> -SkipTests`，最后打印 zip 路径和 sha256。
+**不上传**；把 zip + `.sha256` 拷到 Linux `dist/`，更新 5 行 `SHA256SUMS` 后用 `gh release upload v0.1.0 ... --clobber`。
+
 ---
 
 ## 4. Windows 特有注意
