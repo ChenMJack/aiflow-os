@@ -205,7 +205,13 @@ def _find_build_markers(
             if e.is_file():
                 if any(e.match(pat) for pat in _BUILD_MARKERS):
                     out.append((depth, e))
-            elif e.is_dir() and e.name not in skip:
+            elif (
+                e.is_dir()
+                and e.name not in skip
+                and not e.name.startswith("build")
+            ):
+                # build-*/ 是产物目录（含生成的 Makefile），不是源码入口；
+                # 递归找构建标记时必须跳过，否则会把影子构建误判成另一种项目类型。
                 walk(e, depth + 1)
 
     walk(root, 1)

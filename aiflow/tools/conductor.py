@@ -20,6 +20,7 @@ import yaml
 from aiflow.cognition.analyze import analyze_project
 from aiflow.cognition.retrieve import retrieve_context
 from aiflow.core.budgets import effective_budget
+from aiflow.core.handoff_gate import normalize_frontmatter_text
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
@@ -625,7 +626,7 @@ def _frontmatter(text: str) -> tuple[dict, str]:
     if len(parts) < 3:
         return {}, text
     try:
-        fm = yaml.safe_load(parts[1]) or {}
+        fm = yaml.safe_load(normalize_frontmatter_text(parts[1])) or {}
     except yaml.YAMLError:
         fm = {}
     return (fm if isinstance(fm, dict) else {}), parts[2]
@@ -677,6 +678,34 @@ def _prior_tokens(
             continue
         total += int(row.get("tokens") or 0)
     return total
+
+
+def _prior_budget_accepted(
+    project_dir: Path, task_id: str, role: str, stage_id: str
+) -> bool:
+    """同一 task + role 的其他 stage 是否已显式接受过超预算。
+
+    首次超限仍要求 `--allow-budget`；接受后同一 task+role 的后续 stage
+    继承该决定，避免每个后续 stage 都重复传 flag。
+    """
+    try:
+        lines = (project_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict) or row.get("event") != "stage_end":
+            continue
+        if row.get("task_id") != task_id or row.get("role") != role:
+            continue
+        if row.get("stage") == stage_id:
+            continue
+        if row.get("budget_accepted") is True:
+            return True
+    return False
 
 
 def _prior_review_loops(
@@ -1090,7 +1119,13 @@ def conductor_stage_finish(
         and isinstance(max_tokens, int)
         and cumulative_tokens > max_tokens
     )
-    if (over_budget or over_token_budget) and not allow_budget:
+    prior_budget_accepted = _prior_budget_accepted(
+        project_dir, task_id, role, stage_id
+    )
+    budget_over = over_budget or over_token_budget
+    budget_accepted = budget_over and (allow_budget or prior_budget_accepted)
+    budget_inherited = budget_over and prior_budget_accepted and not allow_budget
+    if budget_over and not budget_accepted:
         messages: list[str] = []
         if over_budget:
             messages.append(
@@ -1172,10 +1207,15 @@ def conductor_stage_finish(
                 _write_handoff(path, payload, body)
 
     warnings: list[str] = list(notes)
+    accept_how = (
+        "inherited from an earlier stage for this task+role"
+        if budget_inherited
+        else "accepted via --allow-budget"
+    )
     if over_budget:
         warnings.append(
             f"cumulative tool_calls {cumulative_calls} (prior {prior_calls} + "
-            f"this {tool_calls}) > budget {max_calls} (accepted via --allow-budget)"
+            f"this {tool_calls}) > budget {max_calls} ({accept_how})"
         )
     elif tool_calls is None and isinstance(max_calls, int):
         warnings.append(
@@ -1184,7 +1224,7 @@ def conductor_stage_finish(
     if over_token_budget:
         warnings.append(
             f"cumulative tokens {cumulative_tokens} (prior {prior_tokens} + "
-            f"this {tokens_value}) > budget {max_tokens} (accepted via --allow-budget)"
+            f"this {tokens_value}) > budget {max_tokens} ({accept_how})"
         )
     if loop_over:
         warnings.append(
@@ -1232,6 +1272,8 @@ def conductor_stage_finish(
             "review_loops": review_loops,
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
+            "budget_accepted": budget_accepted,
+            "budget_inherited": budget_inherited,
             "budget_warning": warnings[0] if warnings else None,
             "candidates": (candidate_info or {}).get("path"),
         })
@@ -1341,6 +1383,8 @@ def conductor_stage_finish(
             "prior_tokens": prior_tokens,
             "cumulative_tokens": cumulative_tokens,
             "max_tokens": max_tokens,
+            "budget_accepted": budget_accepted,
+            "budget_inherited": budget_inherited,
             "token_budget_enforced": tokens_value is not None and isinstance(max_tokens, int),
             "review_loops": review_loops,
             "max_review_loops": max_loops,
@@ -2025,6 +2069,43 @@ def conductor_suggest(
     )
 
 
+def _auto_init_profile(project_dir: Path, data_root, dry_run: bool):
+    """conductor start 未找到 profile 时，以 cwd 为项目根自动 init。
+
+    dry-run 写到临时目录并立即删除，保证预览不落盘；真实运行写到
+    data_root（或默认 workspaces）下的 profile 缓存。
+    """
+    from aiflow.tools.init import _scan, init_project
+
+    # 不在任意目录（如 home）静默造 profile；只对能识别出项目类型的 cwd 自动 init。
+    if _scan(project_dir).project_type == "unknown":
+        return make_failure(
+            "init",
+            errors=[{
+                "type": "env",
+                "message": (
+                    f"no project type detected under {project_dir}; "
+                    "run `aiflow init <project_dir>` explicitly or pass --profile"
+                ),
+            }],
+        )
+    if dry_run:
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp(prefix="aiflow-dry-init-"))
+        try:
+            return init_project(str(project_dir), output_dir=str(tmp))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if data_root:
+        from aiflow.core.paths import workspace_dir_for
+
+        out_dir = str(workspace_dir_for(project_dir, data_root=Path(data_root)))
+        return init_project(str(project_dir), output_dir=out_dir)
+    return init_project(str(project_dir))
+
+
 def conductor_start(
     *,
     profile: str | None = None,
@@ -2055,23 +2136,62 @@ def conductor_start(
         return _failure(f"unknown mode: {mode!r}", actions=[f"choose from {MODES}"])
 
     # 1) profile
+    profile_auto_created = False
+    cwd = Path.cwd()
     if profile:
         pp = Path(profile).expanduser()
         if not pp.is_absolute():
-            pp = (Path.cwd() / pp).resolve()
+            pp = (cwd / pp).resolve()
+        if not pp.is_file():
+            return _failure(
+                f"profile not found: {pp}",
+                actions=["run `aiflow init <project_dir>` first, or pass --profile"],
+            )
     else:
-        found = resolve_profile_path(Path.cwd())
+        found = resolve_profile_path(cwd)
         pp = Path(found) if found else None
         if pp is None:
-            pp = _profile_in_data_root(data_root, Path.cwd())
-    if pp is None or not pp.is_file():
-        return _failure(
-            f"profile not found: {pp or '(cwd has no profile)'}",
-            actions=[
-                "run `aiflow init <project_dir>` first, or pass --profile",
-                "if using an isolated --data-root, pass --profile explicitly",
-            ],
-        )
+            pp = _profile_in_data_root(data_root, cwd)
+        if pp is None or not pp.is_file():
+            init_r = _auto_init_profile(cwd, data_root, dry_run)
+            if not init_r.ok:
+                err = init_r.errors[0].message if init_r.errors else "auto-init failed"
+                return _failure(
+                    f"profile not found and auto-init failed: {err}",
+                    actions=[
+                        "run `aiflow init <project_dir>` manually, or pass --profile",
+                    ],
+                )
+            if dry_run:
+                info = init_r.data or {}
+                return make_success(
+                    TOOL_NAME,
+                    data={
+                        "dry_run": True,
+                        "profile_missing": True,
+                        "profile": None,
+                        "project_dir": str(cwd),
+                        "project_type": info.get("project_type"),
+                        "build_system": info.get("build_system"),
+                        "detected_files": info.get("detected_files") or [],
+                        "gaps": info.get("gaps") or [],
+                        "intent": intent,
+                        "playbook": _PLAYBOOK_BY_INTENT[intent],
+                        "role": _ROLE_BY_INTENT[intent],
+                        "phase": _PHASE_BY_INTENT[intent],
+                        "next_actions": [
+                            f"aiflow init {cwd}",
+                            f"aiflow conductor start --intent {intent}",
+                        ],
+                    },
+                    warnings=[
+                        "profile not found; dry-run preview only (nothing written). "
+                        "Run `aiflow init` or rerun conductor start without --dry-run "
+                        "to auto-create it."
+                    ],
+                )
+            pp = Path(init_r.data["profile_yaml"])
+            profile_auto_created = True
     try:
         prof = load_profile(pp)
     except Exception as e:  # noqa: BLE001 - load_profile raises ValueError
@@ -2224,6 +2344,10 @@ def conductor_start(
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
+    if profile_auto_created:
+        warnings.append(
+            f"profile not found; auto-created at {pp} (verify build/deploy fields)"
+        )
     if project_name != prof.name:
         warnings.append(
             f"project name {project_name!r} differs from profile.name {prof.name!r}; "

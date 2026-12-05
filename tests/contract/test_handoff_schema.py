@@ -19,6 +19,7 @@ import pytest
 import yaml
 
 from aiflow.core.handoff_gate import check_gate as core_check_gate
+from aiflow.core.handoff_gate import read_frontmatter
 from contract._schema_check import validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -303,3 +304,30 @@ def test_gate_to_git_requires_approval(tmp_path):
 
 def test_gate_rejects_unknown_stage(tmp_path):
     assert any("unknown next_stage" in e for e in check_gate(tmp_path, "deliver"))
+
+
+def test_read_frontmatter_keeps_unquoted_colon_values_as_strings(tmp_path):
+    """frontmatter 里的普通值/列表项含 ': ' 时不能变成嵌套 dict。"""
+    p = tmp_path / "rules.md"
+    p.write_text(
+        "---\n"
+        "task_id: T-20261205-001\n"
+        "author_role: project-analyst\n"
+        "created_at: '2026-12-05T16:27:28+08:00'\n"
+        "status: ready_for_review\n"
+        "evidence_refs:\n"
+        "- find/README scan: no README, no docs/\n"
+        "- D8007.pro:1585-1615\n"
+        "summary: 处理: 细节\n"
+        "confidence: verified\n"
+        "---\n"
+        "body\n",
+        encoding="utf-8",
+    )
+    fm = read_frontmatter(p)
+    assert fm is not None
+    assert fm["evidence_refs"] == [
+        "find/README scan: no README, no docs/",
+        "D8007.pro:1585-1615",
+    ]
+    assert fm["summary"] == "处理: 细节"

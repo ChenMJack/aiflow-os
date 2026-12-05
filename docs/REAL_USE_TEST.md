@@ -20,6 +20,8 @@
 
 不要把这个协议的内容（内部命令/答案）喂给子 CC；子 CC 只能拿到用户会说的话 + 项目路径 + 安全边界。孙 CC 由子 CC 自己开，总 CC 不直接指挥孙 CC。
 
+**标准 A/B（2026-12-05 起）**：同一项目快照复制两份，A 臂用 aiflow+CC，B 臂用纯 CC；同一任务、同一话术、同一模型。两臂各自用自己的产物恢复第二天（A 用 vault/state/handoff，B 用自己第一天的笔记）。总 CC 记录耗时、tool uses、tokens、产物、零写入与质量评分，回答“aiflow 有无作用”。示例见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-05_AB.md`。
+
 ---
 
 ## 1. 角色与边界
@@ -29,7 +31,8 @@
 | **总 CC（Conductor）** | 读文档、开子 CC、给用户级目标、批量中转问题、执行 build/deploy 等副作用、计数、写评估 | 不把内部答案/旧会话喂给子 CC；不替子 CC 做分析；不绕过确认 |
 | **子 CC（User Sim）** | 充当“我”：读 docs/vault、自己读索引/选剧本、自己开孙 CC、产出报告/问题 | 不读旧会话/本协议；不直接改公司源码；不可逆动作先问总 CC/用户 |
 | **孙 CC（Role Sim）** | 由子 CC 按剧本/`role.yaml` 开；只读 bounded 输入，返回问题/报告/产物 | 不自治、不投票、不直接写公司项目；不绕过子 CC |
-| **评估者** | 总 CC 自己按 §6 指标打分 | 不用“功能存在”代替“用起来顺” |
+| **B 臂（纯 CC 对照）** | 同一开发者，不用 aiflow；只用 CC 自身能力 + 项目文件；用自己第一天的笔记恢复 | 不读 aiflow 文档/工具；不改源码；不部署 |
+| **评估者** | 总 CC 自己按 §6 指标打分，并对比 A/B | 不用“功能存在”代替“用起来顺” |
 
 **默认安全边界**：
 - 源码只读；不写 `/opt/D8007`、`/opt/App` 或项目副本源码。
@@ -64,6 +67,16 @@
 
 如果子 CC 看不到 aiflow skills，先让它在 aiflow 工具目录读 `docs/ONBOARDING.md`；
 不要替它把命令/答案写出来。能用 CLI 时优先用 CLI，MCP 不可用时记摩擦。
+
+B 臂（纯 CC 对照）提示词模板（同一任务，去掉 aiflow 路径与能力描述）：
+
+```text
+你是在 VS Code + Claude Code 里工作的开发者。请独立接手/继续这个项目：
+- 项目路径：/home/embedsky/aiflow-lab/d8007-B
+- 第一天：分析并写自己的笔记；第二天：先读昨天的笔记恢复，不要重扫全仓库。
+- 不要使用 aiflow：只用 Claude Code 自身能力和项目文件。
+- 源码只读；build 可以跑；deploy/重启先问；不要写公司项目。
+```
 
 ### 1.2 重载窗口握手
 
@@ -233,6 +246,15 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 ## 环境
 - workspace/vault/project/board:
 
+## A/B 对照（启用对照臂时必填）
+| 指标 | A：aiflow+CC | B：纯 CC |
+|---|---:|---:|
+| 第一天耗时 / tool uses / tokens | | |
+| 第二天耗时 / tool uses / tokens | | |
+| 孙 CC 数量 / 产物 | | |
+| 零写入 | | |
+| 质量评分（预登记 10 分） | | |
+
 ## 场景结果
 | 场景 | 结果 | 耗时 | 总 CC 干预 | 重问背景 | 证据 |
 |---|---|---|---:|---:|---|
@@ -275,11 +297,12 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 1. 先读 CLAUDE.md、docs/STATUS.md §1、docs/EVOLUTION.md 附录、docs/REAL_USE_TEST.md。
 2. 跑 §2 的开始前检查；若改了代码/skills，先让我 Reload Window，确认后再继续。
 3. 用 Agent 工具开一个**新上下文**的子 CC 充当“我”（用户）。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话、预期故障点或本协议的命令。
-4. 子 CC 自己读 playbook/role 索引、自己选剧本、自己开孙 CC 当角色；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
-5. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
-6. 结束后按模板输出评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
+4. 同时开 **B 臂（纯 CC 对照）**：同一项目快照、同一任务，明确告诉它不用 aiflow；让两臂各自保留产物并做第二天续接。
+5. 子 CC 自己读 playbook/role 索引、自己选剧本、自己开孙 CC 当角色；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
+6. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
+7. 结束后按模板输出 A/B 评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
 ```
 
 ---
 
-_最后更新：2026-12-03｜三层测试：总 CC 开子 CC（用户模拟），子 CC 再开孙 CC（角色）；含重载握手与开始前检查；不是功能验收清单。_
+_最后更新：2026-12-05｜三层测试：总 CC 开子 CC（用户模拟），子 CC 再开孙 CC（角色）；新增纯 CC 对照臂与 A/B 指标；含重载握手与开始前检查；不是功能验收清单。_

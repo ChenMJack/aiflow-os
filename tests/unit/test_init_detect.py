@@ -206,6 +206,29 @@ def test_find_build_markers_depth_limit(tmp_path):
     assert "deep.pro" not in names
 
 
+def test_find_build_markers_skips_build_artifact_dirs(tmp_path):
+    """影子构建目录里的 Makefile 不能盖过源码树里的 .pro。"""
+    root = _p(tmp_path)
+    fw = root / "FIRMWARE"
+    fw.mkdir()
+    proj = fw / "D8007"
+    proj.mkdir()
+    (proj / "D8007.pro").write_text("TEMPLATE = app\nCONFIG -= qt\n")
+    for name in ("build-D8007-Debug", "build-D8007-Release"):
+        b = fw / name
+        b.mkdir()
+        (b / "Makefile").write_text("all:\n")
+
+    hits = _find_build_markers(root, max_depth=3)
+    rels = [p.relative_to(root).as_posix() for _d, p in hits]
+    assert "FIRMWARE/D8007/D8007.pro" in rels
+    assert all("build-" not in name for name in rels)
+
+    r = init_project(str(root), output_dir=str(tmp_path / "ws"))
+    assert r.ok, r.to_dict()
+    assert r.data["project_type"] == "c-qmake"
+
+
 def test_detect_unknown(tmp_path):
     root = _p(tmp_path)
     (root / "readme.txt").write_text("hi")

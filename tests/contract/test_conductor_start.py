@@ -1040,3 +1040,90 @@ def test_dry_run_on_fresh_vault_uses_seed_template(tmp_path):
     assert r.data["playbook"] == "existing_code_onboarding"
     assert "existing_code_onboarding" in r.data["packet"]
     assert not (fresh / "playbooks" / "existing_code_onboarding.yaml").exists()
+
+
+def test_conductor_start_auto_creates_profile(tmp_path, monkeypatch):
+    """没有 profile 时，conductor start 以 cwd 自动 init，而不是直接失败。"""
+    root, data, profile, vault = _setup(tmp_path)
+    profile.unlink()
+    monkeypatch.chdir(root)
+
+    r = conductor_start(vault_root=str(vault), data_root=str(data), analyze=False)
+
+    assert r.ok, r.to_dict()
+    assert any("auto-created" in w for w in r.data["warnings"])
+    assert profile.is_file()
+
+
+def test_conductor_start_dry_run_previews_without_profile(tmp_path, monkeypatch):
+    """dry-run 缺 profile 时返回预览，且不写 profile/vault。"""
+    root, data, profile, vault = _setup(tmp_path)
+    profile.unlink()
+    monkeypatch.chdir(root)
+
+    r = conductor_start(
+        vault_root=str(vault), data_root=str(data), analyze=False, dry_run=True,
+    )
+
+    assert r.ok, r.to_dict()
+    assert r.data["dry_run"] is True
+    assert r.data["profile_missing"] is True
+    assert not profile.exists()
+    assert not (vault / "projects").exists()
+
+
+def test_conductor_start_does_not_auto_init_unknown_dir(tmp_path, monkeypatch):
+    """cwd 识别不出项目类型时，不静默创建 profile。"""
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    monkeypatch.chdir(empty)
+    data = tmp_path / "data"
+    vault = tmp_path / "vault"
+
+    r = conductor_start(
+        vault_root=str(vault), data_root=str(data), analyze=False, dry_run=True,
+    )
+
+    assert not r.ok
+    assert "no project type detected" in r.errors[0].message
+    assert not list((data / "workspaces").glob("*/profile.yaml"))
+
+
+def test_stage_budget_acceptance_is_inherited_for_same_task_role(tmp_path):
+    """首次超限要 --allow-budget；接受后同 task+role 的后续 stage 继承。"""
+    vault, task, scope = _scope_stage(tmp_path)
+    _fill_template(scope)
+    first = conductor_stage_finish(
+        project="demo", stage_id="scope", tool_calls=24, vault_root=str(vault),
+    )
+    assert first.ok, first.to_dict()
+
+    events = vault / "projects" / "demo" / "events.jsonl"
+    accepted = {
+        "ts": "2026-12-05T00:00:00+08:00",
+        "task_id": task,
+        "stage": "scope-extra",
+        "role": "architect",
+        "event": "stage_end",
+        "tool_calls": 0,
+        "budget_accepted": True,
+    }
+    events.write_text(
+        events.read_text(encoding="utf-8") + json.dumps(accepted) + "\n",
+        encoding="utf-8",
+    )
+
+    assert conductor_stage_start(
+        project="demo", stage_id="architecture", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task
+    for name in ("architecture.md", "interfaces.md"):
+        _fill_template(hdir / name)
+
+    r = conductor_stage_finish(
+        project="demo", stage_id="architecture", tool_calls=5,
+        vault_root=str(vault),
+    )
+    assert r.ok, r.to_dict()
+    assert r.data["budget_inherited"] is True
+    assert any("inherited" in w for w in r.data["warnings"])

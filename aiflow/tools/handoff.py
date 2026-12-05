@@ -22,6 +22,7 @@ from aiflow.core.handoff_gate import (
     NEXT_STAGES,
     STATUSES,
     check_gate,
+    normalize_frontmatter_text,
     read_frontmatter,
     validate_frontmatter,
 )
@@ -127,7 +128,7 @@ def _split_frontmatter(text: str) -> tuple[dict | None, str]:
     if end == -1:
         return None, text
     try:
-        fm = yaml.safe_load(text[4:end]) or {}
+        fm = yaml.safe_load(normalize_frontmatter_text(text[4:end])) or {}
     except yaml.YAMLError:
         return None, text
     if not isinstance(fm, dict):

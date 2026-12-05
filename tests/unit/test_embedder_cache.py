@@ -165,6 +165,8 @@ def test_load_model_prefers_models_dir(tmp_path, monkeypatch):
     import types
 
     embedder = _mod()
+    # 本用例验证模型路径选择，不依赖宿主机可用内存。
+    monkeypatch.setenv("AIFLOW_RAG_MIN_FREE_MB", "0")
     models = tmp_path / "models"
     local = models / "bge-m3"
     local.mkdir(parents=True)

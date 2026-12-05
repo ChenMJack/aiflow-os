@@ -33,6 +33,47 @@ _CREATED_RE = re.compile(
 _AUTHORS = set(ROLES) | {"conductor"}
 
 
+def _needs_yaml_quote(value: str) -> bool:
+    """Plain scalar/list value that YAML would misread as a nested mapping."""
+    if not value:
+        return False
+    if value[0] in "[{\"'|>#&*!%@`":
+        return False
+    if value in {"true", "false", "null", "~", "True", "False", "Null"}:
+        return False
+    return ": " in value or value.endswith(":") or " #" in value
+
+
+def _quote_yaml_scalar(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def normalize_frontmatter_text(text: str) -> str:
+    """Quote frontmatter values containing ': ' so YAML keeps them as strings.
+
+    Dogfooding (2026-12-05): `evidence_refs` entries like
+    `find/README scan: no README` and fields like `summary: 处理: 细节`
+    were parsed as nested dicts and failed schema checks. Only plain values
+    are touched; already-quoted / flow-style / block-style values are left.
+    """
+    out: list[str] = []
+    for line in text.splitlines():
+        item = re.match(r"^(\s*)-[ \t]+(.*)$", line)
+        if item:
+            indent, value = item.group(1), item.group(2).rstrip()
+            if _needs_yaml_quote(value):
+                line = f"{indent}- {_quote_yaml_scalar(value)}"
+            out.append(line)
+            continue
+        pair = re.match(r"^([A-Za-z_][A-Za-z0-9_.-]*):[ \t]+(.*)$", line)
+        if pair:
+            key, value = pair.group(1), pair.group(2).rstrip()
+            if _needs_yaml_quote(value):
+                line = f"{key}: {_quote_yaml_scalar(value)}"
+        out.append(line)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
 def read_frontmatter(path: Path) -> dict[str, Any] | None:
     import yaml
 
@@ -46,7 +87,7 @@ def read_frontmatter(path: Path) -> dict[str, Any] | None:
     if end == -1:
         return None
     try:
-        fm = yaml.safe_load(text[4:end])
+        fm = yaml.safe_load(normalize_frontmatter_text(text[4:end]))
     except yaml.YAMLError:
         return None
     return fm if isinstance(fm, dict) else None
