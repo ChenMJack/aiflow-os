@@ -53,6 +53,7 @@ def installer(tmp_path, monkeypatch):
     monkeypatch.delenv("AIFLOW_RAG_MODEL_URL", raising=False)
     monkeypatch.delenv("AIFLOW_RAG_ADDON_FALLBACK_URLS", raising=False)
     monkeypatch.delenv("AIFLOW_RAG_MODEL_FALLBACK_URLS", raising=False)
+    monkeypatch.delenv("CODEX_HOME", raising=False)
     server, token, err = create_installer_server(home=home, root=root, port=0, token=TOKEN)
     assert err is None and server is not None
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.05), daemon=True)
@@ -91,6 +92,35 @@ def test_install_blocked_before_check(installer):
     assert status == 200 and "请先完成完整性检查" in body
     status, body = _post(port, "/install/step1", {"token": TOKEN})
     assert status == 409
+
+
+def test_install_registers_codex_mcp_when_selected(installer):
+    port, home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step1", {"token": TOKEN, "harness_codex": "1"})
+    assert status == 200 and "可选配件" in body
+    assert _post(port, "/install/step2", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step3", {"token": TOKEN})[0] == 200
+
+    config = home / ".codex" / "config.toml"
+    text = config.read_text(encoding="utf-8")
+    assert "[mcp_servers.aiflow]" in text
+    assert "aiflow.cli" in text and "serve" in text
+    assert "# >>> aiflow managed >>>" in text
+
+    status, body = _post(port, "/uninstall", {"token": TOKEN, "remove_codex": "1"})
+    assert status == 200
+    remaining = config.read_text(encoding="utf-8") if config.exists() else ""
+    assert "[mcp_servers.aiflow]" not in remaining
+
+
+def test_install_without_codex_does_not_create_config(installer):
+    port, home, _root = installer
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step2", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step3", {"token": TOKEN})[0] == 200
+    assert not (home / ".codex" / "config.toml").exists()
 
 
 def test_guided_install_and_uninstall(installer):

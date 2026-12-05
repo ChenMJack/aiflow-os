@@ -64,7 +64,7 @@
 | 可视化自动拉起 + 实时页面 | ✅ 已实现（2026-12-03/04） | `ui ensure --open`、conductor 自动 ensure、`/session/<p>` 每 2s 刷新、stage 耗时/工具调用；原生表单/模型 token 仍后置 |
 | 记忆索引（需求→文件/文档/结论） | ✅ 第一步（2026-12-03） | `project index build/show` + `recall` 检索 index-task/index-file；跨任务图谱/RAG 融合后置 |
 | 可视化安装/卸载器 | ✅ 已实现（2026-12-04） | 绿色纯净版 + 引导式检查/安装/卸载、RAG 在线/离线、自动 SHA-256、镜像测速/失败切换 |
-| 多 harness（Codex/Workbuddy/DeepSeek） | 待做（下一路线） | MCP+CLI 是公共面；各 harness 需 MCP 配置模板 + 最小指令包；skills/conductor 不承诺零成本 |
+| 多 harness | Codex MCP MVP ✅（2026-12-05）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做 | Codex 走安装器勾选 + `~/.codex/config.toml` + `AGENTS.md` 模板；其它 harness 按同一模式 |
 | GitHub 开源项目语料测试 | 待评估 | 先 MCU/Linux 代表项目；隔离 lab、零写入、记录摩擦 |
 | 纯 Makefile build adapter | 待评估 | 当前 generic-make 只识别不构建；真实项目重复触发时补 |
 
@@ -115,4 +115,4 @@
 
 ---
 
-_最后更新：2026-12-05｜校正已完成的 UI/记忆索引/安装器/VS Code 状态；多 harness 为下一路线。_
+_最后更新：2026-12-05｜Codex MCP MVP 已做；其它 harness 按需。_

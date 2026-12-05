@@ -29,7 +29,7 @@ from aiflow.core.defaults import (
 )
 from aiflow.core.paths import DATA_DIR, default_vault_root
 from aiflow.core.vault_seed import seed_vault
-from aiflow.tools import cc_skills, mirrors
+from aiflow.tools import cc_skills, harness_codex, mirrors
 from aiflow.tools.installer_integrity import check_integrity, repair_integrity, tool_root
 
 TOOL_NAME = "installer"
@@ -259,6 +259,10 @@ def _run_action(action: str, home: Path) -> tuple[bool, dict]:
         r = cc_skills.install_cc_skills(home=home, dry_run=False)
     elif action == "uninstall-skills":
         r = cc_skills.uninstall_cc_skills(home=home, dry_run=False)
+    elif action == "register-codex-mcp":
+        r = harness_codex.register_codex_mcp(home=home, dry_run=False)
+    elif action == "uninstall-codex-mcp":
+        r = harness_codex.unregister_codex_mcp(home=home, dry_run=False)
     elif action == "seed-vault":
         data = seed_vault(default_vault_root(), dry_run=False)
         return bool(data.get("ok")), data
@@ -369,7 +373,7 @@ def _check_page(integrity: dict | None, token: str, root: Path, repair: dict | N
 """
     return _layout("完整性检查", body, step="第 1 步 / 检查")
 
-def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None, rag: dict | None = None) -> str:
+def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None, rag: dict | None = None, codex_selected: bool = False) -> str:
     if not (integrity and integrity.get("ok")):
         body = """<div class="card center"><h2>请先完成完整性检查</h2><p class="bad">安装/配置在检查通过前不可用。</p><p><a href="/check">去检查</a>　<a href="/">返回主页</a></p></div>"""
         return _layout("安装", body, step="安装")
@@ -377,11 +381,11 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
     if step == 1:
         body = f"""
 <div class="card"><h2>安装：选择目标</h2><div class="steps">{steps}</div>
-<p class="small">默认只配置 Claude Code；其他 harness 灰置，后续适配。</p>
+<p class="small">Claude Code 默认安装；Codex 只注册 MCP（不含 CC skills），需要配合 AGENTS.md 最小指令。</p>
 <table>
-<tr><td><input type="checkbox" checked disabled> <b>Claude Code</b></td><td>MCP + skills（推荐）</td></tr>
+<tr><td><input type="checkbox" checked disabled> <b>Claude Code</b></td><td>MCP + skills（默认）</td></tr>
+<tr><td><input type="checkbox" name="harness_codex" value="1" {('checked' if codex_selected else '')}> <b>Codex</b></td><td>MCP 工具（experimental；不含 skills）</td></tr>
 <tr><td><input type="checkbox" disabled> DeepSeek harness</td><td>后续适配</td></tr>
-<tr><td><input type="checkbox" disabled> Codex</td><td>后续适配</td></tr>
 <tr><td><input type="checkbox" disabled> Cursor</td><td>后续适配</td></tr>
 <tr><td><input type="checkbox" disabled> Workbuddy</td><td>后续适配</td></tr>
 <tr><td><input type="checkbox" disabled> Codebuddy</td><td>后续适配</td></tr>
@@ -479,10 +483,11 @@ async function pollDownload(){{
 <p><a href="/">返回主页</a>　<a href="/uninstall">去卸载</a></p></div>"""
     return _layout("安装", body, step=f"安装 {min(step,3)}/3")
 
-def _uninstall_page(status: dict, token: str, root: Path, result: dict | None = None, done: bool = False) -> str:
+def _uninstall_page(status: dict, token: str, root: Path, result: dict | None = None, done: bool = False, home: Path | None = None) -> str:
     mcp = status.get("mcp") if isinstance(status.get("mcp"), dict) else {}
     skills = status.get("skills") if isinstance(status.get("skills"), dict) else {}
     installed = list(skills.get("installed") or [])
+    codex = harness_codex.status(home=home) if home else {"registered": False}
     ui = ui_settings()
     vault = default_vault_root()
     data = DATA_DIR
@@ -501,16 +506,18 @@ data（缓存/执行配置）保留在：<code>{_esc(data)}</code><br>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
 <p>选择要移除的 aiflow 注册项；不会自动删除项目、vault 或 data。</p>
 <table>
-<tr><td>MCP 条目</td><td>{'已注册' if mcp.get('registered') else '未注册'}</td></tr>
+<tr><td>Claude Code MCP</td><td>{'已注册' if mcp.get('registered') else '未注册'}</td></tr>
 <tr><td>CC skills</td><td>{len(installed)} 个：{_esc(', '.join(installed)) if installed else '（无）'}</td></tr>
+<tr><td>Codex MCP</td><td>{'已注册' if codex.get('registered') else ('未管理条目' if codex.get('unmanaged') else '未注册')}</td></tr>
 <tr><td>UI autostart</td><td>{'开启' if ui.get('autostart') else '关闭'}</td></tr>
 <tr><td>aiflow 本体</td><td><code>{_esc(root)}</code>（完成页提示手动删除）</td></tr>
 <tr><td>vault</td><td><code>{_esc(vault)}</code>（保留）</td></tr>
 <tr><td>data</td><td><code>{_esc(data)}</code>（保留）</td></tr>
 </table>
 <form method="post" action="/uninstall"><input type="hidden" name="token" value="{_esc(token)}">
-<p><label><input type="checkbox" name="remove_mcp" value="1" checked> 移除 MCP 条目</label><br>
-<label><input type="checkbox" name="remove_skills" value="1" checked> 移除 aiflow CC skills</label></p>
+<p><label><input type="checkbox" name="remove_mcp" value="1" checked> 移除 Claude Code MCP 条目</label><br>
+<label><input type="checkbox" name="remove_skills" value="1" checked> 移除 aiflow CC skills</label><br>
+<label><input type="checkbox" name="remove_codex" value="1" {('checked' if codex.get('registered') else '')}> 移除 Codex MCP 条目</label></p>
 <div class="center"><button class="primary" type="submit">开始卸载</button></div></form>
 <p class="center"><a href="/">← 返回主页</a></p></div>
 <details class="card"><summary>当前状态（点击展开）</summary><table>{_status_rows(status)}</table></details>
@@ -531,7 +538,7 @@ def create_installer_server(
     home_path = Path(home) if home else Path.home()
     root_path = Path(root).expanduser().resolve() if root else tool_root()
     token = token or secrets.token_urlsafe(24)
-    state: dict = {"checked": None, "rag": None, "download": None, "repair_result": None}
+    state: dict = {"checked": None, "rag": None, "download": None, "repair_result": None, "harness_codex": False}
 
     def _start_download(addon_url: str, model_url: str, addon_sha: str, model_sha: str = "") -> tuple[bool, str]:
         if state.get("download") and state["download"].get("running"):
@@ -654,7 +661,7 @@ def create_installer_server(
                 self._send_json(200, state.get("download") or {"running": False, "done": False, "error": ""})
                 return
             if path == "/install/step1":
-                self._send(200, _install_page(1, state["checked"], _status(home_path), token, root_path))
+                self._send(200, _install_page(1, state["checked"], _status(home_path), token, root_path, codex_selected=bool(state.get("harness_codex"))))
                 return
             if path == "/install/step2":
                 self._send(200, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
@@ -666,10 +673,10 @@ def create_installer_server(
                 self._send(200, _install_page(4, state["checked"], _status(home_path), token, root_path, result=state.get("install_result"), rag=state.get("rag")))
                 return
             if path == "/uninstall":
-                self._send(200, _uninstall_page(_status(home_path), token, root_path))
+                self._send(200, _uninstall_page(_status(home_path), token, root_path, home=home_path))
                 return
             if path == "/uninstall/done":
-                self._send(200, _uninstall_page(_status(home_path), token, root_path, result=state.get("uninstall_result"), done=True))
+                self._send(200, _uninstall_page(_status(home_path), token, root_path, result=state.get("uninstall_result"), done=True, home=home_path))
                 return
             self._send(404, _layout("未找到", '<div class="card"><p>页面不存在。</p><p><a href="/">返回主页</a></p></div>'))
 
@@ -729,6 +736,7 @@ def create_installer_server(
                     self._send(409, _install_page(1, state["checked"], _status(home_path), token, root_path))
                     return
                 if path == "/install/step1":
+                    state["harness_codex"] = str(form.get("harness_codex") or "") == "1"
                     self._redirect("/install/step2")
                     return
                 if path == "/install/step2":
@@ -779,6 +787,9 @@ def create_installer_server(
                 for action in ("register-mcp", "install-skills", "seed-vault"):
                     ok, result = _run_action(action, home_path)
                     results.append({"action": action, "ok": ok, "result": result})
+                if state.get("harness_codex"):
+                    ok, result = _run_action("register-codex-mcp", home_path)
+                    results.append({"action": "register-codex-mcp", "ok": ok, "result": result})
                 if str(form.get("ui_autostart") or "") == "1":
                     ok, result = _run_action("ui-autostart", home_path)
                     results.append({"action": "ui-autostart", "ok": ok, "result": result})
@@ -792,16 +803,18 @@ def create_installer_server(
             if path == "/uninstall":
                 remove_mcp = str(form.get("remove_mcp") or "") == "1"
                 remove_skills = str(form.get("remove_skills") or "") == "1"
-                if not (remove_mcp or remove_skills):
+                remove_codex = str(form.get("remove_codex") or "") == "1"
+                if not (remove_mcp or remove_skills or remove_codex):
                     self._send(400, _uninstall_page(
                         _status(home_path), token, root_path,
-                        result={"error": "至少勾选一项要卸载的内容"},
+                        result={"error": "至少勾选一项要卸载的内容"}, home=home_path,
                     ))
                     return
                 results = []
                 for action, enabled in (
                     ("uninstall-mcp", remove_mcp),
                     ("uninstall-skills", remove_skills),
+                    ("uninstall-codex-mcp", remove_codex),
                 ):
                     if not enabled:
                         continue

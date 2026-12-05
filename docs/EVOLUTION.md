@@ -199,13 +199,13 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 1. ✅ GitHub release `v0.1.0` 已发布绿色纯净版（2026-12-04/05）：11 资产（Linux/Windows 本体、双平台 RAG addon、模型、`.sha256`、`SHA256SUMS`），旧 core/runtime/wheels 已删除。
 2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 按平台自动选择；默认 URL 自动校验 SHA-256）。
 3. ✅ 安装器镜像测速/失败切换已接入（2026-12-04）：主 URL + env/defaults 备用源 + release 兜底；Range 1KB 探测、按延迟排序、失败切下一个、不留半成品。
-4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。
+4. 多 harness：CC 已有；Codex MCP MVP 已做（2026-12-05）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做。
 5. ✅ Windows 绿色纯净版构建/全量/验收/发布（2026-12-04）：1812 passed + 50 skipped, 0 failed；`accept_windows.ps1` PASS；Windows 本体 + RAG addon 已上传 release。
 
 **当前剩余路线（按优先级）**
 
 1. **真实项目日更 1-2 周**（用户侧）：用绿色纯净版在真实项目里按天使用，记录摩擦；这是体验层继续加功能的门槛。
-2. **多 harness**：CC 已有；Codex/Cursor/Workbuddy/Codebuddy/DeepSeek 需要各自的 MCP 配置模板与最小指令包，skills/conductor 不承诺零成本。
+2. **多 harness**：CC 已有；Codex MCP MVP 已做（安装器勾选 + `~/.codex/config.toml` + `AGENTS.md` 模板）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做，skills/conductor 不承诺零成本。
 3. **体验层残余（按摩擦再做）**：模型 token 上报（需 CC 侧）、跨任务记忆图谱/RAG 融合、按模式预算。
 4. **按需 backlog**：PDF/Word/Excel/Wiki/BOM 文档 adapter、纯 Makefile build adapter、中文语义检索、图表生成、角色包按阶段。
 
@@ -222,7 +222,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 | Phase C | 调试/测试/架构 | developer(debug)、tester、architect；debug_crash/architecture_review |
 | Phase D | 长期/学习 | mentor、tech_lead、manager；career_learning / 季度复盘 |
 | 体验层 4.1 | 全部（横向） | 主 CC + conductor/UI/记忆/安装器；不新增角色 |
-| 体验层 4.2 | 分发/可视化/记忆（已推进） | 安装器/UI/索引；下一步 Windows 全量 + 多 harness |
+| 体验层 4.2 | 分发/可视化/记忆（已推进） | 安装器/UI/索引；下一步 Codex MVP + 真实日更/其它 harness |
 
 ---
 

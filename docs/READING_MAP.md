@@ -47,6 +47,7 @@
 | git clone/根安装器/自动获取 runtime/开发即用 | `docs/ONBOARDING.md` §1.2、`docs/WINDOWS.md` §3.1、`docs/PORTABLE_DISTRIBUTION.md` §2C |
 | 本体包/配置包/跨平台发布/为什么两边都要测 | `docs/PORTABLE_DISTRIBUTION.md` §2C、`docs/STATUS.md` §3 |
 | CC + VS Code/使用示例/第一次对话 | `README.md` §2.2、`docs/ONBOARDING.md` §1.6 |
+| Codex/多 harness/MCP 配置/AGENTS.md | `docs/HARNESS_CODEX.md`、`docs/harness/codex/AGENTS.md` |
 | 安装/绿色纯净版/换机器/卸载 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | 角色/role.yaml/SKILL/工具白名单/skill 组合 | `docs/ROLES.md`、`docs/CONDUCTOR.md` |
 | role_start/role_end/角色时间线/dashboard | `docs/CONDUCTOR.md` §11、`docs/UI_WORKBENCH.md` |

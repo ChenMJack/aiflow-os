@@ -122,6 +122,13 @@ CC：我选择 debug_crash：澄清 → 证据 → 假设 → 修复 → 验证 
 - 阶段推进、交接、记忆候选由 CC 组织；aiflow 提供状态、校验和存储。
 - 这些细节写给 CC 和维护者：`docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`。
 
+### 2.6 Codex（experimental）
+
+安装第 1 步可勾选 **Codex**；只注册 MCP，不安装 CC skills。把
+[`docs/harness/codex/AGENTS.md`](docs/harness/codex/AGENTS.md) 放到项目根（或合并到
+`~/.codex/AGENTS.md`），Codex 会按“先 brief/doctor、不可逆先确认”的方式使用 aiflow。
+配置与限制见 [`docs/HARNESS_CODEX.md`](docs/HARNESS_CODEX.md)。
+
 ---
 
 ## 3. 默认剧本
