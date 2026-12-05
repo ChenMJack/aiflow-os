@@ -327,7 +327,6 @@ dist/
 - 资产：5 个文件（Linux/Windows 本体、Linux/Windows addon、模型）+ 各自 `.sha256` + `SHA256SUMS`，共 11 个；公网抽检 HTTP 200，`SHA256SUMS` 五项全部校验通过。
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
-- Windows 包重建：在 Windows 上运行 `scripts\rebuild_windows_release.ps1`（见 `docs/WINDOWS.md` §3.4），再把 zip + `.sha256` 拷回 Linux 上传。
 
 **Windows 绿色纯净版（已发布 2026-12-04；2026-12-05 功能未包含）**
 

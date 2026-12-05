@@ -46,20 +46,6 @@ def test_accept_windows_script_drops_venv_install_path():
     assert "add-rag" in text
 
 
-def test_rebuild_windows_release_script_covers_pipeline():
-    script = REPO / "scripts" / "rebuild_windows_release.ps1"
-    assert script.is_file()
-    text = script.read_text(encoding="utf-8")
-
-    assert "bundle_runtime.py --os windows --dev --unpack-to runtime" in text
-    assert "scripts\\test.ps1" in text and " full" in text
-    assert "bundle_runtime.py --os windows --out dist" in text
-    assert "accept_windows.ps1" in text and "-RuntimeZip" in text
-    assert "RESULT: PASS" in text
-    assert "install.ps1" not in text
-    assert "gh release upload" in text
-
-
 def test_windows_acceptance_doc_has_prompt_and_pass_criteria():
     assert DOC.is_file()
     text = DOC.read_text(encoding="utf-8")
