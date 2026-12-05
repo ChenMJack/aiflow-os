@@ -56,6 +56,23 @@ def _strip_frontmatter(text: str) -> str:
     return text[end + len("\n---\n"):] if end != -1 else text
 
 
+def _split_frontmatter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---\n"):
+        return {}, text
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return {}, text
+    try:
+        import yaml
+
+        fm = yaml.safe_load(text[4:end]) or {}
+    except Exception:  # noqa: BLE001 - bad frontmatter falls back to raw body
+        return {}, text
+    if not isinstance(fm, dict):
+        return {}, text
+    return fm, text[end + len("\n---\n"):]
+
+
 def compact_summary(text: str, limit: int = 600) -> str:
     """去 frontmatter、折叠空白、截断；用于 resume/检索。"""
     body = _strip_frontmatter(text or "")
@@ -107,6 +124,7 @@ def append_memory(
     evidence_refs: list[str] | None = None,
     confidence: str = "inferred",
     vault_root: str | Path | None = None,
+    dry_run: bool = False,
 ):
     """追加一条紧凑记忆；同 hash 已存在时跳过。"""
     if type not in MEMORY_TYPES:
@@ -149,6 +167,11 @@ def append_memory(
             index += 1
         record["id"] = f"{record['id']}-{index}"
 
+    if dry_run:
+        return make_success(
+            TOOL_NAME,
+            data={"path": str(path), "record": record, "skipped": False, "dry_run": True},
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -176,4 +199,137 @@ def recent_memory(
     return make_success(
         TOOL_NAME,
         data={"path": str(path), "count": len(records), "records": selected},
+    )
+
+_SECTION_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
+
+
+def _sections(text: str) -> list[tuple[str, str]]:
+    matches = list(_SECTION_RE.finditer(text))
+    if not matches:
+        return [("", text)]
+    out: list[tuple[str, str]] = []
+    for index, match in enumerate(matches):
+        start = match.start()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        out.append((match.group(1).strip(), text[start:end]))
+    return out
+
+
+def _type_for(name: str) -> str:
+    lowered = name.lower()
+    if "risk" in lowered:
+        return "risk"
+    if lowered.startswith("adr") or "decision" in lowered:
+        return "decision"
+    return "summary"
+
+
+def backfill_memory(
+    project: str,
+    *,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+):
+    """把已有 handoffs/requirements/knowledge 导入 memory.jsonl（可重复执行）。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+
+    candidates: list[tuple[Path, str, str, str, str]] = []
+    handoffs = project_dir / "handoffs"
+    if handoffs.is_dir():
+        for task_dir in sorted(p for p in handoffs.iterdir() if p.is_dir()):
+            for path in sorted(task_dir.glob("*.md")):
+                if path.name in {"packet.md", "task.md"}:
+                    continue
+                candidates.append(
+                    (path, _type_for(path.name), path.read_text(encoding="utf-8", errors="replace"),
+                     task_dir.name, path.stem)
+                )
+
+    requirements = project_dir / "requirements"
+    if requirements.is_dir():
+        for path in sorted(requirements.glob("*.md")):
+            candidates.append(
+                (path, "summary", path.read_text(encoding="utf-8", errors="replace"),
+                 "", "requirement")
+            )
+
+    for sub, stage in (
+        ("knowledge/sessions", "session"),
+        ("knowledge/audits", "audit"),
+        ("cases", "case"),
+    ):
+        base = project_dir / sub
+        if base.is_dir():
+            for path in sorted(base.glob("*.md")):
+                candidates.append(
+                    (path, "summary", path.read_text(encoding="utf-8", errors="replace"),
+                     "", stage)
+                )
+
+    decisions = project_dir / "knowledge" / "decisions.md"
+    if decisions.is_file():
+        text = decisions.read_text(encoding="utf-8", errors="replace")
+        _fm, body = _split_frontmatter(text)
+        for title, section in _sections(body):
+            candidates.append((decisions, "decision", section, "", title or "decisions"))
+
+    code_map = project_dir / "knowledge" / "code-map.md"
+    if code_map.is_file():
+        candidates.append(
+            (code_map, "summary", code_map.read_text(encoding="utf-8", errors="replace"),
+             "", "code-map")
+        )
+
+    written = 0
+    skipped = 0
+    errors: list[str] = []
+    records: list[dict] = []
+    for path, mem_type, text, task_hint, stage_hint in candidates:
+        fm, body = _split_frontmatter(text)
+        summary = compact_summary(body)
+        if not summary:
+            continue
+        task = str(fm.get("task_id") or task_hint or "").strip()
+        stage = str(fm.get("stage") or stage_hint or "").strip()
+        role = str(fm.get("author_role") or ("conductor" if task else "")).strip()
+        refs = fm.get("evidence_refs")
+        evidence = [str(x) for x in refs] if isinstance(refs, list) else []
+        result = append_memory(
+            project,
+            type=mem_type,
+            summary=summary,
+            anchors=[path.name, stage, *evidence],
+            task=task,
+            stage=stage,
+            role=role,
+            evidence_refs=evidence,
+            confidence=str(fm.get("confidence") or "inferred"),
+            vault_root=vault_root,
+            dry_run=dry_run,
+        )
+        if not result.ok:
+            errors.append(f"{path}: {(result.errors[0].message if result.errors else 'error')}")
+            continue
+        if (result.data or {}).get("skipped"):
+            skipped += 1
+        else:
+            written += 1
+            if len(records) < 20:
+                records.append(result.data.get("record") or {})
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "files_scanned": len(candidates),
+            "written": written,
+            "skipped": skipped,
+            "dry_run": dry_run,
+            "errors": errors,
+            "records": records,
+        },
     )

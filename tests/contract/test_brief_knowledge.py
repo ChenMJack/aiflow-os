@@ -157,3 +157,25 @@ def test_brief_merges_vault_project_memory(tmp_path, monkeypatch):
     rendered = render_brief(r.data)
     assert "## Vault memory" in rendered
     assert "project:" in rendered
+
+
+def test_render_brief_shows_recent_memory():
+    data = {
+        "knowledge": {
+            "files": [], "sessions": 0, "references": 0, "cases": 0,
+            "read_first": [],
+            "vault": {
+                "project_dir": "/tmp/vault/proj",
+                "files": [], "sessions": 0, "references": 0, "cases": 0,
+                "memory_count": 1,
+                "memory": [{
+                    "type": "risk", "summary": "R1 length bug",
+                    "task": "T-1", "stage": "risks",
+                }],
+            },
+        },
+    }
+    text = render_brief(data)
+    assert "## Recent memory" in text
+    assert "[risk] R1 length bug" in text
+    assert "memory: 1 records" in text

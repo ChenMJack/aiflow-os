@@ -283,9 +283,21 @@ def render_brief(data: dict[str, Any]) -> str:
                 f"- sessions: {vault.get('sessions', 0)}",
                 f"- references: {vault.get('references', 0)}",
                 f"- cases: {vault.get('cases', 0)}",
+                f"- memory: {vault.get('memory_count', 0)} records",
             ])
             if vault.get("error"):
                 lines.append(f"- error: {vault['error']}")
+            records = vault.get("memory") or []
+            if records:
+                lines.extend(["", "## Recent memory"])
+                for rec in records:
+                    where = "/".join(
+                        str(x) for x in (rec.get("task"), rec.get("stage")) if x
+                    )
+                    suffix = f" ({where})" if where else ""
+                    lines.append(
+                        f"- [{rec.get('type')}] {rec.get('summary')}{suffix}"
+                    )
     rag = data.get("rag") or {}
     if rag:
         lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])
@@ -433,10 +445,25 @@ def brief(
                     "project_dir": str(vault_project),
                 }
             else:
+                from aiflow.tools.memory_store import recent_memory
+
+                mem = recent_memory(
+                    vault_project.name, limit=5, vault_root=default_vault_root(),
+                )
+                vault_knowledge["memory"] = (
+                    (mem.data.get("records") or []) if mem.ok else []
+                )
+                vault_knowledge["memory_count"] = (mem.data or {}).get("count", 0)
                 index_path = vault_project / "knowledge" / "index.json"
+                memory_path = vault_project / "knowledge" / "memory.jsonl"
+                prepend = []
                 if index_path.is_file():
+                    prepend.append(str(index_path))
+                if memory_path.is_file():
+                    prepend.append(str(memory_path))
+                if prepend:
                     vault_knowledge["read_first"] = [
-                        str(index_path),
+                        *prepend,
                         *(vault_knowledge.get("read_first") or []),
                     ]
 

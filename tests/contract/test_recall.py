@@ -149,3 +149,53 @@ def test_cli_recall(tmp_path, capsys):
     assert rc == 0
     assert payload["data"]["project"] == "proj"
     assert payload["data"]["count"] >= 1
+
+# ---------- 记忆流（knowledge/memory.jsonl）接入 ----------
+
+def test_recall_includes_compact_memory(tmp_path):
+    from aiflow.tools.memory_store import append_memory
+
+    vault, data, _workspace = _setup(tmp_path)
+    assert append_memory(
+        "proj", type="risk", summary="UART DMA overflow in tx path",
+        anchors=["uart", "dma"], task="T-1", stage="risks", role="reviewer",
+        evidence_refs=["uart.c:42"], vault_root=vault,
+    ).ok
+
+    r = recall("proj", "uart dma", vault_root=vault, data_root=data)
+    assert r.ok, r.to_dict()
+    memory = [m for m in r.data["results"] if m.get("kind") == "memory"]
+    assert memory, r.data["results"]
+    assert memory[0]["memory_id"]
+    assert memory[0]["type"] == "risk"
+    assert r.data["memory_records"] >= 1
+
+
+def test_recall_memory_anchor_filter(tmp_path):
+    from aiflow.tools.memory_store import append_memory
+
+    vault, data, _workspace = _setup(tmp_path)
+    assert append_memory(
+        "proj", type="risk", summary="protocol length bug",
+        anchors=["InPlcComm.c:132"], task="T-1", stage="risks",
+        vault_root=vault,
+    ).ok
+
+    r = recall("proj", "anchor:InPlcComm.c:132", vault_root=vault, data_root=data)
+    assert r.ok, r.to_dict()
+    assert any(m.get("kind") == "memory" for m in r.data["results"])
+
+
+def test_recall_chinese_bigrams_match_memory(tmp_path):
+    from aiflow.tools.memory_store import append_memory
+
+    vault, data, _workspace = _setup(tmp_path)
+    assert append_memory(
+        "proj", type="summary", summary="入口 app_init 初始化链",
+        anchors=["入口"], task="T-1", stage="architecture",
+        vault_root=vault,
+    ).ok
+
+    r = recall("proj", "入口和初始化链是什么？", vault_root=vault, data_root=data)
+    assert r.ok, r.to_dict()
+    assert any(m.get("kind") == "memory" for m in r.data["results"])

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,23 @@ from aiflow.core.vault_schema import PROJECT_NAME_RE
 TOOL_NAME = "recall"
 _ANCHOR_RE = re.compile(r"anchors?\s*:\s*\[([^\]]*)\]", re.IGNORECASE)
 _SECTION_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
+_CJK_RE = re.compile(r"[一-鿿]{2,}")
+_CJK_STOP = {
+    "什么", "的是", "怎么", "哪些", "一个", "这个", "那个", "以及",
+    "是否", "可以", "需要", "我们", "他们", "它们", "如何", "为什么",
+    "多少", "一下", "现在", "之前", "上次", "上次",
+}
+
+
+def _cjk_bigrams(query: str) -> list[str]:
+    """无依赖的中文 2-gram 扩展；提高自然语言问法的词法命中。"""
+    out: list[str] = []
+    for run in _CJK_RE.findall(query or ""):
+        for index in range(len(run) - 1):
+            bigram = run[index:index + 2]
+            if bigram not in _CJK_STOP and bigram not in out:
+                out.append(bigram)
+    return out
 
 
 def _failure(message: str, *, actions: list[str] | None = None):
@@ -410,6 +428,108 @@ def _merge_rag(matches: list[dict], rag_matches: list[dict]) -> None:
         by_title[title] = rag
 
 
+def _memory_records(project_dir: Path) -> list[dict]:
+    path = project_dir / "knowledge" / "memory.jsonl"
+    if not path.is_file():
+        return []
+    records: list[dict] = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(item, dict):
+            records.append(item)
+    return records
+
+
+def _memory_matches(
+    project_dirs: list[tuple[str, Path]],
+    words: list[str],
+    anchor_filters: list[str],
+    bigrams: list[str] | None = None,
+) -> list[dict]:
+    matches: list[dict] = []
+    now = datetime.now().astimezone()
+    for project_name, project_dir in project_dirs:
+        path = project_dir / "knowledge" / "memory.jsonl"
+        records = _memory_records(project_dir)
+        for index, record in enumerate(records):
+            anchors = [str(a).lower() for a in (record.get("anchors") or [])]
+            evidence = [str(e).lower() for e in (record.get("evidence_refs") or [])]
+            text = " ".join(
+                [
+                    str(record.get("summary") or ""),
+                    " ".join(anchors),
+                    " ".join(evidence),
+                    str(record.get("task") or ""),
+                    str(record.get("stage") or ""),
+                    str(record.get("role") or ""),
+                ]
+            ).lower()
+            score = 0
+            for word in words:
+                count = text.count(word)
+                if count:
+                    score += min(count, 5)
+                if word in anchors:
+                    score += 5
+            for bigram in bigrams or []:
+                count = text.count(bigram)
+                if count:
+                    score += min(count, 2)
+                if bigram in anchors:
+                    score += 2
+            for anchor in anchor_filters:
+                if anchor in anchors or anchor in evidence:
+                    score += 6
+                elif anchor in text:
+                    score += 1
+                else:
+                    score = -1
+                    break
+            if score <= 0:
+                continue
+            if str(record.get("type") or "") in {"decision", "risk"}:
+                score += 2
+            if index >= len(records) - 10:
+                score += 1
+            try:
+                created = datetime.fromisoformat(str(record.get("created_at") or ""))
+                age_days = (now - created).days
+                if age_days <= 14:
+                    score += 2
+                elif age_days <= 30:
+                    score += 1
+            except (TypeError, ValueError):
+                pass
+            summary = str(record.get("summary") or "")
+            matches.append({
+                "kind": "memory",
+                "project": project_name,
+                "title": f"[{record.get('type') or 'memory'}] {summary[:60]}",
+                "path": str(path),
+                "line": 0,
+                "score": score,
+                "anchors": anchors,
+                "snippet": summary[:240],
+                "summary": summary,
+                "evidence_refs": record.get("evidence_refs") or [],
+                "memory_id": record.get("id"),
+                "type": record.get("type"),
+                "task": record.get("task"),
+                "stage": record.get("stage"),
+                "role": record.get("role"),
+                "created_at": record.get("created_at"),
+                "confidence": record.get("confidence"),
+                "sources": ["memory"],
+            })
+    return matches
+
+
 def recall(
     project: str,
     query: str,
@@ -443,6 +563,7 @@ def recall(
     words, anchor_filters = _parse_query(query)
     if not words and not anchor_filters:
         return _failure("query is required (keyword or anchor:xxx)")
+    bigrams = _cjk_bigrams(query)
 
     if all_projects:
         docs, warnings = _global_docs(vault)
@@ -452,6 +573,17 @@ def recall(
         docs, warnings = _iter_docs(project_dir, workspace)
 
     matches: list[dict] = []
+    if all_projects:
+        project_dirs = [
+            (path.name, path)
+            for path in sorted((vault / "projects").iterdir())
+            if path.is_dir() and PROJECT_NAME_RE.fullmatch(path.name)
+        ]
+    else:
+        project_dirs = [(project, project_dir)] if project_dir is not None else []
+    memory_matches = _memory_matches(project_dirs, words, anchor_filters, bigrams)
+    matches.extend(memory_matches)
+
     for doc in docs:
         text = doc["text"]
         lower = text.lower()
@@ -466,6 +598,14 @@ def recall(
                 score += 3
             if word in anchors:
                 score += 5
+        for bigram in bigrams:
+            count = lower.count(bigram)
+            if count:
+                score += min(count, 2)
+            if bigram in title:
+                score += 1
+            if bigram in anchors:
+                score += 2
         for anchor in anchor_filters:
             if anchor in anchors:
                 score += 6
@@ -511,6 +651,7 @@ def recall(
             "total": len(matches),
             "workspace": str(workspace) if workspace else None,
             "sources": len(docs),
+            "memory_records": len(memory_matches),
             "warnings": warnings,
         },
         warnings=warnings,

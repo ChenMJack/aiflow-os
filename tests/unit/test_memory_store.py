@@ -80,3 +80,63 @@ def test_record_is_json_line(tmp_path):
     rec = json.loads(raw)
     for key in ("id", "type", "summary", "created_at", "hash"):
         assert key in rec
+
+def test_backfill_imports_existing_assets_and_is_idempotent(tmp_path):
+    from aiflow.tools.memory_store import backfill_memory
+
+    vault = _vault(tmp_path)
+    project_dir = vault / "projects" / "proj"
+    task = project_dir / "handoffs" / "T-1"
+    task.mkdir(parents=True)
+    (task / "summary.md").write_text(
+        "---\ntask_id: T-1\nauthor_role: architect\nconfidence: inferred\n"
+        "evidence_refs: [app.c:1]\n---\n# Summary\n\nR1 body\n",
+        encoding="utf-8",
+    )
+    (task / "risks.md").write_text(
+        "---\ntask_id: T-1\n---\n# Risks\n\nR1 memcpy length\n", encoding="utf-8",
+    )
+    (project_dir / "knowledge" / "decisions.md").write_text(
+        "## D1\n\nuse qmake\n", encoding="utf-8",
+    )
+
+    r = backfill_memory("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert r.data["written"] >= 3
+    recent = recent_memory("proj", limit=10, vault_root=vault)
+    types = {rec["type"] for rec in recent.data["records"]}
+    assert "risk" in types and "decision" in types
+
+    again = backfill_memory("proj", vault_root=vault)
+    assert again.ok
+    assert again.data["written"] == 0
+    assert again.data["skipped"] >= 3
+
+
+def test_backfill_dry_run_writes_nothing(tmp_path):
+    from aiflow.tools.memory_store import backfill_memory
+
+    vault = _vault(tmp_path)
+    task = vault / "projects" / "proj" / "handoffs" / "T-1"
+    task.mkdir(parents=True)
+    (task / "summary.md").write_text("# Summary\n\nbody\n", encoding="utf-8")
+
+    r = backfill_memory("proj", vault_root=vault, dry_run=True)
+    assert r.ok and r.data["written"] >= 1
+    assert not memory_path("proj", vault_root=vault).exists()
+
+
+def test_cli_project_memory_backfill(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault = _vault(tmp_path)
+    task = vault / "projects" / "proj" / "handoffs" / "T-1"
+    task.mkdir(parents=True)
+    (task / "summary.md").write_text("# Summary\n\nbody\n", encoding="utf-8")
+
+    rc = main([
+        "project", "memory", "backfill", "--project", "proj",
+        "--vault-root", str(vault),
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["written"] >= 1
