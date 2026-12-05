@@ -612,6 +612,13 @@ def test_cli_hooks_status(tmp_path, capsys):
     assert rc == 0
     assert payload["data"]["installed"] is False
 
+    rc = main([
+        "hooks", "status", "--home", str(tmp_path / "home"),
+        "--settings", str(settings_path), "--json",
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["installed"] is False
+
 
 def test_cli_hooks_install_defaults_to_dry_run(tmp_path, capsys):
     from aiflow.cli import main

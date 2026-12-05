@@ -1152,6 +1152,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_status = hooks_sub.add_parser("status", help="show write guard install status")
     sp_h_status.add_argument("--home", default=None)
     sp_h_status.add_argument("--settings", default=None)
+    sp_h_status.add_argument("--json", action="store_true",
+                             help="accepted for consistency (status always emits JSON)")
 
     sp_h_uninstall = hooks_sub.add_parser("uninstall", help="remove the aiflow write guard (dry-run unless --yes)")
     sp_h_uninstall.add_argument("--home", default=None)
