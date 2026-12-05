@@ -333,3 +333,17 @@ def backfill_memory(
             "records": records,
         },
     )
+
+
+def load_memory(project: str, *, vault_root: str | Path | None = None):
+    """读取全部记忆记录（按写入顺序）。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    path = project_dir / "knowledge" / "memory.jsonl"
+    records = _read_records(path)
+    return make_success(
+        TOOL_NAME,
+        data={"path": str(path), "count": len(records), "records": records},
+    )

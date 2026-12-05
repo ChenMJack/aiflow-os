@@ -199,3 +199,67 @@ def test_recall_chinese_bigrams_match_memory(tmp_path):
     r = recall("proj", "入口和初始化链是什么？", vault_root=vault, data_root=data)
     assert r.ok, r.to_dict()
     assert any(m.get("kind") == "memory" for m in r.data["results"])
+
+
+def test_merge_memory_rag_boosts_and_adds():
+    from aiflow.tools.recall import _merge_memory_rag
+
+    matches = [{
+        "kind": "memory", "memory_id": "M1", "score": 5,
+        "sources": ["memory"], "summary": "x",
+    }]
+    _merge_memory_rag(
+        matches,
+        [
+            {"memory_id": "M1", "vector_score": 0.9},
+            {"memory_id": "M2", "vector_score": 0.8, "summary": "y", "type": "risk"},
+            {"memory_id": "M3", "vector_score": 0.1, "summary": "low"},
+        ],
+        memory_file="/memory.jsonl",
+    )
+    assert matches[0]["score"] > 5
+    assert "memory-rag" in matches[0]["sources"]
+    assert any(m.get("memory_id") == "M2" and m["kind"] == "memory" for m in matches)
+    assert not any(m.get("memory_id") == "M3" for m in matches)
+
+
+def test_recall_memory_rag_boosts_and_marks_source(tmp_path, monkeypatch):
+    import aiflow.cognition.rag.memory_index as memory_index
+    from aiflow.tools.memory_store import append_memory
+
+    vault, data, _workspace = _setup(tmp_path)
+    record = append_memory(
+        "proj", type="risk", summary="R1 malloc unchecked",
+        anchors=["R1"], task="T-1", stage="risks", role="reviewer",
+        vault_root=vault,
+    ).data["record"]
+
+    class Fake:
+        ok = True
+        data = {
+            "path": "fake-memory-index",
+            "results": [{
+                "memory_id": record["id"], "type": "risk",
+                "summary": "R1 malloc unchecked", "anchors": ["R1"],
+                "evidence_refs": [], "task": "T-1", "stage": "risks",
+                "role": "reviewer", "vector_score": 0.9,
+                "created_at": record["created_at"], "confidence": "inferred",
+            }],
+        }
+
+    monkeypatch.setattr(memory_index, "search_memory_index", lambda *a, **k: Fake())
+    monkeypatch.setattr(
+        "aiflow.tools.recall._rag_matches",
+        lambda *a, **k: ([], {"ok": False, "reason": "test"}, []),
+    )
+
+    r = recall("proj", "R1", vault_root=vault, data_root=data, with_rag=True)
+    assert r.ok, r.to_dict()
+    assert r.data["memory_rag"]["ok"] is True
+    memory = [
+        m for m in r.data["results"]
+        if m.get("kind") == "memory" and m.get("memory_id") == record["id"]
+    ]
+    assert memory
+    assert "memory-rag" in memory[0]["sources"]
+    assert memory[0]["vector_score"] == 0.9

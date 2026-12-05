@@ -530,6 +530,61 @@ def _memory_matches(
     return matches
 
 
+_MEMORY_VECTOR_MIN = 0.45
+
+
+def _merge_memory_rag(
+    matches: list[dict],
+    rag_results: list[dict],
+    *,
+    memory_file: str,
+) -> None:
+    by_id = {
+        m.get("memory_id"): m
+        for m in matches
+        if m.get("kind") == "memory" and m.get("memory_id")
+    }
+    for hit in rag_results:
+        memory_id = hit.get("memory_id")
+        vector_score = float(hit.get("vector_score") or 0.0)
+        if not memory_id or vector_score < _MEMORY_VECTOR_MIN:
+            continue
+        boost = round(vector_score * 20)
+        existing = by_id.get(memory_id)
+        if existing is not None:
+            existing["score"] += boost
+            existing["vector_score"] = vector_score
+            sources = list(existing.get("sources") or ["memory"])
+            if "memory-rag" not in sources:
+                sources.append("memory-rag")
+            existing["sources"] = sources
+            continue
+        summary = str(hit.get("summary") or "")
+        record = {
+            "kind": "memory",
+            "project": hit.get("project"),
+            "title": f"[{hit.get('type') or 'memory'}] {summary[:60]}",
+            "path": memory_file,
+            "line": 0,
+            "score": boost,
+            "anchors": [str(a) for a in (hit.get("anchors") or [])],
+            "snippet": summary[:240],
+            "summary": summary,
+            "evidence_refs": hit.get("evidence_refs") or [],
+            "memory_id": memory_id,
+            "type": hit.get("type"),
+            "task": hit.get("task"),
+            "stage": hit.get("stage"),
+            "role": hit.get("role"),
+            "created_at": hit.get("created_at"),
+            "confidence": hit.get("confidence"),
+            "vector_score": vector_score,
+            "sources": ["memory-rag"],
+        }
+        matches.append(record)
+        by_id[memory_id] = record
+
+
 def recall(
     project: str,
     query: str,
@@ -628,7 +683,33 @@ def recall(
         })
 
     rag_info: dict = {"ok": False, "reason": "not requested"}
+    memory_rag_info: dict = {"ok": False, "reason": "not requested"}
     if with_rag:
+        if all_projects:
+            memory_rag_info = {"ok": False, "reason": "per-project memory index only"}
+        else:
+            from aiflow.cognition.rag.memory_index import search_memory_index
+            from aiflow.tools.memory_store import memory_path
+
+            mem_rag = search_memory_index(project, query, top_k=limit)
+            if mem_rag.ok:
+                _merge_memory_rag(
+                    matches,
+                    mem_rag.data.get("results") or [],
+                    memory_file=str(memory_path(project, vault_root=vault)),
+                )
+                memory_rag_info = {
+                    "ok": True,
+                    "count": mem_rag.data.get("count"),
+                    "path": mem_rag.data.get("path"),
+                }
+            else:
+                reason = (
+                    mem_rag.errors[0].message if mem_rag.errors else "memory vector search failed"
+                )
+                memory_rag_info = {"ok": False, "reason": reason}
+                warnings.append(f"memory vector search skipped: {reason}")
+
         rag_matches, rag_info, rag_warnings = _rag_matches(workspace, project, query, limit)
         _merge_rag(matches, rag_matches)
         warnings.extend(rag_warnings)
@@ -645,6 +726,7 @@ def recall(
             "project": project if not all_projects else None,
             "all_projects": all_projects,
             "rag": rag_info,
+            "memory_rag": memory_rag_info,
             "query": query,
             "results": shown,
             "count": len(shown),
