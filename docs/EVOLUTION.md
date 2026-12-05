@@ -245,8 +245,9 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **记忆闭环（P0/P1，✅ 已实现 2026-12-05）**：`stage finish`/`handoff add` 自动落一条紧凑记忆（摘要+锚点+证据，hash 去重）；
 `aiflow resume --project <p>` 一屏恢复；`recall`/`brief` 接入 `memory.jsonl` + CJK 2-gram；
-`project memory backfill` 导入老项目；10 问题评测首轮 10/10（d8007-real，见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）。
-下一步：向量记忆索引、生命周期（supersede/review_at）、扩题集与证据正确性判定。
+`project memory backfill` 导入老项目；`project memory index` 建 bge-m3/LanceDB 向量索引，`recall --rag` 混合检索。
+评测：固定 10 题 10/10；同义改写 6 题词法 3/6 → 混合 4/6（`docs/analysis/MEMORY_EVAL_2026-12-05.md`）。
+下一步：rerank/查询扩展、生命周期（supersede/review_at）、扩题集与证据正确性。
 设计细节见 `docs/VAULT.md` §4.4.2；A/B 证据见 `docs/analysis/AB_TEST_2026-12-05.md`。
 
 **明确定位**：aiflow 是"手 + 记忆 + 审计"，不是"大脑"；它不解决幻觉/推理，只让证据、状态、记忆可追溯。

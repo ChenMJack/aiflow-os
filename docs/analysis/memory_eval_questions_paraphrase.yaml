@@ -1,0 +1,20 @@
+# 同义改写评测（d8007-real，2026-12-05）
+# 目的：看向量记忆索引能否补上"界面→窗口/隐患→风险/开机→入口"等同义改写。
+- id: p1
+  question: 这个程序从哪里开始执行？
+  expect_any: ["app_init", "main.c", "入口"]
+- id: p2
+  question: 界面切换的代码在哪个文件？
+  expect_any: ["winOtherSetMenu", "xDialog", "窗口"]
+- id: p3
+  question: 最需要担心的安全隐患是什么？
+  expect_any: ["malloc", "strcpy", "未判空", "内存"]
+- id: p4
+  question: 编译和打包用的是什么工具？
+  expect_any: ["qmake", "D8007.pro", "构建"]
+- id: p5
+  question: 目标设备的网络地址是什么？
+  expect_any: ["192.168.31.78", "IP", "板卡"]
+- id: p6
+  question: 开机后第一步做什么？
+  expect_any: ["app_init", "初始化", "启动"]

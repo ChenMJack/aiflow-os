@@ -57,13 +57,27 @@ AIFLOW_DEV_REPO=$PWD PYTHONPATH=$PWD:runtime/pylib \
 
 ---
 
-## 4. 局限与下一步
+## 4. 向量记忆索引与混合检索（2026-12-05）
 
-- 固定 10 题、单项目；需要扩到 30-50 题和第二个项目。
+- 建索引：`aiflow project memory index --project d8007-real` → 44 条，`data/rag_db/d8007-real_memory`（bge-m3 + LanceDB）。
+- `recall --rag` 现在同时检索 memory LanceDB，并与词法结果按 `memory_id` 合并：已有记录加分，新记录标 `sources: ["memory-rag"]`。
+- 10 题集：词法 10/10；混合仍 **10/10**（已饱和，不退化）。
+- 同义改写 6 题（`memory_eval_questions_paraphrase.yaml`）：词法 **3/6**，混合 **4/6**；p2“界面切换”→“winOtherSetMenu” 被向量补上。
+- p3“安全隐患”、p5“网络地址”仍 top-5 miss，但**直接向量查询**能命中：
+  - `malloc 未判空` → 0.6535（Scope 报告）
+  - `192.168.31.78 板卡 IP` → 0.5013（编译部署验证）
+
+  说明索引覆盖没问题，缺的是“自然语言问法 → 正确记录的排序”；下一步是 rerank/查询扩展/扩题集。
+
+---
+
+## 5. 局限与下一步
+
+- 固定 10 题 + 6 题改写、单项目；需要扩到 30-50 题和第二个项目。
 - 期望 token 匹配不等于答案正确；需要人工/LLM 判定"引用是否正确、是否过期"。
-- 尚未做记忆生命周期（supersede/review_at/冲突）；旧结论可能和新结论同时命中。
-- 尚未做向量记忆索引；中文同义改写（"入口" vs "启动流程"）仍会漏。下一步：
-  1. `memory.jsonl` 建 LanceDB/embedding 索引（复用 bge-m3），`recall --memory-rag` 混合排序；
+- 向量索引已有，但自然语言改写仍可能排在 top-5 外；需要 rerank / 查询扩展。
+- 尚未做记忆生命周期（supersede/review_at/冲突）；旧结论可能和新结论同时命中。下一步：
+  1. rerank / 查询扩展，把“安全隐患→malloc”“网络地址→IP”这类排序补上；
   2. 生命周期（supersede/review_at/去重合并）；
   3. 扩题集 + 证据正确性判定。
 

@@ -371,13 +371,16 @@ review_at: 2027-02-26
   人类入口仍是 `summary.md`；`handoff list` 的 `entry` 字段标出它。
 - **✅ 检索（P1，已实现 2026-12-05）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
   排序按"新鲜度 + 重要性 + 锚点命中"；中文查询加无依赖 CJK 2-gram 扩展；结果带来源（task/stage/role/evidence）。
+- **✅ 向量记忆索引（P1，已实现 2026-12-05）**：`aiflow project memory index --project <p>` 用 bge-m3 + LanceDB
+  给 `memory.jsonl` 建索引；`recall --rag` 合并词法 + 向量（按 memory_id 提升并标 `sources: ["memory-rag"]`）。
+  首轮改写评测：词法 3/6 → 混合 4/6；rerank/查询扩展仍待做。
 - **✅ 历史导入（P1，已实现 2026-12-05）**：`aiflow project memory backfill --project <p>` 把已有
   handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash 去重，可重复执行）。
 - **○ 生命周期（P1，待做）**：去重/合并/`superseded_by`/`review_at`；冲突检测（同一锚点的新旧结论）；
   `aiflow memory supersede <id>`；导出/清理沿用 §4.8。
 - **✅ 评测（P1，首轮 2026-12-05）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
-  d8007-real backfill 后 + CJK 2-gram 达到 10/10（见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；
-  仍需扩题集、做证据正确性判定与向量记忆检索。
+  d8007-real backfill 后 + CJK 2-gram 达到 10/10；同义改写 6 题词法 3/6、混合 4/6
+  （见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；仍需 rerank/查询扩展、扩题集与证据正确性判定。
 - **边界**：aiflow 不调 LLM；记忆由 CC 提议、用户确认；只存摘要+锚点+证据，不存聊天全文。
 - **简化面**：用户只需 `start / resume / remember / status` 四个动词；其余由 CC skill/MCP 调用。
 
