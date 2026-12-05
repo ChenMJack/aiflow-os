@@ -1,0 +1,160 @@
+"""`aiflow resume`：新会话的一屏恢复包（state + summary + 最近记忆）。
+
+只读；不写 state/events。目的：换对话/隔天继续时，先看这一屏，
+需要细节再打开 handoff。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from aiflow.core.paths import default_vault_root
+from aiflow.core.result import make_failure, make_success
+from aiflow.core.vault_schema import PROJECT_NAME_RE
+from aiflow.tools.memory_store import compact_summary, memory_path, recent_memory
+
+TOOL_NAME = "resume"
+
+
+def _failure(message: str, *, actions: list[str] | None = None):
+    return make_failure(
+        TOOL_NAME,
+        errors=[{"type": "env", "message": message}],
+        next_actions=actions or [],
+    )
+
+
+def _project_dir(project: str, vault_root: str | Path | None) -> tuple[Path | None, str | None]:
+    if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
+        return None, f"invalid project name: {project!r}"
+    vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+    return vault / "projects" / project, None
+
+
+def _read_summary(project_dir: Path, task: str) -> tuple[Path | None, str]:
+    if task:
+        path = project_dir / "handoffs" / task / "summary.md"
+        if path.is_file():
+            return path, compact_summary(path.read_text(encoding="utf-8", errors="replace"), 900)
+    handoffs = project_dir / "handoffs"
+    if handoffs.is_dir():
+        for task_dir in sorted(
+            (p for p in handoffs.iterdir() if p.is_dir()),
+            key=lambda p: p.name,
+            reverse=True,
+        ):
+            path = task_dir / "summary.md"
+            if path.is_file():
+                return path, compact_summary(
+                    path.read_text(encoding="utf-8", errors="replace"), 900
+                )
+    project_md = project_dir / "PROJECT.md"
+    if project_md.is_file():
+        return project_md, compact_summary(
+            project_md.read_text(encoding="utf-8", errors="replace"), 900
+        )
+    return None, ""
+
+
+def _render(data: dict) -> str:
+    lines = [
+        f"aiflow resume: {data['project']}",
+        f"phase: {data.get('phase') or '(unknown)'} | playbook: {data.get('playbook') or '(none)'} | role: {data.get('role') or '(none)'}",
+        f"active task: {data.get('active_task') or '(none)'} | active stage: {data.get('active_stage') or '(none)'}",
+        "",
+    ]
+    lines.append("summary:")
+    summary = data.get("summary") or ""
+    if summary:
+        lines.extend(f"  {line}" for line in summary.splitlines())
+    else:
+        lines.append("  (none yet; run a stage/handoff)")
+    lines.append("")
+    records = data.get("memory") or []
+    lines.append("recent memory:")
+    if records:
+        for rec in records:
+            where = "/".join(x for x in (rec.get("task"), rec.get("stage")) if x)
+            suffix = f" ({where})" if where else ""
+            lines.append(f"  - [{rec.get('type')}] {rec.get('summary')}{suffix}")
+    else:
+        lines.append("  (none; stage finish/handoff add will populate knowledge/memory.jsonl)")
+    questions = data.get("open_questions") or []
+    if questions:
+        lines.append("")
+        lines.append("open questions:")
+        lines.extend(f"  - {q}" for q in questions)
+    lines.append("")
+    lines.append(f"next: {data.get('next_action')}")
+    pointers = data.get("pointers") or {}
+    lines.append("pointers:")
+    for key in ("state", "summary", "memory"):
+        if pointers.get(key):
+            lines.append(f"  {key}: {pointers[key]}")
+    return "\n".join(lines) + "\n"
+
+
+def resume_project(
+    project: str,
+    *,
+    vault_root: str | Path | None = None,
+    limit: int = 8,
+):
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    state_path = project_dir / "state.yaml"
+    if not state_path.is_file():
+        return _failure(
+            f"project state not found: {state_path}",
+            actions=[
+                f"run `aiflow project attach <code_root> --name {project}` first",
+                f"or `aiflow conductor start --project {project}`",
+            ],
+        )
+    try:
+        state = yaml.safe_load(state_path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        return _failure(f"cannot read {state_path}: {exc}")
+    project_state = (state.get("project") or {}) if isinstance(state, dict) else {}
+    task = str(project_state.get("active_task") or "").strip()
+    stage = str(project_state.get("active_stage") or "").strip()
+    playbook = str(project_state.get("playbook") or "").strip()
+    phase = str(project_state.get("phase") or "").strip()
+    role = str(state.get("role") or project_state.get("role") or "").strip()
+
+    summary_path, summary = _read_summary(project_dir, task)
+
+    mem = recent_memory(project, limit=limit, vault_root=vault_root)
+    records = (mem.data.get("records") or []) if mem.ok else []
+    memory_file = memory_path(project, vault_root=vault_root)
+
+    if stage:
+        next_action = f"continue active stage {stage!r} (conductor stage start/finish)"
+    elif task:
+        next_action = f"aiflow conductor start --project {project} (resume task {task})"
+    else:
+        next_action = f"aiflow conductor start --project {project}"
+
+    data = {
+        "project": project,
+        "phase": phase,
+        "playbook": playbook,
+        "role": role,
+        "active_task": task,
+        "active_stage": stage,
+        "summary": summary,
+        "open_questions": list(project_state.get("open_questions") or []),
+        "memory": records,
+        "memory_count": (mem.data or {}).get("count", 0),
+        "next_action": next_action,
+        "pointers": {
+            "state": str(state_path),
+            "summary": str(summary_path) if summary_path else None,
+            "memory": str(memory_file) if memory_file.exists() else None,
+        },
+    }
+    data["text"] = _render(data)
+    return make_success(TOOL_NAME, data=data, raw_tail=data["text"])

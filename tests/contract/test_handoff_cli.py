@@ -313,6 +313,12 @@ def test_add_handoff_fills_frontmatter(tmp_path):
     assert fm["status"] == "ready_for_review"
     assert "body" in out.read_text(encoding="utf-8")
 
+    memory_file = vault / "projects" / "proj" / "knowledge" / "memory.jsonl"
+    assert memory_file.is_file()
+    record = json.loads(memory_file.read_text(encoding="utf-8").splitlines()[-1])
+    assert record["type"] == "followup"
+    assert record["task"] == TASK
+
 
 def test_add_handoff_preserves_existing_frontmatter(tmp_path):
     from aiflow.tools.handoff import add_handoff
@@ -336,6 +342,10 @@ def test_add_handoff_preserves_existing_frontmatter(tmp_path):
     fm = read_frontmatter(base / TASK / "followup.md")
     assert fm["parent_risk"] == "R1"
     assert fm["author_role"] == "architect"
+
+    memory_file = vault / "projects" / "proj" / "knowledge" / "memory.jsonl"
+    record = json.loads(memory_file.read_text(encoding="utf-8").splitlines()[-1])
+    assert record["type"] == "risk"
 
 
 def test_add_handoff_rejects_bad_name_and_missing_task(tmp_path):

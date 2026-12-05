@@ -1,0 +1,82 @@
+"""Compact memory stream (`knowledge/memory.jsonl`)：追加/去重/最近。"""
+from __future__ import annotations
+
+import json
+
+from aiflow.tools.memory_store import append_memory, memory_path, recent_memory
+from aiflow.tools.project import attach_project
+
+
+def _vault(tmp_path):
+    code = tmp_path / "proj"
+    code.mkdir()
+    (code / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    vault = tmp_path / "vault"
+    r = attach_project(code, name="proj", vault_root=vault, data_root=tmp_path / "data")
+    assert r.ok, r.to_dict()
+    return vault
+
+
+def test_append_and_recent(tmp_path):
+    vault = _vault(tmp_path)
+    r = append_memory(
+        "proj",
+        type="risk",
+        summary="R1: protocol length used as memcpy length",
+        anchors=["InPlcComm.c:132"],
+        task="T-1",
+        stage="risks",
+        role="reviewer",
+        evidence_refs=["InPlcComm.c:132"],
+        vault_root=vault,
+    )
+    assert r.ok and r.data["skipped"] is False
+
+    recent = recent_memory("proj", limit=5, vault_root=vault)
+    assert recent.ok
+    assert recent.data["count"] == 1
+    rec = recent.data["records"][0]
+    assert rec["type"] == "risk" and rec["stage"] == "risks"
+    assert rec["summary"].startswith("R1")
+
+
+def test_duplicate_hash_is_skipped(tmp_path):
+    vault = _vault(tmp_path)
+    kwargs = dict(
+        type="summary", summary="same summary", task="T-1", stage="scope",
+        vault_root=vault,
+    )
+    first = append_memory("proj", **kwargs)
+    second = append_memory("proj", **kwargs)
+    assert first.ok and first.data["skipped"] is False
+    assert second.ok and second.data["skipped"] is True
+    lines = memory_path("proj", vault_root=vault).read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+
+
+def test_invalid_type_and_missing_project(tmp_path):
+    vault = _vault(tmp_path)
+    bad = append_memory("proj", type="nope", summary="x", vault_root=vault)
+    assert not bad.ok
+
+    missing = append_memory("missing", type="summary", summary="x", vault_root=vault)
+    assert not missing.ok
+
+
+def test_compact_summary_strips_frontmatter_and_limits(tmp_path):
+    from aiflow.tools.memory_store import compact_summary
+
+    text = "---\ntask_id: T\n---\n# Title\n\nbody " + "x" * 1000
+    out = compact_summary(text, limit=50)
+    assert not out.startswith("---")
+    assert len(out) <= 51  # 50 + ellipsis
+    assert out.endswith("…")
+
+
+def test_record_is_json_line(tmp_path):
+    vault = _vault(tmp_path)
+    append_memory("proj", type="decision", summary="D1", vault_root=vault)
+    raw = memory_path("proj", vault_root=vault).read_text(encoding="utf-8").strip()
+    rec = json.loads(raw)
+    for key in ("id", "type", "summary", "created_at", "hash"):
+        assert key in rec

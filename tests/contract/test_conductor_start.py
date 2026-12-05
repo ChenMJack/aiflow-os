@@ -690,6 +690,25 @@ def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
     assert f"handoffs/{task}/architecture-scope.md" in last["artifacts"]
 
 
+def test_stage_finish_writes_compact_memory(tmp_path):
+    vault, task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["memory"]["ok"] is True
+    memory_file = vault / "projects" / "demo" / "knowledge" / "memory.jsonl"
+    assert memory_file.is_file()
+    record = json.loads(memory_file.read_text(encoding="utf-8").splitlines()[-1])
+    assert record["task"] == task
+    assert record["stage"] == "scope"
+    assert record["type"] == "summary"
+    assert record["summary"]
+
+
 def test_stage_finish_report_with_frontmatter_does_not_duplicate(tmp_path):
     """角色报告自带的 frontmatter 不应与 stage-start 的叠加成两份。"""
     vault, _task, out = _scope_stage(tmp_path)

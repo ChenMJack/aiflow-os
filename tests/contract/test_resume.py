@@ -1,0 +1,92 @@
+"""`aiflow resume` 契约：一屏恢复 state + summary + 最近记忆。"""
+from __future__ import annotations
+
+import json
+
+import yaml
+
+from aiflow.tools.memory_store import append_memory
+from aiflow.tools.project import attach_project
+from aiflow.tools.resume import resume_project
+
+
+def _setup(tmp_path):
+    code = tmp_path / "proj"
+    code.mkdir()
+    (code / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    vault = tmp_path / "vault"
+    r = attach_project(code, name="proj", vault_root=vault, data_root=tmp_path / "data")
+    assert r.ok, r.to_dict()
+    return vault
+
+
+def _state_with_task(vault):
+    path = vault / "projects" / "proj" / "state.yaml"
+    state = yaml.safe_load(path.read_text(encoding="utf-8"))
+    project = state["project"]
+    project["phase"] = "requirement"
+    project["playbook"] = "architecture_review"
+    project["active_task"] = "T-1"
+    project["active_stage"] = "risks"
+    project["open_questions"] = ["Q1: 板卡 IP?"]
+    state["role"] = "reviewer"
+    path.write_text(yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    handoff = path.parent / "handoffs" / "T-1"
+    handoff.mkdir(parents=True)
+    (handoff / "summary.md").write_text(
+        "---\nstatus: ready_for_review\n---\n# Summary\n\nR1 是最高风险。\n",
+        encoding="utf-8",
+    )
+
+
+def test_resume_returns_state_summary_and_memory(tmp_path):
+    vault = _setup(tmp_path)
+    _state_with_task(vault)
+    r = append_memory(
+        "proj", type="risk", summary="R1: length used as memcpy size",
+        task="T-1", stage="risks", role="reviewer", vault_root=vault,
+    )
+    assert r.ok
+
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    data = out.data
+    assert data["active_task"] == "T-1"
+    assert data["active_stage"] == "risks"
+    assert data["playbook"] == "architecture_review"
+    assert "R1" in data["summary"]
+    assert data["memory"][0]["type"] == "risk"
+    assert data["open_questions"] == ["Q1: 板卡 IP?"]
+    assert "resume" in data["next_action"] or "continue active stage" in data["next_action"]
+    text = data["text"]
+    assert "aiflow resume: proj" in text
+    assert "R1" in text
+    assert "Q1" in text
+
+
+def test_resume_without_active_task_is_ok(tmp_path):
+    vault = _setup(tmp_path)
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    assert out.data["next_action"].startswith("aiflow conductor start")
+
+
+def test_resume_missing_project_fails(tmp_path):
+    out = resume_project("missing", vault_root=tmp_path / "vault")
+    assert not out.ok
+
+
+def test_cli_resume_text_and_json(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault = _setup(tmp_path)
+    _state_with_task(vault)
+
+    rc = main(["resume", "--project", "proj", "--vault-root", str(vault)])
+    text = capsys.readouterr().out
+    assert rc == 0
+    assert "aiflow resume: proj" in text
+
+    rc = main(["resume", "--project", "proj", "--vault-root", str(vault), "--json"])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["active_task"] == "T-1"

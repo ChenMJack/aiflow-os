@@ -1019,6 +1019,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_status.add_argument("task_id")
     sp_status.add_argument("--db", default=None)
 
+    sp_resume = sub.add_parser(
+        "resume", help="compact project recovery packet (state + summary + memory)"
+    )
+    sp_resume.add_argument("--project", required=True)
+    sp_resume.add_argument("--vault-root", default=None)
+    sp_resume.add_argument("--limit", type=int, default=8)
+    sp_resume.add_argument("--json", action="store_true")
+
     sp_cancel = sub.add_parser("cancel", help="cancel a running task")
     sp_cancel.add_argument("task_id")
     sp_cancel.add_argument("--db", default=None)
@@ -3558,6 +3566,19 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_start(args.workflow_name, args.project, args.db, args.profile, args.log_file, args.symptom, args.service, args.intent)
     if args.cmd == "status":
         return _cmd_status(args.task_id, args.db)
+    if args.cmd == "resume":
+        from aiflow.tools.resume import resume_project
+
+        r = resume_project(
+            args.project, vault_root=args.vault_root, limit=args.limit,
+        )
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            print(r.data.get("text") or r.to_json())
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.cmd == "cancel":
         return _cmd_cancel(args.task_id, args.db)
     if args.cmd == "submit":

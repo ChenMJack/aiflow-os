@@ -25,8 +25,10 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    （绿色纯净版用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。
    它已完成 profile → brief/doctor/analyze → playbook 选择 → task/handoff/state/events 初始化，并输出 `handoff/<task>/packet.md`。
    **不要再手工重复 brief/doctor/analyze，也不要手工拼 state。**
-1. 读 `packet.md`、`vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
-   **新会话恢复 handoff 时，先读 `handoffs/<task>/summary.md`（唯一恢复入口）；**
+1. **新会话先跑 `aiflow resume --project <p>`**：一屏给出 state/阶段、summary、
+   最近记忆、未闭合问题、下一步与指针；没有 state 时再 `conductor start`。
+   需要细节时读 `packet.md`、`vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
+   **恢复 handoff 时先读 `handoffs/<task>/summary.md`（唯一人工入口）；**
    需要细节再读 architecture/risks/adr/interfaces 等产物。`aiflow handoff list`
    的 `entry` 字段会标出 summary.md。
 2. 一行说明：任务 / 当前 stage / 已完成 / 待办。
