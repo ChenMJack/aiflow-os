@@ -20,16 +20,18 @@ import yaml
 
 from aiflow.core.handoff_gate import (
     NEXT_STAGES,
+    STATUSES,
     check_gate,
     read_frontmatter,
     validate_frontmatter,
 )
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
-from aiflow.core.vault_schema import PROJECT_NAME_RE
+from aiflow.core.vault_schema import PROJECT_NAME_RE, ROLES
 
 TOOL_NAME = "handoff"
 _TASK_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
+_ARTIFACT_RE = re.compile(r"^[A-Za-z0-9._-]+\.md$")
 
 
 def _failure(message: str, *, actions: list[str] | None = None, data: dict | None = None):
@@ -115,6 +117,110 @@ def init_handoff(
     return make_success(
         TOOL_NAME,
         data={"path": str(path), "task_file": str(task_md), "created": True},
+    )
+
+
+def _split_frontmatter(text: str) -> tuple[dict | None, str]:
+    if not text.startswith("---\n"):
+        return None, text
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return None, text
+    try:
+        fm = yaml.safe_load(text[4:end]) or {}
+    except yaml.YAMLError:
+        return None, text
+    if not isinstance(fm, dict):
+        return None, text
+    return fm, text[end + len("\n---\n"):]
+
+
+def add_handoff(
+    project: str,
+    task: str,
+    *,
+    text: str | None = None,
+    source_path: str | Path | None = None,
+    name: str | None = None,
+    role: str = "conductor",
+    status: str = "ready_for_review",
+    vault_root: str | Path | None = None,
+    force: bool = False,
+):
+    """把一份 ad-hoc 跟进产物写入现有 task 的 handoffs/（自动补 frontmatter）。
+
+    解决 playbook 没有 follow-up stage 时的空档：用户追问/细化某个风险，
+    不再绕过 handoff 直接写文件。已有 frontmatter 保留，缺字段补默认值。
+    """
+    path, err = _task_dir(project, task, vault_root)
+    if err:
+        return _failure(err)
+    assert path is not None
+    if not path.is_dir():
+        return _failure(
+            f"handoff not found: {path}",
+            actions=[f"run `aiflow handoff init --project {project} --task {task}` first"],
+        )
+    if status not in STATUSES:
+        return _failure(f"invalid status: {status!r}", actions=[f"choose from {sorted(STATUSES)}"])
+    if role not in set(ROLES) | {"conductor"}:
+        return _failure(f"invalid role: {role!r}", actions=[f"choose from {sorted(set(ROLES) | {'conductor'})}"])
+
+    if source_path is not None:
+        try:
+            text = Path(source_path).expanduser().read_text(encoding="utf-8")
+        except OSError as exc:
+            return _failure(f"cannot read {source_path}: {exc}")
+    if text is None or not text.strip():
+        return _failure("empty report; pass --file <path> or pipe stdin to --file -")
+
+    if name is None:
+        if source_path is not None:
+            name = Path(source_path).name
+        else:
+            name = "followup.md"
+    if not _ARTIFACT_RE.fullmatch(name) or name in {".", ".."}:
+        return _failure(
+            f"invalid artifact name: {name!r}",
+            actions=["use a plain <name>.md without directories"],
+        )
+    target = path / name
+    if target.exists() and not force:
+        return _failure(f"artifact exists: {target}", actions=["pass --force to overwrite"])
+
+    fm, body = _split_frontmatter(text)
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    merged = {
+        "task_id": task,
+        "author_role": role,
+        "created_at": now,
+        "status": status,
+        "evidence_refs": ["handoff-add"],
+        "confidence": "unknown",
+    }
+    if fm:
+        merged.update(fm)
+        merged["task_id"] = task
+    else:
+        body = text
+    errors = validate_frontmatter(merged)
+    if errors:
+        return _failure(
+            "invalid frontmatter: " + "; ".join(errors),
+            actions=["fix the report frontmatter, or omit it and let aiflow fill defaults"],
+        )
+
+    out = "---\n" + yaml.safe_dump(merged, allow_unicode=True, sort_keys=False) + "---\n" + body.lstrip("\n")
+    _atomic_write_text(target, out)
+    return make_success(
+        TOOL_NAME,
+        data={
+            "path": str(target),
+            "task": task,
+            "name": name,
+            "status": merged["status"],
+            "created": True,
+        },
     )
 
 
@@ -225,5 +331,8 @@ def list_handoffs(project: str, *, vault_root: str | Path | None = None):
                 fm = read_frontmatter(task_dir / name)
                 if fm and isinstance(fm.get("status"), str):
                     statuses[name] = fm["status"]
-        tasks.append({"task": task_dir.name, "files": files, "statuses": statuses})
+        entry = "summary.md" if (task_dir / "summary.md").is_file() else None
+        tasks.append(
+            {"task": task_dir.name, "files": files, "statuses": statuses, "entry": entry}
+        )
     return make_success(TOOL_NAME, data={"path": str(base), "tasks": tasks})

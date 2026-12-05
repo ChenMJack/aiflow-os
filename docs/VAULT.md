@@ -210,6 +210,8 @@ handoffs/<task_id>/
 └── summary.md
 ```
 
+`summary.md` 是**恢复入口**：新会话先读它，需要细节再读其他产物；`aiflow handoff list` 的 `entry` 字段会标出。Ad-hoc 跟进（playbook 没有对应 stage）用 `aiflow handoff add --project <p> --task <t> --file <report.md> --role <role>`，自动补/保留 frontmatter。
+
 ### 3.2 Frontmatter
 
 ```yaml

@@ -290,3 +290,95 @@ def test_cli_handoff_init_check_list(tmp_path, capsys):
     rc = main(["handoff", "list", "--project", "proj", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["tasks"][0]["task"] == TASK
+
+# ---------- ad-hoc follow-up：handoff add ----------
+
+def test_add_handoff_fills_frontmatter(tmp_path):
+    from aiflow.tools.handoff import add_handoff
+
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    src = tmp_path / "refined.md"
+    src.write_text("# refined\n\nbody\n", encoding="utf-8")
+
+    r = add_handoff(
+        "proj", TASK, source_path=src, role="reviewer", vault_root=vault,
+    )
+    assert r.ok, r.to_dict()
+    out = base / TASK / "refined.md"
+    fm = read_frontmatter(out)
+    assert fm is not None
+    assert fm["task_id"] == TASK
+    assert fm["author_role"] == "reviewer"
+    assert fm["status"] == "ready_for_review"
+    assert "body" in out.read_text(encoding="utf-8")
+
+
+def test_add_handoff_preserves_existing_frontmatter(tmp_path):
+    from aiflow.tools.handoff import add_handoff
+
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    src = tmp_path / "followup.md"
+    src.write_text(
+        "---\n"
+        + yaml.safe_dump(
+            _fm(role="architect", parent_risk="R1"), sort_keys=False,
+        )
+        + "---\n# refined\nbody\n",
+        encoding="utf-8",
+    )
+
+    r = add_handoff("proj", TASK, source_path=src, vault_root=vault)
+    assert r.ok, r.to_dict()
+    text = (base / TASK / "followup.md").read_text(encoding="utf-8")
+    assert text.count("---\n") == 2  # 一组 frontmatter
+    fm = read_frontmatter(base / TASK / "followup.md")
+    assert fm["parent_risk"] == "R1"
+    assert fm["author_role"] == "architect"
+
+
+def test_add_handoff_rejects_bad_name_and_missing_task(tmp_path):
+    from aiflow.tools.handoff import add_handoff
+
+    vault, _base = _setup(tmp_path)
+    src = tmp_path / "x.md"
+    src.write_text("body\n", encoding="utf-8")
+
+    missing = add_handoff("proj", TASK, source_path=src, vault_root=vault)
+    assert not missing.ok
+
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    bad = add_handoff("proj", TASK, source_path=src, name="../x.md", vault_root=vault)
+    assert not bad.ok
+    assert "invalid artifact name" in bad.errors[0].message
+
+
+def test_list_handoffs_marks_summary_entry(tmp_path):
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    (base / TASK / "summary.md").write_text(
+        "---\n" + yaml.safe_dump(_fm(role="conductor"), sort_keys=False) + "---\n# summary\n",
+        encoding="utf-8",
+    )
+
+    r = list_handoffs("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert r.data["tasks"][0]["entry"] == "summary.md"
+
+
+def test_cli_handoff_add(tmp_path, capsys):
+    from aiflow.cli import main
+
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    src = tmp_path / "refined.md"
+    src.write_text("# refined\n", encoding="utf-8")
+
+    rc = main([
+        "handoff", "add", "--project", "proj", "--task", TASK,
+        "--file", str(src), "--role", "reviewer", "--vault-root", str(vault),
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["ok"] is True
+    assert (base / TASK / "refined.md").is_file()

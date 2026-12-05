@@ -23,7 +23,7 @@ CONFIDENCE: tuple[str, ...] = ("verified", "inferred", "unknown")
 REQUIRED_FIELDS: tuple[str, ...] = (
     "task_id", "author_role", "created_at", "status", "evidence_refs", "confidence",
 )
-ALLOWED_EXTRA_FIELDS = {"build_ok"}
+ALLOWED_EXTRA_FIELDS = {"build_ok", "parent_risk", "followup_of"}
 NEXT_STAGES: tuple[str, ...] = ("development", "review", "test", "git")
 
 _TASK_RE = re.compile(r"^T-[0-9A-Za-z-]+$")

@@ -512,6 +512,17 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_h_list.add_argument(
         "--json", action="store_true", help="accepted for consistency (output is JSON by default)",
     )
+    sp_h_add = handoff_sub.add_parser(
+        "add", help="add an ad-hoc follow-up artifact (auto frontmatter)"
+    )
+    sp_h_add.add_argument("--project", required=True)
+    sp_h_add.add_argument("--task", required=True)
+    sp_h_add.add_argument("--file", required=True, help="report file, or - for stdin")
+    sp_h_add.add_argument("--name", default=None, help="artifact name (default: source filename)")
+    sp_h_add.add_argument("--role", default="conductor")
+    sp_h_add.add_argument("--status", default="ready_for_review")
+    sp_h_add.add_argument("--vault-root", default=None)
+    sp_h_add.add_argument("--force", action="store_true")
 
     sp_stage = sub.add_parser(
         "stage",
@@ -2353,7 +2364,7 @@ def _cmd_state(args) -> int:
 
 
 def _cmd_handoff(args) -> int:
-    from aiflow.tools.handoff import check_handoff, init_handoff, list_handoffs
+    from aiflow.tools.handoff import add_handoff, check_handoff, init_handoff, list_handoffs
     if args.handoff_cmd == "init":
         r = init_handoff(
             args.project, args.task,
@@ -2366,8 +2377,20 @@ def _cmd_handoff(args) -> int:
         )
     elif args.handoff_cmd == "list":
         r = list_handoffs(args.project, vault_root=args.vault_root)
+    elif args.handoff_cmd == "add":
+        text = sys.stdin.read() if args.file == "-" else None
+        r = add_handoff(
+            args.project, args.task,
+            text=text,
+            source_path=None if args.file == "-" else args.file,
+            name=args.name,
+            role=args.role,
+            status=args.status,
+            vault_root=args.vault_root,
+            force=args.force,
+        )
     else:
-        print("error: handoff <subcommand> required (init/check/list)", file=sys.stderr)
+        print("error: handoff <subcommand> required (init/check/list/add)", file=sys.stderr)
         return 2
     print(r.to_json())
     return 0 if r.ok else 1

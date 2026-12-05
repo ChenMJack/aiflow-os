@@ -26,6 +26,9 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    它已完成 profile → brief/doctor/analyze → playbook 选择 → task/handoff/state/events 初始化，并输出 `handoff/<task>/packet.md`。
    **不要再手工重复 brief/doctor/analyze，也不要手工拼 state。**
 1. 读 `packet.md`、`vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
+   **新会话恢复 handoff 时，先读 `handoffs/<task>/summary.md`（唯一恢复入口）；**
+   需要细节再读 architecture/risks/adr/interfaces 等产物。`aiflow handoff list`
+   的 `entry` 字段会标出 summary.md。
 2. 一行说明：任务 / 当前 stage / 已完成 / 待办。
 3. 提 1-2 条路线（阶段、角色、产物、预计成本、需确认点），等用户确认；用户可改阶段/角色/跳过/换路线。
 4. 确认后写 `state.playbook` / `state.route_overrides`；追加 `events.jsonl` 的 `start`。
@@ -69,6 +72,9 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
 6. **stage 结束**：`aiflow conductor stage finish --project <p> --stage <id> --status ready_for_review --evidence <ref> --tool-calls <n>`
    自动校验产物、更新 handoff 状态、追加 `stage_end`；超角色预算会 warning。
+7. **ad-hoc 跟进**（playbook 没有对应 stage，例如用户追问“细化风险 R1”）：
+   `aiflow handoff add --project <p> --task <t> --file <report.md> --role reviewer`
+   自动补/保留 frontmatter 并写入同一 task；不要绕过 handoff 直接写文件。
 
 **只读 fan-out（P4-5）**：大型只读分析可先 `aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8`，按 `agents[].inputs` 并行派只读子 agent；单一主 CC 合并，超预算取消，不并发写公司项目。规则见 `docs/CONDUCTOR.md` §7.5。
 
