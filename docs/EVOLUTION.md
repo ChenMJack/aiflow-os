@@ -192,7 +192,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **记忆索引**：`project index build/show` 生成 `knowledge/index.json`；`recall` 可查 `index-task`/`index-file`；`brief` read_first 置顶。
 - **安装器**：双启动器（`aiflow-installer`/`.cmd`）+ 引导式向导（检查/安装/卸载）；完整性门禁；git 在线修复；RAG 勾选+系统文件选择器/在线 URL 下载+字节进度+sha256；卸载清单/勾选移除；Linux 绿色纯净版重建并验证启动器/检查通过；release v0.1.0 默认 URL 预填；在线下载候选 Range 1KB 测速 + 失败切换（env/defaults 可加备用源）。
 - **单一运行方式**：对外只保留绿色纯净版；开发/测试使用含 pytest 的绿色纯净版 runtime（`--dev`），不再使用 `.venv`；release 只发布 green-pure + RAG addon + 模型。
-- **体验层收口（2026-12-05）**：Codex MCP harness（安装器勾选 + config.toml managed block + AGENTS.md）、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁。Linux 1881+2；Linux 包已重建并重传，Windows 包待重建。
+- **体验层收口（2026-12-05）**：Codex MCP harness（安装器勾选 + config.toml managed block + AGENTS.md）、stage token 上报/展示、跨项目全局索引、任务图谱（json/mermaid）、recall+RAG 融合、按 mode/industry 预算硬门禁。Linux 1881+2；Linux 与 Windows 包均已按最新 main 重建并重传。
 - **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
 
 **未完成/下一轮（2026-12-05 校正）**
@@ -201,7 +201,7 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 按平台自动选择；默认 URL 自动校验 SHA-256）。
 3. ✅ 安装器镜像测速/失败切换已接入（2026-12-04）：主 URL + env/defaults 备用源 + release 兜底；Range 1KB 探测、按延迟排序、失败切下一个、不留半成品。
 4. 多 harness：CC 已有；Codex MCP MVP 已做（2026-12-05）；Cursor/Workbuddy/Codebuddy/DeepSeek 待做。
-5. ✅ Windows 绿色纯净版构建/全量/验收/发布（2026-12-04）：1812 passed + 50 skipped, 0 failed；`accept_windows.ps1` PASS；Windows 本体 + RAG addon 已上传 release。
+5. ✅ Windows 绿色纯净版构建/全量/验收/发布（2026-12-05，HEAD `ae168bc`）：1833 passed + 50 skipped, 0 failed；`accept_windows.ps1 -WithRag` PASS（torch CPU、embedding 1024）；Windows 本体 + RAG addon 已上传 release。
 
 **当前剩余路线（按优先级）**
 

@@ -8,7 +8,7 @@
 
 ## 1. 当前结论
 
-- **2026-12-04 绿色纯净版复跑 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1812 passed + 50 skipped, 0 failed**（140.54s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,795,871 B，sha256 `28ee4690…`，含 pytest，HEAD 见 `git log -1`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`。
+- **2026-12-05 按最新 main 重建 PASS**：Windows 上按本页准备 runtime（`.\aiflow-installer.cmd` 自动获取，或 `bundle_runtime.py --os windows --dev --unpack-to runtime` 离线构建）；`scripts\test.ps1 full` → **1833 passed + 50 skipped, 0 failed**（139.52s，HEAD 见 `git log -1`）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（79,836,168 B，sha256 `8edc2d5c…`，含 pytest/Codex harness/预算，HEAD `ae168bc`）；`accept_windows.ps1 -WithRag ...` → `RESULT: PASS`。
 - **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure、Linux/Windows addon、models 同时存在。
 - **RAG 已完整**：Windows addon 已重建/上传；`accept_windows.ps1 -WithRag ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 按平台选择。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。

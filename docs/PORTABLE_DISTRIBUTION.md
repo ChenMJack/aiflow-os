@@ -334,7 +334,7 @@ dist/
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,795,871 B | `28ee46909031e0122170bbba7dee58a6e6122514ec3d0bfab0f12466a6db0b7d` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,836,168 B | `8edc2d5c28e0dadc51e2eec0c50733b2c470325a5602badb658c62fcb4df0a7e` |
 | Windows RAG addon | `aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz` | 436,460,269 B | `c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04` |
 
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
@@ -388,7 +388,7 @@ dist/
    print(p.read_text(encoding="utf-8"))
    PY
    grep -c . SHA256SUMS                        # 必须是 5 行
-   grep windows-x86_64 SHA256SUMS              # 必须仍是 28ee4690…，不要改（Windows 本体 + addon 两行）
+   grep windows-x86_64 SHA256SUMS              # 必须仍是 8edc2d5c…（本体）+ c8adfe34…（addon），不要改
    ```
 5. **上传**（`gh` 需已登录；`--clobber` 替换同名资产）：
    ```bash
