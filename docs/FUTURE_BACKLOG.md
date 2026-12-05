@@ -35,7 +35,7 @@
 | **UI 工作台/会话时间线** | 📝 计划（草案） | 见 [UI_WORKBENCH.md](UI_WORKBENCH.md)；现状 `edit serve` 只编辑资产，不展示当前角色/产物；`dashboard --serve` 只读 |
 | **公司规则/记忆分层 + rules stage** | 📝 计划（草案） | 见 [COMPANY_CONTEXT_MODEL.md](COMPANY_CONTEXT_MODEL.md)；个人默认/公司/项目/任务优先级、`vault/companies/`、docs-first 规则提取、角色 skill 组合、UI 规则检查器 |
 | **角色库/流程图数据模型** | 部分 | `stages` 可枚举；显式 `edges`/版本/dry-run 未定 |
-| **VS Code 集成** | 待评估 | 本地网页够用 |
+| **VS Code 集成** | ✅ 使用方式确定 | 不做独立插件；VS Code + Claude Code 扩展，aiflow 通过 MCP 提供服务；示例见 README §2.2 |
 | **内嵌 Python 运行时** | ✅ 已实现 | P4-4 绿色纯净版（python-build-standalone） |
 | **多 Agent 并行（只读/有界）** | 部分 | P4-5 `fanout plan` 只做规划，不自动起 agent |
 | **全自动 UI 测试** | 待评估 | 半自动脚本稳定后再考虑 |
@@ -61,10 +61,10 @@
 |---|---|---|
 | 剧本/角色紧凑索引（description/stages/purpose） | ✅ 已实现（2026-12-03） | `playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only；`conductor suggest` 带 description |
 | 自然语言意图 → 剧本选择 | ❌ 不属于 aiflow | 由主 CC 读索引 + 原话推理完成；aiflow 只提供紧凑索引。不在 aiflow 里做关键词表/分类器（2026-12-03 边界确认） |
-| 可视化自动拉起 + 实时页面 | 待评估 | `ui ensure` 已有；加 `--open`、conduct 自动 ensure、stage 耗时/角色产物；Web 优先 |
-| 记忆索引（需求→文件/文档/结论） | 待评估 | 先结构化 evidence_refs + knowledge/index + recall；图谱后置 |
-| 可视化安装/卸载器 | 待评估 | 绿色纯净版/离线包已有；GUI 向导后置（`PORTABLE_DISTRIBUTION.md` §11） |
-| 多 harness（Codex/Workbuddy/DeepSeek） | 待评估 | 先保证 MCP+CLI；skills/conductor 逐 harness 适配 |
+| 可视化自动拉起 + 实时页面 | ✅ 已实现（2026-12-03/04） | `ui ensure --open`、conductor 自动 ensure、`/session/<p>` 每 2s 刷新、stage 耗时/工具调用；原生表单/模型 token 仍后置 |
+| 记忆索引（需求→文件/文档/结论） | ✅ 第一步（2026-12-03） | `project index build/show` + `recall` 检索 index-task/index-file；跨任务图谱/RAG 融合后置 |
+| 可视化安装/卸载器 | ✅ 已实现（2026-12-04） | 绿色纯净版 + 引导式检查/安装/卸载、RAG 在线/离线、自动 SHA-256、镜像测速/失败切换 |
+| 多 harness（Codex/Workbuddy/DeepSeek） | 待做（下一路线） | MCP+CLI 是公共面；各 harness 需 MCP 配置模板 + 最小指令包；skills/conductor 不承诺零成本 |
 | GitHub 开源项目语料测试 | 待评估 | 先 MCU/Linux 代表项目；隔离 lab、零写入、记录摩擦 |
 | 纯 Makefile build adapter | 待评估 | 当前 generic-make 只识别不构建；真实项目重复触发时补 |
 
@@ -115,4 +115,4 @@
 
 ---
 
-_最后更新：2026-12-02｜v4；已完成项已标 ✅；旧 C5/Stage C 条目已归档；增补 Python 3.14 tarfile 告警。_
+_最后更新：2026-12-05｜校正已完成的 UI/记忆索引/安装器/VS Code 状态；多 harness 为下一路线。_

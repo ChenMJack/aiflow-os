@@ -194,13 +194,20 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 - **单一运行方式**：对外只保留绿色纯净版；开发/测试使用含 pytest 的绿色纯净版 runtime（`--dev`），不再使用 `.venv`；release 只发布 green-pure + RAG addon + 模型。
 - **镜像实测**：华为云 PyPI 快（~1MB/s）；hf-mirror 可达（1MB ~377KB/s）；ModelScope/PyTorch CPU/codeload/API 可达；raw host 超时。
 
-**未完成/下一轮**
+**未完成/下一轮（2026-12-05 校正）**
 
-1. ✅ GitHub release `v0.1.0` 已收敛为绿色纯净版（2026-12-04）：7 资产（green-pure/rag-addon/models + `.sha256` + `SHA256SUMS`），旧 core/runtime/wheels 已删除，引导重写。
-2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 仅 Linux x86_64）。
+1. ✅ GitHub release `v0.1.0` 已发布绿色纯净版（2026-12-04/05）：11 资产（Linux/Windows 本体、双平台 RAG addon、模型、`.sha256`、`SHA256SUMS`），旧 core/runtime/wheels 已删除。
+2. ✅ 安装器 RAG 默认源已切到 release 固定 URL（env/defaults 可覆盖；addon 按平台自动选择；默认 URL 自动校验 SHA-256）。
 3. ✅ 安装器镜像测速/失败切换已接入（2026-12-04）：主 URL + env/defaults 备用源 + release 兜底；Range 1KB 探测、按延迟排序、失败切下一个、不留半成品。
 4. 多 harness：CC 已有；Codex/Cursor/Workbuddy/Codebuddy 在 release 稳定后做 MCP 配置模板。
-5. Windows 绿色纯净版构建/全量/安装器真机验收：需在 Windows 上执行；当前 Windows 基线未含本轮改动。
+5. ✅ Windows 绿色纯净版构建/全量/验收/发布（2026-12-04）：1812 passed + 50 skipped, 0 failed；`accept_windows.ps1` PASS；Windows 本体 + RAG addon 已上传 release。
+
+**当前剩余路线（按优先级）**
+
+1. **真实项目日更 1-2 周**（用户侧）：用绿色纯净版在真实项目里按天使用，记录摩擦；这是体验层继续加功能的门槛。
+2. **多 harness**：CC 已有；Codex/Cursor/Workbuddy/Codebuddy/DeepSeek 需要各自的 MCP 配置模板与最小指令包，skills/conductor 不承诺零成本。
+3. **体验层残余（按摩擦再做）**：模型 token 上报（需 CC 侧）、跨任务记忆图谱/RAG 融合、按模式预算。
+4. **按需 backlog**：PDF/Word/Excel/Wiki/BOM 文档 adapter、纯 Makefile build adapter、中文语义检索、图表生成、角色包按阶段。
 
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
 
