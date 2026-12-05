@@ -16,9 +16,9 @@ A/B 第一轮发现：agent 在 25 次预算下会跳过 `analyze/retrieve/playb
 # 绿色纯净版
 ~/aiflow-green/runtime/aiflow conductor start --intent onboard
 
-# 开发/venv
-aiflow conductor start --intent architecture
-aiflow conductor start --intent change --task T-CHANGE-20261201
+# 仓库开发（绿色 runtime + 仓库源码）
+AIFLOW_DEV_REPO=$PWD runtime/aiflow conductor start --intent architecture
+AIFLOW_DEV_REPO=$PWD runtime/aiflow conductor start --intent change --task T-CHANGE-20261201
 ```
 
 | 参数 | 说明 |
@@ -124,7 +124,7 @@ aiflow conductor stage finish --project <p> --stage scope --report - \
 ## 6. 验证
 
 - 契约测试：`tests/contract/test_conductor_start.py`（32 条：start 12 + context 3 + stage 17）。
-- 真实 CLI 冒烟：绿色 runtime/venv 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
+- 真实 CLI 冒烟：绿色 runtime 在 8007 armA 上 `--intent architecture` 成功写入 task/state/events/packet。
 - **2026-12-01 全新目录验收**：`init`（c-qmake）→ 在项目 cwd 直接 `conductor start --intent architecture`（不传 `--profile`）→ `stage start scope` → `stage finish scope --status ready_for_review`；packet/state/handoff frontmatter/events/next stage/`conductor context` 全部通过，源码零写入。
 - **2026-12-01 第六轮新 CC 自主测试**（13 次 Bash，首次无阻断）：接管全链路通过；仅剩 `doctor --profile <目录>` 报错不友好、子目录 `.pro` 不参与 analyze 指纹（已修）。
 - **2026-12-01 第五轮新 CC 自主测试**（25 calls）：核心接管链路稳定；暴露并已修复 `init --json` 缺失、`--project` 未说明是项目名、`init --output` 自定义目录被 conductor 误拒、packet 的 `retrieve` 命令签名错误、`doctor` 无 profile 不按 cwd 自动解析、小写 `pro` 命中 `PROGBAR`。

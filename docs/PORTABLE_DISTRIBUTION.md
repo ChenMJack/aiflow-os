@@ -294,7 +294,7 @@ dist/
 
 ---
 
-## 12. GitHub release 资产与默认源规划（2026-12-04）
+## 12. GitHub release 资产与默认源规划（2026-12-05 更新）
 
 > 目的：给在线安装一个**固定默认 URL**，用户不需要手填；镜像测速只用于 pip/模型备用源。
 
@@ -328,22 +328,22 @@ dist/
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
-**Windows 绿色纯净版（已发布 2026-12-04；2026-12-05 功能未包含）**
+**Windows 绿色纯净版（✅ 已按最新 main 重建/发布 2026-12-05）**
 
-> 注意：v0.1.0 的 Linux 包已于 2026-12-05 按最新 `main` 重建（含 Codex/token/索引/图谱/RAG/预算）；Windows zip/addon 仍是 2026-12-04 构建，需在 Windows 重建后补传。
+> v0.1.0 的 Linux 包与 Windows zip 均已按 2026-12-05 的 `main` 重建（含 Codex/token/索引/图谱/RAG/预算）；Windows zip/addon 已重传，下表 SHA 为最新。
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
 | Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,836,168 B | `8edc2d5c28e0dadc51e2eec0c50733b2c470325a5602badb658c62fcb4df0a7e` |
 | Windows RAG addon | `aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz` | 436,460,269 B | `c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04` |
 
-- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-04，HEAD 见 `git log -1`）。
+- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-05，HEAD `ae168bc`；全量 1833 passed + 50 skipped）。
 - 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux/Windows addon、models。
 - RAG：`accept_windows.ps1 -WithRag -RagAddon ... -RagModel ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 已按平台选择。
 
 **Linux 绿色纯净版重发（✅ 已完成 2026-12-05）**
 
-> 结果：Linux 包已按最新 `main` 重建并重传（54,326,130 B，sha256 `5cfe9de6…`），包含 pytest 与 2026-12-05 体验层功能；Windows zip/addon 未改动。
+> 结果：Linux 包已按最新 `main` 重建并重传（54,326,130 B，sha256 `5cfe9de6…`），包含 pytest 与 2026-12-05 体验层功能；Windows zip 同样已按最新 `main` 重建并重传（79,836,168 B，sha256 `8edc2d5c…`）。
 > 背景：此前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest。以下步骤保留为复现记录。
 
 1. **同步**（Linux 仓库）：

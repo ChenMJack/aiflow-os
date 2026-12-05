@@ -44,7 +44,7 @@
 - **背景**：旧 YAML workflow engine 适合确定性证据链，不适合“角色/提问/回退”的灵活编排。
 - **选择**：
   1. 主 CC 是 conductor；流程写在 `conductor` skill；
-  2. aiflow 只提供 state/handoff/role/playbook 的读写/校验/渲染（Target；CLI 尚未实现）；
+  2. aiflow 只提供 state/handoff/role/playbook 的读写/校验/渲染（已实现：`state`/`handoff`/`role`/`playbook` CLI，2026-12-05 更新）；
   3. 不让 aiflow 调度角色节点。
 - **否决**：把 workflow engine 扩成通用编排器；用 Python 控制 CC 子对话。
 - **后果**：conductor 可编辑/版本化/评估；aiflow 保持确定性；避免 workflow DSL。
@@ -300,8 +300,8 @@
 - **选择**：
   1. Phase 1 **move** knowledge/cases/references 到 `vault/projects/<p>/`；profile/db/ledger/artifacts/index 留 data；
   2. `clean --purge --global-cache` 只删 data，永不删 vault；
-  3. `company purge` Target 同时清 data 与 vault 项目；
-  4. `export` Target 导出 vault 项目 + `execution.profile` 引用；
+  3. `company purge` 已实现（2026-12-05）同时清 data 与 vault 项目；
+  4. `export` 已实现（2026-12-05）导出 vault 项目 + `execution.profile` 引用；
   5. 迁移生成 `MIGRATION.md`（来源/时间/文件数/回滚）。
 - **否决**：data/vault 双份；clean 删 vault；purge 只清 data。
 - **后果**：资产安全；需要迁移脚本 + 契约测试。
@@ -763,7 +763,7 @@
 - **选择**：
   1. **主 CC**：理解用户原话、读剧本/角色索引、分析项目、选择剧本/角色、解释路线、问用户确认、派子 agent、决定记忆内容。
   2. **aiflow**：提供索引数据（playbook/role list）、状态（state/events/handoff）、机械操作（conductor stage/role、state、handoff、candidates、recall、RAG）、MCP 工具与校验；**不做意图分类、剧本推荐、角色选择、内容分析**。
-  3. `conductor suggest` 仅保留 state/brief 的机械提示（如 active stage → resume），不读用户原话、不承担自然语言路由。
+  3. `conductor suggest` 仅保留 state/brief 的机械提示（如 active stage → resume；输出可含当前状态对应的 playbook/role 字段），不读用户原话、不做关键词/意图分类，不承担自然语言路由。
   4. 记忆写入由 CC 决定，aiflow 只存/校验/查；memory candidates 是机械候选，需 CC/用户确认。
 - **否决**：在 aiflow 里做关键词/分类器选剧本；让 aiflow 推荐角色；把 `conductor suggest` 当权威路由；用 aiflow 生成业务结论。
 - **后果**：职责单一、无第二个决策者；aiflow 不因剧本/关键词变化而漂移；CC 仍可用索引把选择做得很快。

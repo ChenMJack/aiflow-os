@@ -16,10 +16,10 @@
 | 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线 | 长期使用后的索引/清理收敛（按需） |
 | 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 7 剧本；onboarding 两个剧本含 `rules` stage；`vault/skills/*` + role/stage `skills` 组合已实现；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
 | 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 7 剧本在 vault | 按需扩展 |
-| 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI | 任务级预算统计（角色预算硬门禁已实现） |
+| 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI；stage/task token 统计（`stage finish --tokens`）；角色/模式/行业预算硬门禁 | — |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4）+ P5-1 due/mentor 会话/季度复评（2026-11-30） | 长期季度使用后的提醒/看板（按需） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI；按 mode/industry 预算硬门禁（2026-12-05） | 模式自动建议（未做） |
-| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3）；Session review/建议改动（P4） | 自动拉起/实时页面/阶段耗时/可视化安装器/多 harness（EVOLUTION §4.1；Token 支持 CC 经 `stage finish --tokens` 上报/展示） |
+| 看板/编辑器 | `aiflow dashboard` 文本/JSON/HTML/单多项目只读 serve（P2-9/P4-1/P4-8；含 role 时间线/当前角色/下一个 stage/Rules 段/stage 耗时与 token）；`aiflow edit serve` 中文工作台（P4-2）；`conductor role start|end` 角色生命周期事件（P0）；stage 锁/pending（P1）；`aiflow ui ensure/status/stop`（P1）；`conductor start` 自动拉起（`ui.autostart`）；角色/剧本新建/删除 + trash（P2）；`ui request/requests/accept` 请求文件 bridge（P3）；Session review/建议改动（P4）；可视化安装器（P4） | 其它 harness（Cursor/Workbuddy/Codebuddy/DeepSeek）；原生表单/VS Code 深链/规则 diff（按需） |
 
 **规则**：本表是 Current/Target 的唯一判定处；出现在 Current 列即按已实现使用，只有仍在 Target 列且未标注“已实现”的才算未落地。`vault/`、`role.yaml`、`playbook.yaml`、`state.yaml`、`handoffs/`、`events.jsonl`、`aiflow export/scaffold/import`、`aiflow rules show`、conductor skill 均已在 Current 列。
 
@@ -87,16 +87,16 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 | 项 | 状态 | 处理 |
 |---|---|---|
-| 文档收敛 | ✅ Phase 0-4 已提交；Phase 5 演练通过 | 工作区干净 |
+| 文档收敛 | ✅ Phase 0-4 已提交；Phase 5 演练仅有 STATUS 声明 | 状态层仍有滞后/矛盾（2026-12-05 已修一批）；链接检查脚本未落地，见 `docs/analysis/NEUTRAL_REVIEW_2026-12-05.md` §4.7 |
 | UI 工作台 | ✅ P0-P4 已实现 | role 事件/时间线 + 锁/pending/daemon + 资产生命周期 + 请求文件 bridge + 会话回顾（`docs/UI_WORKBENCH.md`） |
 | 公司规则/记忆分层 | ✅ P0-P4 已实现 | `rules show` + personal defaults + `company init` + `rules` stage + `skills` 组合 + dashboard Rules 段（`docs/COMPANY_CONTEXT_MODEL.md`） |
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |
 | MCP 读新 defaults | 已知 | 已有 MCP 需重启/Reload Window；无自动重启 |
 | deploy preflight | ✅ 已实现 | `deploy --preflight` 只读检查；policy ask/deny 已移到上传前，避免半部署 |
-| Windows 全量测试 | ✅ 已复跑（2026-12-05） | Windows 绿色纯净版 `1833 passed + 50 skipped, 0 failed`；`accept_windows.ps1 -WithRag` PASS；最新 main 的 Codex/token/索引/图谱/RAG/预算已包含并发布 |
+| Windows 全量测试 | ✅ 已复跑（2026-12-05）；安全修复新增 8 条待补跑 | Windows 绿色纯净版 `1833 passed + 50 skipped, 0 failed`；`accept_windows.ps1 -WithRag` PASS；最新 main 的 Codex/token/索引/图谱/RAG/预算已包含并发布；2026-12-05 安全修复（hooks/qt/telemetry）尚未在 Windows 复跑 |
 | 角色工具白名单 | ✅ 已强制 | `conductor role start` 校验 role.yaml 存在、stage 角色一致（`--allow-hat` 例外）、`--tool` 白名单 |
 | 循环/重试门禁 | ✅ 已实现 | `stage finish --status changes_requested` 超过 `max_review_loops` 拒绝；`--allow-loop` 例外 |
-| 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
+| 剧本/角色索引（CC 选路） | ✅ 数据层已提供 | `playbook list` 已含 description/stage_ids/roles；`role list` 已含 purpose/stages/read_only；aiflow 只提供数据，不做意图分类/语义推荐。`conductor suggest` 仅保留 state/brief 机械提示（`PLAYBOOKS.md` §2.1、`ROLES.md` §1.2） |
 | 可视化自动拉起/实时指标 | 部分实现（2026-12-03） | `/session/<p>` 每 2s 刷新，显示 stage 耗时/工具调用；conductor 自动 ensure/open；编辑页同源 iframe 嵌入会话页 + stage 锁提示；原生表单仍 Target；token 已支持 CC 上报（`UI_WORKBENCH.md` §9.1/P5） |
 | 记忆索引（需求→文件/文档/结论） | 跨项目索引已实现（2026-12-05） | `project index build --all` 汇总 `vault/projects/index.json`；`recall --all-projects` 按文件/任务/项目跨项目查；`project index graph --format json|mermaid` 输出任务图谱；`recall --rag` 合并代码 RAG 命中并标来源 |
 | 可视化安装/卸载 | Phase 1 已实现（2026-12-04） | 双启动器 + 引导式向导；git 在线修复；RAG 勾选+文件选择器/在线 URL 下载+进度+sha256；卸载清单/勾选移除；Linux 绿色纯净版已重建并验证；重克隆/Core 在线下载/其它 harness 仍 Target（`PORTABLE_DISTRIBUTION.md` §11） |
@@ -134,7 +134,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 ### 7.2 变更历史（2026-12-02 ~ 2026-12-05）
 
-1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；当时 Linux 1847+1，硬门禁后为 1853+1。
+1. ✅ Windows 全量已补测（2026-12-03）：1794 passed + 54 skipped, 0 failed；当时 Linux 1847+1，硬门禁后为 1853+1（历史基线，已作废；以 §3 为准）。
 2. ✅ Phase B 硬约束收尾（2026-12-03）：role guard 接入 conductor 派发 + `max_review_loops` 门禁；Linux 1853+1；Windows 待补跑这 6 条。
 3. **体验层 Target（2026-12-03 澄清）**：先做真实项目日更 1-2 周，再按摩擦补“紧凑索引（CC 选路）→ 可视化自动拉起 → 记忆索引 → 可视化安装器”。不要同时铺开；硬红线不变。详见 `docs/EVOLUTION.md` §4.1。
 4. ✅ 紧凑索引第一步（2026-12-03）：`playbook list` 输出 description/stage_ids/roles（排除 conductor）；`role list` 输出 purpose/stages/read_only。aiflow 只提供索引，不选路线。

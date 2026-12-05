@@ -141,7 +141,7 @@
 ## 五、项目接管（使用 aiflow 时）
 
 1. 在项目根打开 CC；`brief`/`doctor`。
-2. 没有 profile：`aiflow init <root>`（工具侧 `data/workspaces/<name>_<hash>/`；`vault/projects/` 只存记忆，Target）。
+2. 没有 profile：`aiflow init <root>`（工具侧 `data/workspaces/<name>_<hash>/`；`vault/projects/` 存记忆 + `state.yaml`/`handoffs/`，`project attach` 已实现）。
 3. 只问工具查不到的字段（工具链 exe、project、target、board、deploy host/service、串口）。
 4. 填 profile；`doctor` 到 Missing 明确。
 5. 可选 host build 冒烟；**不自动 flash/deploy**。
