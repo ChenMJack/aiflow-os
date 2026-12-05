@@ -18,6 +18,7 @@ from aiflow.core.vault_schema import PROJECT_NAME_RE
 
 TOOL_NAME = "project_index"
 INDEX_NAME = "index.json"
+GLOBAL_INDEX_NAME = "index.json"  # vault/projects/index.json，与 index.yaml 并列
 _PATH_RE = re.compile(
     r"(?:[A-Za-z]:)?[A-Za-z0-9_./~\\-]+\."
     r"(?:uvprojx|cxx|cpp|hpp|json|yaml|java|qrc|ewp|cfg|ini|pro|hex|elf|"
@@ -172,6 +173,112 @@ def build_index(project: str, *, vault_root: str | Path | None = None):
         data={"project": project, "path": str(path), "index": payload},
         raw_tail=f"indexed {payload['counts']['tasks']} tasks / {payload['counts']['files']} files",
     )
+
+
+def _read_project_index(project_dir: Path) -> dict:
+    path = project_dir / "knowledge" / INDEX_NAME
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _global_index_path(vault: Path) -> Path:
+    return vault / "projects" / GLOBAL_INDEX_NAME
+
+
+def build_global_index(*, vault_root: str | Path | None = None):
+    """汇总所有 vault 项目的 knowledge/index.json 到 vault/projects/index.json。
+
+    缺失的项目索引会先补建；只写 vault，不读/写项目源码。
+    """
+    vault = _vault_root(vault_root)
+    projects_dir = vault / "projects"
+    if not projects_dir.is_dir():
+        return _failure(f"vault projects dir not found: {projects_dir}")
+    projects: dict[str, dict] = {}
+    tasks: dict[str, dict] = {}
+    files: dict[str, list[dict]] = {}
+    warnings: list[str] = []
+    for pdir in sorted(p for p in projects_dir.iterdir() if p.is_dir()):
+        name = pdir.name
+        if not PROJECT_NAME_RE.fullmatch(name) or name in {".", ".."}:
+            continue
+        if not (pdir / "knowledge" / INDEX_NAME).is_file():
+            built = build_index(name, vault_root=vault)
+            if not built.ok:
+                warnings.append(f"{name}: {built.errors[0].message if built.errors else 'index build failed'}")
+                continue
+        data = _read_project_index(pdir)
+        p_tasks = data.get("tasks") if isinstance(data.get("tasks"), dict) else {}
+        p_files = data.get("files") if isinstance(data.get("files"), dict) else {}
+        roles: list[str] = []
+        for item in p_tasks.values():
+            if isinstance(item, dict):
+                for role in item.get("roles") or []:
+                    if str(role) and str(role) not in roles:
+                        roles.append(str(role))
+        projects[name] = {
+            "project": name,
+            "project_dir": str(pdir),
+            "tasks": p_tasks,
+            "files": p_files,
+            "references": data.get("references") or [],
+            "roles": roles,
+            "counts": data.get("counts") or {},
+        }
+        for task, item in p_tasks.items():
+            key = f"{name}/{task}"
+            tasks[key] = {**item, "project": name, "task": task}
+        for ref, task_list in p_files.items():
+            files.setdefault(str(ref), []).append({
+                "project": name,
+                "tasks": [str(x) for x in (task_list or [])],
+            })
+
+    payload = {
+        "version": 1,
+        "kind": "global-project-index",
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "vault_root": str(vault),
+        "projects": projects,
+        "tasks": tasks,
+        "files": files,
+        "counts": {
+            "projects": len(projects),
+            "tasks": len(tasks),
+            "files": len(files),
+        },
+    }
+    path = _global_index_path(vault)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return make_success(
+        TOOL_NAME,
+        data={"path": str(path), "index": payload, "warnings": warnings},
+        raw_tail=f"indexed {len(projects)} projects / {len(tasks)} tasks / {len(files)} files",
+        warnings=warnings,
+    )
+
+
+def show_global_index(*, vault_root: str | Path | None = None):
+    vault = _vault_root(vault_root)
+    path = _global_index_path(vault)
+    if not path.is_file():
+        return _failure(
+            f"global index not found: {path}",
+            actions=["run `aiflow project index build --all` first"],
+        )
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return _failure(f"cannot read {path}: {exc}")
+    return make_success(TOOL_NAME, data={"path": str(path), "index": data})
 
 
 def show_index(project: str, *, vault_root: str | Path | None = None):

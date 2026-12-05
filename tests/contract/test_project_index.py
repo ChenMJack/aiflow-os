@@ -82,6 +82,71 @@ def test_build_index_tasks_files_and_evidence(tmp_path):
     )
 
 
+def _add_second_project(tmp_path: Path, vault: Path):
+    code = tmp_path / "company" / "proj2"
+    code.mkdir(parents=True)
+    (code / "uart.c").write_text("void uart_init(void){}\n", encoding="utf-8")
+    assert attach_project(code, name="proj2", vault_root=vault, data_root=tmp_path / "data").ok
+    project_dir = vault / "projects" / "proj2"
+    task_dir = project_dir / "handoffs" / "T-2"
+    task_dir.mkdir(parents=True)
+    fm = {
+        "task_id": "T-2", "author_role": "developer", "created_at": "2026-12-04",
+        "status": "approved", "evidence_refs": ["company/proj2/uart.c:1-5"],
+        "confidence": "verified",
+    }
+    (task_dir / "debug.md").write_text(
+        "---\n" + yaml.safe_dump(fm, sort_keys=False) + "---\n# UART\n",
+        encoding="utf-8",
+    )
+    (project_dir / "events.jsonl").write_text(
+        json.dumps({"ts": "2026-12-04T10:00:00+08:00", "task_id": "T-2",
+                    "stage": "debug", "role": "developer", "event": "stage_end"}) + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_build_global_index_and_cross_project_recall(tmp_path):
+    from aiflow.tools.project_index import build_global_index, show_global_index
+    from aiflow.tools.recall import recall
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    _add_second_project(tmp_path, vault)
+
+    built = build_global_index(vault_root=vault)
+    assert built.ok, built.to_dict()
+    data = built.data["index"]
+    assert data["counts"]["projects"] == 2
+    assert "proj/T-1" in data["tasks"]
+    assert "proj2/T-2" in data["tasks"]
+    assert any("main.c" in ref for ref in data["files"])
+    assert any("uart.c" in ref for ref in data["files"])
+
+    shown = show_global_index(vault_root=vault)
+    assert shown.ok and shown.data["index"]["counts"]["projects"] == 2
+
+    by_file = recall("", "uart.c", vault_root=vault, all_projects=True)
+    assert by_file.ok, by_file.to_dict()
+    hit = next(r for r in by_file.data["results"] if r["kind"] == "global-index-file")
+    assert hit["project"] == "proj2"
+
+    by_task = recall("", "T-1", vault_root=vault, all_projects=True)
+    assert by_task.ok
+    assert any(
+        r["kind"] == "global-index-task" and r["title"] == "proj/T-1"
+        for r in by_task.data["results"]
+    )
+
+
+def test_global_recall_requires_built_index(tmp_path):
+    from aiflow.tools.recall import recall
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    r = recall("", "main.c", vault_root=vault, all_projects=True)
+    assert not r.ok
+    assert "global index not found" in r.errors[0].message
+
+
 def test_show_index_missing(tmp_path):
     _code, vault, _project_dir = _setup(tmp_path)
     (vault / "projects" / "proj" / "knowledge" / "index.json").unlink(missing_ok=True)
@@ -102,3 +167,21 @@ def test_cli_project_index_build_show(tmp_path, capsys):
     rc = main(["project", "index", "show", "--project", "proj", "--vault-root", str(vault)])
     payload = json.loads(capsys.readouterr().out.strip())
     assert rc == 0 and payload["data"]["index"]["project"] == "proj"
+
+
+def test_cli_global_index_and_recall(tmp_path, capsys):
+    from aiflow.cli import main
+
+    _code, vault, _project_dir = _setup(tmp_path)
+    _add_second_project(tmp_path, vault)
+
+    rc = main(["project", "index", "build", "--all", "--vault-root", str(vault)])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["index"]["counts"]["projects"] == 2
+
+    rc = main([
+        "recall", "--all-projects", "--query", "T-1", "--vault-root", str(vault),
+    ])
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert rc == 0 and payload["data"]["all_projects"] is True
+    assert any(r["title"] == "proj/T-1" for r in payload["data"]["results"])

@@ -291,6 +291,59 @@ def _snippet(text: str, needles: list[str], *, before: int = 80, after: int = 14
     return frag
 
 
+def _global_docs(vault: Path) -> tuple[list[dict], list[str]]:
+    """把 vault/projects/index.json 展开成 recall 文档（跨项目）。"""
+    path = vault / "projects" / "index.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [], [f"{path}: {exc}"]
+    docs: list[dict] = []
+    tasks = data.get("tasks") if isinstance(data.get("tasks"), dict) else {}
+    for key, item in sorted(tasks.items()):
+        if not isinstance(item, dict):
+            continue
+        project = str(item.get("project") or key.split("/", 1)[0])
+        parts = [key, project]
+        for field in ("stages", "roles", "artifacts", "evidence_refs"):
+            parts.extend(str(x) for x in (item.get(field) or []))
+        docs.append({
+            "kind": "global-index-task",
+            "project": project,
+            "path": str(path),
+            "line": 0,
+            "title": key,
+            "text": " ".join(parts),
+            "anchors": [
+                str(x).lower() for x in (
+                    [key, project, *(item.get("stages") or []), *(item.get("roles") or [])]
+                )
+            ],
+        })
+    files = data.get("files") if isinstance(data.get("files"), dict) else {}
+    for ref, entries in sorted(files.items()):
+        parts = [str(ref)]
+        projects: list[str] = []
+        for entry in entries or []:
+            if not isinstance(entry, dict):
+                continue
+            project = str(entry.get("project") or "")
+            if project and project not in projects:
+                projects.append(project)
+            parts.append(project)
+            parts.extend(str(x) for x in (entry.get("tasks") or []))
+        docs.append({
+            "kind": "global-index-file",
+            "project": ",".join(projects),
+            "path": str(path),
+            "line": 0,
+            "title": str(ref),
+            "text": " ".join(parts),
+            "anchors": [str(ref).lower(), *[p.lower() for p in projects]],
+        })
+    return docs, []
+
+
 def recall(
     project: str,
     query: str,
@@ -298,23 +351,38 @@ def recall(
     vault_root=None,
     data_root=None,
     limit: int = 10,
+    all_projects: bool = False,
 ):
-    """只读检索项目记忆；返回按分数排序的结果。"""
-    if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
-        return _failure(f"invalid project name: {project!r}")
+    """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。"""
     vault = _vault_root(vault_root)
-    project_dir = vault / "projects" / project
-    if not project_dir.is_dir():
-        return _failure(
-            f"vault project not found: {project_dir}",
-            actions=["run `aiflow project attach <code_root>` first"],
-        )
+    workspace = None
+    if all_projects:
+        index_path = vault / "projects" / "index.json"
+        if not index_path.is_file():
+            return _failure(
+                f"global index not found: {index_path}",
+                actions=["run `aiflow project index build --all` first"],
+            )
+        project_dir = None
+    else:
+        if not PROJECT_NAME_RE.fullmatch(project or "") or project in {".", ".."}:
+            return _failure(f"invalid project name: {project!r}")
+        project_dir = vault / "projects" / project
+        if not project_dir.is_dir():
+            return _failure(
+                f"vault project not found: {project_dir}",
+                actions=["run `aiflow project attach <code_root>` first"],
+            )
     words, anchor_filters = _parse_query(query)
     if not words and not anchor_filters:
         return _failure("query is required (keyword or anchor:xxx)")
 
-    workspace = _workspace(project_dir, _data_root(data_root))
-    docs, warnings = _iter_docs(project_dir, workspace)
+    if all_projects:
+        docs, warnings = _global_docs(vault)
+    else:
+        assert project_dir is not None
+        workspace = _workspace(project_dir, _data_root(data_root))
+        docs, warnings = _iter_docs(project_dir, workspace)
 
     matches: list[dict] = []
     for doc in docs:
@@ -343,6 +411,7 @@ def recall(
             continue
         matches.append({
             "kind": doc["kind"],
+            "project": doc.get("project") or (project if not all_projects else None),
             "title": doc["title"],
             "path": doc["path"],
             "line": doc["line"] + lower[: lower.find(words[0])].count("\n") if words and lower.find(words[0]) >= 0 else doc["line"],
@@ -360,7 +429,8 @@ def recall(
     return make_success(
         TOOL_NAME,
         data={
-            "project": project,
+            "project": project if not all_projects else None,
+            "all_projects": all_projects,
             "query": query,
             "results": shown,
             "count": len(shown),

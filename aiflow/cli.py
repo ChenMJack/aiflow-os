@@ -236,7 +236,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_case_search.add_argument("--json", action="store_true")
 
     sp_recall = sub.add_parser("recall", help="anchor-aware recall across project memory")
-    sp_recall.add_argument("--project", required=True)
+    sp_recall.add_argument("--project", default=None)
+    sp_recall.add_argument(
+        "--all-projects", action="store_true",
+        help="search the vault-wide projects/index.json (run `project index build --all` first)",
+    )
     sp_recall.add_argument("--query", required=True, help="keyword, or anchor:uart / @uart")
     sp_recall.add_argument("--limit", type=int, default=10)
     sp_recall.add_argument("--vault-root", default=None)
@@ -422,7 +426,8 @@ def _build_parser() -> argparse.ArgumentParser:
     for _name, _help in (("build", "scan handoffs/events and write knowledge/index.json"),
                          ("show", "read the existing index")):
         _p = index_sub.add_parser(_name, help=_help)
-        _p.add_argument("--project", required=True)
+        _p.add_argument("--project", default=None)
+        _p.add_argument("--all", action="store_true", help="use the vault-wide projects/index.json")
         _p.add_argument("--vault-root", default=None)
     sp_sync_profile = project_sub.add_parser(
         "sync-profile",
@@ -1493,12 +1498,16 @@ def _cmd_diff(dev_bundle: str, field_bundle: str, as_json: bool) -> int:
 def _cmd_recall(args) -> int:
     from aiflow.tools.recall import recall
 
+    if not args.all_projects and not args.project:
+        print("error: pass --project <p> or --all-projects", file=sys.stderr)
+        return 2
     result = recall(
-        args.project,
+        args.project or "",
         args.query,
         vault_root=args.vault_root,
         data_root=args.data_root,
         limit=args.limit,
+        all_projects=bool(args.all_projects),
     )
     print(result.to_json())
     return 0 if result.ok else 1
@@ -2247,12 +2256,29 @@ def _cmd_project(args) -> int:
         print(r.to_json())
         return 0 if r.ok else 1
     if args.project_cmd == "index":
-        from aiflow.tools.project_index import build_index, show_index
+        from aiflow.tools.project_index import (
+            build_global_index,
+            build_index,
+            show_global_index,
+            show_index,
+        )
 
         if args.index_cmd == "build":
-            r = build_index(args.project, vault_root=args.vault_root)
+            if args.all:
+                r = build_global_index(vault_root=args.vault_root)
+            elif args.project:
+                r = build_index(args.project, vault_root=args.vault_root)
+            else:
+                print("error: pass --project <p> or --all", file=sys.stderr)
+                return 2
         elif args.index_cmd == "show":
-            r = show_index(args.project, vault_root=args.vault_root)
+            if args.all:
+                r = show_global_index(vault_root=args.vault_root)
+            elif args.project:
+                r = show_index(args.project, vault_root=args.vault_root)
+            else:
+                print("error: pass --project <p> or --all", file=sys.stderr)
+                return 2
         else:
             print("error: project index <subcommand> required (build/show)", file=sys.stderr)
             return 2
