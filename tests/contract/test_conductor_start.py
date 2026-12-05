@@ -212,6 +212,50 @@ def test_done_task_is_not_reused(tmp_path):
     assert second.data["task"] != task
 
 
+def test_stage_finish_records_token_usage(tmp_path):
+    root, data, profile, vault = _setup(tmp_path)
+    (vault / "playbooks" / "one_stage.yaml").write_text(
+        "name: one_stage\n"
+        "version: 1\n"
+        "description: test one-stage playbook\n"
+        "stages:\n"
+        "  - id: s1\n"
+        "    role: conductor\n"
+        "    entry: always\n"
+        "    outputs:\n"
+        "      - vault/projects/<p>/handoffs/<task>/one-stage.md\n"
+        "budgets:\n"
+        "  max_review_loops: 3\n"
+        "  max_questions_per_role: 8\n",
+        encoding="utf-8",
+    )
+    first = _start(profile, data, vault, playbook="one_stage", intent="onboard")
+    assert first.ok, first.to_dict()
+    task = first.data["task"]
+    assert conductor_stage_start(project="demo", stage_id="s1", vault_root=str(vault)).ok
+    out = vault / "projects" / "demo" / "handoffs" / task / "one-stage.md"
+    _fill_template(out)
+
+    finished = conductor_stage_finish(
+        project="demo", stage_id="s1", vault_root=str(vault),
+        tool_calls=4, tokens=1234,
+    )
+    assert finished.ok, finished.to_dict()
+    assert finished.data["tokens"] == 1234
+    rows = [
+        json.loads(line)
+        for line in (vault / "projects" / "demo" / "events.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    stage_end = next(r for r in rows if r.get("event") == "stage_end" and r.get("task_id") == task)
+    assert stage_end["tokens"] == 1234
+
+    bad = conductor_stage_finish(
+        project="demo", stage_id="s1", vault_root=str(vault), tokens=-1,
+    )
+    assert bad.ok is False
+
+
 def test_stage_start_creates_handoff_and_role(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")

@@ -651,6 +651,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_s_finish.add_argument("--evidence", action="append", default=[])
     sp_s_finish.add_argument("--tool-calls", type=int, default=None)
+    sp_s_finish.add_argument(
+        "--tokens", type=int, default=None,
+        help="model tokens used in this stage (reported by CC; optional)",
+    )
     sp_s_finish.add_argument("--vault-root", default=None)
     sp_s_finish.add_argument(
         "--allow-placeholder", action="store_true",
@@ -2708,6 +2712,7 @@ def _cmd_conductor(args) -> int:
                 status=args.status,
                 evidence=args.evidence or None,
                 tool_calls=args.tool_calls,
+                tokens=getattr(args, "tokens", None),
                 vault_root=args.vault_root,
                 dry_run=args.dry_run,
                 allow_placeholder=getattr(args, "allow_placeholder", False),

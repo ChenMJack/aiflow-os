@@ -186,8 +186,8 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - **前台/后台关系**：后台 daemon 只负责 HTTP 与静态页；前台是浏览器标签。浏览器关闭**不会**自动通知服务端；默认策略是“后台保持、下次需要时重新打开 URL”。若要检测前台关闭，需要页面 JS 心跳/WebSocket（可选，不做硬依赖）。
 - **一键恢复**：`aiflow ui status` 显示 pid/healthy/url/token；后台在但前台没了 → 重新打开 URL；后台没了 → `aiflow ui ensure` 重启后打开 URL。不要依赖 Windows 服务。
 - **一页两态**：默认显示“剧本进行时”（只读）；stage 结束后同一页面切到“编辑角色/剧本”。运行中提交走 pending 草稿，stage finish 后 apply。
-- **实时内容**：当前 playbook/stage/角色、已完成 stage、当前角色的产物链接、role 时间线、工具调用数、stage 耗时、最近事件、记忆候选。
-- **指标边界**：aiflow 能记录工具调用/耗时/产物/事件；**模型 token 数在 CC 侧**，aiflow 不读取。页面可显示 aiflow 侧统计，或预留字段等 CC 上报，不假装能算总 token。
+- **实时内容**：当前 playbook/stage/角色、已完成 stage、当前角色的产物链接、role 时间线、工具调用数、stage 耗时、stage token（CC 经 `stage finish --tokens` 上报）、最近事件、记忆候选。
+- **指标边界**：aiflow 能记录工具调用/耗时/产物/事件；**模型 token 数在 CC 侧**，aiflow 不读取；CC 用 `stage finish --tokens` 上报后，页面展示该 stage 与 task 的累计，不假装能自己算 token。
 - **Web 优先**：跨平台、无额外运行时；PyQt/Tauri 壳后置，不阻塞主流程。
 
 ---
@@ -280,7 +280,7 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 - 一轮结束后修改角色/剧本的步骤 ≤ 3 次点击 + 1 次确认。
 - 零公司源码写入；UI 只写 vault。
 - 自动拉起不阻塞 CC；后台失败只提示，不中断会话。
-- 页面能看到当前 stage/角色/产物/工具调用/stage 耗时；模型 token 明确标注“需 CC 上报”，不伪造。
+- 页面能看到当前 stage/角色/产物/工具调用/stage 耗时/stage token；token 由 CC 上报，未上报显示 0，不伪造。
 
 ---
 
@@ -309,7 +309,7 @@ aiflow conductor role end --project <p> --stage <id> --role <role> \
 4. **Web 优先**：先用现有 `dashboard --serve` + `edit serve` 统一页面；PyQt/Tauri 壳后置。
 5. **自动拉起是 Target**：`conductor start`/首个 `role start` 可在 autostart 开启时 ensure + open；浏览器标签关闭不反向杀后台。
 6. **一页两态**：进行时只读、结束后可编辑；运行中只允许 pending 草稿。
-7. **指标诚实**：aiflow 只展示工具调用/耗时/产物/事件；模型 token 不读取，需 CC 上报或留在 CC 侧。
+7. **指标诚实**：aiflow 只展示工具调用/耗时/token（CC 上报）/产物/事件；模型 token 不读取。
 
 ### 仍待决策
 

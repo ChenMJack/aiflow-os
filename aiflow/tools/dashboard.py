@@ -84,14 +84,15 @@ def _parse_ts(value: object) -> float | None:
 
 def _stage_timing(
     events: list[dict], task: object, stage: str,
-) -> tuple[str | None, int | None, int]:
-    """Return (started_at, elapsed_seconds, tool_calls) for the active stage."""
+) -> tuple[str | None, int | None, int, int]:
+    """Return (started_at, elapsed_seconds, tool_calls, tokens) for the active stage."""
     if not stage:
-        return None, None, 0
+        return None, None, 0, 0
     started_at: str | None = None
     started_ts: float | None = None
     ended_ts: float | None = None
     tool_calls = 0
+    tokens = 0
     for row in events:
         if row.get("task_id") != task or row.get("stage") != stage:
             continue
@@ -104,10 +105,11 @@ def _stage_timing(
             tool_calls += int(row.get("tool_calls") or 0)
         elif event == "stage_end":
             ended_ts = _parse_ts(row.get("ts"))
+            tokens += int(row.get("tokens") or 0)
     if started_ts is None:
-        return started_at, None, tool_calls
+        return started_at, None, tool_calls, tokens
     end = ended_ts if ended_ts is not None else datetime.now().timestamp()
-    return started_at, max(0, int(end - started_ts)), tool_calls
+    return started_at, max(0, int(end - started_ts)), tool_calls, tokens
 
 
 def _read_handoffs(project_dir: Path) -> list[dict]:
@@ -259,7 +261,7 @@ def _session_review(
         if not stage:
             continue
         item = stages.setdefault(stage, {
-            "stage": stage, "roles": [], "tool_calls": 0, "questions": 0,
+            "stage": stage, "roles": [], "tool_calls": 0, "tokens": 0, "questions": 0,
             "status": "", "started_at": None, "ended_at": None,
         })
         if event == "stage_start":
@@ -267,6 +269,7 @@ def _session_review(
         elif event == "stage_end":
             item["ended_at"] = e.get("ts")
             item["status"] = str(e.get("status") or "")
+            item["tokens"] += int(e.get("tokens") or 0)
         elif event == "role_start":
             role_events += 1
             role = str(e.get("role") or "")
@@ -376,8 +379,13 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         str(current_role_event.get("role") or "")
         if current_role_event else ((state or {}).get("role") if not task_done else None)
     )
-    stage_started_at, stage_elapsed_seconds, stage_tool_calls = _stage_timing(
+    stage_started_at, stage_elapsed_seconds, stage_tool_calls, stage_tokens = _stage_timing(
         all_events, active_task, active_stage,
+    )
+    task_tokens = sum(
+        int(e.get("tokens") or 0)
+        for e in all_events
+        if e.get("event") == "stage_end" and (not active_task or e.get("task_id") == active_task)
     )
     return {
         "project": project,
@@ -397,6 +405,8 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "stage_started_at": stage_started_at,
         "stage_elapsed_seconds": stage_elapsed_seconds,
         "stage_tool_calls": stage_tool_calls,
+        "stage_tokens": stage_tokens,
+        "task_tokens": task_tokens,
         "role_events": role_events,
         "active_handoff": active_handoff,
         "task_done": task_done,
@@ -424,7 +434,9 @@ def render_text(data: dict) -> str:
         f"Playbook:{data.get('playbook') or '-'}    Task: {data.get('active_task') or '-'}",
         f"Stage:   {data.get('active_stage') or '-'}",
         f"Elapsed: {data.get('stage_elapsed_seconds') if data.get('stage_elapsed_seconds') is not None else '-'}s"
-        f"    tool calls: {data.get('stage_tool_calls', 0)}",
+        f"    tool calls: {data.get('stage_tool_calls', 0)}"
+        f"    tokens: {data.get('stage_tokens', 0)}"
+        f" (task {data.get('task_tokens', 0)})",
         f"Current role: {data.get('current_role') or '-'}"
         f"    Next: {data.get('next_stage') or '-'} / {data.get('next_role') or '-'}",
         f"Updated: {data.get('updated_at') or '-'}",
@@ -483,7 +495,8 @@ def render_text(data: dict) -> str:
         roles = ", ".join(stage.get("roles") or []) or "-"
         lines.append(
             f"  {stage['stage']}: roles={roles} tool_calls={stage.get('tool_calls', 0)} "
-            f"questions={stage.get('questions', 0)} status={stage.get('status') or '-'}"
+            f"tokens={stage.get('tokens', 0)} questions={stage.get('questions', 0)} "
+            f"status={stage.get('status') or '-'}"
         )
     for blocker in review.get("blockers") or []:
         lines.append(f"  blocker: {blocker}")
@@ -573,10 +586,11 @@ def render_html(data: dict, *, refresh_seconds: int | None = None) -> str:
     review = data.get("review") or {}
     review_rows = "\n".join(
         f"<tr><td>{esc(s.get('stage'))}</td><td>{esc(', '.join(s.get('roles') or []) or '-')}</td>"
-        f"<td>{esc(s.get('tool_calls', 0))}</td><td>{esc(s.get('questions', 0))}</td>"
+        f"<td>{esc(s.get('tool_calls', 0))}</td><td>{esc(s.get('tokens', 0))}</td>"
+        f"<td>{esc(s.get('questions', 0))}</td>"
         f"<td>{esc(s.get('status') or '-')}</td></tr>"
         for s in (review.get("stages") or [])
-    ) or "<tr><td colspan='5'>(none)</td></tr>"
+    ) or "<tr><td colspan='6'>(none)</td></tr>"
     blockers_html = "".join(f"<li>{esc(b)}</li>" for b in (review.get("blockers") or [])) or "<li>(none)</li>"
     suggestions_html = "".join(f"<li>{esc(x)}</li>" for x in (review.get("suggestions") or [])) or "<li>(none)</li>"
     return f"""<!doctype html>
@@ -589,6 +603,9 @@ td,th{{border:1px solid #ccc;padding:4px 8px;text-align:left}}</style></head>
 Mode: {esc(data.get('mode'))}/{esc(data.get('industry'))} |
 Playbook: {esc(data.get('playbook'))} | Task: {esc(data.get('active_task'))} |
 Stage: {esc(data.get('active_stage'))} | Updated: {esc(data.get('updated_at'))}</p>
+<p>Stage elapsed: <b>{esc(data.get('stage_elapsed_seconds') if data.get('stage_elapsed_seconds') is not None else '-')}s</b>
+| tool calls: <b>{esc(data.get('stage_tool_calls', 0))}</b>
+| tokens: <b>{esc(data.get('stage_tokens', 0))}</b> (task {esc(data.get('task_tokens', 0))})</p>
 <p>Current role: <b>{esc(data.get('current_role') or '-')}</b>
 | Next stage: <b>{esc(data.get('next_stage') or '-')}</b> / role {esc(data.get('next_role') or '-')}</p>
 <p>Code root: {esc(data.get('code_root'))} | Profile: {esc(data.get('profile'))}</p>
@@ -603,7 +620,7 @@ Candidates pending: {esc(data.get('pending_candidates', 0))}</p>
 {rules_block}
 <h2>Session review</h2>
 <p>Task: <b>{esc(review.get('task') or '-')}</b> | Status: {esc(review.get('status') or '-')}</p>
-<table><tr><th>stage</th><th>roles</th><th>tool_calls</th><th>questions</th><th>status</th></tr>
+<table><tr><th>stage</th><th>roles</th><th>tool_calls</th><th>tokens</th><th>questions</th><th>status</th></tr>
 {review_rows}</table>
 <h3>Blockers</h3><ul>{blockers_html}</ul>
 <h3>Suggestions</h3><ul>{suggestions_html}</ul>

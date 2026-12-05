@@ -1381,7 +1381,7 @@ def _session_page(assets: dict, vault: Path, project: str) -> str:
 <div class="card">
 <p><b>Phase</b> {_esc(data.get('phase') or '-')}　<b>Playbook</b> {_esc(data.get('playbook') or '-')}　<b>Task</b> {_esc(data.get('active_task') or '-')}</p>
 <p><b>Stage</b> {_esc(data.get('active_stage') or '-')}　<b>Current role</b> {_esc(data.get('current_role') or '-')}　<b>Next</b> {_esc(data.get('next_stage') or '-')} / {_esc(data.get('next_role') or '-')}</p>
-<p><b>Stage elapsed</b> {_esc(data.get('stage_elapsed_seconds') if data.get('stage_elapsed_seconds') is not None else '-')}s　<b>Stage tool calls</b> {_esc(data.get('stage_tool_calls', 0))}　<b>Since</b> {_esc(data.get('stage_started_at') or '-')}</p>
+<p><b>Stage elapsed</b> {_esc(data.get('stage_elapsed_seconds') if data.get('stage_elapsed_seconds') is not None else '-')}s　<b>Stage tool calls</b> {_esc(data.get('stage_tool_calls', 0))}　<b>Stage tokens</b> {_esc(data.get('stage_tokens', 0))}　<b>Since</b> {_esc(data.get('stage_started_at') or '-')}</p>
 <p><b>Code root</b> {_esc(data.get('code_root') or '-')}　<b>Pending candidates</b> {_esc(data.get('pending_candidates', 0))}</p>
 </div>
 <div class="card"><h2>Role timeline</h2>

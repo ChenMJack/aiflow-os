@@ -372,7 +372,7 @@ def _render_packet(
         )
         lines.append(
             f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
-            f"--stage {next_stage.get('id')} --status ready_for_review --vault-root \"{vault}\"`"
+            f"--stage {next_stage.get('id')} --status ready_for_review --tool-calls <n> --tokens <n> --vault-root \"{vault}\"`"
         )
     lines.append(
         f"- 一次定位：`aiflow conductor context \"<query>\" --profile {profile_path}`"
@@ -831,9 +831,10 @@ def conductor_stage_start(
         f"- 角色契约：`aiflow role show {role} --vault-root \"{vault}\"`",
         f"- 定向定位：`aiflow conductor context \"<query>\" --profile <profile>`",
         f"- 完成后：`aiflow conductor stage finish --project {project} --stage {stage_id} "
-        f"--status ready_for_review --tool-calls <n> --report <file> "
+        f"--status ready_for_review --tool-calls <n> --tokens <n> --report <file> "
         f"--vault-root \"{vault}\"`",
         "- 必须上报本 stage 工具调用数（`--tool-calls`）；不给则角色预算无法累计校验。",
+        "- Token 由 CC 上报：本 stage 的模型 token 总数用 `--tokens` 传入；aiflow 只存储/展示，不读取模型用量。",
         "- 多产物 stage：`--report` 只写第一个 Markdown；其余产物必须保留 stage start 的 frontmatter，丢失时用 `--repair-frontmatter`。",
     ]
     text = "\n".join(lines) + "\n"
@@ -871,6 +872,7 @@ def conductor_stage_finish(
     status: str = "ready_for_review",
     evidence: list[str] | None = None,
     tool_calls: int | None = None,
+    tokens: int | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
     allow_placeholder: bool = False,
@@ -890,6 +892,9 @@ def conductor_stage_finish(
                "changes_requested", "done", "blocked"}
     if status not in allowed:
         return _failure(f"invalid status: {status!r}", actions=[f"choose from {sorted(allowed)}"])
+    if tokens is not None and int(tokens) < 0:
+        return _failure("tokens must be >= 0")
+    tokens_value = int(tokens) if tokens is not None else None
     vault = _vault_root(vault_root)
     seed_result = ensure_vault_seeded(vault, dry_run=dry_run)
     if not seed_result.get("ok"):
@@ -1163,6 +1168,7 @@ def conductor_stage_finish(
             "artifacts": artifacts,
             "tool_calls": tool_calls,
             "tool_calls_cumulative": cumulative_calls,
+            "tokens": tokens_value,
             "review_loops": review_loops,
             "placeholder_accepted": placeholder_accepted,
             "frontmatter_repaired": frontmatter_repaired,
@@ -1234,6 +1240,7 @@ def conductor_stage_finish(
             "tool_calls": tool_calls,
             "prior_tool_calls": prior_calls,
             "cumulative_tool_calls": cumulative_calls,
+            "tokens": tokens_value,
             "review_loops": review_loops,
             "max_review_loops": max_loops,
             "placeholder_accepted": placeholder_accepted,

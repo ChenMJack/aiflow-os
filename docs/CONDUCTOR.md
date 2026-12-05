@@ -279,7 +279,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 - 检测“无进展”：同一错误 3 次、同一文件改 3 次仍失败 → 停；
 - 超限写 checkpoint，emit `budget_exceeded`，停下来问；
 - 先靠指令 + aiflow policy；P4-6 PreToolUse write guard 已作为硬限制安装（仅注册项目内生效）。
-- **角色预算硬门禁已接线**：`stage finish --tool-calls` 按 task+role 累计，超限默认拒绝，`--allow-budget` 放行并留 warning/event；任务级 token/时间统计仍未接线。
+- **角色预算硬门禁已接线**：`stage finish --tool-calls` 按 task+role 累计，超限默认拒绝，`--allow-budget` 放行并留 warning/event；任务级 token 已支持 CC 上报（`stage finish --tokens`）；时间统计仍按事件时间戳展示，不做硬预算。
 
 ---
 
@@ -295,7 +295,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 {"ts":"...","event":"question","questions":[...]}
 {"ts":"...","event":"artifact","artifacts":["handoffs/T1/requirement.md"]}
 {"ts":"...","task_id":"T1","stage":"requirement","role":"requirement","event":"role_end","status":"done","tool_calls":9}
-{"ts":"...","event":"stage_end","status":"ready_for_review"}
+{"ts":"...","event":"stage_end","status":"ready_for_review","tokens":12345}
 ```
 
 派角色前后用 CLI 记录，不要手写事件：
@@ -304,9 +304,13 @@ aiflow fanout plan --project <p> --vault-root <v> \
 aiflow conductor role start --project <p> --stage <id> --role <role>
 aiflow conductor role end   --project <p> --stage <id> --role <role> \
   --status done --tool-calls <n> --artifact <path> --report <path>
+aiflow conductor stage finish --project <p> --stage <id> \
+  --status ready_for_review --tool-calls <n> --tokens <n> --report <file>
 ```
 
-UI（`aiflow dashboard --project <p>` / `--serve`）显示：当前剧本/阶段/当前角色/下一个 stage+角色、role 时间线、产物、待办、复审/测试状态、最近决策。
+- `--tokens` 是 CC 上报的本 stage 模型 token 总数；aiflow 只存储/展示，不读取模型用量。
+
+UI（`aiflow dashboard --project <p>` / `--serve`）显示：当前剧本/阶段/当前角色、下一个 stage+角色、role 时间线、stage 工具调用/token、产物、待办、复审/测试状态、最近决策。
 UI 只读；不控制 CC；UI 崩了不影响流程。
 `stage start` 取项目级锁、`stage finish` 释放、`role start/end` 刷新心跳；`aiflow edit serve` 在锁新鲜时拒绝 apply 并保存 pending 草稿（`aiflow edit pending list/apply`）。
 后期编辑器：加角色/改顺序/约束/版本/dry-run/角色库；主 CC 读取更新后的 playbook。

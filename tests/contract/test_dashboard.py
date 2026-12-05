@@ -73,6 +73,34 @@ def test_build_dashboard_reads_state_events_handoffs(tmp_path):
     assert data["handoffs"][0]["statuses"]["requirement.md"] == "approved"
 
 
+def test_stage_tokens_are_summarized(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    rows = [
+        {"ts": "2026-11-27T10:00:00+08:00", "task_id": TASK, "stage": "requirement",
+         "role": "requirement", "event": "stage_start"},
+        {"ts": "2026-11-27T10:01:00+08:00", "task_id": TASK, "stage": "requirement",
+         "role": "requirement", "event": "role_end", "tool_calls": 3},
+        {"ts": "2026-11-27T10:02:00+08:00", "task_id": TASK, "stage": "requirement",
+         "role": "requirement", "event": "stage_end", "status": "done", "tokens": 1200},
+    ]
+    with (project_dir / "events.jsonl").open("a", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row) + "\n")
+    assert set_state(
+        "proj", active_task=TASK, active_stage="requirement", vault_root=vault,
+    ).ok
+
+    data, err = build_dashboard("proj", vault_root=vault)
+    assert err is None
+    assert data["stage_tool_calls"] == 3
+    assert data["stage_tokens"] == 1200
+    assert data["task_tokens"] == 1200
+    stage = next(s for s in data["review"]["stages"] if s["stage"] == "requirement")
+    assert stage["tokens"] == 1200
+    text = render_text(data)
+    assert "tokens: 1200" in text
+
+
 def test_text_render_contains_sections(tmp_path):
     vault, _project_dir = _setup(tmp_path)
     data, _ = build_dashboard("proj", vault_root=vault)
@@ -305,9 +333,10 @@ def test_stage_timing_uses_start_end_and_role_calls():
         {"task_id": "T-1", "stage": "scope", "event": "role_end",
          "ts": "2026-11-27T10:01:30+08:00", "tool_calls": 4},
         {"task_id": "T-1", "stage": "scope", "event": "stage_end",
-         "ts": "2026-11-27T10:02:00+08:00"},
+         "ts": "2026-11-27T10:02:00+08:00", "tokens": 500},
     ]
-    started, elapsed, calls = _stage_timing(events, "T-1", "scope")
+    started, elapsed, calls, tokens = _stage_timing(events, "T-1", "scope")
     assert started == "2026-11-27T10:00:00+08:00"
     assert elapsed == 120
     assert calls == 7
+    assert tokens == 500
