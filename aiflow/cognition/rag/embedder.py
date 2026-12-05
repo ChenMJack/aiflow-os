@@ -14,6 +14,59 @@ _MODEL_LOCK = threading.Lock()
 _CACHE_KEY = "bge-m3"
 _MODEL_NAME = "bge-m3"
 _FALLBACK_DIM = 1024
+_MIN_FREE_MB_DEFAULT = 4000
+_THREAD_KEYS = (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+)
+
+
+def _min_free_mb() -> int:
+    """加载模型前要求的最低可用内存（MB）；0 关闭护栏。"""
+    raw = os.environ.get("AIFLOW_RAG_MIN_FREE_MB")
+    if raw is None:
+        return _MIN_FREE_MB_DEFAULT
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return _MIN_FREE_MB_DEFAULT
+
+
+def _available_mb() -> int | None:
+    """Linux 读 /proc/meminfo；其他平台返回 None（不阻塞）。"""
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def _check_memory() -> None:
+    """内存不足时在导入 torch/模型前拒绝，避免把整机拖入 swap/卡死。"""
+    minimum = _min_free_mb()
+    if minimum <= 0:
+        return
+    available = _available_mb()
+    if available is None or available >= minimum:
+        return
+    raise RuntimeError(
+        f"内存不足：MemAvailable={available}MB，低于安全阈值 {minimum}MB；"
+        "为避免系统卡死，已拒绝加载 bge-m3。请关闭 VS Code/QtCreator 等大程序，"
+        "或改用 `aiflow resume` / 词法 recall（不加载模型）。"
+        "如确认要加载，可设置 AIFLOW_RAG_MIN_FREE_MB=0。"
+    )
+
+
+def _configure_threads() -> None:
+    """限制 OpenMP/MKL 线程，降低模型加载/编码时的 CPU 峰值。"""
+    default = str(os.environ.get("AIFLOW_RAG_THREADS") or "2")
+    for key in _THREAD_KEYS:
+        os.environ.setdefault(key, default)
 
 
 def model_signature() -> dict[str, Any]:
@@ -40,6 +93,8 @@ def model_signature() -> dict[str, Any]:
 
 def _load_model() -> Any:
     """真实加载模型（不含缓存），缺少依赖时抛出明确异常。"""
+    _configure_threads()
+    _check_memory()
     try:
         from sentence_transformers import SentenceTransformer
     except ModuleNotFoundError:
@@ -48,6 +103,14 @@ def _load_model() -> Any:
             "【安装】在绿色纯净版根目录运行: ./aiflow runtime add-rag --from <rag-addon> --model-from <models> --yes；\n"
             "或使用安装器第 2 步选择在线/离线 RAG 包。"
         ) from None
+    try:
+        import torch
+
+        threads = int(os.environ.get("AIFLOW_RAG_THREADS") or "0")
+        if threads > 0:
+            torch.set_num_threads(threads)
+    except Exception:  # noqa: BLE001 - thread cap is best-effort
+        pass
 
     # 优先检查离线模型目录（与 doctor 的 MODELS_DIR 同源）
     from aiflow.core.paths import MODELS_DIR

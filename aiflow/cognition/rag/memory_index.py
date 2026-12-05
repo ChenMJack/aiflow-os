@@ -65,7 +65,17 @@ def build_memory_index(
         embed_fn = embed_texts
 
     texts = [_record_text(record) for record in records]
-    vectors = embed_fn(texts)
+    try:
+        vectors = embed_fn(texts)
+    except Exception as exc:  # noqa: BLE001 - memory guard / model errors
+        return make_failure(
+            TOOL_NAME,
+            errors=[{"type": "env", "message": str(exc)}],
+            next_actions=[
+                "close heavy apps or use lexical recall",
+                "set AIFLOW_RAG_MIN_FREE_MB=0 only if you accept the memory risk",
+            ],
+        )
     if len(vectors) != len(records):
         return make_failure(
             TOOL_NAME,
@@ -144,6 +154,7 @@ def search_memory_index(
         return make_failure(
             TOOL_NAME,
             errors=[{"type": "env", "message": f"memory search failed: {exc}"}],
+            next_actions=["use lexical recall or close heavy apps"],
         )
 
     results = []

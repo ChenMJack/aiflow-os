@@ -73,3 +73,19 @@ def test_build_without_records(tmp_path, monkeypatch):
     )
     assert built.ok
     assert built.data["status"] == "no_records"
+
+def test_build_memory_index_surfaces_memory_guard(tmp_path, monkeypatch):
+    monkeypatch.setattr(memory_index, "DATA_DIR", tmp_path / "guard-data")
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="summary", summary="entry", vault_root=vault,
+    ).ok
+
+    def boom(_texts):
+        raise RuntimeError("内存不足：test")
+
+    built = memory_index.build_memory_index(
+        "proj", vault_root=vault, embed_fn=boom,
+    )
+    assert not built.ok
+    assert "内存不足" in built.errors[0].message
