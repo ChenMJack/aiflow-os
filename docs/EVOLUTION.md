@@ -205,10 +205,12 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 **当前剩余路线（按优先级）**
 
-1. **Windows 发布包重建**：Linux 包已重建并重传；Windows 需重跑全量 + 验收后重建 zip/addon，再回传 release。
+1. ✅ **Windows 发布包重建**：已完成（2026-12-05，STATUS §7.2 #43）；Linux/Windows 本体均已重传 release。
 2. **真实项目日更 1-2 周**（用户侧）：用绿色纯净版在真实项目里按天使用，记录摩擦；这是继续加功能的门槛。
 3. **其它 harness**：Cursor/Workbuddy/Codebuddy/DeepSeek（Codex MCP MVP 已做）。
 4. **按需 backlog**：PDF/Word/Excel/Wiki/BOM 文档 adapter、纯 Makefile build adapter、中文语义检索、图表生成、角色包按阶段。
+
+**2026-12-05 中立复盘校正**：全面只读分析见 `docs/analysis/NEUTRAL_REVIEW_2026-12-05.md`。结论：功能面继续扩张的收益低于风险；当前顺序调整为“修 3 个安全缺口 + 环境对齐 → 真实日更 1–2 周 → 再按摩擦决定是否继续 harness/backlog”。Windows 包重建已完成；状态与下一步以 `docs/STATUS.md` §7.1 为准。
 
 > 新对话接手：先读 `docs/STATUS.md` §1/§3/§5/§7、本文 §4.2、`docs/PORTABLE_DISTRIBUTION.md` §11/§12；不要重做已完成的 UI/安装器功能。
 
