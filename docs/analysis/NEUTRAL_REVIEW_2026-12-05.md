@@ -80,7 +80,7 @@
 
 ### 4.7 文档/测试治理
 
-○ 链接检查脚本（`READING_MAP` §5 承诺，`scripts/` 无）；○ doc-lint；○ ADR active/superseded 索引；○ STATUS §7 拆分；○ `.venv` runbook 清理；○ MCP stdio 传输测试；○ CI + 干净 clone 可复现基线；○ ruff/mypy；○ 真工具链 smoke；○ daemon 多进程生命周期测试。
+✅ 链接检查脚本（`scripts/check_docs_links.py`，2026-12-05）；○ doc-lint；○ ADR active/superseded 索引；✅ STATUS §7 拆分（7.1/7.2）；✅ `.venv` runbook 清理；○ MCP stdio 传输测试；○ CI + 干净 clone 可复现基线；○ ruff/mypy；○ 真工具链 smoke；○ daemon 多进程生命周期测试。
 
 ---
 
@@ -166,6 +166,7 @@
 
 - 2026-12-05：已修 3 个安全缺口（hooks 平台入口、qt native argv、telemetry 脱敏），新增 8 条测试；Linux 1889+2。
 - 2026-12-05：MCP 已改指 `runtime/aiflow` + `AIFLOW_DEV_REPO`；停掉遗留 UI demo daemon；`defaults.yaml` 保留真实项目 vault。需 Reload Window 重启 MCP。
-- 未做：真实日更（下一步）、Windows 复跑、文档全量收敛。
+- 2026-12-05：文档收敛第一批（STATUS §0/§7、PORTABLE §12、ADR-047/065/094、`.venv` runbook、45+→55）；补 `scripts/check_docs_links.py` + 3 条契约测试。
+- 未做：真实日更（下一步）、Windows 复跑、doc-lint/ADR 索引。
 
 _最后更新：2026-12-05｜只读复盘；状态与下一步见 `docs/STATUS.md` §7.1。_

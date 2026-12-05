@@ -113,7 +113,7 @@
 - 新增文档必须登记到本表；否则视为草稿，不进接手路径。
 - 任何“当前状态/测试数字/阶段结论”只写 `STATUS.md`；其他文档写链接。
 - 历史报告只进 `docs/archive/`；`docs/archive/README.md` 维护索引。
-- 改完文档跑链接检查（Phase 5 脚本）；断链视为 bug。
+- 改完文档跑 `python3 scripts/check_docs_links.py`；断链视为 bug。
 
 ---
 
