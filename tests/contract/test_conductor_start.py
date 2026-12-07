@@ -1075,6 +1075,14 @@ def test_conductor_start_dry_run_previews_without_profile(tmp_path, monkeypatch)
     assert not (vault / "projects").exists()
 
 
+def test_conductor_start_quick_uses_small_change(tmp_path):
+    root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, quick=True)
+    assert r.ok, r.to_dict()
+    assert r.data["playbook"] == "small_change"
+    assert "small_change" in (r.data.get("packet") or "")
+
+
 def test_conductor_start_accepts_user_task_id(tmp_path):
     """用户给普通 task 名时自动补 T- 前缀，而不是拒绝。"""
     _root, data, profile, vault = _setup(tmp_path)

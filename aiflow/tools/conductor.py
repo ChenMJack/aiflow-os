@@ -48,6 +48,7 @@ _PLAYBOOK_BY_INTENT = {
     "change": "feature_development",
     "bug": "debug_crash",
 }
+QUICK_PLAYBOOK = "small_change"
 _PHASE_BY_INTENT = {
     "onboard": None,
     # architecture_review 是任务/剧本，不是项目生命周期 phase；
@@ -2143,6 +2144,7 @@ def conductor_start(
     intent: str = "onboard",
     task: str | None = None,
     playbook: str | None = None,
+    quick: bool = False,
     vault_root: str | Path | None = None,
     data_root: str | Path | None = None,
     company: str | None = None,
@@ -2164,6 +2166,11 @@ def conductor_start(
         return _failure(f"unknown industry: {industry!r}", actions=[f"choose from {INDUSTRIES}"])
     if mode not in MODES:
         return _failure(f"unknown mode: {mode!r}", actions=[f"choose from {MODES}"])
+    if quick:
+        if intent == "onboard":
+            intent = "change"
+        if not playbook:
+            playbook = QUICK_PLAYBOOK
 
     # 1) profile
     profile_auto_created = False

@@ -76,6 +76,26 @@ def test_resume_missing_project_fails(tmp_path):
     assert not out.ok
 
 
+def test_cli_resume_auto_resolves_project(tmp_path, monkeypatch, capsys):
+    from aiflow.cli import main
+    from aiflow.core.result import make_success
+
+    called = {}
+
+    def fake_status(**kwargs):
+        return make_success("conductor", data={"project": "proj", **kwargs})
+
+    def fake_resume(project, vault_root=None, limit=8):
+        called["project"] = project
+        return make_success("resume", data={"text": "ok"})
+
+    monkeypatch.setattr("aiflow.tools.conductor.conductor_status", fake_status)
+    monkeypatch.setattr("aiflow.tools.resume.resume_project", fake_resume)
+    rc = main(["resume", "--vault-root", str(tmp_path / "vault")])
+    assert rc == 0
+    assert called["project"] == "proj"
+
+
 def test_cli_resume_text_and_json(tmp_path, capsys):
     from aiflow.cli import main
 

@@ -170,6 +170,7 @@ def test_seed_playbooks_do_not_share_stage_output_files():
     assert seed.is_dir()
     for path in sorted(seed.glob("*.yaml")):
         pb = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        assert _check(pb) == [], f"{path.name}: {_check(pb)}"
         seen: dict[str, str] = {}
         for stage in pb.get("stages") or []:
             for raw in stage.get("outputs") or []:

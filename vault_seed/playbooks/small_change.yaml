@@ -1,0 +1,26 @@
+name: small_change
+version: 1
+description: 小改动快速路径：需求→开发→验证（3 stage；复审/提交可选）
+stages:
+  - id: requirement
+    role: requirement
+    entry: user describes a small, clear change
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/requirement.md
+  - id: development
+    role: developer
+    entry: requirement.status == "approved"
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/impact.md
+      - vault/projects/<p>/handoffs/<task>/diff.patch
+      - vault/projects/<p>/handoffs/<task>/code-notes.md
+  - id: verify
+    role: conductor
+    entry: development.status == "ready_for_review"
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/authoritative.diff
+      - vault/projects/<p>/handoffs/<task>/verify.md
+budgets:
+  max_review_loops: 1
+  max_questions_per_role: 6
+  max_question_rounds: 2

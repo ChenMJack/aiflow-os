@@ -644,6 +644,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_start.add_argument("--intent", choices=list(_INTENTS), default="onboard")
     sp_c_start.add_argument("--task", default=None)
     sp_c_start.add_argument("--playbook", default=None)
+    sp_c_start.add_argument(
+        "--quick", action="store_true",
+        help="small-change fast path: use the 3-stage small_change playbook",
+    )
     sp_c_start.add_argument("--vault-root", default=None)
     sp_c_start.add_argument("--data-root", default=None)
     sp_c_start.add_argument(
@@ -1055,7 +1059,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_resume = sub.add_parser(
         "resume", help="compact project recovery packet (state + summary + memory)"
     )
-    sp_resume.add_argument("--project", required=True)
+    sp_resume.add_argument(
+        "--project", default=None,
+        help="vault project name; omit to resolve from cwd/profile",
+    )
     sp_resume.add_argument("--vault-root", default=None)
     sp_resume.add_argument("--limit", type=int, default=8)
     sp_resume.add_argument("--json", action="store_true")
@@ -2937,6 +2944,7 @@ def _cmd_conductor(args) -> int:
         intent=args.intent,
         task=args.task,
         playbook=args.playbook,
+        quick=args.quick,
         vault_root=args.vault_root,
         data_root=args.data_root,
         company=args.company,
@@ -3655,8 +3663,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "resume":
         from aiflow.tools.resume import resume_project
 
+        project = args.project
+        if not project:
+            from aiflow.tools.conductor import conductor_status
+
+            st = conductor_status(vault_root=args.vault_root)
+            if not st.ok:
+                print(st.to_json(), file=sys.stderr)
+                return 1
+            project = str((st.data or {}).get("project") or "")
         r = resume_project(
-            args.project, vault_root=args.vault_root, limit=args.limit,
+            project, vault_root=args.vault_root, limit=args.limit,
         )
         if args.json:
             print(r.to_json())
