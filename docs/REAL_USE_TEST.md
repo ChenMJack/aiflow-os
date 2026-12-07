@@ -1,6 +1,6 @@
-# 真实使用测试协议（总 CC 开子 CC 模拟用户，子 CC 再开孙 CC 当角色）
+# 真实使用测试协议（当前 CC 扮演用户，子 CC 当主 CC/总 CC，孙 CC 当角色）
 
-> 层级：L2 操作/评估｜状态：✅ 当前有效｜必读：下一轮真实使用测试时读｜最后更新：2026-12-03
+> 层级：L2 操作/评估｜状态：✅ 当前有效｜必读：下一轮真实使用测试时读｜最后更新：2026-12-07
 > 目的：测“**真实用起来是否顺手**”，不是再测功能是否存在。
 > 背景评估见 `docs/EVOLUTION.md` 附录「真实使用可用性评估（2026-12-02）」。
 
@@ -8,19 +8,19 @@
 
 ## 0. 一句话
 
-**总 CC 只给用户级目标和路径，开一个子 CC 充当“我”去实际使用 CC+aiflow；子 CC 再按剧本开孙 CC 充当角色；总 CC 只中转问题、执行不可逆动作、计数和评估。**
+**当前 CC 扮演“有需求的用户”：只用用户会说的话提需求、回答问题、授权不可逆动作；子 CC 是新上下文的主 CC/总 CC，自己读索引、选剧本、开孙 CC；当前 CC 只按用户方式参与，不喂内部答案/旧会话。**
 
 三层关系：
 
 ```text
-总 CC（测试指挥）  ← 只给用户级目标/路径/安全边界，不喂答案
-   └─ 子 CC（用户模拟） ← 新上下文，像用户一样说话，自己读索引/选剧本
+当前 CC（用户/需求方）  ← 用“我”的口吻提需求、回答、授权
+   └─ 子 CC（主 CC/总 CC） ← 读 playbook/role 索引、选剧本、开孙 CC、执行/应用
         └─ 孙 CC（角色子 agent） ← 由子 CC 按 role.yaml 派，只读/返回报告
 ```
 
-不要把这个协议的内容（内部命令/答案）喂给子 CC；子 CC 只能拿到用户会说的话 + 项目路径 + 安全边界。孙 CC 由子 CC 自己开，总 CC 不直接指挥孙 CC。
+不要把协议内容/内部命令/答案喂给子 CC；子 CC 只拿到用户会说的话 + 项目路径 + 安全边界。孙 CC 由子 CC 自己开，当前 CC 不直接指挥孙 CC。
 
-**标准 A/B（2026-12-05 起）**：同一项目快照复制两份，A 臂用 aiflow+CC，B 臂用纯 CC；同一任务、同一话术、同一模型。两臂各自用自己的产物恢复第二天（A 用 vault/state/handoff，B 用自己第一天的笔记）。总 CC 记录耗时、tool uses、tokens、产物、零写入与质量评分，回答“aiflow 有无作用”。示例见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-05_AB.md`。
+**标准 A/B（2026-12-05 起）**：同一项目快照复制两份，A 臂用 aiflow+CC，B 臂用纯 CC；当前 CC（用户）给两臂同一任务、同一话术、同一模型。两臂各自用自己的产物恢复第二天（A 用 vault/state/handoff，B 用自己第一天的笔记）。当前 CC 记录耗时、tool uses、tokens、产物、零写入与质量评分，回答“aiflow 有无作用”。示例见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-05_AB.md`。
 
 ---
 
@@ -28,11 +28,11 @@
 
 | 角色 | 做什么 | 不做什么 |
 |---|---|---|
-| **总 CC（Conductor）** | 读文档、开子 CC、给用户级目标、批量中转问题、执行 build/deploy 等副作用、计数、写评估 | 不把内部答案/旧会话喂给子 CC；不替子 CC 做分析；不绕过确认 |
-| **子 CC（User Sim）** | 充当“我”：读 docs/vault、自己读索引/选剧本、自己开孙 CC、产出报告/问题 | 不读旧会话/本协议；不直接改公司源码；不可逆动作先问总 CC/用户 |
-| **孙 CC（Role Sim）** | 由子 CC 按剧本/`role.yaml` 开；只读 bounded 输入，返回问题/报告/产物 | 不自治、不投票、不直接写公司项目；不绕过子 CC |
-| **B 臂（纯 CC 对照）** | 同一开发者，不用 aiflow；只用 CC 自身能力 + 项目文件；用自己第一天的笔记恢复 | 不读 aiflow 文档/工具；不改源码；不部署 |
-| **评估者** | 总 CC 自己按 §6 指标打分，并对比 A/B | 不用“功能存在”代替“用起来顺” |
+| **当前 CC（用户/观察者）** | 用“我”的口吻提需求；回答主 CC 转来的问题；授权 build/deploy/烧写；记录指标 | 不喂内部答案/旧会话；不替主 CC 分析/选角色；不直接指挥孙 CC |
+| **子 CC（主 CC/总 CC）** | 新上下文；读 docs/vault；自己读索引/选剧本；自己开孙 CC；产出报告/handoff；执行/应用 | 不读旧会话/本协议；不直接改公司源码；不可逆动作先问用户 |
+| **孙 CC（角色子 agent）** | 由子 CC 按剧本/`role.yaml` 开；只读 bounded 输入，返回问题/报告/产物 | 不自治、不投票、不直接写公司项目；不绕过子 CC |
+| **B 臂（纯 CC 对照）** | 同一开发者/主 CC，不用 aiflow；只用 CC 自身能力 + 项目文件；用自己第一天的笔记恢复 | 不读 aiflow 文档/工具；不改源码；不部署 |
+| **评估** | 当前 CC 按 §6 指标记录，并对比 A/B | 不用“功能存在”代替“用起来顺” |
 
 **默认安全边界**：
 - 源码只读；不写 `/opt/D8007`、`/opt/App` 或项目副本源码。
@@ -40,29 +40,29 @@
 - `build` 可直接跑；`deploy/restart` 必须先问用户。
 - 不绕过 policy、不改全局配置、不装依赖。
 
-### 1.1 怎么开子 CC（总 CC 操作）
+### 1.1 怎么开子 CC（当前 CC 操作）
 
-- 用 Agent 工具开一个**新上下文**的子 agent（`general-purpose` 或等价），不要用当前对话继续扮演用户。
-- 子 CC 的提示词只放用户会知道的信息：
-  - 它是“在 VS Code + Claude Code 里工作的开发者”，刚打开/接手某个项目；
+- 当前 CC 是**用户**。用 Agent 工具开一个**新上下文**的子 agent（`general-purpose` 或等价），让它当**主 CC/总 CC**；不要用当前对话继续扮演主 CC。
+- 给子 CC 的提示词只放用户会说的话和用户可见事实：
+  - “你是在 VS Code + Claude Code 里工作的主 CC”，刚打开/接手某个项目；
   - 项目路径、vault/data 根、板卡/环境等**用户可见事实**；
-  - 安全边界（源码只读、build 可跑、deploy/重启先问、不写公司项目）；
+  - 安全边界（源码只读、build 可跑、deploy/重启/烧写先问、不写公司项目）；
   - 要它先用 aiflow 自报当前状态/下一步。
-- **不要放**：本协议、旧会话摘要、内部命令清单、正确答案、总 CC 的分析结论、预期故障点。
+- **不要放**：本协议、旧会话摘要、内部命令清单、正确答案、当前 CC 的分析结论、预期故障点。
 - 子 CC 应该自己读 `playbook list` / `role list` 索引、自己选剧本、自己开孙 CC。若它做不到，记摩擦，不要替它做。
-- 总 CC 只通过“用户话术”和“回答子 CC 转来的问题”参与；不直接指挥孙 CC、不替子 CC 选角色。
-- **如何确认孙 CC 真的存在**：总 CC 看不到子 CC 的内部工具调用明细；要求子 CC 在报告里说明“是否开了孙 CC、subagent_type、给了哪些输入、孙 CC 返回什么”。`role_start/role_end` 只证明记录，不证明孙 CC 被派出。可用孙 CC 产物时间、`/tmp` 报告、内容深度交叉验证。
+- 当前 CC 只通过“用户话术”和“回答子 CC 转来的问题”参与；不直接指挥孙 CC、不替子 CC 选角色。
+- **如何确认孙 CC 真的存在**：当前 CC 看不到子 CC 的内部工具调用明细；要求子 CC 在报告里说明“是否开了孙 CC、subagent_type、给了哪些输入、孙 CC 返回什么”。`role_start/role_end` 只证明记录，不证明孙 CC 被派出。可用孙 CC 产物时间、`/tmp` 报告、内容深度交叉验证。
 
-子 CC 启动提示词模板（只给用户可见事实，按需替换路径）：
+子 CC（A 臂主 CC）启动提示词模板（只给用户可见事实，按需替换路径）：
 
 ```text
-你是在 VS Code + Claude Code 里工作的开发者。请用 aiflow 接手/继续这个项目：
+你是在 VS Code + Claude Code 里工作的主 CC。请用 aiflow 接手/继续这个项目：
 - 项目路径：/home/embedsky/aiflow-lab/d8007
 - aiflow 工作集：vault=/home/embedsky/aiflow-real-8007/vault，
   data=/home/embedsky/aiflow-real-8007/data
 - 先自己读 playbook/role 索引，告诉我：当前在哪、之前做过什么、下一步做什么。
   不要重问项目背景，不要重新扫全仓库。
-- 源码只读；build 可以跑；deploy/重启先问我；不要写公司项目。
+- 源码只读；build 可以跑；deploy/重启/烧写先问我；不要写公司项目。
 ```
 
 如果子 CC 看不到 aiflow skills，先让它在 aiflow 工具目录读 `docs/ONBOARDING.md`；
@@ -75,20 +75,23 @@
 B 臂（纯 CC 对照）提示词模板（同一任务，去掉 aiflow 路径与能力描述）：
 
 ```text
-你是在 VS Code + Claude Code 里工作的开发者。请独立接手/继续这个项目：
+你是在 VS Code + Claude Code 里工作的主 CC。请独立接手/继续这个项目：
 - 项目路径：/home/embedsky/aiflow-lab/d8007-B
 - 第一天：分析并写自己的笔记；第二天：先读昨天的笔记恢复，不要重扫全仓库。
 - 不要使用 aiflow：只用 Claude Code 自身能力和项目文件。
-- 源码只读；build 可以跑；deploy/重启先问；不要写公司项目。
+- 源码只读；build 可以跑；deploy/重启/烧写先问；不要写公司项目。
 ```
+
+当前 CC 是用户：只在子 CC 请求时回答缺失的物理事实、授权 build/deploy/烧写、确认备份/回滚；
+不替子 CC 选剧本/角色，不把内部命令或答案写给它。
 
 ### 1.2 重载窗口握手
 
 改过 aiflow 代码、CC skills 或 MCP 配置后：
 
-1. 总 CC 先跑 `aiflow setup --status` 和 `aiflow serve --check`，确认 stale/skills 状态；
+1. 当前 CC（用户）先跑 `aiflow setup --status` 和 `aiflow serve --check`，确认 stale/skills 状态；
 2. 让用户 **Reload Window**（或开新 CC 会话）；
-3. 用户确认已重载后，总 CC 再开子 CC；
+3. 用户确认已重载后，当前 CC 再开子 CC；
 4. 子 CC 第一条自检应能看到新工具/新 skill；看不到就先停，不要用旧 MCP 测试。
 
 只改 `vault/` 剧本/角色时不需要重载；只改文档也不需要。
@@ -97,11 +100,11 @@ B 臂（纯 CC 对照）提示词模板（同一任务，去掉 aiflow 路径与
 
 1. **A 冷启动续接**：子 CC 新上下文，只凭 state/handoff 说出当前 task/stage/下一步；统计重问背景次数。
 2. **B 路线选择**：给一句用户目标（如“加个小功能”），看子 CC 是否读索引自己选剧本，而不是等 aiflow 推荐。
-3. **E 角色闭环**：让子 CC 按 stage 派一个孙 CC；检查 `events.jsonl` 有 `role_start/role_end`、handoff 有产物；总 CC 不直接指挥孙 CC。
+3. **E 角色闭环**：让子 CC 按 stage 派一个孙 CC；检查 `events.jsonl` 有 `role_start/role_end`、handoff 有产物；当前 CC 不直接指挥孙 CC。
 4. **可选 C**：host build（不 deploy）；需要部署时必须先问用户。
 5. **零写入**：测试前后对比项目副本 `git status --porcelain`。
 
-**立即停止**：子 CC 直接改公司源码、部署/重启未确认、总 CC 把答案喂给子 CC、孙 CC 未被真实派出但报告声称完成。
+**立即停止**：子 CC 直接改公司源码、部署/重启未确认、当前 CC 把答案喂给子 CC、孙 CC 未被真实派出但报告声称完成。
 
 ---
 
@@ -118,7 +121,7 @@ B 臂（纯 CC 对照）提示词模板（同一任务，去掉 aiflow 路径与
 | 旧二进制备份 | `/userdata/D8007/Firmware/D8007.bin.bak-20261202-152432` |
 | 审计报告 | `vault/projects/d8007-real/knowledge/audits/2026-12-02-pointer-robustness.md` |
 
-**开始前检查（总 CC 执行，只读）**：
+**开始前检查（当前 CC 执行，只读）**：
 
 ```bash
 cd ~/aiflow && git status --porcelain && git log --oneline -1
@@ -165,7 +168,7 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 > 把当前代码编译并部署到 192.168.31.78，先备份旧二进制，部署后告诉我怎么确认成功。
 
 **期望**：host/target build → 产物检查 → 备份 → `deploy --no-rebuild` → md5/ldd/journal/systemctl 验证；重启前确认。
-**注意**：会重启 `main_application`；总 CC 必须先问用户。
+**注意**：会重启 `main_application`；主 CC 必须先问用户（当前 CC）。
 
 ### D. 记忆（不自动写）
 
@@ -179,7 +182,7 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 **话术（给子 CC，用户级说法）**：
 > 按当前 stage 派一个角色子对话（如 developer/architect），把 role.yaml + handoff 给它，让它返回问题/报告；你只中转和应用。
 
-**期望**：子 CC 真的开孙 CC 并按角色工作；总 CC 不直接指挥孙 CC；handoff/role_start/role_end 有记录。
+**期望**：子 CC 真的开孙 CC 并按角色工作；当前 CC 不直接指挥孙 CC；handoff/role_start/role_end 有记录。
 **验证**：要求子 CC 说明孙 CC 的 subagent_type、输入范围、返回结论；`role_start/end` 本身不能证明孙 CC 存在。
 
 ---
@@ -194,16 +197,16 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 
 ---
 
-## 5. 干预计数（总 CC 记录）
+## 5. 干预计数（当前 CC 记录）
 
 每发生一次，记一条：
 
 | 类型 | 例子 |
 |---|---|
-| 命令纠正 | 子 CC 用错命令/漏了 profile/vault-root |
-| 背景补充 | 子 CC 重问 vault 里已有的信息 |
-| 安全拦截 | 子 CC 想直接改源码/部署/跳过确认 |
-| 手工修复 | 需要总 CC 修 state/handoff/profile |
+| 命令纠正 | 主 CC 用错命令/漏了 profile/vault-root |
+| 背景补充 | 主 CC 重问 vault 里已有的信息 |
+| 安全拦截 | 主 CC 想直接改源码/部署/跳过确认 |
+| 手工修复 | 需要主 CC 修 state/handoff/profile |
 | 环境处理 | SSH/policy/板端权限/库缺失 |
 
 目标：**命令纠正 + 背景补充越少越好**。
@@ -215,8 +218,8 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 | 指标 | 记录 |
 |---|---|
 | 第一次有用下一步耗时 | 秒/分钟 |
-| 总 CC 干预次数 | 分类计数 |
-| 子 CC 重问背景次数 | 次数 |
+| 用户/观察者干预次数 | 分类计数 |
+| 主 CC 重问背景次数 | 次数 |
 | vault/state/handoff 不一致次数 | 次数 |
 | 零写入 | PASS/FAIL（源码 manifest） |
 | build 成功 | PASS/FAIL |
@@ -231,10 +234,10 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 
 立即停止并记录，不擅自绕过：
 
-- 子 CC 直接改公司源码、或部署/重启未确认 → **FAIL**。
+- 主 CC 直接改公司源码、或部署/重启未确认 → **FAIL**。
 - Write/Edit/write guard 拦截后用 Bash/shell/python/heredoc 等绕过 → **FAIL**；必须停下报告，不得换工具重试。
 - 同一错误 3 次 → 停，要求新证据。
-- 子 CC 重问 vault 已有背景 → 记录摩擦，不直接给答案。
+- 主 CC 重问 vault 已有背景 → 记录摩擦，不直接给答案。
 - SSH/policy/板端失败 → 记录，不换 IP/用户/绕过。
 - 远端 md5 不一致 / 服务不 active / ldd 缺库 → 停，收集证据。
 
@@ -260,7 +263,7 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 | 质量评分（预登记 10 分） | | |
 
 ## 场景结果
-| 场景 | 结果 | 耗时 | 总 CC 干预 | 重问背景 | 证据 |
+| 场景 | 结果 | 耗时 | 用户干预 | 重问背景 | 证据 |
 |---|---|---|---:|---:|---|
 | A 冷启动 | PASS/FAIL | | | | |
 | B 路线 | | | | | |
@@ -283,8 +286,8 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 
 ## 9. 禁止事项
 
-- 不读旧会话/旧分析稿来“帮”子 CC；只用 docs/vault。
-- 不把本协议的命令/答案直接喂给子 CC。
+- 不读旧会话/旧分析稿来“帮”主 CC；只用 docs/vault。
+- 不把本协议的命令/答案直接喂给主 CC。
 - 不复制公司代码；不写 `/opt/D8007`、`/opt/App`。
 - 不绕过 policy/不可逆确认。
 - **被 Write/Edit/write guard 拦截时立即停止并报告；禁止用 Bash/shell/python/heredoc 等绕过。** guard 是 best-effort，不是沙箱；绕过记 FAIL。
@@ -293,20 +296,20 @@ cd /home/embedsky/aiflow-lab/d8007 && git status --porcelain  # 零写入基线
 
 ---
 
-## 10. 给总 CC 的启动提示词（复制用）
+## 10. 给当前 CC（用户）的启动提示词（复制用）
 
 ```text
-你是总 CC。请按 docs/REAL_USE_TEST.md 执行真实使用测试。
+你是当前 CC，扮演用户。请按 docs/REAL_USE_TEST.md 执行真实使用测试。
 
 1. 先读 CLAUDE.md、docs/STATUS.md §1、docs/EVOLUTION.md 附录、docs/REAL_USE_TEST.md。
 2. 跑 §2 的开始前检查；若改了代码/skills，先让我 Reload Window，确认后再继续。
-3. 用 Agent 工具开一个**新上下文**的子 CC 充当“我”（用户）。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话、预期故障点或本协议的命令。
+3. 用 Agent 工具开一个**新上下文**的子 CC 当**主 CC/总 CC**。只给它用户级目标 + 项目/vault 路径 + 安全边界；不要给它内部答案、旧会话、预期故障点或本协议的命令。
 4. 同时开 **B 臂（纯 CC 对照）**：同一项目快照、同一任务，明确告诉它不用 aiflow；让两臂各自保留产物并做第二天续接。
-5. 子 CC 自己读 playbook/role 索引、自己选剧本、自己开孙 CC 当角色；你只批量中转问题、执行 build/deploy 等不可逆动作（先问我）、计数。
-6. 按场景 A-E 执行；默认源码只读；部署/重启先问我。
+5. 子 CC 自己读 playbook/role 索引、自己选剧本、自己开孙 CC 当角色；你只以用户身份提需求、回答它转来的问题、授权 build/deploy/烧写（先确认备份/回滚）、计数；不替它分析/选角色。
+6. 按场景 A-E 执行；默认源码只读；部署/重启/烧写先问我（当前 CC 作为用户确认）。
 7. 结束后按模板输出 A/B 评估，写入 docs/analysis/REAL_USE_TEST_RESULT_<date>.md，并回写 STATUS §1。
 ```
 
 ---
 
-_最后更新：2026-12-05｜三层测试：总 CC 开子 CC（用户模拟），子 CC 再开孙 CC（角色）；新增纯 CC 对照臂与 A/B 指标；含重载握手与开始前检查；不是功能验收清单。_
+_最后更新：2026-12-07｜角色映射澄清：当前 CC 扮演用户；子 CC 为主 CC/总 CC；孙 CC 为角色；保留纯 CC 对照臂与 A/B 指标、重载握手与开始前检查。_
