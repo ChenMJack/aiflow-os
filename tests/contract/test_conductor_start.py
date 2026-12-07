@@ -115,6 +115,8 @@ def test_onboard_creates_task_state_packet_and_events(tmp_path):
     assert "规则来源" in packet and "built-in" in packet
     assert "role=conductor" in packet
     assert "state.role 保留上一个 worker 角色" in packet
+    assert "role show conductor" not in packet
+    assert "conductor 由主 CC 执行" in packet
     # packet 里的命令要自带 vault-root，避免新会话漏掉环境变量时找不到 state
     assert f'--vault-root "{vault}"' in packet
     # retrieve 是位置参数（profile query），不是 --profile

@@ -360,6 +360,12 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
     )
     handoffs = _read_handoffs(project_dir)
     active_task = proj.get("active_task")
+    stage_ends = [
+        e for e in all_events
+        if e.get("event") == "stage_end"
+        and (not active_task or e.get("task_id") == active_task)
+    ]
+    last_stage_event = stage_ends[-1] if stage_ends else {}
     active_handoff = next(
         (h for h in handoffs if h.get("task") == active_task), None,
     )
@@ -399,6 +405,11 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         "stage_elapsed_seconds": stage_elapsed_seconds,
         "stage_tool_calls": stage_tool_calls,
         "stage_tokens": stage_tokens,
+        "last_stage": last_stage_event.get("stage"),
+        "last_stage_tool_calls": int(last_stage_event.get("tool_calls") or 0),
+        "last_stage_tokens": int(last_stage_event.get("tokens") or 0),
+        "last_stage_status": last_stage_event.get("status"),
+        "last_stage_at": last_stage_event.get("ts"),
         "task_tokens": task_tokens,
         "role_events": role_events,
         "active_handoff": active_handoff,

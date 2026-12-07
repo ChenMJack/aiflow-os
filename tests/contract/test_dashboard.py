@@ -81,7 +81,8 @@ def test_stage_tokens_are_summarized(tmp_path):
         {"ts": "2026-11-27T10:01:00+08:00", "task_id": TASK, "stage": "requirement",
          "role": "requirement", "event": "role_end", "tool_calls": 3},
         {"ts": "2026-11-27T10:02:00+08:00", "task_id": TASK, "stage": "requirement",
-         "role": "requirement", "event": "stage_end", "status": "done", "tokens": 1200},
+         "role": "requirement", "event": "stage_end", "status": "done",
+         "tool_calls": 3, "tokens": 1200},
     ]
     with (project_dir / "events.jsonl").open("a", encoding="utf-8") as handle:
         for row in rows:
@@ -94,6 +95,9 @@ def test_stage_tokens_are_summarized(tmp_path):
     assert err is None
     assert data["stage_tool_calls"] == 3
     assert data["stage_tokens"] == 1200
+    assert data["last_stage"] == "requirement"
+    assert data["last_stage_tool_calls"] == 3
+    assert data["last_stage_tokens"] == 1200
     assert data["task_tokens"] == 1200
     stage = next(s for s in data["review"]["stages"] if s["stage"] == "requirement")
     assert stage["tokens"] == 1200

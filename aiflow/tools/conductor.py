@@ -367,9 +367,12 @@ def _render_packet(
         if "confirm" in entry_text.lower() or "确认" in entry_text:
             lines.append("- ⚠️ 该 entry 需要用户确认；vault 未记录确认事件时，先问用户再开始。")
         lines.append(f"- outputs: {', '.join(str(x) for x in (next_stage.get('outputs') or []))}")
-        lines.append(
-            f"- 角色契约：`aiflow role show {next_stage.get('role')} --vault-root {vault}`"
-        )
+        if str(next_stage.get("role") or "") == "conductor":
+            lines.append("- 角色契约：conductor 由主 CC 执行，没有 role.yaml")
+        else:
+            lines.append(
+                f"- 角色契约：`aiflow role show {next_stage.get('role')} --vault-root {vault}`"
+            )
         lines.append(f"- 剧本全文：`aiflow playbook show {playbook_name} --vault-root {vault}`")
         lines.append(
             f"- 开始 stage：`aiflow conductor stage start --project {project_name} "

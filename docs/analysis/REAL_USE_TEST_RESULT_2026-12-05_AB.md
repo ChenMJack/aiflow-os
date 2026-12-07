@@ -138,6 +138,33 @@
 5. ✅ `code_structure` 实际 58 calls vs `project-analyst` 预算 20。现在明确 `--tool-calls` 只计当前 stage 角色自己的调用（不含子 agent），并把 seed 的 analyst/reviewer 预算调到 25。
 6. ✅ `handoff add` 不接受 `confidence: high`，而 `stage finish` 会把 high 归一为 `inferred`。现在两处共用 `normalize_confidence`。
 
+### 7.1 第二轮复测（2026-12-07，`a6fd76d`）
+
+同一 `armA` 快照、全新隔离 vault/data；子 CC 额外做了 `qmake DEFINES+=X86` + `make main.o` 宿主构建探测（源码零写入，产物未落源码树）。
+
+| 指标 | 旧 A（12-05） | 修复后 A #1（12-07） | 修复后 A #2（12-07） |
+|---|---:|---:|---:|
+| 耗时 | 675.8 s | 472.9 s | 577.2 s |
+| tool uses | 72 | 65 | 89 |
+| tokens | 141,568 | 105,802 | 153,079 |
+| 完成 stage | 6/6 | 2/6 | 2/6 |
+| handoff 文件 | 11 | 9 | 7 |
+| events | 20 | 10 | 8 |
+| analyze 覆盖 | 22 symbols | 9904 | 9904 |
+| 孙 CC | 2 | 2 | 1 |
+| 零写入 | PASS | PASS | PASS |
+| 宿主构建 | 未做 | 未做 | `qmake` + `make main.o` 成功 |
+
+第二轮比第一轮多 104s / 24 calls / 47k tokens，主要来自额外的宿主构建探测（72 次 Bash），不是流程摩擦；两轮都只走 2/6 stage，分析报告质量同为 10/10 量级。上一轮 6 条修复均生效：skills 已 seed、无预算 flag、无 profile 名同步、无 report 路径失败。
+
+**第二轮新摩擦（3 条已修 + 3 条环境/工具限制）**：
+1. ✅ 空 vault 下 `playbook list`/`role list` 为空，直到 `conductor start` 才 seed；`docs/CONDUCTOR.md` 已写明这是预期行为。
+2. ✅ packet 建议 `aiflow role show conductor`，但 conductor 无 `role.yaml`；现在 packet 对 conductor 只提示“由主 CC 执行，没有 role.yaml”。
+3. ✅ `conductor status` 的 `stage_tool_calls` 显示的是下一个未开始 stage 的 0；现在增加 `last_stage`/`last_stage_tool_calls`/`last_stage_tokens`/`last_stage_status`。
+4. `confidence: mixed (verified/inferred)` 归一到 `inferred` 并 warning；可接受。
+5. RAG 模型缺失，`retrieve`/手册检索不可用；环境问题。
+6. 子 agent 类型里没有 `project-analyst`，只能用 `Explore` 模拟；harness 限制。
+
 ---
 
-_最后更新：2026-12-07｜两阶段 A/B + 修复后 A 臂复测；两臂质量打平，纯 CC 总体更快；aiflow 价值在审计/角色/恢复；复测显示 init/analyze/task id 修复生效，新暴露 6 条小摩擦均已修复（Linux 1972+1；Windows 待补跑）。_
+_最后更新：2026-12-07｜两阶段 A/B + 两轮修复后 A 臂复测；两臂质量打平，纯 CC 总体更快；aiflow 价值在审计/角色/恢复；复测显示 init/analyze/task id 修复生效，两轮新暴露的 9 条小摩擦均已修复（Linux 1972+1；Windows 待补跑）。_

@@ -246,6 +246,8 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 `stage start/finish` 会刷新 `packet.md` 的 state/✅/next/下一动作，保留 `conductor start` 时的项目快照；resume 不会重复写 `conductor_start` 事件。
 
+空 vault 首次 `conductor start` 会自动从 `vault_seed` 补齐 `roles/`、`playbooks/`、`skills/`；在 start 之前直接跑 `playbook list` / `role list` 可能为空，这是预期行为。
+
 ---
 
 ## 9. 失败分类与回退
