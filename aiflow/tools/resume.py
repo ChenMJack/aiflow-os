@@ -13,7 +13,12 @@ import yaml
 from aiflow.core.paths import default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
-from aiflow.tools.memory_store import compact_summary, memory_path, recent_memory
+from aiflow.tools.memory_store import (
+    compact_summary,
+    known_code,
+    memory_path,
+    recent_memory,
+)
 
 TOOL_NAME = "resume"
 
@@ -116,6 +121,12 @@ def _render(data: dict) -> str:
         for name, text in notes.items():
             lines.append(f"  - {name}: {text}")
         lines.append("")
+    known = data.get("known_code") or []
+    if known:
+        lines.append("known code (from memory):")
+        for item in known:
+            lines.append(f"  - {item.get('anchor')}: {item.get('summary')}")
+        lines.append("")
     lines.append("summary:")
     summary = data.get("summary") or ""
     if summary:
@@ -141,7 +152,7 @@ def _render(data: dict) -> str:
     lines.append(f"next: {data.get('next_action')}")
     pointers = data.get("pointers") or {}
     lines.append("pointers:")
-    for key in ("state", "summary", "memory"):
+    for key in ("state", "summary", "memory", "thinking_profile"):
         if pointers.get(key):
             lines.append(f"  {key}: {pointers[key]}")
     return "\n".join(lines) + "\n"
@@ -180,6 +191,11 @@ def resume_project(
     summary_path, summary = _read_summary(project_dir, task)
     last = _last_stage(project_dir, task)
     notes = _handoff_notes(project_dir, task)
+    known_items = known_code(project, vault_root=vault_root)
+    thinking_profile = (
+        (Path(vault_root).expanduser().resolve() if vault_root else default_vault_root())
+        / "personal" / "thinking-profile.md"
+    )
 
     mem = recent_memory(project, limit=limit, vault_root=vault_root)
     records = (mem.data.get("records") or []) if mem.ok else []
@@ -204,6 +220,7 @@ def resume_project(
         "last_stage_at": last.get("ts"),
         "last_stage_tool_calls": int(last.get("tool_calls") or 0),
         "handoff_notes": dict(notes),
+        "known_code": known_items,
         "summary": summary,
         "open_questions": list(project_state.get("open_questions") or []),
         "memory": records,
@@ -213,6 +230,7 @@ def resume_project(
             "state": str(state_path),
             "summary": str(summary_path) if summary_path else None,
             "memory": str(memory_file) if memory_file.exists() else None,
+            "thinking_profile": str(thinking_profile) if thinking_profile.is_file() else None,
         },
     }
     data["text"] = _render(data)

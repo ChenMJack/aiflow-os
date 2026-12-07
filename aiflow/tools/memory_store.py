@@ -22,7 +22,9 @@ from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
 
 TOOL_NAME = "memory_store"
-MEMORY_TYPES: tuple[str, ...] = ("summary", "decision", "risk", "evidence", "followup")
+MEMORY_TYPES: tuple[str, ...] = (
+    "summary", "decision", "risk", "evidence", "followup", "code-map",
+)
 GENERIC_ANCHORS: frozenset[str] = frozenset({
     "session", "stage-start", "summary", "summary.md", "requirement",
     "handoff-add", "decisions.md", "task", "next",
@@ -213,6 +215,76 @@ def _available_mb() -> int | None:
 
 def _norm_summary(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+_CODE_EXTS = (
+    ".c", ".h", ".cc", ".cpp", ".hpp", ".py", ".go", ".rs", ".java", ".js", ".ts",
+)
+_DOC_PREFIXES = ("handoffs/", "knowledge/", "docs/", "references/")
+_DOC_EXTS = (".md", ".json", ".yaml", ".yml", ".txt", ".pdf")
+
+
+def _looks_like_code(anchor: str) -> bool:
+    text = str(anchor or "").strip()
+    if not text or any(ch.isspace() for ch in text):
+        return False
+    lower = text.lower()
+    if lower.startswith(_DOC_PREFIXES) or lower.endswith(_DOC_EXTS):
+        return False
+    if lower.endswith(_CODE_EXTS):
+        return True
+    return "/" in text or "\\" in text or ":" in text
+
+
+def _is_symbol(anchor: str) -> bool:
+    text = str(anchor or "").strip()
+    return bool(text) and text.isascii() and text[0].isalpha() and all(
+        ch.isalnum() or ch == "_" for ch in text
+    ) and len(text) >= 3
+
+
+def known_code(project: str, *, vault_root: str | Path | None = None, limit: int = 12) -> list[dict]:
+    """从记忆里汇总“看过哪些文件/函数+大致作用”，供新对话直接恢复。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return []
+    assert project_dir is not None
+    records = [r for r in _read_records(memory_path(project, vault_root=vault_root)) if _is_active(r)]
+    ordered = sorted(
+        records,
+        key=lambda r: (
+            0 if str(r.get("type") or "") == "code-map" else 1,
+            str(r.get("created_at") or ""),
+        ),
+    )
+    out: list[dict] = []
+    seen: set[str] = set()
+    for record in ordered:
+        is_code_map = str(record.get("type") or "") == "code-map"
+        anchors = [
+            str(a).strip()
+            for a in (record.get("anchors") or [])
+            if _looks_like_code(str(a)) or (is_code_map and _is_symbol(str(a)))
+        ]
+        if not anchors:
+            continue
+        summary = re.sub(
+            r"\s+", " ", compact_summary(str(record.get("summary") or ""), 240)
+        ).strip()
+        for anchor in anchors:
+            if anchor in seen:
+                continue
+            seen.add(anchor)
+            out.append({
+                "anchor": anchor,
+                "summary": summary,
+                "type": record.get("type"),
+                "task": record.get("task"),
+                "stage": record.get("stage"),
+            })
+            if len(out) >= max(1, int(limit)):
+                return out
+    return out
 
 
 def doctor_memory(project: str, *, vault_root: str | Path | None = None):

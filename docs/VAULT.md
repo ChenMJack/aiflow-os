@@ -369,6 +369,8 @@ review_at: 2027-02-26
 - **✅ resume（P0，已实现 2026-12-05）**：`aiflow resume --project <p>` 返回一屏恢复包：当前 `state`/阶段、`handoffs/<active_task>/summary.md`、
   最近 N 条记忆、未闭合问题、下一步建议、指针；默认文本，`--json` 机器可读。
   人类入口仍是 `summary.md`；`handoff list` 的 `entry` 字段标出它。
+- **✅ 记忆优先恢复（2026-12-07）**：`brief`/`resume` 汇总 `known_code`（看过的文件/函数 + 作用），
+  `vault/personal/thinking-profile.md` 进入 `read_first`；`CLAUDE.md` B1 要求先 `resume`/`recall` 再扫代码。
 - **✅ 检索（P1，已实现 2026-12-05）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
   排序按"新鲜度 + 重要性 + 锚点命中"；中文查询加无依赖 CJK 2-gram 扩展；结果带来源（task/stage/role/evidence）。
 - **✅ 向量记忆索引（P1，已实现 2026-12-05）**：`aiflow project memory index --project <p>` 用 bge-m3 + LanceDB

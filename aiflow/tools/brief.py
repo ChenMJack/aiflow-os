@@ -314,6 +314,13 @@ def render_brief(data: dict[str, Any]) -> str:
                     lines.append(
                         f"- [{rec.get('type')}] {rec.get('summary')}{suffix}"
                     )
+            known = vault.get("known_code") or []
+            if known:
+                lines.extend(["", "## Known code (from memory)"])
+                for item in known:
+                    lines.append(
+                        f"- {item.get('anchor')}: {item.get('summary')}"
+                    )
     rag = data.get("rag") or {}
     if rag:
         lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])
@@ -487,6 +494,11 @@ def brief(
                     (mem.data.get("records") or []) if mem.ok else []
                 )
                 vault_knowledge["memory_count"] = (mem.data or {}).get("count", 0)
+                from aiflow.tools.memory_store import known_code
+
+                vault_knowledge["known_code"] = known_code(
+                    vault_project.name, vault_root=default_vault_root(),
+                )
                 index_path = vault_project / "knowledge" / "index.json"
                 memory_path = vault_project / "knowledge" / "memory.jsonl"
                 prepend = []
@@ -512,6 +524,9 @@ def brief(
         for doc in data["project_docs"]:
             if doc not in read_first:
                 read_first.append(doc)
+        thinking = default_vault_root() / "personal" / "thinking-profile.md"
+        if thinking.is_file() and str(thinking) not in read_first:
+            read_first.insert(0, str(thinking))
         data["knowledge"]["read_first"] = read_first
 
     return make_success("brief", data=data, raw_tail=render_brief(data))

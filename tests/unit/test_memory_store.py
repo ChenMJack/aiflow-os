@@ -17,6 +17,20 @@ def _vault(tmp_path):
     return vault
 
 
+def test_known_code_collects_file_anchors(tmp_path):
+    from aiflow.tools.memory_store import known_code
+
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="code-map", summary="a.c: initializes UART",
+        anchors=["a.c:1", "uart_init"], vault_root=vault,
+    ).ok
+    items = known_code("proj", vault_root=vault)
+    assert items
+    assert any(item["anchor"] == "a.c:1" for item in items)
+    assert "UART" in items[0]["summary"]
+
+
 def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
     from aiflow.tools.memory_store import doctor_memory
 

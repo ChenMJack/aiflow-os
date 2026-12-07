@@ -74,6 +74,8 @@ cd E:\aiflow\aiflow-git; .\scripts\test.ps1 full
 ## B1. 角色与边界
 
 - 主 CC 是指挥官，aiflow 是执行层；先 `brief`/`doctor`，再 tool-first：`build → run → deploy/flash → logs → debug → serial`。
+- **记忆优先**：接手/继续项目先 `brief`/`doctor`，再 `resume`/`recall` 查 thinking-profile、上次任务、看过哪些文件/函数；记忆里已有的背景不重复问，最后才扫代码。
+- 读完新文件/函数后，用 `project remember --type code-map` 或 handoff 记录“文件/函数 → 作用/证据”，供下次召回。
 - 工具输出不够，再跑测试/最小命令；最后才自己 `rg`/读文件/搜索。
 - 未知项一次问用户；工具能查的不问。
 - 证据优先：结论引用 `evidence_id`/artifact；不足说“未验证”。
