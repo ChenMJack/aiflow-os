@@ -43,6 +43,8 @@ description: 主 CC 的个人项目流程指挥官：读 state/playbook，派角
 
 **子 agent 权限（已实现）**：默认只读 + 返回报告；写只允许 `vault/`/`handoffs/`；公司项目写只能由主 CC 过 policy 后应用 patch。P4-6 PreToolUse write guard 已安装（仅注册项目内生效），CC 原生 `Write`/`Edit` 被硬拦；Bash 为 best-effort。
 
+**conductor 子 agent 例外（2026-12-07）**：如果主 CC 本身是子 agent（三层测试），用 `aiflow hooks install --conductor-root <project_root>` 显式授权；只有 `agent_type=general-purpose` 的 conductor 能写该根并跑构建/本地 git，`Explore`/`Plan` 角色仍只读，`deploy`/`systemctl`/`scp` 等系统/远端命令仍拒绝。默认 `conductor_roots=[]`，不授权时行为不变。
+
 **不做**：不读全仓库、不做具体分析、不直接改代码、不替角色做决定。
 
 ---

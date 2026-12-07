@@ -1196,6 +1196,10 @@ def _build_parser() -> argparse.ArgumentParser:
         parser.add_argument("--data-root", default=None, help="data root used to derive protected company roots")
         parser.add_argument("--allow-root", action="append", default=[], help="extra root a subagent may write (repeatable)")
         parser.add_argument("--allow-glob", action="append", default=[], help="extra glob a subagent may write (repeatable)")
+        parser.add_argument(
+            "--conductor-root", action="append", default=None,
+            help="project root a 'general-purpose' conductor subagent may write/build (repeatable)",
+        )
 
     sp_h_install = hooks_sub.add_parser("install", help="install PreToolUse write guard (dry-run unless --yes)")
     _add_hooks_targets(sp_h_install)
@@ -2150,6 +2154,7 @@ def _cmd_hooks(args) -> int:
             data_root=args.data_root,
             extra_allowed=args.allow_root,
             extra_globs=args.allow_glob,
+            conductor_roots=args.conductor_root,
         )
     elif cmd == "uninstall":
         result = hooks.uninstall(
@@ -2165,6 +2170,7 @@ def _cmd_hooks(args) -> int:
             data_root=args.data_root,
             extra_allowed=args.allow_root,
             extra_globs=args.allow_glob,
+            conductor_roots=args.conductor_root,
         )
     elif cmd == "status":
         result = hooks.status(home=args.home, settings_path=args.settings)

@@ -256,6 +256,57 @@ def test_bash_protected_path_enforced_outside_scope(tmp_path, guard):
     assert result["decision"] == "deny"
 
 
+def test_conductor_general_purpose_may_write_build_and_spawn(tmp_path, guard):
+    roots = _make_roots(tmp_path)
+    policy = _policy(
+        tmp_path,
+        conductor_roots=[str(roots["company"])],
+        conductor_agent_types=["general-purpose"],
+        allow_conductor_nested_agents=True,
+    )
+
+    write = _payload(
+        tmp_path, "Write", file_path=roots["company"] / "x.c",
+        subagent=True, cwd=roots["company"],
+    )
+    assert guard.decide(write, policy)["decision"] == "allow"
+
+    build = _payload(
+        tmp_path, "Bash", command="make -j4", subagent=True, cwd=roots["company"],
+    )
+    assert guard.decide(build, policy)["decision"] == "allow"
+
+    nested = _payload(tmp_path, "Agent", subagent=True, cwd=roots["company"])
+    assert guard.decide(nested, policy)["decision"] == "allow"
+
+    deploy = _payload(
+        tmp_path, "Bash", command="aiflow deploy --profile x",
+        subagent=True, cwd=roots["company"],
+    )
+    assert guard.decide(deploy, policy)["decision"] == "deny"
+
+    systemctl = _payload(
+        tmp_path, "Bash", command="systemctl restart main_application",
+        subagent=True, cwd=roots["company"],
+    )
+    assert guard.decide(systemctl, policy)["decision"] == "deny"
+
+
+def test_conductor_role_agent_still_read_only(tmp_path, guard):
+    roots = _make_roots(tmp_path)
+    policy = _policy(
+        tmp_path,
+        conductor_roots=[str(roots["company"])],
+        conductor_agent_types=["general-purpose"],
+    )
+    payload = _payload(
+        tmp_path, "Write", file_path=roots["company"] / "x.c",
+        subagent=True, cwd=roots["company"],
+    )
+    payload["agent_type"] = "Explore"
+    assert guard.decide(payload, policy)["decision"] == "deny"
+
+
 def test_bash_protected_prefix_sibling_is_allowed(tmp_path, guard):
     """d8007-dayB 不能被 d8007 的子串匹配误判为受保护。"""
     roots = _make_roots(tmp_path)

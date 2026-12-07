@@ -174,6 +174,16 @@ def _backup(settings_path: Path, backups_dir: Path) -> Path | None:
     return target
 
 
+def _existing_conductor_roots(path: Path) -> list[str]:
+    """保留已有 policy 的 conductor_roots（重装/刷新未显式传时）。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    roots = data.get("conductor_roots") if isinstance(data, dict) else None
+    return [str(r) for r in roots] if isinstance(roots, list) else []
+
+
 def install(
     *,
     home: str | Path | None = None,
@@ -183,6 +193,7 @@ def install(
     data_root: str | Path | None = None,
     extra_allowed: Iterable[str] | None = None,
     extra_globs: Iterable[str] | None = None,
+    conductor_roots: Iterable[str] | None = None,
 ) -> ToolResult:
     """安装 write guard（默认只计划；dry_run=False 才落盘）。"""
     paths = _paths(home=home, settings_path=settings_path)
@@ -204,12 +215,15 @@ def install(
     new_entries = kept + [{"matcher": _MATCHER, "hooks": [{"type": "command", "command": command}]}]
     settings["hooks"]["PreToolUse"] = new_entries
 
+    if conductor_roots is None:
+        conductor_roots = _existing_conductor_roots(paths["policy"])
     policy = build_policy(
         vault_root=vault_root,
         data_root=data_root,
         home=paths["home"],
         extra_allowed=extra_allowed,
         extra_globs=extra_globs,
+        conductor_roots=conductor_roots,
     )
 
     actions = [
@@ -317,15 +331,19 @@ def refresh_policy(
     data_root: str | Path | None = None,
     extra_allowed: Iterable[str] | None = None,
     extra_globs: Iterable[str] | None = None,
+    conductor_roots: Iterable[str] | None = None,
 ) -> ToolResult:
     """按当前 vault/data 注册表重算策略（不改 settings/脚本）。"""
     paths = _paths(home=home)
+    if conductor_roots is None:
+        conductor_roots = _existing_conductor_roots(paths["policy"])
     policy = build_policy(
         vault_root=vault_root,
         data_root=data_root,
         home=paths["home"],
         extra_allowed=extra_allowed,
         extra_globs=extra_globs,
+        conductor_roots=conductor_roots,
     )
     if dry_run:
         return make_success(

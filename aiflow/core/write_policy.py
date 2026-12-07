@@ -120,8 +120,14 @@ def build_policy(
     home: str | Path | None = None,
     extra_allowed: Iterable[str] | None = None,
     extra_globs: Iterable[str] | None = None,
+    conductor_roots: Iterable[str] | None = None,
+    conductor_agent_types: Iterable[str] | None = None,
 ) -> dict[str, Any]:
-    """生成 write-policy.json 内容（纯数据，不落盘）。"""
+    """生成 write-policy.json 内容（纯数据，不落盘）。
+
+    conductor_roots：显式授权的项目根；只有 conductor_agent_types 中的
+    子 agent 可以写这些根并跑构建/本地 git。角色 agent（Explore/Plan）仍只读。
+    """
     vault = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
     data = Path(data_root).expanduser().resolve() if data_root else DATA_DIR
     home_path = Path(home).expanduser() if home else Path.home()
@@ -130,6 +136,10 @@ def build_policy(
     globs = list(dict.fromkeys([*DEFAULT_ALLOWED_GLOBS, *(extra_globs or [])]))
     log_path = home_path / ".aiflow" / "logs" / "write-guard.jsonl"
     protected = collect_protected_roots(vault_root=vault, data_root=data)
+    conductors = _dedupe([str(p) for p in (conductor_roots or []) if str(p).strip()])
+    conductor_types = list(dict.fromkeys(
+        [str(t) for t in (conductor_agent_types or ["general-purpose"]) if str(t).strip()]
+    ))
 
     return {
         "version": 1,
@@ -141,6 +151,9 @@ def build_policy(
         "protected_roots": protected,
         # 只在注册项目内生效；其他项目的子 agent 不受全局 hook 影响。
         "scope_roots": list(protected),
+        "conductor_roots": conductors,
+        "conductor_agent_types": conductor_types,
+        "allow_conductor_nested_agents": True,
         "bash_policy": "deny_write_patterns",
         "allow_nested_agents": False,
         "audit_main_writes_to_protected": True,

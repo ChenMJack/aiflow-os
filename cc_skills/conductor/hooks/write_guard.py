@@ -60,6 +60,19 @@ _BASH_WRITE_RE = re.compile(
 )
 
 
+# conductor 子 agent 允许构建/本地 git，但仍拒绝系统/远端/破坏性操作。
+_BASH_DANGEROUS_RE = re.compile(
+    r"(?:^|[;&|]\s*)(?:rm|rmdir|dd|shutdown|reboot|poweroff|mount|umount|systemctl|service|"
+    r"kill|pkill|killall|chmod|chown|scp|rsync|ssh|curl|wget)\b"
+    r"|(?:^|[;&|]\s*)(?:bash|sh|zsh)\s+-c\b"
+    r"|(?:^|[;&|]\s*)(?:python[0-9.]*|node)\s+(?:-c|<<|-)\b"
+    r"|\bgit\s+(?:push|clean|reset\s+--hard|checkout\s+--)\b"
+    r"|(?:^|[;&|]\s*)aiflow\s+(?:deploy|hooks|policy|company|runtime|rag)\b"
+    r"|>\s*(?:/|~)",
+    re.IGNORECASE,
+)
+
+
 def normalize_path(value: str, *, cwd: str | None = None) -> str:
     path = Path(os.path.expanduser(value))
     if not path.is_absolute():
@@ -236,6 +249,8 @@ def decide(
     allowed_globs = [str(g) for g in (policy.get("allowed_globs") or [])]
     protected = [str(r) for r in (policy.get("protected_roots") or [])]
     scope = [str(r) for r in (policy.get("scope_roots") or protected)]
+    conductor_roots = [str(r) for r in (policy.get("conductor_roots") or [])]
+    conductor_types = {str(t) for t in (policy.get("conductor_agent_types") or [])}
 
     if actor == "main":
         is_protected = bool(path) and any(is_under(path, root) for root in protected)
@@ -253,8 +268,48 @@ def decide(
     command_hits_protected = bool(command) and any(
         command_mentions_root(command, root) for root in protected
     )
-    if not (target_protected or cwd_in_scope or command_hits_protected):
+    conductor_hit = bool(conductor_roots) and (
+        (bool(path) and any(is_under(path, root) for root in conductor_roots))
+        or (bool(cwd) and any(is_under(cwd, root) for root in conductor_roots))
+        or (bool(command) and any(
+            command_mentions_root(command, root) for root in conductor_roots
+        ))
+    )
+    is_conductor = agent_type in conductor_types and conductor_hit
+    if not (target_protected or cwd_in_scope or command_hits_protected or conductor_hit):
         return _allow("outside aiflow scope; no-op")
+
+    if is_conductor:
+        if tool in WRITE_TOOLS:
+            if path is None:
+                return _allow("conductor write without a recognized path field", path=None)
+            if any(is_under(path, root) for root in conductor_roots) or any(
+                is_under(path, root) for root in allowed_roots
+            ) or any(matches_glob(path, pattern) for pattern in allowed_globs):
+                return _allow("conductor write inside authorized root", path=path)
+            return _deny(
+                f"aiflow write guard: conductor may not write {path}; "
+                f"conductor roots: {', '.join(conductor_roots)}",
+                path=path,
+            )
+        if tool == "Bash":
+            bash_policy = str(policy.get("bash_policy") or "deny_write_patterns")
+            if bash_policy == "deny":
+                return _deny(
+                    "aiflow write guard: subagent Bash is disabled; use Read/Grep/Glob."
+                )
+            if _BASH_DANGEROUS_RE.search(command):
+                return _deny(
+                    "aiflow write guard: conductor shell command is system/destructive; "
+                    "build and local git are allowed, deploy/systemctl are not."
+                )
+            return _allow("conductor Bash allowed (build/local git)")
+        if tool in AGENT_TOOLS:
+            if policy.get("allow_conductor_nested_agents") is True:
+                return _allow("conductor may spawn read-only role agents")
+            return _deny(
+                "aiflow write guard: conductor nested agents disabled by policy."
+            )
 
     if tool in WRITE_TOOLS:
         if path is None:

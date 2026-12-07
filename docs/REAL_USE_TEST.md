@@ -68,6 +68,10 @@
 如果子 CC 看不到 aiflow skills，先让它在 aiflow 工具目录读 `docs/ONBOARDING.md`；
 不要替它把命令/答案写出来。能用 CLI 时优先用 CLI，MCP 不可用时记摩擦。
 
+**写权限**：装了 write guard 时，子 CC（general-purpose）默认被当只读。三层测试前用
+`aiflow hooks install --conductor-root <项目根>` 显式授权；只有 general-purpose conductor
+能写该根并跑构建/本地 git，`Explore`/`Plan` 角色仍只读，`deploy`/`systemctl` 仍拒绝。
+
 B 臂（纯 CC 对照）提示词模板（同一任务，去掉 aiflow 路径与能力描述）：
 
 ```text

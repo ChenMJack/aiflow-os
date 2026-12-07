@@ -46,7 +46,7 @@ A 的 Day1 含一次“子 agent 被写守卫拦下 → 主 CC 应用 patch + bu
 
 ## 4. 摩擦与 aiflow 问题
 
-1. **写守卫把子 CC 当只读**（设计使然）：A 的 lab 在 `protected_roots`，子 agent 无法写源码/build，只能出 patch；主 CC 应用和 build。真实使用中主 CC 不是子 agent，可自行应用；测试里多了一次往返。
+1. **写守卫把子 CC 当只读**（设计使然）：A 的 lab 在 `protected_roots`，子 agent 无法写源码/build，只能出 patch；主 CC 应用和 build。真实使用中主 CC 不是子 agent，可自行应用；测试里多了一次往返。**已优化**：`aiflow hooks install --conductor-root <项目根>` 可显式授权 general-purpose conductor 写该根并跑构建/本地 git；Explore/Plan 角色仍只读，deploy/systemctl 仍拒绝。
 2. ✅ **已修** 写守卫命令子串误判（bug）：`command_hits_protected` 用 `root in command` 做子串匹配，`/home/embedsky/aiflow-lab/d8007-dayB` 被 `/home/embedsky/aiflow-lab/d8007` 命中；B 用相对路径绕开了误判。现在改为命令内绝对路径 token + `is_under` 路径段匹配，并已安装到本机 hook。
 3. ✅ **已修** `git` stage 与 requirement 共用 `summary.md`（bug）：requirement 阶段把 `summary.md` 置 approved 后，`git` stage 被误判已完成，task 直接 done，commit 实际未执行。git stage 改用独立 `git-notes.md`；seed/本机/真实 vault playbook 已更新，并加“同一输出不得跨 stage”契约测试；`task.md` done 作为旧任务兜底。
 4. **`resume` / `conductor status` 必须显式 `--project`**：不能按 cwd 自动解析，首轮要先找项目名。
@@ -85,4 +85,4 @@ A 的 Day1 含一次“子 agent 被写守卫拦下 → 主 CC 应用 patch + bu
 
 ---
 
-_最后更新：2026-12-07｜两天日更 A/B；纯 CC 快约 3 倍且质量达标；aiflow 胜在审计/连续性；写守卫子串匹配与 git stage 假完成已修（Linux 1975+1；Windows 待复跑）。_
+_最后更新：2026-12-07｜两天日更 A/B；纯 CC 快约 3 倍且质量达标；aiflow 胜在审计/连续性；写守卫子串匹配、git stage 假完成已修，conductor 子 CC 写权限已支持 `--conductor-root`（Linux 1977+1；Windows 待复跑）。_
