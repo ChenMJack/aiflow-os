@@ -20,7 +20,10 @@ import yaml
 from aiflow.cognition.analyze import analyze_project
 from aiflow.cognition.retrieve import retrieve_context
 from aiflow.core.budgets import effective_budget
-from aiflow.core.handoff_gate import normalize_frontmatter_text
+from aiflow.core.handoff_gate import (
+    normalize_confidence as _normalize_confidence,
+    normalize_frontmatter_text,
+)
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
@@ -61,33 +64,12 @@ _ROLE_BY_INTENT = {
 }
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _TASK_ID_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
-_CONFIDENCE_ALIASES = {
-    "verified": "verified",
-    "inferred": "inferred",
-    "unknown": "unknown",
-    "high": "inferred",
-    "medium": "inferred",
-    "low": "unknown",
-    "mixed": "inferred",
-}
-
 # stage start 写入的占位正文；未替换就 finish 说明产物还是模板。
 _PLACEHOLDER_MARKERS = (
     "created by `aiflow conductor stage start`",
     "created by aiflow conductor stage start",
 )
 _REVIEW_STATUSES = {"ready_for_review", "verified", "approved", "done"}
-
-
-def _normalize_confidence(raw: object) -> str | None:
-    """把 high/medium/low/mixed 以及 'mixed (verified/inferred)' 归一到 schema 值。"""
-    text = re.sub(r"[（(][^)）]*[)）]", "", str(raw or "")).strip().lower()
-    if text in _CONFIDENCE_ALIASES:
-        return _CONFIDENCE_ALIASES[text]
-    for part in re.split(r"[^a-z]+", text):
-        if part in _CONFIDENCE_ALIASES:
-            return _CONFIDENCE_ALIASES[part]
-    return None
 
 
 def _is_placeholder(body: str) -> bool:
@@ -395,7 +377,9 @@ def _render_packet(
         )
         lines.append(
             f"- 完成 stage：`aiflow conductor stage finish --project {project_name} "
-            f"--stage {next_stage.get('id')} --status ready_for_review --tool-calls <n> --tokens <n> --vault-root \"{vault}\"`"
+            f"--stage {next_stage.get('id')} --status ready_for_review "
+            f"--tool-calls <当前 stage 角色自己的调用数，不含子 agent> --tokens <n> "
+            f"--vault-root \"{vault}\"`"
         )
     lines.append(
         f"- 追问/细化（不新增 stage）：`aiflow handoff add --project {project_name} "
@@ -632,6 +616,20 @@ def _read_report_text(report: str) -> tuple[str | None, str | None]:
     if not text.strip():
         return None, "report is empty"
     return text, None
+
+
+def _resolve_report_arg(report: str, project_dir: Path, task_id: str) -> str:
+    """相对 report 路径先按 cwd，再按项目根/当前 handoff 目录解析。"""
+    if report == "-":
+        return report
+    p = Path(report).expanduser()
+    if p.is_absolute() or p.exists():
+        return report
+    for base in (project_dir, project_dir / "handoffs" / task_id):
+        candidate = base / p
+        if candidate.is_file():
+            return str(candidate)
+    return report
 
 
 def _frontmatter(text: str) -> tuple[dict, str]:
@@ -1002,7 +1000,9 @@ def conductor_stage_finish(
     report_text: str | None = None
     report_target: Path | None = None
     if report is not None:
-        report_text, rerr = _read_report_text(report)
+        report_text, rerr = _read_report_text(
+            _resolve_report_arg(report, project_dir, task_id)
+        )
         if rerr:
             return _failure(
                 rerr,
@@ -2231,7 +2231,7 @@ def conductor_start(
             str(seed_result.get("error") or "vault seed failed"),
             actions=[
                 "run `aiflow setup --seed-vault --vault-root <vault>`",
-                "or copy your personal vault/roles and vault/playbooks into the target vault",
+                "or copy your personal vault/roles, vault/playbooks and vault/skills into the target vault",
             ],
         )
     seed_warnings = [str(x) for x in (seed_result.get("warnings") or [])]
@@ -2368,11 +2368,16 @@ def conductor_start(
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
+    auto_align_name = (
+        bool(project)
+        and project_name != prof.name
+        and prof.name == Path(prof.root).name
+    )
     if profile_auto_created:
         warnings.append(
             f"profile not found; auto-created at {pp} (verify build/deploy fields)"
         )
-    if project_name != prof.name:
+    if project_name != prof.name and not auto_align_name:
         warnings.append(
             f"project name {project_name!r} differs from profile.name {prof.name!r}; "
             f"state/index use the project name. Run "
@@ -2428,6 +2433,18 @@ def conductor_start(
                 next_actions=sr.next_actions,
             )
         changed = (sr.data or {}).get("changed", {})
+
+    if auto_align_name and not dry_run:
+        from aiflow.tools.project import sync_profile_name
+
+        sy = sync_profile_name(project_name, vault_root=vault, yes=True)
+        if sy.ok:
+            warnings.append(
+                f"profile.name auto-aligned from {prof.name!r} to {project_name!r}"
+            )
+        else:
+            err = sy.errors[0].message if sy.errors else "unknown error"
+            warnings.append(f"profile.name auto-align failed: {err}")
 
     # 7) events: only on a real start/switch; pure resume should not add noise
     emit_start = task_changed or playbook_changed or bool(phase_arg)

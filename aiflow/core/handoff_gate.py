@@ -32,6 +32,27 @@ _CREATED_RE = re.compile(
 )
 _AUTHORS = set(ROLES) | {"conductor"}
 
+CONFIDENCE_ALIASES: dict[str, str] = {
+    "verified": "verified",
+    "inferred": "inferred",
+    "unknown": "unknown",
+    "high": "inferred",
+    "medium": "inferred",
+    "low": "unknown",
+    "mixed": "inferred",
+}
+
+
+def normalize_confidence(raw: object) -> str | None:
+    """把 high/medium/low/mixed 以及 'mixed (verified/inferred)' 归一到 schema 值。"""
+    text = re.sub(r"[（(][^)）]*[)）]", "", str(raw or "")).strip().lower()
+    if text in CONFIDENCE_ALIASES:
+        return CONFIDENCE_ALIASES[text]
+    for part in re.split(r"[^a-z]+", text):
+        if part in CONFIDENCE_ALIASES:
+            return CONFIDENCE_ALIASES[part]
+    return None
+
 
 def _needs_yaml_quote(value: str) -> bool:
     """Plain scalar/list value that YAML would misread as a nested mapping."""

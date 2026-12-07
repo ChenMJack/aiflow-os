@@ -348,6 +348,26 @@ def test_add_handoff_preserves_existing_frontmatter(tmp_path):
     assert record["type"] == "risk"
 
 
+def test_add_handoff_normalizes_confidence_high(tmp_path):
+    """handoff add 与 stage finish 一致：high -> inferred。"""
+    from aiflow.tools.handoff import add_handoff
+
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    src = tmp_path / "followup.md"
+    src.write_text(
+        "---\n"
+        + yaml.safe_dump(_fm(role="reviewer", confidence="high"), sort_keys=False)
+        + "---\nbody\n",
+        encoding="utf-8",
+    )
+
+    r = add_handoff("proj", TASK, source_path=src, vault_root=vault)
+    assert r.ok, r.to_dict()
+    fm = read_frontmatter(base / TASK / "followup.md")
+    assert fm["confidence"] == "inferred"
+
+
 def test_add_handoff_rejects_bad_name_and_missing_task(tmp_path):
     from aiflow.tools.handoff import add_handoff
 

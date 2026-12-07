@@ -22,6 +22,7 @@ from aiflow.core.handoff_gate import (
     NEXT_STAGES,
     STATUSES,
     check_gate,
+    normalize_confidence,
     normalize_frontmatter_text,
     read_frontmatter,
     validate_frontmatter,
@@ -204,6 +205,9 @@ def add_handoff(
         merged["task_id"] = task
     else:
         body = text
+    mapped = normalize_confidence(merged.get("confidence"))
+    if mapped and mapped != merged.get("confidence"):
+        merged["confidence"] = mapped
     errors = validate_frontmatter(merged)
     if errors:
         return _failure(

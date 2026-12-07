@@ -14,7 +14,8 @@ def test_seed_empty_vault_copies_assets(tmp_path):
     assert r["ok"], r
     assert (vault / "roles" / "architect" / "role.yaml").is_file()
     assert (vault / "playbooks" / "architecture_review.yaml").is_file()
-    assert {x["name"] for x in r["seeded"]} == {"roles", "playbooks"}
+    assert {x["name"] for x in r["seeded"]} == {"roles", "playbooks", "skills"}
+    assert (vault / "skills" / "docs-first" / "skill.yaml").is_file()
 
 
 def test_seed_preserves_existing_files(tmp_path):
@@ -91,6 +92,7 @@ def test_conductor_start_seeds_empty_vault(tmp_path):
     assert r.ok, r.to_dict()
     assert (vault / "roles" / "architect" / "role.yaml").is_file()
     assert (vault / "playbooks" / "existing_code_onboarding.yaml").is_file()
+    assert (vault / "skills" / "rules-extraction" / "skill.yaml").is_file()
     assert any("seeded missing vault assets" in w for w in r.data["warnings"])
 
 

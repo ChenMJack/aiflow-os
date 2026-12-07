@@ -332,6 +332,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_brief.add_argument("project_dir", nargs="?", default=None)
     sp_brief.add_argument("--profile", default=None)
+    sp_brief.add_argument(
+        "--project", default=None,
+        help="vault project name; resolve its profile from state.yaml",
+    )
     sp_brief.add_argument("--json", action="store_true")
 
     sp_doc = sub.add_parser("doctor", help="check local/project/target environment")
@@ -704,7 +708,10 @@ def _build_parser() -> argparse.ArgumentParser:
         default="ready_for_review",
     )
     sp_s_finish.add_argument("--evidence", action="append", default=[])
-    sp_s_finish.add_argument("--tool-calls", type=int, default=None)
+    sp_s_finish.add_argument(
+        "--tool-calls", type=int, default=None,
+        help="this stage role's own tool calls (exclude subagent calls)",
+    )
     sp_s_finish.add_argument(
         "--tokens", type=int, default=None,
         help="model tokens used in this stage (reported by CC; optional)",
@@ -1848,10 +1855,30 @@ def _cmd_dmesg(profile: str, lines: int) -> int:
 
 
 def _cmd_brief(
-    project_dir: str | None, profile: str | None, as_json: bool
+    project_dir: str | None,
+    profile: str | None,
+    as_json: bool,
+    project: str | None = None,
 ) -> int:
     from aiflow.tools.brief import brief, render_brief
 
+    if project and not profile:
+        from aiflow.tools.state import load_state
+
+        st = load_state(project)
+        if not st.ok:
+            print(st.to_json())
+            return 1
+        state = (st.data or {}).get("state") or {}
+        profile = str(
+            ((state.get("project") or {}).get("execution") or {}).get("profile") or ""
+        ) or None
+        if not profile:
+            print(json.dumps({
+                "ok": False,
+                "errors": [{"type": "env", "message": f"project {project!r} has no execution.profile"}],
+            }, ensure_ascii=False))
+            return 1
     if not profile:
         # 与 doctor 一致：cwd/项目目录能解析到 profile 时自动使用，避免误报 deploy gaps。
         from aiflow.core.profile import resolve_profile_path
@@ -3445,7 +3472,7 @@ def main(argv: list[str] | None = None) -> int:
             args.profile, args.pid, args.process, args.port, args.timeout,
         )
     if args.cmd == "brief":
-        return _cmd_brief(args.project_dir, args.profile, args.json)
+        return _cmd_brief(args.project_dir, args.profile, args.json, args.project)
     if args.cmd == "doctor":
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "init":

@@ -33,7 +33,7 @@ question_protocol:
   max_rounds: 3
   max_questions_per_round: 8
 stop_rules:
-  max_tool_calls: 20
+  max_tool_calls: 25
   max_wall_minutes: 30
 handoff:
   to: [requirement, developer]

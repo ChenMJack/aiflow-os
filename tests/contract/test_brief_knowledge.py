@@ -109,6 +109,30 @@ def test_cmd_brief_auto_resolves_profile(tmp_path, monkeypatch):
     assert called["profile"] == str(profile)
 
 
+def test_cmd_brief_project_resolves_profile_from_state(tmp_path, monkeypatch):
+    import aiflow.cli as cli
+    from aiflow.core.result import make_success
+
+    profile = tmp_path / "profile.yaml"
+    called = {}
+
+    def fake_state(project, vault_root=None):
+        return make_success(
+            "state",
+            data={"state": {"project": {"execution": {"profile": str(profile)}}}},
+        )
+
+    def fake_brief(*, project_dir=None, profile_path=None):
+        called["profile"] = profile_path
+        return make_success("brief", data={"project": {"name": "x"}})
+
+    monkeypatch.setattr("aiflow.tools.state.load_state", fake_state)
+    monkeypatch.setattr("aiflow.tools.brief.brief", fake_brief)
+    rc = cli._cmd_brief(None, None, True, project="demo")
+    assert rc == 0
+    assert called["profile"] == str(profile)
+
+
 def test_brief_merges_vault_project_memory(tmp_path, monkeypatch):
     """brief 除了 workspace knowledge，还要带 vault/projects/<p>/knowledge。"""
     vault = tmp_path / "vault"

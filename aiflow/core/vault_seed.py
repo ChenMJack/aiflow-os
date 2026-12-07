@@ -1,4 +1,4 @@
-"""Seed a vault root with the default roles/playbooks.
+"""Seed a vault root with the default roles/playbooks/skills.
 
 The personal vault (`vault/`) is git-ignored and is the user's editable asset
 store. A fresh machine, a green-pure runtime, or an isolated `--vault-root` may not
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from aiflow.core.paths import TOOL_ROOT
 
-ASSET_DIRS: tuple[str, ...] = ("roles", "playbooks")
+ASSET_DIRS: tuple[str, ...] = ("roles", "playbooks", "skills")
 
 
 def seed_source_dir() -> Path:
@@ -42,7 +42,7 @@ def seed_vault(
     force: bool = False,
     dry_run: bool = False,
 ) -> dict:
-    """Copy missing roles/playbooks from the seed into `vault_root`.
+    """Copy missing roles/playbooks/skills from the seed into `vault_root`.
 
     Returns a dict with `ok`, `vault`, `source`, `seeded`, `skipped`,
     `warnings`, and `dry_run`. Existing files are preserved unless `force`.
@@ -63,8 +63,8 @@ def seed_vault(
             ok=False,
             error=f"vault seed not found: {source}",
             warnings=[
-                "set AIFLOW_VAULT_SEED to a directory containing roles/ and playbooks/, "
-                "or copy your personal vault/roles and vault/playbooks there",
+                "set AIFLOW_VAULT_SEED to a directory containing roles/, playbooks/ and skills/, "
+                "or copy your personal vault/roles, vault/playbooks and vault/skills there",
             ],
         )
         return result
@@ -103,12 +103,12 @@ def seed_vault(
         result["seeded"].append({"name": name, "files": copied, "skipped_existing": skipped})
 
     if not result["seeded"] and result["skipped"]:
-        result["warnings"].append("vault already has roles/playbooks; nothing seeded")
+        result["warnings"].append("vault already has roles/playbooks/skills; nothing seeded")
     return result
 
 
 def ensure_vault_seeded(vault_root: str | Path, *, dry_run: bool = False) -> dict:
-    """Seed only when roles/playbooks are missing; no-op otherwise."""
+    """Seed only when roles/playbooks/skills are missing; no-op otherwise."""
     missing = missing_assets(vault_root)
     if not missing:
         return {

@@ -105,4 +105,39 @@
 
 ---
 
-_最后更新：2026-12-05｜两阶段 A/B；两臂质量打平，纯 CC 总体更快；aiflow 价值在审计/角色/恢复。_
+## 7. 修复后 A 臂复测（2026-12-07）
+
+目的：验证 2026-12-05 的摩擦修复是否降低上首日成本。同一 `armA` 快照（内容哈希 `65caec19…`），全新隔离 vault/data，不向子 CC 透露这是复测。
+
+| 指标 | 旧 A（12-05） | 修复后 A（12-07） |
+|---|---:|---:|
+| 耗时 | 675.8 s | **472.9 s（-30%）** |
+| tool uses | 72 | **65（-10%）** |
+| tokens（harness） | 141,568 | **105,802（-25%）** |
+| transcript calls | 73 | 66 |
+| 完成 stage | 6/6 | 2/6（brief_doctor、code_structure；剩 rules/profile/teach_back/memory） |
+| handoff 文件 | 11 | 9 |
+| events | 20 | 10 |
+| analyze 覆盖 | 22 symbols | **1868 files / 9904 symbols** |
+| 孙 CC | 2 | 2 |
+| 零写入 | PASS | PASS |
+| 质量 | 10/10 | 10/10 量级（3 个 Top 风险 + file:line + 12 项未知） |
+
+**注意**：耗时/token 下降不能全部归因于修复——新 A 只走了 2/6 stage；但“第一天产出可交接的分析报告”这一任务目标已完成，按单次交付看成本明显下降。新 A 未复现旧 A 的 ModbusRtu 字节数溢出，但独立发现 TCP 续包覆盖/未初始化状态、PLC 升级 double unlock、构建可靠性，属不同取舍，不说明能力下降。
+
+**修复生效证据**：
+- `init` 在 `armA` 根一次成功；`profile.root=armA`、`pro_file=FIRMWARE/D8007/D8007.pro`；analyze 9904 符号（旧 22）。
+- task id 自动生成 `T-ONBOARD-20261207091243`，无需手动补前缀。
+- 旧摩擦中的 frontmatter 冒号、重复 profile 初始化、后续 stage 重复 `--allow-budget` 未再出现。
+
+**新摩擦（6 条，均已在 2026-12-07 修复）**：
+1. ✅ 空 vault 自动 seed 只含 `roles/playbooks`，不含 `skills/` → `role start` 警告 `docs-first`、`rules-extraction` 不存在。现在 `ASSET_DIRS` 含 `skills`。
+2. ✅ `brief` 只接受位置参数 `project_dir`，不接受 `--project`。现在 `brief --project <name>` 从 state 解析 profile。
+3. ✅ `project.name` 与自动生成的 `profile.name` 不一致时需手工 `project sync-profile`。现在显式 `--project` 且 profile 名等于目录名时自动对齐。
+4. ✅ `stage finish --report` 相对路径按 cwd 解析，失败。现在依次按 cwd、项目根、当前 handoff 目录解析。
+5. ✅ `code_structure` 实际 58 calls vs `project-analyst` 预算 20。现在明确 `--tool-calls` 只计当前 stage 角色自己的调用（不含子 agent），并把 seed 的 analyst/reviewer 预算调到 25。
+6. ✅ `handoff add` 不接受 `confidence: high`，而 `stage finish` 会把 high 归一为 `inferred`。现在两处共用 `normalize_confidence`。
+
+---
+
+_最后更新：2026-12-07｜两阶段 A/B + 修复后 A 臂复测；两臂质量打平，纯 CC 总体更快；aiflow 价值在审计/角色/恢复；复测显示 init/analyze/task id 修复生效，新暴露 6 条小摩擦均已修复（Linux 1972+1；Windows 待补跑）。_
