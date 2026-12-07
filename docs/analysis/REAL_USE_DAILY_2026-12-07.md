@@ -65,7 +65,15 @@ A 的 Day1 含一次“子 agent 被写守卫拦下 → 主 CC 应用 patch + bu
 
 ---
 
-## 6. 证据路径
+## 6. 收尾（2026-12-07）
+
+- **target build**：`aiflow build --target` exit 0；产物 `build-target/D8007.bin`，4,053,168 B，md5 `7834f587cb1abffd82baa79f15225960`，ELF 64-bit ARM aarch64。
+- **lab 本地提交**：`3620602 feat(winOtherSetMenu): wrap KEY_DOWN from last to first item`（4 files, +22；未 push）。
+- **交接**：`handoffs/T-CHANGE-20261207110455/git-notes.md`（handoff add，status done）记录 commit、host/target build、未部署/未 push、上板待授权。
+- **未做**：部署、重启、上板、push；需要用户单独授权。
+- 旧 target 产物 md5 `3e58c5e2…`（12-03 KEY_UP 版本）已被本次 `7834f587…` 取代。
+
+## 7. 证据路径
 
 - A lab：`/home/embedsky/aiflow-lab/d8007`（4 文件未提交，HEAD `71c62f9`）
 - A handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-CHANGE-20261207110455/`
