@@ -385,7 +385,8 @@ review_at: 2027-02-26
 - **✅ 冲突/合并建议（2026-12-07）**：`aiflow project memory conflicts --project <p>` 只读列出重复摘要和
   “共享具体锚点但结论不同”的新旧记录，并给出 `memory supersede --id <older> --by <newer>` 建议；不自动写。
 - **✅ 可选 lexical 扩展（2026-12-07）**：`recall --expand` 默认关闭；从命中记忆的锚点补充 token，不加载模型。
-  6 题改写评测：默认 4/6、`--expand` 4/6（p2 +1、p6 -1），暂不默认开。见 `docs/analysis/MEMORY_EXPAND_2026-12-07.md`。
+  6 题改写评测：默认 4/6、`--expand` 4/6；过滤泛化 token 后仍 4/6（p2 +1、p1 -1），暂不默认开。
+  见 `docs/analysis/MEMORY_EXPAND_2026-12-07.md`。
 - **✅ 评测（P1，首轮 2026-12-05）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
   d8007-real backfill 后 + CJK 2-gram 达到 10/10；同义改写 6 题词法 3/6、混合 4/6
   （见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；仍需 rerank/查询扩展、扩题集与证据正确性判定。

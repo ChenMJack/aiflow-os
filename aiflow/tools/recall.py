@@ -291,12 +291,23 @@ def _parse_query(query: str) -> tuple[list[str], list[str]]:
 
 
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+_GENERIC_TOKENS = frozenset({
+    "d8007", "handoffs", "knowledge", "architecture", "requirements",
+    "firmware", "common", "gui", "src", "build", "include", "windows",
+    "sys", "project", "stage", "summary", "review", "verify", "adr",
+    "risk", "risks", "requirement", "task", "role", "roles", "playbook",
+    "docs", "file", "files", "code", "main", "bin", "tmp", "handoff",
+})
 
 
 def _expansion_terms(
     project_dir: Path, words: list[str], bigrams: list[str], limit: int = 8
 ) -> list[str]:
-    """从命中 query 的记忆锚点里提取额外英文/符号 token；模型无关、默认关闭。"""
+    """从命中 query 的记忆锚点里提取额外英文/符号 token；模型无关、默认关闭。
+
+    过滤项目/目录/playbook 等泛化 token，并跳过在命中记录中过于常见的 token，
+    避免把检索拉向泛化路径。
+    """
     from collections import Counter
 
     from aiflow.tools.memory_store import GENERIC_ANCHORS
@@ -306,7 +317,10 @@ def _expansion_terms(
         return []
     query_terms = [*words, *bigrams]
     existing = {w.lower() for w in query_terms}
+    project_name = project_dir.name.lower()
     counter: Counter[str] = Counter()
+    doc_freq: Counter[str] = Counter()
+    matched = 0
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
@@ -323,14 +337,29 @@ def _expansion_terms(
         ).lower()
         if not any(term in text for term in query_terms):
             continue
+        matched += 1
+        seen: set[str] = set()
         for anchor in record.get("anchors") or []:
             if str(anchor).lower() in GENERIC_ANCHORS:
                 continue
             for token in _TOKEN_RE.findall(str(anchor)):
                 token = token.lower()
-                if len(token) >= 3 and token not in existing:
-                    counter[token] += 1
-    return [token for token, _count in counter.most_common(limit)]
+                if len(token) < 3 or token in existing:
+                    continue
+                if token in _GENERIC_TOKENS or token == project_name:
+                    continue
+                if token not in seen:
+                    doc_freq[token] += 1
+                    seen.add(token)
+                counter[token] += 1
+    # 出现在超过一半命中记录里的 token 视为泛化，丢弃。
+    cutoff = max(1, matched // 2)
+    ranked = [
+        (token, count) for token, count in counter.items()
+        if doc_freq[token] <= cutoff
+    ]
+    ranked.sort(key=lambda item: (-item[1], item[0]))
+    return [token for token, _count in ranked[:limit]]
 
 
 def _snippet(text: str, needles: list[str], *, before: int = 80, after: int = 140) -> str:

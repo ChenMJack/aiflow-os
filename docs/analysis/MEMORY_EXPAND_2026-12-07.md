@@ -23,10 +23,14 @@
 - 扩展词偏泛：`d8007`、`handoffs`、`architecture`、`firmware`、`common`、`gui` 等，容易把结果拉向泛化路径。
 - 无净提升，当前不值得默认开。
 
+**过滤泛化 token 后复测（2026-12-07）**：加入项目/目录/playbook 停用词和命中记录文档频率阈值后，
+默认仍 **4/6**，`--expand` 仍 **4/6**（p2 命中、p1 丢失）；扩展词仍有 `analysis`、`board`、`md5`、`font`、
+`xdialog` 等噪音。结论不变：保持 opt-in。
+
 ## 3. 结论
 
 1. `recall --expand` 保留为 **opt-in**，默认关闭。
-2. 若要默认开，先做两件事：过滤泛化 token（项目名/目录名/playbook 名），并用更大题集验证。
+2. 泛化 token 过滤已经做了，仍无净提升；下一步若要继续，需要更好的候选选择（rerank/embedding）或更大的题集，而不是继续加词。
 3. 本轮没有加载大模型；在 MemAvailable 低于护栏时不建议引入向量/rerank。
 
 ---
