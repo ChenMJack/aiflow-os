@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from aiflow.core import ledger, paths
 from aiflow.core.result import make_success
@@ -107,6 +108,39 @@ def test_purge_dry_run_and_delete_only_workspaces(tmp_path):
     assert done.ok
     assert not ws.exists()
     assert keep.exists(), "只删 workspaces，不动 company root 其他资产"
+
+
+def test_purge_removes_company_rag_indexes(tmp_path, monkeypatch):
+    company = _company_mod()
+    root = tmp_path / "acme"
+    (root / "workspaces" / "demo_abcd").mkdir(parents=True)
+    vault = tmp_path / "vault"
+    projects = vault / "projects"
+    (projects / "proj").mkdir(parents=True)
+    (projects / "index.yaml").write_text(
+        yaml.safe_dump({
+            "version": 1,
+            "projects": [{"name": "proj", "company": "acme", "code_root": "/tmp/x"}],
+        }),
+        encoding="utf-8",
+    )
+    data = tmp_path / "data"
+    rag = data / "rag_db" / "proj"
+    rag.mkdir(parents=True)
+    (rag / "chunk").write_text("x", encoding="utf-8")
+    monkeypatch.setattr("aiflow.core.paths.DATA_DIR", data)
+
+    dry = company.purge_company_data(
+        str(root), yes=False, company="acme", vault_root=vault,
+    )
+    assert dry.ok, dry.to_dict()
+    assert dry.data["rag_would_delete"] == ["proj"]
+
+    done = company.purge_company_data(
+        str(root), yes=True, company="acme", vault_root=vault, confirm="acme",
+    )
+    assert done.ok, done.to_dict()
+    assert not rag.exists()
 
 
 def test_purge_rejects_dangerous_paths(tmp_path):

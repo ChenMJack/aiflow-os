@@ -17,6 +17,45 @@ def _vault(tmp_path):
     return vault
 
 
+def test_known_code_prefers_newest_code_map(tmp_path):
+    from aiflow.tools.memory_store import known_code
+
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="code-map", summary="old map",
+        anchors=["old.c:1"], vault_root=vault,
+    ).ok
+    assert append_memory(
+        "proj", type="code-map", summary="new map",
+        anchors=["new.c:1"], vault_root=vault,
+    ).ok
+    path = memory_path("proj", vault_root=vault)
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    by_summary = {r["summary"]: r for r in lines}
+    by_summary["old map"]["created_at"] = "2026-01-01T00:00:00+08:00"
+    by_summary["new map"]["created_at"] = "2026-12-07T00:00:00+08:00"
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in lines) + "\n", encoding="utf-8")
+
+    items = known_code("proj", vault_root=vault)
+    assert items[0]["anchor"] == "new.c:1"
+
+
+def test_backfill_parses_code_map_sections(tmp_path):
+    from aiflow.tools.memory_store import backfill_memory, known_code
+
+    vault = _vault(tmp_path)
+    knowledge = vault / "projects" / "proj" / "knowledge"
+    knowledge.mkdir(parents=True, exist_ok=True)
+    (knowledge / "code-map.md").write_text(
+        "## src/uart.c:42\n\nuart_init sets baud rate.\n", encoding="utf-8",
+    )
+
+    r = backfill_memory("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    items = known_code("proj", vault_root=vault)
+    assert any(item["anchor"] == "src/uart.c:42" for item in items)
+
+
 def test_known_code_collects_file_anchors(tmp_path):
     from aiflow.tools.memory_store import known_code
 

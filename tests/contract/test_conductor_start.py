@@ -710,6 +710,7 @@ def test_stage_finish_writes_compact_memory(tmp_path):
     assert record["stage"] == "scope"
     assert record["type"] == "summary"
     assert record["summary"]
+    assert any("architecture-scope.md" in a for a in record["anchors"])
 
 
 def test_stage_finish_report_with_frontmatter_does_not_duplicate(tmp_path):

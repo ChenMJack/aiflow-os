@@ -102,6 +102,17 @@ def test_resume_shows_known_code_and_thinking_profile(tmp_path):
     assert out.data["pointers"]["thinking_profile"] == str(profile)
 
 
+def test_resume_reads_gbk_summary(tmp_path):
+    vault = _setup(tmp_path)
+    _state_with_task(vault)
+    summary = vault / "projects" / "proj" / "handoffs" / "T-1" / "summary.md"
+    summary.write_bytes("# 摘要\n\n中文内容\n".encode("gbk"))
+
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    assert "中文内容" in out.data["summary"]
+
+
 def test_resume_without_active_task_is_ok(tmp_path):
     vault = _setup(tmp_path)
     out = resume_project("proj", vault_root=vault)

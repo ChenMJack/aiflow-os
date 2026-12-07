@@ -1374,7 +1374,7 @@ def conductor_stage_finish(
                 type=type_by_stage.get(stage_id, "summary"),
                 summary=compact_summary(text_for_memory)
                 or f"stage {stage_id} finished ({status})",
-                anchors=[stage_id, *[str(x) for x in (evidence or [])]],
+                anchors=[stage_id, *artifacts, *[str(x) for x in (evidence or [])]],
                 task=task_id,
                 stage=stage_id,
                 role=role,

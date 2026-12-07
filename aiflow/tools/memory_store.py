@@ -17,6 +17,7 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from aiflow.core.textio import read_text_fallback
 from aiflow.core.paths import default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -93,7 +94,7 @@ def _read_records(path: Path) -> list[dict]:
     if not path.is_file():
         return []
     records: list[dict] = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in read_text_fallback(path).splitlines():
         line = line.strip()
         if not line:
             continue
@@ -253,9 +254,10 @@ def known_code(project: str, *, vault_root: str | Path | None = None, limit: int
     ordered = sorted(
         records,
         key=lambda r: (
-            0 if str(r.get("type") or "") == "code-map" else 1,
+            1 if str(r.get("type") or "") == "code-map" else 0,
             str(r.get("created_at") or ""),
         ),
+        reverse=True,
     )
     out: list[dict] = []
     seen: set[str] = set()
@@ -537,6 +539,24 @@ def _type_for(name: str) -> str:
     return "summary"
 
 
+_CODE_ANCHOR_RE = re.compile(
+    r"[A-Za-z0-9_./\\-]+\.(?:c|h|cc|cpp|hpp|py|go|rs|java|js|ts)(?::\d+(?:-\d+)?)?"
+)
+_SYMBOL_ANCHOR_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]{2,})\s*\(")
+_SKIP_SYMBOLS = {"if", "for", "while", "switch", "return", "sizeof", "catch"}
+
+
+def _code_anchors(text: str) -> list[str]:
+    anchors: list[str] = []
+    for match in _CODE_ANCHOR_RE.findall(text or ""):
+        anchors.append(match)
+    for match in _SYMBOL_ANCHOR_RE.finditer(text or ""):
+        name = match.group(1)
+        if name.lower() not in _SKIP_SYMBOLS:
+            anchors.append(name)
+    return list(dict.fromkeys(anchors))
+
+
 def backfill_memory(
     project: str,
     *,
@@ -549,7 +569,7 @@ def backfill_memory(
         return _failure(err)
     assert project_dir is not None
 
-    candidates: list[tuple[Path, str, str, str, str]] = []
+    candidates: list[tuple[Path, str, str, str, str, list[str]]] = []
     handoffs = project_dir / "handoffs"
     if handoffs.is_dir():
         for task_dir in sorted(p for p in handoffs.iterdir() if p.is_dir()):
@@ -557,16 +577,16 @@ def backfill_memory(
                 if path.name in {"packet.md", "task.md"}:
                     continue
                 candidates.append(
-                    (path, _type_for(path.name), path.read_text(encoding="utf-8", errors="replace"),
-                     task_dir.name, path.stem)
+                    (path, _type_for(path.name), read_text_fallback(path),
+                     task_dir.name, path.stem, [])
                 )
 
     requirements = project_dir / "requirements"
     if requirements.is_dir():
         for path in sorted(requirements.glob("*.md")):
             candidates.append(
-                (path, "summary", path.read_text(encoding="utf-8", errors="replace"),
-                 "", "requirement")
+                (path, "summary", read_text_fallback(path),
+                 "", "requirement", [])
             )
 
     for sub, stage in (
@@ -578,29 +598,37 @@ def backfill_memory(
         if base.is_dir():
             for path in sorted(base.glob("*.md")):
                 candidates.append(
-                    (path, "summary", path.read_text(encoding="utf-8", errors="replace"),
-                     "", stage)
+                    (path, "summary", read_text_fallback(path),
+                     "", stage, [])
                 )
 
     decisions = project_dir / "knowledge" / "decisions.md"
     if decisions.is_file():
-        text = decisions.read_text(encoding="utf-8", errors="replace")
+        text = read_text_fallback(decisions)
         _fm, body = _split_frontmatter(text)
         for title, section in _sections(body):
-            candidates.append((decisions, "decision", section, "", title or "decisions"))
+            candidates.append(
+                (decisions, "decision", section, "", title or "decisions", [])
+            )
 
     code_map = project_dir / "knowledge" / "code-map.md"
     if code_map.is_file():
-        candidates.append(
-            (code_map, "summary", code_map.read_text(encoding="utf-8", errors="replace"),
-             "", "code-map")
-        )
+        text = read_text_fallback(code_map)
+        _fm, body = _split_frontmatter(text)
+        sections = _sections(body) or [(code_map.stem, body)]
+        for title, section in sections:
+            extra = _code_anchors(section)
+            if _looks_like_code(title):
+                extra = [title, *extra]
+            candidates.append(
+                (code_map, "code-map", section, "", title or "code-map", extra)
+            )
 
     written = 0
     skipped = 0
     errors: list[str] = []
     records: list[dict] = []
-    for path, mem_type, text, task_hint, stage_hint in candidates:
+    for path, mem_type, text, task_hint, stage_hint, extra_anchors in candidates:
         fm, body = _split_frontmatter(text)
         summary = compact_summary(body)
         if not summary:
@@ -614,7 +642,7 @@ def backfill_memory(
             project,
             type=mem_type,
             summary=summary,
-            anchors=[path.name, stage, *evidence],
+            anchors=[path.name, stage, *evidence, *extra_anchors],
             task=task,
             stage=stage,
             role=role,

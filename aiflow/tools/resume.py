@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+from aiflow.core.textio import read_text_fallback
 from aiflow.core.paths import default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -42,7 +43,7 @@ def _read_summary(project_dir: Path, task: str) -> tuple[Path | None, str]:
     if task:
         path = project_dir / "handoffs" / task / "summary.md"
         if path.is_file():
-            return path, compact_summary(path.read_text(encoding="utf-8", errors="replace"), 900)
+            return path, compact_summary(read_text_fallback(path), 900)
     handoffs = project_dir / "handoffs"
     if handoffs.is_dir():
         for task_dir in sorted(
@@ -53,12 +54,12 @@ def _read_summary(project_dir: Path, task: str) -> tuple[Path | None, str]:
             path = task_dir / "summary.md"
             if path.is_file():
                 return path, compact_summary(
-                    path.read_text(encoding="utf-8", errors="replace"), 900
+                    read_text_fallback(path), 900
                 )
     project_md = project_dir / "PROJECT.md"
     if project_md.is_file():
         return project_md, compact_summary(
-            project_md.read_text(encoding="utf-8", errors="replace"), 900
+            read_text_fallback(project_md), 900
         )
     return None, ""
 
@@ -96,7 +97,7 @@ def _handoff_notes(project_dir: Path, task: str) -> list[tuple[str, str]]:
         if not path.is_file():
             continue
         out.append((name, compact_summary(
-            path.read_text(encoding="utf-8", errors="replace"), 220
+            read_text_fallback(path), 220
         )))
     return out
 

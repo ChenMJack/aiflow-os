@@ -186,3 +186,15 @@ def test_load_model_prefers_models_dir(tmp_path, monkeypatch):
     embedder._load_model()
 
     assert calls == [(str(local), "cpu")]
+
+
+def test_load_model_refuses_implicit_download(tmp_path, monkeypatch):
+    """缺模型时默认不联网下载；必须显式 AIFLOW_RAG_ALLOW_DOWNLOAD=1。"""
+    pytest.importorskip("sentence_transformers")
+    embedder = _mod()
+    monkeypatch.setenv("AIFLOW_RAG_MIN_FREE_MB", "0")
+    monkeypatch.delenv("AIFLOW_RAG_ALLOW_DOWNLOAD", raising=False)
+    monkeypatch.setattr("aiflow.core.rag_env.find_rag_model", lambda: None)
+
+    with pytest.raises(RuntimeError, match="拒绝加载"):
+        embedder._load_model()

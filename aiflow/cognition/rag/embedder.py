@@ -112,31 +112,37 @@ def _load_model() -> Any:
     except Exception:  # noqa: BLE001 - thread cap is best-effort
         pass
 
-    # 优先检查离线模型目录（与 doctor 的 MODELS_DIR 同源）
+    # 本地模型优先（MODELS_DIR 与 ~/.aiflow/models 同源解析）
     from aiflow.core.paths import MODELS_DIR
+    from aiflow.core.rag_env import find_rag_model
 
-    local_model = MODELS_DIR / "bge-m3"
-    
-    # 如果本地没有，使用阿里云 ModelScope (魔搭) 高速下载
-    if not local_model.exists():
+    model_path = find_rag_model()
+    if model_path is None:
+        # 默认不联网；只有显式 AIFLOW_RAG_ALLOW_DOWNLOAD=1 才允许下载。
+        if os.environ.get("AIFLOW_RAG_ALLOW_DOWNLOAD") != "1":
+            raise RuntimeError(
+                "bge-m3 模型未找到；为避免意外联网/数 GB 下载，已拒绝加载。"
+                "请用安装器安装离线模型，或显式设置 AIFLOW_RAG_ALLOW_DOWNLOAD=1 后再重试。"
+            )
+        local_model = MODELS_DIR / "bge-m3"
         try:
             from modelscope import snapshot_download
-            print("⏳ 正在使用 ModelScope (国内极速) 下载 bge-m3 模型...")
+            print("⏳ 已显式允许下载：正在使用 ModelScope 下载 bge-m3 模型...")
             local_model.parent.mkdir(parents=True, exist_ok=True)
             local_model.mkdir(parents=True, exist_ok=True)
-            snapshot_download('BAAI/bge-m3', local_dir=str(local_model))
+            snapshot_download("BAAI/bge-m3", local_dir=str(local_model))
         except ImportError:
             print("⚠️ 未安装 modelscope，回退到 HuggingFace 镜像下载...")
             os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
         except Exception as e:
             print(f"⚠️ ModelScope 下载失败: {e}，回退到 HuggingFace 镜像...")
             os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-
-    if local_model.exists():
-        return SentenceTransformer(str(local_model), device="cpu")
-    
-    # 兜底
-    return SentenceTransformer("BAAI/bge-m3", device="cpu")
+        model_path = find_rag_model()
+        if model_path is None:
+            raise RuntimeError(
+                "bge-m3 下载后仍未找到模型；请检查网络/安装器，或改用词法 recall。"
+            )
+    return SentenceTransformer(str(model_path), device="cpu")
 
 
 def get_model() -> Any:

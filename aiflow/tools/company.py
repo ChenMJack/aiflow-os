@@ -158,6 +158,16 @@ def purge_company_data(
             )
 
     vault_names = [path.name for _, path in vault_targets]
+    rag_targets: list[Path] = []
+    if company:
+        from aiflow.core.paths import DATA_DIR
+
+        for name in vault_names:
+            for suffix in ("", "_memory", "_datasheet"):
+                candidate = DATA_DIR / "rag_db" / f"{name}{suffix}"
+                if candidate.is_dir():
+                    rag_targets.append(candidate)
+    rag_names = [p.name for p in rag_targets]
     if company and yes and confirm != company:
         return make_failure(
             "company_purge",
@@ -181,6 +191,7 @@ def purge_company_data(
                 "company": company,
                 "vault_root": str(_vault_root(vault_root)),
                 "vault_would_delete": vault_names,
+                "rag_would_delete": rag_names,
                 "confirmed": False,
             },
         )
@@ -190,6 +201,8 @@ def purge_company_data(
     for _, path in vault_targets:
         if path.is_dir():
             shutil.rmtree(path)
+    for path in rag_targets:
+        shutil.rmtree(path)
     if company and index is not None and projects_dir is not None:
         removed = {path.name for _, path in vault_targets}
         index["projects"] = [
@@ -213,6 +226,7 @@ def purge_company_data(
             "company": company,
             "vault_root": str(_vault_root(vault_root)),
             "vault_deleted": vault_names,
+            "rag_deleted": rag_names,
             "confirmed": bool(company and confirm == company),
         },
     )

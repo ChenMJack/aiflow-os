@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 
 from aiflow.core.handoff_gate import read_frontmatter
+from aiflow.core.textio import read_text_fallback
 from aiflow.core.paths import DATA_DIR, TOOL_ROOT, workspace_dir_for, default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -330,7 +331,7 @@ def _expansion_terms(
     doc_freq: Counter[str] = Counter()
     matched = 0
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = read_text_fallback(path).splitlines()
     except OSError:
         return []
     for line in lines:
@@ -513,7 +514,7 @@ def _memory_records(project_dir: Path) -> list[dict]:
     if not path.is_file():
         return []
     records: list[dict] = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in read_text_fallback(path).splitlines():
         line = line.strip()
         if not line:
             continue
