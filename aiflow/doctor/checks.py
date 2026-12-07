@@ -141,6 +141,27 @@ def check_local(report: DoctorReport) -> None:
     else:
         report.add("rag_deps", "info", env["message"])
 
+    # ==== write guard 安装状态（零写入闭环）====
+    try:
+        from aiflow.tools.hooks import status as hooks_status
+
+        hs = hooks_status()
+        data = hs.data or {}
+        if data.get("installed") and data.get("script_exists"):
+            report.add("write_guard", "ok", f"installed; policy {data.get('policy')}")
+        elif data.get("installed"):
+            report.add(
+                "write_guard", "warn",
+                "installed but script missing; run `aiflow hooks install --yes`",
+            )
+        else:
+            report.add(
+                "write_guard", "info",
+                "not installed; zero-write is best-effort only (optional: `aiflow hooks install --yes`)",
+            )
+    except Exception as e:  # noqa: BLE001 - doctor must not break on hook status
+        report.add("write_guard", "info", f"cannot check write guard: {e}")
+
     # ==== Windows 专项检查（阶段 11.5）====
     if platform.system() == "Windows":
         # 1. 检查 setuptools (Python 3.12 venv 默认缺失)

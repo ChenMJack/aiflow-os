@@ -20,6 +20,13 @@ def test_env_checks_use_info_status():
         assert states[name] == "info", f"{name} 应为 info，实际 {states[name]}"
 
 
+def test_write_guard_status_is_reported():
+    r = run_doctor()
+    states = _item_states(r)
+    assert "write_guard" in states
+    assert states["write_guard"] in {"ok", "info", "warn"}
+
+
 def test_info_does_not_break_ok():
     r = DoctorReport()
     r.add("python", "ok", "Python 3.11")

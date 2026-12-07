@@ -761,12 +761,13 @@ def test_guard_bypass_audits_allowed_write_after_denial(tmp_path):
 
 # ---------- hook 命令的平台入口（Windows 无 python3） ----------
 
-def test_hook_command_posix_uses_python3(tmp_path):
+def test_hook_command_posix_uses_absolute_python(tmp_path):
+    exe = "/usr/bin/python3"
     cmd = hooks_tool._command(
         tmp_path / "write_guard.py", tmp_path / "write-policy.json",
-        os_name="posix",
+        os_name="posix", python_exe=exe,
     )
-    assert cmd.startswith("python3 -I ")
+    assert cmd.startswith(exe + " -I ")
     assert "--policy" in cmd
 
 

@@ -79,19 +79,18 @@ def _command(
 ) -> str:
     """生成 hook 命令。
 
-    POSIX 继续用 PATH 上的 `python3`（可移动、无需写死 runtime 路径）；
-    Windows 没有 `python3`（绿色 runtime 只有 `python.exe`），必须用当前
-    解释器的绝对路径，否则 write guard 会静默失效。
+    两个平台都用当前解释器的绝对路径：POSIX 若只写 `python3`，运行时没有
+    该名字时 write guard 会静默失效；绿色纯净版/Windows 尤其明显。
     """
     name = os_name or os.name
+    exe = python_exe or sys.executable or "python3"
     if name == "nt":
-        exe = python_exe or sys.executable
         # list2cmdline 按 cmd.exe 规则给含空格的路径加引号。
         return subprocess.list2cmdline([
             exe, "-I", str(script), "--policy", str(policy),
         ])
     return (
-        f"python3 -I {shlex.quote(str(script))} "
+        f"{shlex.quote(exe)} -I {shlex.quote(str(script))} "
         f"--policy {shlex.quote(str(policy))}"
     )
 
