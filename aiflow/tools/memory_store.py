@@ -210,7 +210,9 @@ def append_memory(
     record["hash"] = _record_hash(record)
 
     existing = _read_records(path)
-    hashes = {str(r.get("hash") or "") for r in existing}
+    # 只让 active 记录参与 hash 去重：superseded 是历史，不应阻塞重建/重新确认。
+    active_existing = [r for r in existing if _is_active(r)]
+    hashes = {str(r.get("hash") or "") for r in active_existing}
     if record["hash"] in hashes:
         return make_success(
             TOOL_NAME,
@@ -219,9 +221,7 @@ def append_memory(
     if dedupe_summary:
         summary_key = _norm_summary(record["summary"])
         task_key = record["task"]
-        for old in existing:
-            if not _is_active(old):
-                continue
+        for old in active_existing:
             if str(old.get("task") or "").strip() != task_key:
                 continue
             if _norm_summary(old.get("summary")) == summary_key:

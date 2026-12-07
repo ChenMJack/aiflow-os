@@ -387,6 +387,7 @@ review_at: 2027-02-26
 - **✅ 生命周期（P1，已实现 2026-12-05）**：`review_at` 默认（decision/risk +90 天，其余 +180 天）；
   `aiflow project memory supersede --id <id> [--by <id>] [--reason ...] [--yes]` 标记 superseded（默认 dry-run）；
   `aiflow project memory due --project <p>` 列出到期；`recall`/`resume`/`brief`/向量索引默认跳过 superseded。
+  hash 去重只看 active 记录；superseded 不阻塞重建或重新确认（2026-12-07）。
   冲突检测/合并仍待做；导出/清理沿用 §4.8。
 - **✅ 体检（2026-12-07）**：`aiflow project memory doctor --project <p>` 只读输出数量/类型/到期/重复摘要/共享锚点，
   以及 RAG 模型/索引/MemAvailable 护栏状态；不加载模型，可作为“是否该跑 `memory index`/`recall --rag`”的前置判断。

@@ -227,6 +227,32 @@ def test_duplicate_hash_is_skipped(tmp_path):
     assert len(lines) == 1
 
 
+def test_superseded_hash_does_not_block_rebuild(tmp_path):
+    from aiflow.tools.memory_store import supersede_memory
+
+    vault = _vault(tmp_path)
+    kwargs = dict(
+        type="code-map", summary="uart map", anchors=["uart.c:1"],
+        task="T-1", vault_root=vault,
+    )
+    first = append_memory("proj", **kwargs)
+    assert first.ok and first.data["skipped"] is False
+    sid = first.data["record"]["id"]
+    assert supersede_memory(
+        "proj", sid, reason="rebuild", vault_root=vault, dry_run=False,
+    ).ok
+
+    again = append_memory("proj", **kwargs)
+    assert again.ok and again.data["skipped"] is False
+    records = [
+        json.loads(line)
+        for line in memory_path("proj", vault_root=vault).read_text(encoding="utf-8").splitlines()
+    ]
+    assert len([
+        r for r in records if str(r.get("status") or "active") != "superseded"
+    ]) == 1
+
+
 def test_invalid_type_and_missing_project(tmp_path):
     vault = _vault(tmp_path)
     bad = append_memory("proj", type="nope", summary="x", vault_root=vault)
