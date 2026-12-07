@@ -28,6 +28,7 @@
 | 构建/部署/调试/RAG | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md` | `docs/environment.md`、`docs/WINDOWS.md` |
 | 部署前预检/policy/半部署 | `docs/DEPLOY_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/DECISIONS.md` ADR-092 |
 | 路线/优先级/后置项 | `docs/EVOLUTION.md`、`docs/FUTURE_BACKLOG.md` | `docs/DECISIONS.md`、`docs/STATUS.md` §7 |
+| 个人目标/场景/验收/测试纪律 | `docs/PERSONAL_USE_SPEC.md` | `docs/STATUS.md` §7、`docs/EVOLUTION.md` §4.4 |
 | 安装/绿色纯净版/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
 | 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
 | 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`docs/ARCHITECTURE.md` §4 |
@@ -85,6 +86,7 @@
 | 路线/阶段/gate | `docs/EVOLUTION.md` | `STATUS` 只写当前和下一步 |
 | ADR/决策 | `docs/DECISIONS.md` | 标 active/superseded |
 | 角色/剧本/vault schema | `docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`、`docs/schema/` | 不重复定义 |
+| 个人使用场景/验收/开发测试纪律 | `docs/PERSONAL_USE_SPEC.md` | 其他文档只引用 |
 
 ---
 

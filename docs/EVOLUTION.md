@@ -255,6 +255,19 @@ conductor 作为 CC skill 是对的（保住灵活性，ADR-047）；但不能�
 
 ---
 
+## 4.4 个人路线收敛（2026-12-07）
+
+> 目的：停止“按菜单加功能”，回到个人使用价值。
+
+- **单一规格**：`docs/PERSONAL_USE_SPEC.md`（场景/验收/非目标/开发测试纪律）。
+- **Now**：验证 memory-first（新对话靠 `resume`/`known_code`/thinking-profile 接上）；只跑便宜测试，不加功能。
+- **Next**：`d8007-real` 真实日更 1–2 周，记录四指标（隔天恢复/重复解释/handoff 复用/零写入）；这是继续加功能的 gate。
+- **Later**：datasheet RAG 用真实 PDF 验收；Linux 发布包重建；多 harness/UI 按真实摩擦决定。
+- **Not now**：code RAG（CPU 太慢）、更多角色/剧本、harness 扩张、自动记忆捕获、重 UI。
+- **纪律**：新想法先写 `docs/FUTURE_BACKLOG.md`，再判断现在做/以后做；真实项目/子子孙孙对话只在 milestone 做，先写假设与指标。
+
+---
+
 ## 5. 每条路线服务谁（R-Meta-1）
 
 | 路线 | 服务阶段 | 主要角色/剧本 |
