@@ -20,7 +20,7 @@
 
 | 你要做什么 | 先读 | 再按需读 |
 |---|---|---|
-| 改 aiflow 代码/契约 | `ARCHITECTURE.md`、`CONVERSATION_RULES.md` §0/§2/§3 | `TESTING.md`、对应模块的 `docs/*.md` |
+| 改 aiflow 代码/契约 | `../ARCHITECTURE.md`、`../CONVERSATION_RULES.md` §0/§2/§3 | `../TESTING.md`、对应模块的 `docs/*.md` |
 | 改 conductor/角色/剧本 | `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md` | `docs/VAULT.md`、`docs/DECISIONS.md` |
 | 改 state/handoff/记忆/vault | `docs/VAULT.md`、`docs/STATUS.md` §0 | `docs/schema/*.schema.yaml`、`docs/DECISIONS.md` |
 | 新公司/新项目接入 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` | `docs/PROFILES.md`、`docs/environment.md` |
@@ -31,7 +31,7 @@
 | 个人目标/场景/验收/测试纪律 | `docs/PERSONAL_USE_SPEC.md` | `docs/STATUS.md` §7、`docs/EVOLUTION.md` §4.4 |
 | 安装/绿色纯净版/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
 | 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
-| 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`docs/ARCHITECTURE.md` §4 |
+| 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`../ARCHITECTURE.md` §4 |
 | 查规则来源/优先级 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` | `aiflow rules show --project <p>` |
 | 查/加角色 skill | `docs/ROLES.md` §1.1、`docs/COMPANY_CONTEXT_MODEL.md` | `aiflow skills list/resolve` |
 | 测试/真实使用/子 CC/孙 CC/重载握手 | `docs/REAL_USE_TEST.md` | `docs/STATUS.md` §3、`docs/EVOLUTION.md` 附录 |
@@ -64,14 +64,14 @@
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
 | 公司规则/公司记忆/rules stage/个人默认/rules show/company init/规则检查器 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
-| 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`TESTING.md` |
+| 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`../TESTING.md` |
 | 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |
 | 使用体验/CC 选路/紧凑索引/可视化/安装器/记忆索引/多 harness | `docs/EVOLUTION.md` §4.1/§4.2、`docs/UI_WORKBENCH.md` §9.1、`docs/PORTABLE_DISTRIBUTION.md` §11 | `docs/PLAYBOOKS.md` §2.1、`docs/ROLES.md` §1.2、`docs/FUTURE_BACKLOG.md` §2.1、`docs/DECISIONS.md` ADR-094 |
 | GitHub release/安装器默认 RAG 源/镜像测速 | `docs/PORTABLE_DISTRIBUTION.md` §12、`docs/STATUS.md` §7 | `docs/EVOLUTION.md` §4.2 |
 | ADR/决策/被取代 | `docs/DECISIONS.md` |
 | 新公司/接管/文档分析 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` |
 | 扩展/adapter/行业包/pack | `docs/extending.md`、`packs/` |
-| 安全/无痕/policy/不可逆 | `ARCHITECTURE.md`、`CONVERSATION_RULES.md` |
+| 安全/无痕/policy/不可逆 | `../ARCHITECTURE.md`、`../CONVERSATION_RULES.md` |
 
 ---
 
@@ -80,8 +80,8 @@
 | 内容 | 唯一位置 | 其他文档只引用 |
 |---|---|---|
 | 当前状态/基线/下一步 | `docs/STATUS.md` §0/§3/§7 | 不再复制测试数字/阶段结论 |
-| 开发/使用规则、执行边界、停止规则 | `CONVERSATION_RULES.md` | `CLAUDE.md` 只放摘要+链接 |
-| 架构分层/五条红线 | `ARCHITECTURE.md` | 不再复制红线全文 |
+| 开发/使用规则、执行边界、停止规则 | `../CONVERSATION_RULES.md` | `CLAUDE.md` 只放摘要+链接 |
+| 架构分层/五条红线 | `../ARCHITECTURE.md` | 不再复制红线全文 |
 | 产品形态/为什么/不做什么 | `docs/BLUEPRINT.md` + `docs/WHAT_IT_IS.md` | 冲突先问指挥官 |
 | 路线/阶段/gate | `docs/EVOLUTION.md` | `STATUS` 只写当前和下一步 |
 | ADR/决策 | `docs/DECISIONS.md` | 标 active/superseded |
@@ -104,8 +104,8 @@
 1. 指挥官本轮明确指令。
 2. `docs/WHAT_IT_IS.md`（宪法）。
 3. `docs/BLUEPRINT.md`（产品）。
-4. `ARCHITECTURE.md`（红线/原则）。
-5. `CONVERSATION_RULES.md`。
+4. `../ARCHITECTURE.md`（红线/原则）。
+5. `../CONVERSATION_RULES.md`。
 6. 其他文档。
 
 发现冲突 → 先报告，不擅自改；由指挥官决定后，只改“唯一事实源”，其他引用跟随。

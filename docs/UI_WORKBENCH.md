@@ -1,8 +1,7 @@
-# UI 工作台与角色工作流可视化（草案）
+# UI 工作台与角色工作流可视化
 
-> 层级：L2 计划｜状态：✅ P0-P4 已实现（2026-12-03）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> 层级：L2 操作｜状态：✅ P0-P4 已实现（2026-12-03）；残项见 `docs/STATUS.md` §5｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
-> 本文是讨论稿，不是已批准实现；决策落定后再写 ADR。
 
 ---
 

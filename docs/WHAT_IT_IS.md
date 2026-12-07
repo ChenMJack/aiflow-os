@@ -45,7 +45,7 @@
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback；
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目的 `.gitignore`；
 - 不改全局 `pip.conf`/终端环境；
-- **全局写入仅限**：`~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `defaults.yaml`、`policy.global.yaml`）；`~/.claude.json` 的 MCP 条目；可选 `~/.claude/skills/`。均 opt-in、可卸载。
+- **全局写入白名单唯一源**：`ARCHITECTURE.md` §3（本文不复制）。
 
 ### 4. 知识外置
 

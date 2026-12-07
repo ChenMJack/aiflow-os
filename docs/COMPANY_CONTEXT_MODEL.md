@@ -1,10 +1,9 @@
-# 公司项目的规则、记忆与角色 Skill 模型（草案）
+# 公司项目的规则、记忆与角色 Skill 模型
 
-> 层级：L2 计划｜状态：✅ P0-P4 已实现（2026-12-02）｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
+> 层级：L2 操作｜状态：✅ P0-P4 已实现（2026-12-02）；残项见 `docs/STATUS.md` §5｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`CONVERSATION_RULES.md`、`docs/VAULT.md`
 > 目的：回答两件事：
 > 1. 为什么开发 aiflow 时，新对话经常不按 CLAUDE.md/对话规则走？
 > 2. 去一个新公司用 aiflow 时，公司规则、项目记忆、角色 skill、个人默认偏好该怎么分层和落地？
-> 本文是分析/计划稿，不是已批准实现。
 
 ---
 

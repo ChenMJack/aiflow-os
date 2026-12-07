@@ -19,7 +19,7 @@
 - 已有项目：分析/开发阶段未授权零写入。
 - 新建项目：`scaffold` 显式授权 + dry-run + manifest + rollback。
 - 不建 `.aiflow/`、`.mcp.json`、项目 `CLAUDE.md`；不改公司项目 `.gitignore`。
-- 不改全局 `pip.conf`/终端环境；全局写入仅限 `~/.aiflow/` 下的配置/策略/默认值/token/pid/备份（含 `defaults.yaml`、`policy.global.yaml`）、`~/.claude.json` 的 MCP 条目、可选 `~/.claude/skills/`；均 opt-in、可卸载。
+- 不改全局 `pip.conf`/终端环境；**全局写入白名单唯一源**见 `ARCHITECTURE.md` §3（本文不复制）。
 - **判断标准**：这次改动是否在用户的项目里留下未授权痕迹？是 → 停下报告。
 
 ### R-Meta-3｜证据优先
@@ -75,18 +75,9 @@
 
 ## 一、接手顺序（下一个对话）
 
-1. 读 `docs/BLUEPRINT.md`（L0）。
-2. 读 `docs/STATUS.md`（**§0 当前态 vs 目标态**、当前断点/Phase -1）。
-3. 读 `ARCHITECTURE.md`（分层/红线）。
-4. 读 `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/VAULT.md`（按任务）。
-5. 跑 sanity check：
-   - 关键文件存在；
-   - `git status --porcelain` 干净（除预期）；
-   - `pytest -q` 基线（STATUS 记录）；
-   - `aiflow serve --check` 10 工具；
-   - STATUS 的测试数与实际一致。
-6. 发现不一致 → 先报告，不擅自改。
-7. 写本轮计划，问指挥官做哪一项。
+**唯一源**：`docs/READING_MAP.md` §0。摘要：`CLAUDE.md` → `READING_MAP` → `STATUS.md` §0/§1.0/§3/§7 → 任务相关 1–3 份；不要先扫全仓库/archive/analysis。个人场景与验收见 `docs/PERSONAL_USE_SPEC.md`。
+
+sanity check：关键文件存在、`git status --porcelain` 干净（除预期）、`scripts/test.sh full` 与 STATUS 基线一致、`aiflow serve --check` 10 工具。发现不一致 → 先报告，不擅自改。
 
 **读完一句话总结“读懂了什么”，再动手。**
 

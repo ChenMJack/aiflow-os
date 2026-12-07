@@ -369,4 +369,4 @@ next:
 
 ---
 
-_最后更新：2026-12-02｜v4.2：7 条剧本已落地；确认 `feature_development_reviewed` 为第 7 条文件，`career_learning` 由 Career CLI 承载。_
+_最后更新：2026-12-07｜vault 共 8 条剧本（含 `small_change`）；`career_learning` 由 Career CLI 承载。_

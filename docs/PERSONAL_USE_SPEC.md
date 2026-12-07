@@ -46,12 +46,9 @@
 4. **单一状态源**：状态/基线/下一步只看 `docs/STATUS.md`；路线只看 `docs/EVOLUTION.md`；本文只写“个人要什么/怎么验收”。
 5. **新对话先读**：`PERSONAL_USE_SPEC.md` → `STATUS.md` §1/§3/§7 → `thinking-profile.md` → `resume`/`recall` → 才扫代码。
 
-## 6. 当前路线（2026-12-07）
+## 6. 当前路线
 
-- **Now**：验证 memory-first（新对话是否能靠 resume/known_code 接上）；只跑便宜测试，不加功能。
-- **Next**：在 d8007-real 真实日更 1–2 周，记录四指标；这是继续加功能的 gate。
-- **Later**：datasheet RAG 用真实 PDF 验收；Linux 发布包重建；其它 harness/UI 按真实摩擦决定。
-- **Not now**：code RAG（CPU 太慢）、更多角色/剧本、harness 扩张、自动记忆捕获、重 UI。
+当前 Now/Next/Not now **只看** `docs/EVOLUTION.md` §4.4；本文只定个人场景与验收，不复制路线。
 
 ---
 
