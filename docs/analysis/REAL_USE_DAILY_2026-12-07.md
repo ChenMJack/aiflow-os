@@ -70,7 +70,9 @@ A 的 Day1 含一次“子 agent 被写守卫拦下 → 主 CC 应用 patch + bu
 - **target build**：`aiflow build --target` exit 0；产物 `build-target/D8007.bin`，4,053,168 B，md5 `7834f587cb1abffd82baa79f15225960`，ELF 64-bit ARM aarch64。
 - **lab 本地提交**：`3620602 feat(winOtherSetMenu): wrap KEY_DOWN from last to first item`（4 files, +22；未 push）。
 - **交接**：`handoffs/T-CHANGE-20261207110455/git-notes.md`（handoff add，status done）记录 commit、host/target build、未部署/未 push、上板待授权。
-- **未做**：部署、重启、上板、push；需要用户单独授权。
+- **部署（用户授权后执行）**：2026-12-07 11:35:56 上传并重启 `main_application`；远端 md5 `7834f587…` 已核对；服务 active/running，MainPID 38298，NRestarts=0。旧进程 stop-sigterm 超时被 KILL 后新进程正常启动（旧固件不处理 SIGTERM）。
+- **备份/回滚**：`/userdata/D8007/Firmware/D8007.bin.bak-20261207-113508`（旧 md5 `3e58c5e2…`）；回滚命令见 `deploy-notes.md`。
+- **未做**：人工 AC1–AC5 按键验收（需在设备上执行）、push。
 - 旧 target 产物 md5 `3e58c5e2…`（12-03 KEY_UP 版本）已被本次 `7834f587…` 取代。
 
 ## 7. 证据路径
