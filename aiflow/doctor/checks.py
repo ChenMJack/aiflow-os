@@ -27,6 +27,7 @@ from typing import Any
 
 from aiflow.core.proc import run_capture
 from aiflow.core.profile import load_profile
+from aiflow.core.datasheets import datasheet_index_status, find_datasheets
 from aiflow.core.rag_env import rag_environment
 
 
@@ -261,6 +262,27 @@ def check_project(report: DoctorReport, profile_path: str | Path) -> None:
     except Exception as e:
         report.add("profile", "fail", str(e))
         return
+
+    try:
+        pdfs = find_datasheets(
+            prof.root, extra_dirs=[Path(prof.workspace_dir) / "references"],
+        )
+    except Exception:  # noqa: BLE001 - discovery must not break doctor
+        pdfs = []
+    if pdfs:
+        index = datasheet_index_status(prof.name)
+        if index.get("present"):
+            report.add(
+                "rag_datasheet", "ok",
+                f"{len(pdfs)} PDF datasheet(s); index "
+                f"{index.get('files', 0)} file(s)/{index.get('pages', 0)} pages",
+            )
+        else:
+            report.add(
+                "rag_datasheet", "info",
+                f"{len(pdfs)} PDF datasheet(s) found, no index; optional: "
+                "`aiflow rag index-datasheet <profile> --path <pdf-dir>`",
+            )
 
     tc = prof.build.toolchain.path
     if tc:

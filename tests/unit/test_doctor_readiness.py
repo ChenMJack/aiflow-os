@@ -41,6 +41,19 @@ deploy:
     return str(p)
 
 
+def test_doctor_reports_pdf_datasheets(tmp_path):
+    profile = _mk_keil_project(tmp_path)
+    proj = Path(profile).resolve().parent.parent
+    (proj / "docs").mkdir(parents=True)
+    (proj / "docs" / "hc32l110.pdf").write_bytes(b"%PDF-1.4\n")
+
+    report = run_doctor(profile)
+    items = {item.name: item for item in report.items}
+    assert "rag_datasheet" in items
+    assert items["rag_datasheet"].status == "info"
+    assert "PDF datasheet" in items["rag_datasheet"].message
+
+
 def _mk_linux_arm_project(tmp_path, toolchain="", deploy_host=""):
     proj = tmp_path / "armproj"
     proj.mkdir()

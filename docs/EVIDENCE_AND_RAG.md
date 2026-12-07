@@ -153,6 +153,8 @@ data/
 - datasheet/手册需要频繁查寄存器。
 - case 数量足够，值得语义检索。
 - **不**为了"看起来智能"而全量索引。
+- 2026-12-07 起：`brief`/`doctor` 只读检测项目 `docs/`、`references/` 和工作区 `references/` 下的 PDF；
+  有手册但无索引时提示 `rag index-datasheet`，不自动建、不加载模型。
 
 ### 6.3 已知问题（先修再做）
 

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from aiflow.core import registry
+from aiflow.core.datasheets import datasheet_index_status, find_datasheets
 from aiflow.core.paths import default_vault_root
 from aiflow.core.profile import load_profile, validate_profile
 from aiflow.core.rag_env import rag_environment
@@ -258,6 +259,21 @@ def render_brief(data: dict[str, Any]) -> str:
     if project_docs:
         lines.extend(["", "## Project docs"])
         lines.extend([f"- {p}" for p in project_docs])
+    datasheets = data.get("datasheets") or []
+    if datasheets:
+        lines.extend(["", "## Datasheets (optional RAG)"])
+        lines.extend([f"- {p}" for p in datasheets])
+        index = data.get("datasheet_index") or {}
+        if index.get("present"):
+            lines.append(
+                f"- index: ready ({index.get('files', 0)} file(s), "
+                f"{index.get('pages', 0)} pages, {index.get('chunks', 0)} chunks)"
+            )
+        else:
+            lines.append(
+                "- index: missing; run `aiflow rag index-datasheet <profile> --path <pdf-dir>` "
+                "only if register/pin lookup is needed"
+            )
     knowledge = data.get("knowledge")
     if knowledge:
         lines.extend(["", "## Read first"])
@@ -417,6 +433,23 @@ def brief(
         # 与 doctor 共用同一事实/措辞；RAG 可选，缺失不改变 brief 的 ok。
         "rag": rag_environment(),
     }
+    if prof is not None:
+        datasheets = find_datasheets(
+            root,
+            extra_dirs=[Path(prof.workspace_dir) / "references"],
+        )
+    else:
+        datasheets = find_datasheets(root)
+    data["datasheets"] = datasheets
+    if prof is not None and datasheets:
+        data["datasheet_index"] = datasheet_index_status(prof.name)
+        if profile_path:
+            data["commands"]["datasheet_index"] = (
+                f"aiflow rag index-datasheet {profile_path} --path <pdf-dir>"
+            )
+            data["commands"]["datasheet_search"] = (
+                f'aiflow rag search-datasheet {profile_path} "<query>"'
+            )
 
     if prof is not None:
         try:

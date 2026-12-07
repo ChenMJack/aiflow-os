@@ -6,6 +6,19 @@ from pathlib import Path
 from aiflow.tools.brief import brief, render_brief
 
 
+def test_brief_lists_pdf_datasheets(tmp_path):
+    root = tmp_path / "proj"
+    (root / "docs").mkdir(parents=True)
+    (root / "docs" / "hc32l110.pdf").write_bytes(b"%PDF-1.4\n")
+
+    r = brief(project_dir=str(root))
+    assert r.ok, r.to_dict()
+    assert "docs/hc32l110.pdf" in r.data["datasheets"]
+    rendered = render_brief(r.data)
+    assert "## Datasheets (optional RAG)" in rendered
+    assert "index: missing" in rendered
+
+
 def test_brief_lists_readme_and_docs(tmp_path):
     root = tmp_path / "proj"
     (root / "docs").mkdir(parents=True)

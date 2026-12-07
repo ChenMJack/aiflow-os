@@ -405,6 +405,9 @@ def _render_packet(
         "- 子 agent 只给只读权限；主 CC 负责写 handoff/state/events。",
         "- 提问批量中转：≤8/轮、≤3 轮；能查工具的不问用户。",
         "- 每完成一个 stage：`conductor stage finish` 会更新 handoff 状态/events。",
+        "- RAG 路由：先用词法 recall/resume；`recall --rag` 是 opt-in；"
+        "手册/寄存器用 `rag index-datasheet`/`search-datasheet`；"
+        "代码定位优先 analyze 符号索引 + grep，不在 CPU 上建全量 code RAG。",
     ]
     return "\n".join(lines) + "\n"
 
