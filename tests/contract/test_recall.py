@@ -75,6 +75,23 @@ def _setup(tmp_path: Path) -> tuple[Path, Path, Path]:
     return vault, data, workspace
 
 
+def test_workspace_prefers_registered_profile_dir(tmp_path):
+    from aiflow.tools.recall import _workspace
+
+    vault, data, _workspace_dir = _setup(tmp_path)
+    custom = tmp_path / "custom_ws"
+    custom.mkdir()
+    (custom / "profile.yaml").write_text("version: 1\n", encoding="utf-8")
+    state_path = vault / "projects" / "proj" / "state.yaml"
+    state = yaml.safe_load(state_path.read_text(encoding="utf-8"))
+    state.setdefault("project", {}).setdefault("execution", {})["profile"] = str(
+        custom / "profile.yaml"
+    )
+    state_path.write_text(yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    assert _workspace(vault / "projects" / "proj", data) == custom
+
+
 def test_recall_expand_adds_anchor_tokens(tmp_path):
     vault, data, _workspace = _setup(tmp_path)
     base = recall("proj", "uart", vault_root=vault, data_root=data)

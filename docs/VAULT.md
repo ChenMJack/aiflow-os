@@ -374,6 +374,8 @@ review_at: 2027-02-26
 - **✅ 向量记忆索引（P1，已实现 2026-12-05）**：`aiflow project memory index --project <p>` 用 bge-m3 + LanceDB
   给 `memory.jsonl` 建索引；`recall --rag` 合并词法 + 向量（按 memory_id 提升并标 `sources: ["memory-rag"]`）。
   首轮改写评测：词法 3/6 → 混合 4/6；rerank/查询扩展仍待做。
+  2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；固定 10 题 10/10，改写 4/6→5/6；
+  `--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
 - **✅ 历史导入（P1，已实现 2026-12-05）**：`aiflow project memory backfill --project <p>` 把已有
   handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash 去重，可重复执行）。
 - **✅ 生命周期（P1，已实现 2026-12-05）**：`review_at` 默认（decision/risk +90 天，其余 +180 天）；

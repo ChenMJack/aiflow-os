@@ -78,6 +78,14 @@ def _workspace(project_dir: Path, data: Path) -> Path | None:
     state = _read_state(project_dir)
     project = state.get("project") if isinstance(state.get("project"), dict) else {}
     workspace = state.get("workspace") if isinstance(state.get("workspace"), dict) else {}
+    # 优先用 state 里已登记的 profile 目录；它可能不是按 code_root 重新哈希出来的路径。
+    profile_display = (project.get("execution") or {}).get("profile")
+    if profile_display:
+        profile = Path(str(profile_display)).expanduser()
+        if not profile.is_absolute():
+            profile = project_dir / profile
+        if profile.is_file():
+            return profile.parent
     code_root = (
         workspace.get("code_root")
         or project.get("root")
