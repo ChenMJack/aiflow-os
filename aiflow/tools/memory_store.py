@@ -23,6 +23,10 @@ from aiflow.core.vault_schema import PROJECT_NAME_RE
 
 TOOL_NAME = "memory_store"
 MEMORY_TYPES: tuple[str, ...] = ("summary", "decision", "risk", "evidence", "followup")
+GENERIC_ANCHORS: frozenset[str] = frozenset({
+    "session", "stage-start", "summary", "summary.md", "requirement",
+    "handoff-add", "decisions.md", "task", "next",
+})
 _MAX_SUMMARY = 1200
 
 
@@ -237,10 +241,6 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
             by_summary.setdefault(key, []).append(str(r.get("id") or ""))
     duplicates = [ids for ids in by_summary.values() if len(ids) > 1]
 
-    generic_anchors = {
-        "session", "stage-start", "summary", "summary.md", "requirement",
-        "handoff-add", "decisions.md", "task", "next",
-    }
     by_anchor: dict[str, set[str]] = {}
     for r in active:
         for anchor in r.get("anchors") or []:
@@ -252,7 +252,7 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
     for anchor, ids in sorted(by_anchor.items()):
         if len(ids) <= 1 or len(anchor) <= 3:
             continue
-        if anchor.lower() in generic_anchors:
+        if anchor.lower() in GENERIC_ANCHORS:
             continue
         group = tuple(sorted(ids))
         if group in seen_groups:
@@ -320,6 +320,96 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
                 "guard_ok": guard_ok,
             },
             "recommendations": recommendations,
+        },
+    )
+
+
+def _brief(record: dict) -> dict:
+    return {
+        "id": record.get("id"),
+        "type": record.get("type"),
+        "summary": compact_summary(str(record.get("summary") or ""), 160),
+        "created_at": record.get("created_at"),
+        "task": record.get("task"),
+        "stage": record.get("stage"),
+    }
+
+
+def memory_conflicts(project: str, *, vault_root: str | Path | None = None):
+    """只读冲突/合并建议：重复摘要 + 共享锚点但结论不同。不写任何文件。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    records = [r for r in _read_records(memory_path(project, vault_root=vault_root)) if _is_active(r)]
+    by_id = {str(r.get("id") or ""): r for r in records}
+
+    conflicts: list[dict] = []
+    seen: set[tuple] = set()
+
+    def _add(kind: str, anchor: str, older: dict, newer: dict) -> None:
+        key = (kind, anchor, older.get("id"), newer.get("id"))
+        if key in seen:
+            return
+        seen.add(key)
+        conflicts.append({
+            "kind": kind,
+            "anchor": anchor or None,
+            "older": _brief(older),
+            "newer": _brief(newer),
+            "suggested": (
+                f"aiflow project memory supersede --project {project} "
+                f"--id {older.get('id')} --by {newer.get('id')} "
+                f"--reason '{kind}: {anchor or 'duplicate summary'}'"
+                "   # review, then add --yes"
+            ),
+        })
+
+    # 1) 完全重复的摘要
+    groups: dict[str, list[dict]] = {}
+    for record in records:
+        key = _norm_summary(record.get("summary"))
+        if key:
+            groups.setdefault(key, []).append(record)
+    for ids in groups.values():
+        if len(ids) < 2:
+            continue
+        ordered = sorted(ids, key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")))
+        for older, newer in zip(ordered, ordered[1:]):
+            _add("duplicate_summary", "", older, newer)
+
+    # 2) 共享具体锚点但摘要不同
+    by_anchor: dict[str, list[dict]] = {}
+    for record in records:
+        for anchor in record.get("anchors") or []:
+            text = str(anchor).strip()
+            if not text or len(text) <= 3 or text.lower() in GENERIC_ANCHORS:
+                continue
+            # 只对路径/符号类锚点提冲突；带空格的句子/提交说明容易噪音。
+            if any(ch.isspace() for ch in text):
+                continue
+            by_anchor.setdefault(text, []).append(record)
+    for anchor, recs in sorted(by_anchor.items()):
+        if len(recs) < 2:
+            continue
+        ordered = sorted(
+            {str(r.get("id")): r for r in recs}.values(),
+            key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")),
+        )
+        if len(ordered) < 2:
+            continue
+        older, newer = ordered[0], ordered[-1]
+        if _norm_summary(older.get("summary")) == _norm_summary(newer.get("summary")):
+            continue
+        _add("shared_anchor", anchor, older, newer)
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "count": len(conflicts),
+            "conflicts": conflicts,
+            "note": "read-only suggestions; review before running supersede",
         },
     )
 

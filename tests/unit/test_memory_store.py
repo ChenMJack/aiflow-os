@@ -42,6 +42,28 @@ def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
     assert "model_present" in d.data["rag"]
 
 
+def test_memory_conflicts_suggests_supersede(tmp_path):
+    from aiflow.tools.memory_store import memory_conflicts
+
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="risk", summary="old conclusion",
+        anchors=["a.c:1"], vault_root=vault,
+    ).ok
+    assert append_memory(
+        "proj", type="risk", summary="new conclusion",
+        anchors=["a.c:1"], vault_root=vault,
+    ).ok
+
+    r = memory_conflicts("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert r.data["count"] >= 1
+    item = r.data["conflicts"][0]
+    assert item["kind"] == "shared_anchor"
+    assert item["anchor"] == "a.c:1"
+    assert "supersede" in item["suggested"]
+
+
 def test_append_and_recent(tmp_path):
     vault = _vault(tmp_path)
     r = append_memory(
