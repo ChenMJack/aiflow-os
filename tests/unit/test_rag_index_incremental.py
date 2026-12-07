@@ -138,6 +138,16 @@ def test_first_index_creates_table_with_stable_ids_and_manifest(project):
     assert "a.py" in data["files"]
 
 
+def test_max_files_and_chunks_bound_the_index(project):
+    r = indexer.build_index(
+        str(project["path"]), max_files=1, max_chunks=1, batch_size=1,
+    )
+    assert r.ok, r.errors
+    assert "truncated" in r.data
+    assert r.data["files_indexed"] <= 1
+    assert r.data["chunks_indexed"] <= 1
+
+
 def test_second_index_skips_unchanged_files_and_never_drops(project):
     assert indexer.build_index(str(project["path"])).ok
     first_embed_count = len(project["embed_calls"])

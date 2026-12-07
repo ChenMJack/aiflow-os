@@ -1036,6 +1036,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_rag_index = rag_sub.add_parser("index", help="build or update RAG index")
     sp_rag_index.add_argument("profile", nargs="?", default=None, help="path to profile.yaml (optional, auto-detected)")
     sp_rag_index.add_argument("--force", action="store_true", help="force rebuild")
+    sp_rag_index.add_argument(
+        "--max-files", type=int, default=None,
+        help="index at most N files (bounded run for large projects)",
+    )
+    sp_rag_index.add_argument(
+        "--max-chunks", type=int, default=None,
+        help="embed at most N code chunks (bounded run; prevents multi-GB memory spikes)",
+    )
+    sp_rag_index.add_argument(
+        "--batch-size", type=int, default=32,
+        help="embedding batch size (default 32; lower uses less peak memory)",
+    )
     sp_rag_index_ds = rag_sub.add_parser("index-datasheet", help="build or update RAG index for PDF datasheets")
     sp_rag_index_ds.add_argument("profile", nargs="?", default=None, help="path to profile.yaml")
     sp_rag_index_ds.add_argument("--path", help="path to PDF file or directory (default: scan project root)")
@@ -2203,7 +2215,13 @@ def _cmd_hooks(args) -> int:
     return 0 if result.ok else 1
 
 
-def _cmd_rag_index(profile: str | None, force: bool) -> int:
+def _cmd_rag_index(
+    profile: str | None,
+    force: bool,
+    max_files: int | None = None,
+    max_chunks: int | None = None,
+    batch_size: int = 32,
+) -> int:
     if not profile:
         from aiflow.core.profile import resolve_profile_path
         p = resolve_profile_path()
@@ -2213,7 +2231,10 @@ def _cmd_rag_index(profile: str | None, force: bool) -> int:
         profile = str(p)
         print(f"🔍 自动找到当前项目配置: {profile}")
     from aiflow.cognition.rag.indexer import build_index
-    r = build_index(profile, force=force)
+    r = build_index(
+        profile, force=force, max_files=max_files,
+        max_chunks=max_chunks, batch_size=batch_size,
+    )
     print(r.to_json())
     return 0 if r.ok else 1
 
@@ -3668,7 +3689,11 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_retrieve(args.profile, args.query, args.top_k)
     if args.cmd == "rag":
         if args.rag_cmd == "index":
-            return _cmd_rag_index(args.profile, args.force)
+            return _cmd_rag_index(
+                args.profile, args.force,
+                max_files=args.max_files, max_chunks=args.max_chunks,
+                batch_size=args.batch_size,
+            )
         if args.rag_cmd == "search":
             return _cmd_rag_search(args.profile, args.query, args.top_k)
         if args.rag_cmd == "index-datasheet":

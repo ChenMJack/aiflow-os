@@ -316,7 +316,13 @@ def _delete_file_rows(table, names: set[str]) -> None:
     table.delete(f"file IN ({quoted})")
 
 
-def build_index(profile_path: str, force: bool = False) -> ToolResult:
+def build_index(
+    profile_path: str,
+    force: bool = False,
+    max_files: int | None = None,
+    max_chunks: int | None = None,
+    batch_size: int = 32,
+) -> ToolResult:
     t0 = time.monotonic()
     try:
         from aiflow.core.profile import load_profile
@@ -342,10 +348,14 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
         elif p.is_dir():
             files.extend([f for f in p.rglob("*") if f.is_file() and f.suffix in ('.c', '.h', '.cpp', '.py', '.go', '.rs', '.java')])
             
-    # 去重
-    files = list(set(files))
-    
-    print(f"📄 找到 {len(files)} 个代码文件，开始分块...")
+    # 去重 + 可选规模上限（大项目在 8-10GB 机器上分批索引）
+    files = sorted(set(files))
+    files_truncated = False
+    if max_files is not None and max_files > 0 and len(files) > max_files:
+        files = files[:max_files]
+        files_truncated = True
+
+    print(f"📄 找到 {len(files)} 个代码文件，开始分块...", flush=True)
 
     file_chunks: dict[str, list[str]] = {}
     for idx, f in enumerate(files):
@@ -353,7 +363,22 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
         if chunks:
             file_chunks[str(f.relative_to(root))] = chunks
         if (idx + 1) % 10 == 0:
-            print(f"  已处理 {idx + 1}/{len(files)} 个文件")
+            print(f"  已处理 {idx + 1}/{len(files)} 个文件", flush=True)
+
+    chunks_truncated = False
+    if max_chunks is not None and max_chunks > 0:
+        remaining = max_chunks
+        limited: dict[str, list[str]] = {}
+        for rel, chunks in file_chunks.items():
+            if remaining <= 0:
+                break
+            take = chunks[:remaining]
+            if take:
+                limited[rel] = take
+                remaining -= len(take)
+        if sum(len(c) for c in file_chunks.values()) > max_chunks:
+            chunks_truncated = True
+        file_chunks = limited
 
     if not file_chunks:
         return make_success("rag_index", data={"status": "no_code_found", "message": "未找到可索引的代码"})
@@ -396,15 +421,24 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
         ordered = sorted(changed)
         contents = [c for rel in ordered for c in file_chunks[rel]]
         print(f"🧠 {len(changed)}/{len(file_chunks)} 个文件有变化，共 {len(contents)} 个代码块，正在生成向量...")
+        if len(contents) > 5000:
+            print(
+                "⚠️ 代码块超过 5000；在 8-10GB 机器上可能占用数 GB 内存。"
+                "建议用 --max-chunks 分批索引。",
+                flush=True,
+            )
         from aiflow.cognition.rag.embedder import embed_texts
 
         # 分批生成，防止内存溢出
         embeddings = []
-        batch_size = 32
-        for i in range(0, len(contents), batch_size):
-            batch = contents[i:i+batch_size]
+        step = max(1, int(batch_size or 32))
+        for i in range(0, len(contents), step):
+            batch = contents[i:i+step]
             embeddings.extend(embed_texts(batch))
-            print(f"  向量化进度: {min(i+batch_size, len(contents))}/{len(contents)}")
+            print(
+                f"  向量化进度: {min(i+step, len(contents))}/{len(contents)}",
+                flush=True,
+            )
 
         offset = 0
         for rel in ordered:
@@ -451,6 +485,9 @@ def build_index(profile_path: str, force: bool = False) -> ToolResult:
             "files_updated": len(changed),
             "chunks_updated": len(all_chunks),
             "files_removed": len(removed),
+            "max_files": max_files,
+            "max_chunks": max_chunks,
+            "truncated": bool(files_truncated or chunks_truncated),
         },
         duration_ms=int((time.monotonic() - t0) * 1000),
     )
