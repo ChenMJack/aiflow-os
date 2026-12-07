@@ -660,7 +660,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_start.add_argument("--playbook", default=None)
     sp_c_start.add_argument(
         "--quick", action="store_true",
-        help="small-change fast path: use the 3-stage small_change playbook",
+        help="fast small change: 1-stage quick_change; skips brief/doctor/analyze/UI",
     )
     sp_c_start.add_argument("--vault-root", default=None)
     sp_c_start.add_argument("--data-root", default=None)

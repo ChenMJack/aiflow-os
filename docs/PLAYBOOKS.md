@@ -1,7 +1,7 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-03
-> **`vault/playbooks/` 已有 8 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` + `small_change` 均已落地。**
+> **`vault/playbooks/` 已有 9 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` + `small_change` + `quick_change` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
 
@@ -24,14 +24,15 @@
 | `project_onboarding_docs` | 只有文档 | 文档清点 → 产品/架构分析 → rules → 术语 → teach-back → 记忆 | ✅ 已落地 |
 | `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → rules → profile → 记忆 → teach-back | ✅ 已落地 |
 | `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | ✅ 已落地 |
-| `small_change` | 小改动快速路径 | 需求 → 开发 → 验证（3 stage；复审/提交可选） | ✅ 已落地（`conductor start --quick`） |
+| `small_change` | 小改动（带需求/验证） | 需求 → 开发 → 验证（3 stage） | ✅ 已落地 |
+| `quick_change` | 单 stage 快速改动 | 主 CC 直接做，只留 `change-notes.md` | ✅ 已落地（`conductor start --quick`；跳过 brief/doctor/analyze/UI） |
 | `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | ✅ 已落地 |
 | `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | ✅ 已落地 |
 | `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | ✅ 已落地 |
 | `feature_development_reviewed` | 日常开发 + 可选需求/用户评审 | 需求 → 产品评审 → 开发 → build/run → 复审 → 用户评审 → git → 记忆 | ✅ 已落地 |
 | `career_learning` | 职业进阶 | 能力地图/学习计划/复盘/出题/设计评审模拟 | Career CLI 已落地；无独立剧本文件 |
 
-> **Phase 0 纸面 5 条** = ADR-052 第一批五条：`project_onboarding_docs` / `existing_code_onboarding` / `feature_development` / `debug_crash` / `new_project_architecture`。`architecture_review` / `feature_development_reviewed` / `small_change` 是后续追加的 3 条，vault 内共 8 个 playbook 文件。
+> **Phase 0 纸面 5 条** = ADR-052 第一批五条：`project_onboarding_docs` / `existing_code_onboarding` / `feature_development` / `debug_crash` / `new_project_architecture`。`architecture_review` / `feature_development_reviewed` / `small_change` / `quick_change` 是后续追加的 4 条，vault 内共 9 个 playbook 文件。
 > **`career_learning`** 由 Career CLI（`career due/mentor/review`）承载，目前没有独立 `playbook.yaml`；见 §11.6。
 > **主闭环**：`existing_code_onboarding` + `feature_development` 是 Phase 1 的两条主路径；其余按真实项目触发。
 
@@ -369,4 +370,4 @@ next:
 
 ---
 
-_最后更新：2026-12-07｜vault 共 8 条剧本（含 `small_change`）；`career_learning` 由 Career CLI 承载。_
+_最后更新：2026-12-07｜vault 共 9 条剧本（含 `small_change`、`quick_change`）；`career_learning` 由 Career CLI 承载。_

@@ -48,7 +48,7 @@ _PLAYBOOK_BY_INTENT = {
     "change": "feature_development",
     "bug": "debug_crash",
 }
-QUICK_PLAYBOOK = "small_change"
+QUICK_PLAYBOOK = "quick_change"
 _PHASE_BY_INTENT = {
     "onboard": None,
     # architecture_review 是任务/剧本，不是项目生命周期 phase；
@@ -2238,15 +2238,21 @@ def conductor_start(
         return _failure(f"cannot load profile {pp}: {e}")
 
     # 2) brief / doctor / analyze
-    brief_r = brief(profile_path=str(pp))
-    brief_data = brief_r.data if brief_r.ok else None
-    doctor_r = run_doctor(str(pp))
-    doctor_data = doctor_r.to_dict()
-    analyze_data = None
-    if analyze and not dry_run:
-        an_r = analyze_project(str(pp), force=False)
-        if an_r.ok:
-            analyze_data = an_r.data
+    # quick：小改动不跑侦察/分析，直接建轻量 task；需要时再显式 analyze。
+    if quick:
+        brief_data = None
+        doctor_data = None
+        analyze_data = None
+    else:
+        brief_r = brief(profile_path=str(pp))
+        brief_data = brief_r.data if brief_r.ok else None
+        doctor_r = run_doctor(str(pp))
+        doctor_data = doctor_r.to_dict()
+        analyze_data = None
+        if analyze and not dry_run:
+            an_r = analyze_project(str(pp), force=False)
+            if an_r.ok:
+                analyze_data = an_r.data
 
     # 3) project / vault
     vault = _vault_root(vault_root)
@@ -2527,7 +2533,7 @@ def conductor_start(
         packet_path.write_text(packet, encoding="utf-8")
 
     ui_info: dict | None = None
-    if not dry_run:
+    if not dry_run and not quick:
         try:
             from aiflow.core.defaults import ui_settings
             from aiflow.tools.ui_daemon import ensure_ui
@@ -2569,6 +2575,7 @@ def conductor_start(
             "warnings": warnings,
             "seed": seed_result,
             "ui": ui_info,
+            "quick": quick,
             "dry_run": dry_run,
         },
     )

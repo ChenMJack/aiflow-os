@@ -1076,12 +1076,15 @@ def test_conductor_start_dry_run_previews_without_profile(tmp_path, monkeypatch)
     assert not (vault / "projects").exists()
 
 
-def test_conductor_start_quick_uses_small_change(tmp_path):
+def test_conductor_start_quick_uses_quick_change(tmp_path):
     root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, quick=True)
     assert r.ok, r.to_dict()
-    assert r.data["playbook"] == "small_change"
-    assert "small_change" in (r.data.get("packet") or "")
+    assert r.data["playbook"] == "quick_change"
+    assert r.data["quick"] is True
+    assert r.data["brief"] == {}
+    assert r.data["doctor"] is None
+    assert "quick_change" in (r.data.get("packet") or "")
 
 
 def test_conductor_start_accepts_user_task_id(tmp_path):

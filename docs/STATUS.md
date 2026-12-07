@@ -14,8 +14,8 @@
 |---|---|---|
 | 执行层 | MCP 10 工具 + CLI（build/run/deploy/debug/serial/logs/collect/RAG/profile/adapter/policy/ledger；`project attach`、`state`、`handoff`、`role`、`playbook`、`edit`/`edit serve`、`test run`、`recall`、`audit`、`rules show`、`company init`、`skills list/resolve`、`deploy --preflight`、`fanout`、`dashboard --serve`、`export`/`scaffold`/`import`）；P4-4 Windows 绿色纯净版已 PASS（2026-11-28）；P4-10 RAG 运行时外挂包 Linux 真实构建/验收 PASS（2026-11-30）；P4-10 Windows 实机验收 PASS（2026-11-30；修复 F1/F2 后文档路径 + 功能链路均通过） | Windows RAG 其它实机场景（按需） |
 | 记忆 | `vault/projects/<p>/` 存 `PROJECT.md`/`state.yaml`/记忆/docs；`vault/projects/index.yaml` 做项目注册表；`data/workspaces/<p>_<hash>/` 只留 profile/db/ledger/artifacts；`project attach/migrate/rollback` 已上线；`knowledge/memory.jsonl` + `aiflow resume` + `project memory backfill/index/supersede/due` + 向量混合检索（2026-12-05） | rerank/查询扩展、冲突检测/合并、跨项目向量、长期清理（按需） |
-| 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 8 剧本；onboarding 两个剧本含 `rules` stage；`vault/skills/*` + role/stage `skills` 组合已实现；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
-| 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 8 剧本在 vault | 按需扩展 |
+| 角色/剧本 | `vault/roles/*` 12 角色 + `vault/playbooks/*` 9 剧本；onboarding 两个剧本含 `rules` stage；`vault/skills/*` + role/stage `skills` 组合已实现；`cc_skills/roles/*` 旧薄视角 | 角色包按阶段（按需） |
+| 行业包/角色包 | `packs/{linux,mcu,automotive,manufacturing,consumer}` + `pack` 加载器；12 角色 + 9 剧本在 vault | 按需扩展 |
 | 状态/交接 | `vault/projects/<p>/state.yaml` + `handoffs/<task>/` + `events.jsonl`；`state`/`handoff`/`stage` CLI；stage/task token 统计（`stage finish --tokens`）；角色/模式/行业预算硬门禁 | — |
 | 学习层 | Career 完整：career.yaml/schema + 地图/计划/案例/管理（P2-4）+ P5-1 due/mentor 会话/季度复评（2026-11-30） | 长期季度使用后的提醒/看板（按需） |
 | 模式 | `state.yaml` mode/industry/role 枚举 + state CLI；按 mode/industry 预算硬门禁（2026-12-05） | 模式自动建议（未做） |
@@ -47,6 +47,7 @@
 - **安全/系统**：3 个安全缺口已修；RAG 加载前要求 `MemAvailable>=4000MB`、线程默认 2；`scripts/sysmon.sh` 手动采样；snap 自动刷新已 hold。本机 swap 偏紧（约 1.2G/1.4G），**暂不跑 `project memory index`/`recall --rag`/全量重操作**。
 - **A/B 结论**：aiflow vs 纯 CC 两阶段实测，质量打平，二次进入纯 CC 更省 tokens/calls；aiflow 的价值在零写入、角色分离、审计链、记忆/恢复，不在“分析更聪明”。详见 `docs/analysis/AB_TEST_2026-12-05.md`。
 - **Phase 0 memory-first 正确性（2026-12-07）**：`known_code` 改为最新优先；`backfill` 按 code-map 分节并保留 file/symbol 锚点；`stage finish` 记忆锚点加入 artifacts；resume/recall/backfill 改用 GBK 兜底解码；缺 bge-m3 时不再自动联网下载（需 `AIFLOW_RAG_ALLOW_DOWNLOAD=1`）；`company purge` 同时清对应 RAG 索引。新增 4 条测试。
+- **Phase 2 快速路径（2026-12-07）**：`conductor start --quick` 改为 `quick_change`（单 stage），默认跳过 brief/doctor/analyze/UI，只留 `change-notes.md`；`small_change` 仍可按需显式使用。
 - **路线收敛（2026-12-07）**：个人场景/验收见 `docs/PERSONAL_USE_SPEC.md`；Now/Next/Not now **只看 `docs/EVOLUTION.md` §4.4**。新想法先写 `docs/FUTURE_BACKLOG.md`，再决定现在做/以后做。
 - **真实使用 A/B（2026-12-05，V023b 两副本）**：主 CC 代用户开子 CC（aiflow+CC）+ 纯 CC 对照臂，各跑两天。质量打平（A 10/10、B 9.5→10/10）；B 总墙钟快 31%、tool uses 少 28%、tokens 持平；A 留下 11 handoff/20 事件/3 对 role，B 只有 2 份笔记。aiflow 价值仍在审计/角色/恢复。发现 7 条摩擦（init 根识别、`--dry-run` 不初始化、report frontmatter 冒号、角色预算跨 stage 累计等）。详见 `docs/analysis/REAL_USE_TEST_RESULT_2026-12-05_AB.md`。
 - **真实日更模拟（2026-12-07，winOtherSetMenu KEY_DOWN 回绕，两天）**：A=aiflow+CC，B=纯 CC。A 两天 ~1148s/183 calls/362k tokens；B **359s/78 calls/131k**；两臂质量均 10/10、隔天 0 重问、`/opt` 零写入。A 胜在审计/角色/交接（Day2 指出板上仍是旧固件、target build 未做），B 胜在速度。发现两个真实缺陷：写守卫命令用子串匹配（`d8007-dayB` 被 `d8007` 误命中）、`git` stage 与 requirement 共用 `summary.md` 导致假完成/commit 未执行。两个缺陷已修；target build 成功（aarch64，md5 `7834f587…`），lab 本地提交 `3620602`；已部署并重启 `main_application`（远端 md5 一致，MainPID 38298，NRestarts=0），备份 `/userdata/D8007/Firmware/D8007.bin.bak-20261207-113508`；人工 AC1–AC5 待上板按键，未 push。详见 `docs/analysis/REAL_USE_DAILY_2026-12-07.md`。

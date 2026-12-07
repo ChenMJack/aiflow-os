@@ -1,0 +1,13 @@
+name: quick_change
+version: 1
+description: 单 stage 快速改动：主 CC 直接做，只留一份 change-notes
+stages:
+  - id: change
+    role: conductor
+    entry: small, clear change; main CC applies directly
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/change-notes.md
+budgets:
+  max_review_loops: 1
+  max_questions_per_role: 6
+  max_question_rounds: 2

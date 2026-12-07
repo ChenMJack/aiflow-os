@@ -250,7 +250,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 空 vault 首次 `conductor start` 会自动从 `vault_seed` 补齐 `roles/`、`playbooks/`、`skills/`；在 start 之前直接跑 `playbook list` / `role list` 可能为空，这是预期行为。
 
-小改动用 `aiflow conductor start --quick`：自动选 `small_change`（需求 → 开发 → 验证，3 stage），跳过完整开发剧本的前端评审/git stage；成本更低，复审和提交可按需走 `handoff add`。
+小改动用 `aiflow conductor start --quick`：自动选 `quick_change`（单 stage，主 CC 直接做），默认跳过 brief/doctor/analyze/UI；只留一份 `change-notes.md`。需要需求/验证的“小改动”用 `--playbook small_change`（3 stage）。
 
 ---
 
