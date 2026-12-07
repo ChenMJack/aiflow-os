@@ -50,7 +50,7 @@
 ### R-Meta-7｜先报告，不擅自改
 
 - 发现不一致/冲突/旧文档过时：先报告，不擅自改。
-- 发现不相关 bug/改进点：记 `IDEAS.md` 或 `docs/FUTURE_BACKLOG.md`，不顺手开工。
+- 发现不相关 bug/改进点：记 `docs/FUTURE_BACKLOG.md`，不顺手开工。
 
 ### R-Meta-8｜最小改动 + 原子单元
 

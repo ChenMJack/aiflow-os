@@ -26,11 +26,11 @@
 | 新公司/新项目接入 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` | `docs/PROFILES.md`、`docs/environment.md` |
 | 改 UI/看板/工作台 | `docs/UI_WORKBENCH.md` | `docs/archive/phases/PHASE4_P4-2_REPORT.md`（归档后按需） |
 | 构建/部署/调试/RAG | `docs/PROFILES.md`、`docs/EVIDENCE_AND_RAG.md` | `docs/environment.md`、`docs/WINDOWS.md` |
-| 部署前预检/policy/半部署 | `docs/DEPLOY_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/DECISIONS.md` ADR-092 |
+| 部署前预检/policy/半部署 | `docs/OPERATIONS.md` | `docs/PROFILES.md`、`docs/DECISIONS.md` ADR-092 |
 | 路线/优先级/后置项 | `docs/EVOLUTION.md`、`docs/FUTURE_BACKLOG.md` | `docs/DECISIONS.md`、`docs/STATUS.md` §7 |
 | 个人目标/场景/验收/测试纪律 | `docs/PERSONAL_USE_SPEC.md` | `docs/STATUS.md` §7、`docs/EVOLUTION.md` §4.4 |
 | 安装/绿色纯净版/换机器 | `docs/ONBOARDING.md` | `docs/PORTABLE_DISTRIBUTION.md` |
-| 查 MCP/setup/conductor start/qmake | `docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md`、`docs/QMAKE_PREFLIGHT.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
+| 查 MCP/setup/conductor start/qmake | `docs/OPERATIONS.md` | `docs/PROFILES.md`、`docs/STATUS.md` §3 |
 | 改扩展/行业包/adapter | `docs/extending.md` | `packs/`、`../ARCHITECTURE.md` §4 |
 | 查规则来源/优先级 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` | `aiflow rules show --project <p>` |
 | 查/加角色 skill | `docs/ROLES.md` §1.1、`docs/COMPANY_CONTEXT_MODEL.md` | `aiflow skills list/resolve` |
@@ -42,7 +42,7 @@
 | 关键词 | 文档 |
 |---|---|
 | 编译/build/qmake/交叉编译/工具链 | `docs/PROFILES.md`、`docs/environment.md` |
-| 部署/烧写/SSH/重启服务/preflight | `docs/PROFILES.md`、`docs/DEPLOY_PREFLIGHT.md`、`docs/WINDOWS.md` |
+| 部署/烧写/SSH/重启服务/preflight | `docs/PROFILES.md`、`docs/OPERATIONS.md`、`docs/WINDOWS.md` |
 | RAG/检索/embedding/模型 | `docs/EVIDENCE_AND_RAG.md`、`docs/PORTABLE_DISTRIBUTION.md` | `docs/environment.md` §10（内存护栏/线程/现场采样） |
 | 内存护栏/模型内存/sysmon/卡死现场 | `docs/environment.md` §10、`docs/STATUS.md` §5 | `scripts/sysmon.sh` |
 | Windows/.cmd/PowerShell/真机 | `docs/WINDOWS.md` |
@@ -63,7 +63,7 @@
 | 记忆闭环/resume/记忆库/检索评测/向量记忆/memory index/生命周期/supersede/due/生态痛点/agent-memory 边界 | `docs/VAULT.md` §4.4.2、`docs/EVOLUTION.md` §4.3 | `docs/analysis/MEMORY_EVAL_2026-12-05.md`、`docs/analysis/memory_eval_questions_paraphrase.yaml`、`docs/analysis/AB_TEST_2026-12-05.md`、`docs/analysis/NEUTRAL_REVIEW_2026-12-05.md` |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
 | 公司规则/公司记忆/rules stage/个人默认/rules show/company init/规则检查器 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
-| MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/SETUP_STATUS.md`、`docs/CONDUCTOR_START.md` |
+| MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/OPERATIONS.md` |
 | 测试/pytest/基线/跨平台门 | `docs/STATUS.md` §3、`../TESTING.md` |
 | 路线/Phase/gate/下一步 | `docs/EVOLUTION.md`、`docs/STATUS.md` §7 |
 | 使用体验/CC 选路/紧凑索引/可视化/安装器/记忆索引/多 harness | `docs/EVOLUTION.md` §4.1/§4.2、`docs/UI_WORKBENCH.md` §9.1、`docs/PORTABLE_DISTRIBUTION.md` §11 | `docs/PLAYBOOKS.md` §2.1、`docs/ROLES.md` §1.2、`docs/FUTURE_BACKLOG.md` §2.1、`docs/DECISIONS.md` ADR-094 |
@@ -121,4 +121,4 @@
 
 ---
 
-_最后更新：2026-12-04｜唯一文档地图；Phase 0 建立；补体验层/分发关键词。_
+_最后更新：2026-12-07｜唯一文档地图；Phase 0 建立；2026-12-07 文档收敛：操作手册合并为 OPERATIONS、IDEAS 并入 FUTURE_BACKLOG、根文档路径修正。_

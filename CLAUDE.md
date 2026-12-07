@@ -11,7 +11,7 @@
 1. **回复用面板**：任何需要用户选择/确认的地方——**包括任务报告末尾的下一步选项**——都必须用 `AskUserQuestion`（2-4 个选项，推荐项 label 末尾写“（推荐）”，开放式回答用 Other 栏直接输入）。不要只在正文列选项让用户手打；报告完有多个下一步时，必须先给面板再停。
 2. **双平台**：aiflow 同时支持 Windows/Linux。写代码默认双平台兼容（`pathlib`、`subprocess` 列表、`shell=False`、避免 POSIX-only、注意 CRLF/编码/权限/后台进程）。Windows 真机验收可后置，但完成声明前必须补测或明确标注未测。
 3. **无痕**：未授权不写已有项目；不建 `.aiflow/`/`.mcp.json`/项目 `CLAUDE.md`；不改公司项目 `.gitignore`。全局写入只按 `CONVERSATION_RULES.md` R-Meta-2 的白名单。
-4. **原子单元**：一个改动/一个 Phase 子任务完成就停下报告；不顺手多做；不相关改进记 `IDEAS.md`/`docs/FUTURE_BACKLOG.md`。
+4. **原子单元**：一个改动/一个 Phase 子任务完成就停下报告；不顺手多做；不相关改进记 `docs/FUTURE_BACKLOG.md`。
 5. **先报告，不擅自改**：发现文档/状态/规则不一致，先报告；不拿旧文档压新蓝图。
 6. **单一状态源**：当前阶段、测试基线、下一步只看 `docs/STATUS.md` §0/§3/§7；其他文档只引用，不复制数字。
 

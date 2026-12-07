@@ -104,7 +104,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 
 | 项 | 状态 | 处理 |
 |---|---|---|
-| 文档收敛 | ✅ Phase 0-4 已提交；Phase 5 演练仅有 STATUS 声明 | 状态层仍有滞后/矛盾（2026-12-05 已修一批）；链接检查脚本已补 `scripts/check_docs_links.py`（2026-12-05），见 `docs/analysis/NEUTRAL_REVIEW_2026-12-05.md` §4.7 |
+| 文档收敛 | ✅ Phase 0-4 已提交；2026-12-07 单源收敛第一批 | 顶层活跃文档 29→24；操作手册合并为 `docs/OPERATIONS.md`；`IDEAS.md` 并入 `FUTURE_BACKLOG` 附录并归档；修正剧本/CLI 计数、UI/公司文档状态、路线重复、红线/白名单/接手顺序的单源；链接检查通过 |
 | UI 工作台 | ✅ P0-P4 已实现 | role 事件/时间线 + 锁/pending/daemon + 资产生命周期 + 请求文件 bridge + 会话回顾（`docs/UI_WORKBENCH.md`） |
 | 公司规则/记忆分层 | ✅ P0-P4 已实现 | `rules show` + personal defaults + `company init` + `rules` stage + `skills` 组合 + dashboard Rules 段（`docs/COMPANY_CONTEXT_MODEL.md`） |
 | `default_workspace_dir(cwd)` 命名 | 已知 | 仍是 `<name>_<hash>`；已落在持久 data 根下（ADR-085） |

@@ -36,6 +36,15 @@ Phase 计划/报告与 P4-* 功能报告：
 - `PLAYBOOK_NEW_COMPANY.md`：旧“新公司使用手册”。
 - `BOOTSTRAP_GREEN.md`：绿色运行时完整自举命令。
 
+## operations-legacy/
+
+已合并进 `docs/OPERATIONS.md` 的四份单一操作手册（原文保留供查）：
+
+- `SETUP_STATUS.md`：`setup --status`
+- `CONDUCTOR_START.md`：`conductor start`
+- `QMAKE_PREFLIGHT.md`：qmake 预检
+- `DEPLOY_PREFLIGHT.md`：deploy preflight
+
 ## windows-legacy/
 
 已合并进 `docs/WINDOWS.md` 的旧验收日志：
@@ -62,6 +71,7 @@ Phase 计划/报告与 P4-* 功能报告：
 | `HISTORY.md` | P0/P1/P2 批次历史 |
 | `ROUNDS.md` | 旧轮次快照 |
 | `OFFLINE_AUDIT.md` | venv/wheels 离线审计历史（2026-12-04 起已删除该路线） |
+| `IDEAS_PRE_V4.md` | 旧想法缓冲区（已并入 `docs/FUTURE_BACKLOG.md` 附录） |
 
 ---
 
