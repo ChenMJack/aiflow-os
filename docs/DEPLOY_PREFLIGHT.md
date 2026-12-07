@@ -45,10 +45,12 @@ aiflow deploy --profile <profile.yaml> --no-rebuild \
 
 - restart policy 检查已移到 **mkdir/scp 之前**：`ask/deny` 时直接失败，**不再上传**。
 - 错误信息会写 `Nothing was uploaded (preflight policy check)`。
+- **自动备份**：替换前在同一次 ssh 内 `cp -p` 旧二进制到 `.bak-<timestamp>`；备份失败则中止，不替换。返回 `backup_created` / `backup_path`。
+- **服务详情**：重启后返回 `new_pid` / `n_restarts` / `service_result` / `service_started_at`；旧进程 stop-sigterm 超时被 KILL 不再被误读为部署失败（以 `service_active` 和新进程为准）。
 - `--preflight` 只读；真正的 deploy 仍需要用户确认重启/部署。
 
 ## 5. 边界
 
 - 仅 SSH deploy adapter 支持 `--preflight`；其它 adapter 会明确失败。
-- 不自动备份；preflight 只报告并给出命令。需要自动备份时另加 `--backup`（后续）。
+- 自动备份已实现；preflight 仍只报告已有备份，不写远端。
 - 业务层验收（界面/串口/网络）仍需用户提供判据。

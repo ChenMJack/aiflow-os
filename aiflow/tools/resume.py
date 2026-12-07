@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
@@ -57,13 +58,64 @@ def _read_summary(project_dir: Path, task: str) -> tuple[Path | None, str]:
     return None, ""
 
 
+def _last_stage(project_dir: Path, task: str) -> dict:
+    """最近一次 stage_end（同 task）；resume 用来显示上一 stage 状态。"""
+    if not task:
+        return {}
+    path = project_dir / "events.jsonl"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    last: dict = {}
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict) or row.get("event") != "stage_end":
+            continue
+        if row.get("task_id") == task:
+            last = row
+    return last
+
+
+def _handoff_notes(project_dir: Path, task: str) -> list[tuple[str, str]]:
+    """git/verify/deploy 笔记的短摘要；没有就跳过。"""
+    if not task:
+        return []
+    base = project_dir / "handoffs" / task
+    out: list[tuple[str, str]] = []
+    for name in ("verify.md", "git-notes.md", "deploy-notes.md"):
+        path = base / name
+        if not path.is_file():
+            continue
+        out.append((name, compact_summary(
+            path.read_text(encoding="utf-8", errors="replace"), 220
+        )))
+    return out
+
+
 def _render(data: dict) -> str:
     lines = [
         f"aiflow resume: {data['project']}",
         f"phase: {data.get('phase') or '(unknown)'} | playbook: {data.get('playbook') or '(none)'} | role: {data.get('role') or '(none)'}",
         f"active task: {data.get('active_task') or '(none)'} | active stage: {data.get('active_stage') or '(none)'}",
-        "",
     ]
+    if data.get("last_stage"):
+        lines.append(
+            f"last stage: {data.get('last_stage')} "
+            f"({data.get('last_stage_status') or 'unknown'}) "
+            f"tool_calls={data.get('last_stage_tool_calls')} "
+            f"at {data.get('last_stage_at') or '-'}"
+        )
+    lines.append("")
+    notes = data.get("handoff_notes") or {}
+    if notes:
+        lines.append("handoff notes:")
+        for name, text in notes.items():
+            lines.append(f"  - {name}: {text}")
+        lines.append("")
     lines.append("summary:")
     summary = data.get("summary") or ""
     if summary:
@@ -126,6 +178,8 @@ def resume_project(
     role = str(state.get("role") or project_state.get("role") or "").strip()
 
     summary_path, summary = _read_summary(project_dir, task)
+    last = _last_stage(project_dir, task)
+    notes = _handoff_notes(project_dir, task)
 
     mem = recent_memory(project, limit=limit, vault_root=vault_root)
     records = (mem.data.get("records") or []) if mem.ok else []
@@ -145,6 +199,11 @@ def resume_project(
         "role": role,
         "active_task": task,
         "active_stage": stage,
+        "last_stage": last.get("stage"),
+        "last_stage_status": last.get("status"),
+        "last_stage_at": last.get("ts"),
+        "last_stage_tool_calls": int(last.get("tool_calls") or 0),
+        "handoff_notes": dict(notes),
         "summary": summary,
         "open_questions": list(project_state.get("open_questions") or []),
         "memory": records,

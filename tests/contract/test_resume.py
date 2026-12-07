@@ -37,6 +37,17 @@ def _state_with_task(vault):
         "---\nstatus: ready_for_review\n---\n# Summary\n\nR1 是最高风险。\n",
         encoding="utf-8",
     )
+    (handoff / "git-notes.md").write_text(
+        "---\nstatus: done\n---\n# Git\n\ncommit abc123\n", encoding="utf-8",
+    )
+    (path.parent / "events.jsonl").write_text(
+        json.dumps({
+            "ts": "2026-11-27T14:10:00+08:00",
+            "task_id": "T-1", "stage": "risks", "role": "reviewer",
+            "event": "stage_end", "status": "ready_for_review", "tool_calls": 7,
+        }) + "\n",
+        encoding="utf-8",
+    )
 
 
 def test_resume_returns_state_summary_and_memory(tmp_path):
@@ -57,9 +68,15 @@ def test_resume_returns_state_summary_and_memory(tmp_path):
     assert "R1" in data["summary"]
     assert data["memory"][0]["type"] == "risk"
     assert data["open_questions"] == ["Q1: 板卡 IP?"]
+    assert data["last_stage"] == "risks"
+    assert data["last_stage_status"] == "ready_for_review"
+    assert data["last_stage_tool_calls"] == 7
+    assert "git-notes.md" in data["handoff_notes"]
     assert "resume" in data["next_action"] or "continue active stage" in data["next_action"]
     text = data["text"]
     assert "aiflow resume: proj" in text
+    assert "last stage: risks" in text
+    assert "git-notes.md" in text
     assert "R1" in text
     assert "Q1" in text
 

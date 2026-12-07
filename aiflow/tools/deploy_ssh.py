@@ -119,6 +119,29 @@ def _journal(
     return (p.stdout or p.stderr or "").strip()
 
 
+def _service_details(remote: str, port: int, service: str, timeout: int = 15) -> dict:
+    """读取新进程的 MainPID/NRestarts/启动时间/Result；失败返回空 dict。"""
+    cmd = (
+        f"systemctl show {shlex.quote(service)} "
+        "-p MainPID -p NRestarts -p ExecMainStartTimestamp -p Result --no-pager"
+    )
+    try:
+        p = run_capture(
+            ["ssh", "-p", str(port), remote, cmd],
+            capture_output=True, timeout=timeout,
+        )
+    except Exception:
+        return {}
+    if p.returncode != 0:
+        return {}
+    data: dict[str, str] = {}
+    for line in (p.stdout or "").splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            data[key.strip()] = value.strip()
+    return data
+
+
 def _local_sha(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -398,7 +421,17 @@ class SshDeployAdapter(DeployAdapter):
 
         # 4) ssh mv -f 临时文件 → 最终路径（同目录 rename，原子替换）
         final_remote_path = f"{target_dir_norm}/{local_artifact.name}"
-        mv_cmd = f"mv -f -- {shlex.quote(tmp_remote_path)} {shlex.quote(final_remote_path)}"
+        # 同一次 ssh 内“先备份旧二进制，再原子替换”；备份失败则中止，避免无回滚点。
+        final_q = shlex.quote(final_remote_path)
+        mv_cmd = (
+            f"if [ -f {final_q} ]; then "
+            f"ts=$(date +%Y%m%d-%H%M%S); "
+            f"cp -p {final_q} {final_q}.bak-$ts || "
+            f"{{ echo AIFLOW_BACKUP_FAILED >&2; exit 7; }}; "
+            f"echo AIFLOW_BACKUP:{final_remote_path}.bak-$ts; "
+            f"fi; "
+            f"mv -f -- {shlex.quote(tmp_remote_path)} {shlex.quote(final_remote_path)}"
+        )
         try:
             p = run_capture(["ssh", "-p", str(port), remote, mv_cmd],
                                capture_output=True, timeout=timeout)
@@ -406,16 +439,33 @@ class SshDeployAdapter(DeployAdapter):
             return make_failure(tool_name, errors=[{"type": "timeout", "message": "ssh mv timed out"}],
                                 duration_ms=int((time.monotonic() - t0) * 1000))
         if p.returncode != 0:
+            detail = (p.stderr or "").strip()[:300]
+            if "AIFLOW_BACKUP_FAILED" in detail or p.returncode == 7:
+                return make_failure(
+                    tool_name,
+                    errors=[{
+                        "type": "deploy",
+                        "message": (
+                            f"backup failed (exit {p.returncode}); deploy aborted before replacing "
+                            f"{final_remote_path}"
+                        ),
+                    }],
+                    exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000),
+                )
             return make_failure(
                 tool_name,
                 errors=[{
                     "type": "deploy",
-                    "message": (f"mv failed (exit {p.returncode}): {p.stderr.strip()[:300]}. "
+                    "message": (f"mv failed (exit {p.returncode}): {detail}. "
                                 f"Temp file may remain: {tmp_remote_path}"),
                 }],
                 exit_code=p.returncode, duration_ms=int((time.monotonic() - t0) * 1000),
             )
 
+        backup_path = None
+        for line in (p.stdout or "").splitlines():
+            if line.startswith("AIFLOW_BACKUP:"):
+                backup_path = line.split(":", 1)[1].strip()
         remote_path = final_remote_path
         # 板子本地时间：restart 前取，作为 journalctl --since（本次启动）
         started_at = _board_now(remote, port) if service else None
@@ -442,11 +492,13 @@ class SshDeployAdapter(DeployAdapter):
         # 6) service 语义：settle → is-active → 本次 journal
         service_active: bool | None = None
         journal_tail = ""
+        service_details: dict[str, str] = {}
         if service:
             if settle_seconds > 0:
                 time.sleep(settle_seconds)
             service_active, _ = _service_active(remote, port, service)
             journal_tail = _journal(remote, port, service, started_at)
+            service_details = _service_details(remote, port, service)
 
         data: dict[str, Any] = {
             "adapter": "ssh",
@@ -454,6 +506,8 @@ class SshDeployAdapter(DeployAdapter):
             "user": user,
             "remote_path": remote_path,
             "artifact": str(local_artifact),
+            "backup_created": bool(backup_path),
+            "backup_path": backup_path,
             "restart_ran": restart_ran,
             # 部署完成时间：取板子本地时间（与 journalctl 同源），供 verify 做 --since。
             # 不能用本机时钟：开发机与板子可能时区不同（端到端真机发现，差 8 小时）。
@@ -469,6 +523,11 @@ class SshDeployAdapter(DeployAdapter):
                 "settle_seconds": settle_seconds,
                 "started_at": started_at,
                 "journal_tail": journal_tail,
+                "service_details": service_details,
+                "new_pid": service_details.get("MainPID"),
+                "n_restarts": service_details.get("NRestarts"),
+                "service_result": service_details.get("Result"),
+                "service_started_at": service_details.get("ExecMainStartTimestamp"),
             })
             if not service_active:
                 return make_failure(

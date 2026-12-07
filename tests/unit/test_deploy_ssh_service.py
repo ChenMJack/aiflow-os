@@ -79,6 +79,24 @@ def test_service_active_after_restart(tmp_path, monkeypatch):
     assert any(c == ["ssh", "-p", "22", "root@192.168.1.10", "systemctl restart app"] for c in calls)
 
 
+def test_service_details_reported(tmp_path, monkeypatch):
+    profile, _ = _mk_profile(tmp_path)
+    monkeypatch.setattr(
+        ds, "_service_details",
+        lambda *a, **k: {
+            "MainPID": "38298", "NRestarts": "0",
+            "Result": "success", "ExecMainStartTimestamp": "Mon 2026-12-07 11:35:51 UTC",
+        },
+        raising=False,
+    )
+    r, _ = _run_deploy(profile, monkeypatch)
+
+    assert r.ok, r.errors
+    assert r.data["new_pid"] == "38298"
+    assert r.data["n_restarts"] == "0"
+    assert r.data["service_result"] == "success"
+
+
 def test_service_inactive_is_failure(tmp_path, monkeypatch):
     profile, _ = _mk_profile(tmp_path)
     r, _ = _run_deploy(profile, monkeypatch, active=(False, "inactive"))

@@ -107,6 +107,26 @@ def test_p05_scp_uploads_to_temp_then_mv(tmp_path, monkeypatch):
     assert r.data["remote_path"] == "/opt/app/app", "对外契约 remote_path 不变"
 
 
+def test_deploy_reports_backup_path(tmp_path, monkeypatch):
+    """mv 同一次 ssh 内先备份；stdout 的 AIFLOW_BACKUP 标记要回传。"""
+    _stub_board_now(monkeypatch)
+    art = _make_artifact(tmp_path / "proj")
+    root, prof = _profile(tmp_path, artifact=str(art))
+    backup = "/opt/app/app.bak-20261207-113508"
+
+    def fake_run(argv, **kw):
+        if _is_mv(list(argv)):
+            return _ok(out=f"AIFLOW_BACKUP:{backup}\n")
+        return _ok()
+
+    with patch("aiflow.tools.deploy_ssh.subprocess.run", side_effect=fake_run):
+        r = SshDeployAdapter().deploy(prof, rebuild=False)
+
+    assert r.ok, r.to_dict()
+    assert r.data["backup_created"] is True
+    assert r.data["backup_path"] == backup
+
+
 # ---------- T-P0-5-2: scp 失败时不 mv（保护性，当前应通过）----------
 
 def test_p05_scp_failure_does_not_mv(tmp_path, monkeypatch):
