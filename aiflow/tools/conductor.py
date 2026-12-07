@@ -1354,7 +1354,7 @@ def conductor_stage_finish(
     memory_info: dict | None = None
     if not dry_run and status in {"ready_for_review", "verified", "approved", "done"}:
         try:
-            from aiflow.tools.memory_store import append_memory, compact_summary
+            from aiflow.tools.memory_store import append_memory, lead_summary
 
             text_for_memory = report_text or ""
             if not text_for_memory and report_target is not None and report_target.is_file():
@@ -1372,7 +1372,7 @@ def conductor_stage_finish(
             mem = append_memory(
                 project,
                 type=type_by_stage.get(stage_id, "summary"),
-                summary=compact_summary(text_for_memory)
+                summary=lead_summary(text_for_memory)
                 or f"stage {stage_id} finished ({status})",
                 anchors=[stage_id, *artifacts, *[str(x) for x in (evidence or [])]],
                 task=task_id,
@@ -1381,6 +1381,7 @@ def conductor_stage_finish(
                 evidence_refs=[str(x) for x in (evidence or [])],
                 confidence=str(fm_for_memory.get("confidence") or "inferred"),
                 vault_root=vault,
+                dedupe_summary=True,
             )
             memory_info = {"ok": mem.ok, **(mem.data or {})}
         except Exception as exc:  # noqa: BLE001 - memory must not break stage finish

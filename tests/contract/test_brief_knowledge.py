@@ -196,6 +196,11 @@ def test_render_brief_shows_recent_memory():
                     "type": "risk", "summary": "R1 length bug",
                     "task": "T-1", "stage": "risks",
                 }],
+                "known_code": [{
+                    "anchor": "a.c:1",
+                    "anchors": ["a.c:1", "uart_init"],
+                    "summary": "UART init",
+                }],
             },
         },
     }
@@ -203,3 +208,4 @@ def test_render_brief_shows_recent_memory():
     assert "## Recent memory" in text
     assert "[risk] R1 length bug" in text
     assert "memory: 1 records" in text
+    assert "a.c:1, uart_init: UART init" in text

@@ -710,6 +710,8 @@ def test_stage_finish_writes_compact_memory(tmp_path):
     assert record["stage"] == "scope"
     assert record["type"] == "summary"
     assert record["summary"]
+    assert "\n" not in record["summary"]
+    assert len(record["summary"]) <= 320
     assert any("architecture-scope.md" in a for a in record["anchors"])
 
 

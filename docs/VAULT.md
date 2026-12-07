@@ -366,11 +366,14 @@ review_at: 2027-02-26
 - **✅ 自动捕获（P0，已实现 2026-12-05）**：`conductor stage finish` 与 `handoff add` 成功写入后，追加一条紧凑记录到
   `knowledge/memory.jsonl`：`id/type(summary|decision|risk|evidence|followup)/summary/anchors/task/stage/role/evidence_refs/created_at/confidence/hash`。
   按 `hash` 去重；决策类仍走 `knowledge/candidates` 由用户确认，风险/证据/会话摘要可自动落盘。
+  2026-12-07 收口：`summary` 改为标题+首行（`lead_summary`），不再把整篇报告写进 memory；同一 task 下按
+  normalized summary 再去重一次，避免 auto/backfill 重复。
 - **✅ resume（P0，已实现 2026-12-05）**：`aiflow resume --project <p>` 返回一屏恢复包：当前 `state`/阶段、`handoffs/<active_task>/summary.md`、
   最近 N 条记忆、未闭合问题、下一步建议、指针；默认文本，`--json` 机器可读。
   人类入口仍是 `summary.md`；`handoff list` 的 `entry` 字段标出它。
 - **✅ 记忆优先恢复（2026-12-07）**：`brief`/`resume` 汇总 `known_code`（看过的文件/函数 + 作用），
   `vault/personal/thinking-profile.md` 进入 `read_first`；`CLAUDE.md` B1 要求先 `resume`/`recall` 再扫代码。
+  2026-12-07 收口：`known_code` 按记录分组（`anchors` 内联），并跳过重复摘要，避免一个记录按 anchor 重复展开。
 - **✅ 检索（P1，已实现 2026-12-05）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
   排序按"新鲜度 + 重要性 + 锚点命中"；中文查询加无依赖 CJK 2-gram 扩展；结果带来源（task/stage/role/evidence）。
 - **✅ 向量记忆索引（P1，已实现 2026-12-05）**：`aiflow project memory index --project <p>` 用 bge-m3 + LanceDB
@@ -379,7 +382,8 @@ review_at: 2027-02-26
   2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；固定 10 题 10/10，改写 4/6→5/6；
   `--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
 - **✅ 历史导入（P1，已实现 2026-12-05）**：`aiflow project memory backfill --project <p>` 把已有
-  handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash 去重，可重复执行）。
+  handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash + task/summary 去重，可重复执行；
+  2026-12-07 起摘要取标题+首行，不再写入原始 YAML/整篇正文）。
 - **✅ 生命周期（P1，已实现 2026-12-05）**：`review_at` 默认（decision/risk +90 天，其余 +180 天）；
   `aiflow project memory supersede --id <id> [--by <id>] [--reason ...] [--yes]` 标记 superseded（默认 dry-run）；
   `aiflow project memory due --project <p>` 列出到期；`recall`/`resume`/`brief`/向量索引默认跳过 superseded。

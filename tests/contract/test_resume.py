@@ -88,7 +88,7 @@ def test_resume_shows_known_code_and_thinking_profile(tmp_path):
     _state_with_task(vault)
     assert append_memory(
         "proj", type="code-map", summary="a.c: initializes UART",
-        anchors=["a.c:1"], vault_root=vault,
+        anchors=["a.c:1", "uart_init"], vault_root=vault,
     ).ok
     personal = vault / "personal"
     personal.mkdir()
@@ -98,7 +98,12 @@ def test_resume_shows_known_code_and_thinking_profile(tmp_path):
     out = resume_project("proj", vault_root=vault)
     assert out.ok, out.to_dict()
     assert any(item["anchor"] == "a.c:1" for item in out.data["known_code"])
+    assert any(
+        item.get("anchors") == ["a.c:1", "uart_init"]
+        for item in out.data["known_code"]
+    )
     assert "known code (from memory)" in out.data["text"]
+    assert "a.c:1, uart_init" in out.data["text"]
     assert out.data["pointers"]["thinking_profile"] == str(profile)
 
 

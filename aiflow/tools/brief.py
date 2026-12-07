@@ -318,9 +318,9 @@ def render_brief(data: dict[str, Any]) -> str:
             if known:
                 lines.extend(["", "## Known code (from memory)"])
                 for item in known:
-                    lines.append(
-                        f"- {item.get('anchor')}: {item.get('summary')}"
-                    )
+                    anchors = item.get("anchors") or [item.get("anchor")]
+                    label = ", ".join(str(a) for a in anchors if a)
+                    lines.append(f"- {label}: {item.get('summary')}")
     rag = data.get("rag") or {}
     if rag:
         lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])

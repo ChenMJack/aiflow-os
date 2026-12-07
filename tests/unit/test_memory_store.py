@@ -70,6 +70,79 @@ def test_known_code_collects_file_anchors(tmp_path):
     assert "UART" in items[0]["summary"]
 
 
+def test_lead_summary_is_title_plus_first_line(tmp_path):
+    from aiflow.tools.memory_store import lead_summary
+
+    text = (
+        "---\ntask_id: T-1\n---\n"
+        "# Requirement：下键回绕\n\n"
+        "## 1. 用户原话\n\n"
+        "“最后一项按下键选中第一项。”\n\n"
+        "## 2. 背景\n\n细节不应进入摘要。\n"
+    )
+    summary = lead_summary(text)
+    assert "\n" not in summary
+    assert "---" not in summary
+    assert "Requirement：下键回绕" in summary
+    assert "最后一项按下键选中第一项" in summary
+    assert "细节不应进入摘要" not in summary
+    assert len(summary) <= 320
+
+
+def test_known_code_groups_anchors_and_dedupes_summary(tmp_path):
+    from aiflow.tools.memory_store import known_code
+
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="code-map", summary="a.c: initializes UART",
+        anchors=["a.c:1", "uart_init"], vault_root=vault,
+    ).ok
+    items = known_code("proj", vault_root=vault)
+    assert len(items) == 1
+    assert items[0]["anchor"] == "a.c:1"
+    assert items[0]["anchors"] == ["a.c:1", "uart_init"]
+
+    # 同一摘要来自另一条记录时，展示层不应重复
+    assert append_memory(
+        "proj", type="summary", summary="a.c: initializes UART",
+        anchors=["a.c:2"], vault_root=vault,
+    ).ok
+    again = known_code("proj", vault_root=vault)
+    assert len([i for i in again if i["summary"] == "a.c: initializes UART"]) == 1
+
+
+def test_backfill_skips_existing_compact_summary_for_same_task(tmp_path):
+    from aiflow.tools.memory_store import (
+        append_memory,
+        backfill_memory,
+        lead_summary,
+        memory_path,
+    )
+
+    vault = _vault(tmp_path)
+    task = vault / "projects" / "proj" / "handoffs" / "T-1"
+    task.mkdir(parents=True)
+    text = "---\ntask_id: T-1\n---\n# Summary\n\nR1 body\n"
+    (task / "summary.md").write_text(text, encoding="utf-8")
+    summary = lead_summary(text)
+    assert append_memory(
+        "proj", type="code-map", summary=summary, task="T-1",
+        stage="code-map", anchors=["a.c:1"], vault_root=vault,
+    ).ok
+
+    r = backfill_memory("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert r.data["skipped"] >= 1
+    records = [
+        json.loads(line)
+        for line in memory_path("proj", vault_root=vault).read_text(encoding="utf-8").splitlines()
+    ]
+    assert len([
+        x for x in records
+        if x.get("task") == "T-1" and x.get("summary") == summary
+    ]) == 1
+
+
 def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
     from aiflow.tools.memory_store import doctor_memory
 

@@ -90,6 +90,40 @@ def compact_summary(text: str, limit: int = 600) -> str:
     return body[:limit].rstrip() + ("…" if len(body) > limit else "")
 
 
+_METADATA_PREFIXES = (
+    "type:", "summary:", "confidence:", "created_at:", "task:",
+    "anchors:", "source:",
+)
+
+
+def lead_summary(text: str, limit: int = 300) -> str:
+    """确定性紧凑摘要：标题 + 第一条正文行。
+
+    aiflow 不调 LLM，不能做语义摘要；这里只做确定性抽取，避免把整篇
+    handoff/report 写进 memory。完整正文仍在 handoff；memory 只留
+    可供新会话快速扫读的一行。
+    """
+    body = _strip_frontmatter(text or "")
+    lines = body.splitlines()
+    title = next((line[2:].strip() for line in lines if line.startswith("# ")), "")
+    lead = ""
+    for raw in lines:
+        s = raw.strip()
+        if not s or s.startswith("#") or s.startswith("```"):
+            continue
+        s = s.lstrip("-*|> ").strip()
+        if not s or s.lower().startswith(_METADATA_PREFIXES):
+            continue
+        lead = s
+        break
+    if title and lead:
+        summary = lead if title in lead else f"{title}: {lead}"
+    else:
+        summary = lead or title
+    summary = re.sub(r"\s+", " ", summary).strip()
+    return summary[:limit].rstrip() + ("…" if len(summary) > limit else "")
+
+
 def _read_records(path: Path) -> list[dict]:
     if not path.is_file():
         return []
@@ -144,6 +178,7 @@ def append_memory(
     status: str = "active",
     vault_root: str | Path | None = None,
     dry_run: bool = False,
+    dedupe_summary: bool = False,
 ):
     """追加一条紧凑记忆；同 hash 已存在时跳过。"""
     if type not in MEMORY_TYPES:
@@ -181,6 +216,24 @@ def append_memory(
             TOOL_NAME,
             data={"path": str(path), "record": record, "skipped": True, "reason": "duplicate hash"},
         )
+    if dedupe_summary:
+        summary_key = _norm_summary(record["summary"])
+        task_key = record["task"]
+        for old in existing:
+            if not _is_active(old):
+                continue
+            if str(old.get("task") or "").strip() != task_key:
+                continue
+            if _norm_summary(old.get("summary")) == summary_key:
+                return make_success(
+                    TOOL_NAME,
+                    data={
+                        "path": str(path),
+                        "record": record,
+                        "skipped": True,
+                        "reason": "duplicate summary for task",
+                    },
+                )
     ids = {str(r.get("id") or "") for r in existing}
     if record["id"] in ids:
         index = 2
@@ -260,32 +313,35 @@ def known_code(project: str, *, vault_root: str | Path | None = None, limit: int
         reverse=True,
     )
     out: list[dict] = []
-    seen: set[str] = set()
+    seen_summaries: set[str] = set()
     for record in ordered:
         is_code_map = str(record.get("type") or "") == "code-map"
-        anchors = [
-            str(a).strip()
-            for a in (record.get("anchors") or [])
-            if _looks_like_code(str(a)) or (is_code_map and _is_symbol(str(a)))
-        ]
+        anchors: list[str] = []
+        for raw in record.get("anchors") or []:
+            anchor = str(raw).strip()
+            if not anchor or anchor in anchors:
+                continue
+            if _looks_like_code(anchor) or (is_code_map and _is_symbol(anchor)):
+                anchors.append(anchor)
         if not anchors:
             continue
         summary = re.sub(
             r"\s+", " ", compact_summary(str(record.get("summary") or ""), 240)
         ).strip()
-        for anchor in anchors:
-            if anchor in seen:
-                continue
-            seen.add(anchor)
-            out.append({
-                "anchor": anchor,
-                "summary": summary,
-                "type": record.get("type"),
-                "task": record.get("task"),
-                "stage": record.get("stage"),
-            })
-            if len(out) >= max(1, int(limit)):
-                return out
+        key = _norm_summary(summary)
+        if not key or key in seen_summaries:
+            continue
+        seen_summaries.add(key)
+        out.append({
+            "anchor": anchors[0],
+            "anchors": anchors,
+            "summary": summary,
+            "type": record.get("type"),
+            "task": record.get("task"),
+            "stage": record.get("stage"),
+        })
+        if len(out) >= max(1, int(limit)):
+            return out
     return out
 
 
@@ -654,9 +710,18 @@ def backfill_memory(
     records: list[dict] = []
     for path, mem_type, text, task_hint, stage_hint, extra_anchors in candidates:
         fm, body = _split_frontmatter(text)
-        summary = compact_summary(body)
+        summary = lead_summary(body)
         if not summary:
             continue
+        if mem_type == "decision" and stage_hint and stage_hint not in summary:
+            summary = f"{stage_hint}: {summary}"
+        elif (
+            mem_type == "code-map"
+            and stage_hint
+            and _looks_like_code(stage_hint)
+            and stage_hint not in summary
+        ):
+            summary = f"{stage_hint}: {summary}"
         task = str(fm.get("task_id") or task_hint or "").strip()
         stage = str(fm.get("stage") or stage_hint or "").strip()
         role = str(fm.get("author_role") or ("conductor" if task else "")).strip()
@@ -674,6 +739,7 @@ def backfill_memory(
             confidence=str(fm.get("confidence") or "inferred"),
             vault_root=vault_root,
             dry_run=dry_run,
+            dedupe_summary=True,
         )
         if not result.ok:
             errors.append(f"{path}: {(result.errors[0].message if result.errors else 'error')}")

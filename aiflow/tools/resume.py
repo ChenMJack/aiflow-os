@@ -126,7 +126,9 @@ def _render(data: dict) -> str:
     if known:
         lines.append("known code (from memory):")
         for item in known:
-            lines.append(f"  - {item.get('anchor')}: {item.get('summary')}")
+            anchors = item.get("anchors") or [item.get("anchor")]
+            label = ", ".join(str(a) for a in anchors if a)
+            lines.append(f"  - {label}: {item.get('summary')}")
         lines.append("")
     lines.append("summary:")
     summary = data.get("summary") or ""
