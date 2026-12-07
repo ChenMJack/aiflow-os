@@ -195,6 +195,135 @@ def append_memory(
     )
 
 
+def _available_mb() -> int | None:
+    """Linux /proc/meminfo 的 MemAvailable（MB）；其他平台 None。"""
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def _norm_summary(value: object) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+def doctor_memory(project: str, *, vault_root: str | Path | None = None):
+    """模型无关的记忆体检：数量/类型/到期/重复/RAG 可用性与内存护栏。"""
+    from collections import Counter
+
+    from aiflow.core.paths import DATA_DIR, MODELS_DIR
+
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    path = memory_path(project, vault_root=vault_root)
+    records = _read_records(path)
+    active = [r for r in records if _is_active(r)]
+    superseded = [r for r in records if not _is_active(r)]
+    by_type = Counter(str(r.get("type") or "unknown") for r in active)
+
+    due = due_memory(project, vault_root=vault_root)
+    due_count = len((due.data or {}).get("due") or []) if due.ok else 0
+
+    by_summary: dict[str, list[str]] = {}
+    for r in active:
+        key = _norm_summary(r.get("summary"))
+        if key:
+            by_summary.setdefault(key, []).append(str(r.get("id") or ""))
+    duplicates = [ids for ids in by_summary.values() if len(ids) > 1]
+
+    generic_anchors = {
+        "session", "stage-start", "summary", "summary.md", "requirement",
+        "handoff-add", "decisions.md", "task", "next",
+    }
+    by_anchor: dict[str, set[str]] = {}
+    for r in active:
+        for anchor in r.get("anchors") or []:
+            text = str(anchor).strip()
+            if text:
+                by_anchor.setdefault(text, set()).add(str(r.get("id") or ""))
+    shared_anchors: list[dict] = []
+    seen_groups: set[tuple[str, ...]] = set()
+    for anchor, ids in sorted(by_anchor.items()):
+        if len(ids) <= 1 or len(anchor) <= 3:
+            continue
+        if anchor.lower() in generic_anchors:
+            continue
+        group = tuple(sorted(ids))
+        if group in seen_groups:
+            continue
+        seen_groups.add(group)
+        shared_anchors.append({"anchor": anchor, "ids": list(group)})
+
+    model_dir = MODELS_DIR / "bge-m3"
+    index_dir = DATA_DIR / "rag_db" / f"{project}_memory"
+    try:
+        min_free = max(0, int(os.environ.get("AIFLOW_RAG_MIN_FREE_MB", "4000")))
+    except ValueError:
+        min_free = 4000
+    available = _available_mb()
+    guard_ok = available is None or available >= min_free
+    model_present = model_dir.is_dir() and any(model_dir.iterdir())
+    index_present = index_dir.exists()
+
+    recommendations: list[str] = []
+    if duplicates:
+        recommendations.append(
+            "duplicate summaries: review and supersede the older record "
+            "(`aiflow project memory supersede --id ... --yes`)"
+        )
+    if shared_anchors:
+        recommendations.append(
+            "records share anchors; check whether one supersedes another"
+        )
+    if due_count:
+        recommendations.append("review due memory records (`project memory due`)")
+    if not model_present:
+        recommendations.append(
+            "RAG model missing: lexical recall/resume only; do not load a model "
+            "unless you intentionally install bge-m3"
+        )
+    elif not guard_ok:
+        recommendations.append(
+            f"MemAvailable {available}MB < guard {min_free}MB: do not run "
+            "`project memory index` / `recall --rag` now"
+        )
+    elif not index_present:
+        recommendations.append(
+            "model present but no vector index: run `project memory index` if needed"
+        )
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "memory_path": str(path),
+            "total": len(records),
+            "active": len(active),
+            "superseded": len(superseded),
+            "by_type": dict(by_type),
+            "due": due_count,
+            "duplicate_summaries": duplicates,
+            "shared_anchors": shared_anchors,
+            "rag": {
+                "model_present": model_present,
+                "model_path": str(model_dir),
+                "index_present": index_present,
+                "index_path": str(index_dir),
+                "min_free_mb": min_free,
+                "available_mb": available,
+                "guard_ok": guard_ok,
+            },
+            "recommendations": recommendations,
+        },
+    )
+
+
 def recent_memory(
     project: str,
     *,

@@ -17,6 +17,31 @@ def _vault(tmp_path):
     return vault
 
 
+def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
+    from aiflow.tools.memory_store import doctor_memory
+
+    vault = _vault(tmp_path)
+    first = append_memory(
+        "proj", type="risk", summary="same risk", anchors=["a.c:1"],
+        vault_root=vault,
+    )
+    assert first.ok
+    path = memory_path("proj", vault_root=vault)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    dup = json.loads(lines[-1])
+    dup["id"] = "MEM-duplicate"
+    dup["hash"] = "manual-duplicate"
+    path.write_text("\n".join([*lines, json.dumps(dup)]) + "\n", encoding="utf-8")
+
+    monkeypatch.setenv("AIFLOW_RAG_MIN_FREE_MB", "0")
+    d = doctor_memory("proj", vault_root=vault)
+    assert d.ok, d.to_dict()
+    assert d.data["active"] == 2
+    assert any(len(ids) == 2 for ids in d.data["duplicate_summaries"])
+    assert d.data["rag"]["min_free_mb"] == 0
+    assert "model_present" in d.data["rag"]
+
+
 def test_append_and_recent(tmp_path):
     vault = _vault(tmp_path)
     r = append_memory(

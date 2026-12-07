@@ -380,6 +380,8 @@ review_at: 2027-02-26
   `aiflow project memory supersede --id <id> [--by <id>] [--reason ...] [--yes]` 标记 superseded（默认 dry-run）；
   `aiflow project memory due --project <p>` 列出到期；`recall`/`resume`/`brief`/向量索引默认跳过 superseded。
   冲突检测/合并仍待做；导出/清理沿用 §4.8。
+- **✅ 体检（2026-12-07）**：`aiflow project memory doctor --project <p>` 只读输出数量/类型/到期/重复摘要/共享锚点，
+  以及 RAG 模型/索引/MemAvailable 护栏状态；不加载模型，可作为“是否该跑 `memory index`/`recall --rag`”的前置判断。
 - **✅ 评测（P1，首轮 2026-12-05）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
   d8007-real backfill 后 + CJK 2-gram 达到 10/10；同义改写 6 题词法 3/6、混合 4/6
   （见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；仍需 rerank/查询扩展、扩题集与证据正确性判定。
