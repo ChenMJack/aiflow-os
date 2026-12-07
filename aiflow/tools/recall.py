@@ -290,6 +290,49 @@ def _parse_query(query: str) -> tuple[list[str], list[str]]:
     return words, anchors
 
 
+_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
+
+
+def _expansion_terms(
+    project_dir: Path, words: list[str], bigrams: list[str], limit: int = 8
+) -> list[str]:
+    """从命中 query 的记忆锚点里提取额外英文/符号 token；模型无关、默认关闭。"""
+    from collections import Counter
+
+    from aiflow.tools.memory_store import GENERIC_ANCHORS
+
+    path = project_dir / "knowledge" / "memory.jsonl"
+    if not path.is_file():
+        return []
+    query_terms = [*words, *bigrams]
+    existing = {w.lower() for w in query_terms}
+    counter: Counter[str] = Counter()
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(record, dict):
+            continue
+        text = " ".join(
+            [str(record.get("summary") or ""), *[str(a) for a in (record.get("anchors") or [])]]
+        ).lower()
+        if not any(term in text for term in query_terms):
+            continue
+        for anchor in record.get("anchors") or []:
+            if str(anchor).lower() in GENERIC_ANCHORS:
+                continue
+            for token in _TOKEN_RE.findall(str(anchor)):
+                token = token.lower()
+                if len(token) >= 3 and token not in existing:
+                    counter[token] += 1
+    return [token for token, _count in counter.most_common(limit)]
+
+
 def _snippet(text: str, needles: list[str], *, before: int = 80, after: int = 140) -> str:
     lower = text.lower()
     idx = -1
@@ -596,6 +639,7 @@ def recall(
     limit: int = 10,
     all_projects: bool = False,
     with_rag: bool = False,
+    expand: bool = False,
 ):
     """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。"""
     vault = _vault_root(vault_root)
@@ -621,6 +665,11 @@ def recall(
     if not words and not anchor_filters:
         return _failure("query is required (keyword or anchor:xxx)")
     bigrams = _cjk_bigrams(query)
+    expansion_terms: list[str] = []
+    if expand and not all_projects and project_dir is not None:
+        expansion_terms = _expansion_terms(project_dir, words, bigrams)
+        if expansion_terms:
+            words = list(dict.fromkeys([*words, *expansion_terms]))
 
     if all_projects:
         docs, warnings = _global_docs(vault)
@@ -730,6 +779,7 @@ def recall(
             "rag": rag_info,
             "memory_rag": memory_rag_info,
             "query": query,
+            "expansion": {"enabled": bool(expand), "terms": expansion_terms},
             "results": shown,
             "count": len(shown),
             "total": len(matches),

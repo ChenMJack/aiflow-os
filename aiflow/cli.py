@@ -246,6 +246,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--rag", action="store_true",
         help="also merge code RAG hits (requires a built RAG index; failures are warnings)",
     )
+    sp_recall.add_argument(
+        "--expand", action="store_true",
+        help="opt-in lexical expansion from matching memory anchors (no model)",
+    )
     sp_recall.add_argument("--limit", type=int, default=10)
     sp_recall.add_argument("--vault-root", default=None)
     sp_recall.add_argument("--data-root", default=None)
@@ -1598,6 +1602,7 @@ def _cmd_recall(args) -> int:
         limit=args.limit,
         all_projects=bool(args.all_projects),
         with_rag=bool(getattr(args, "rag", False)),
+        expand=bool(getattr(args, "expand", False)),
     )
     print(result.to_json())
     return 0 if result.ok else 1

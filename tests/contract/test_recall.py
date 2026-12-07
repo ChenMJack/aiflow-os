@@ -16,6 +16,7 @@ import yaml
 
 from aiflow.core.paths import workspace_dir_for
 from aiflow.tools.memory import remember
+from aiflow.tools.memory_store import append_memory
 from aiflow.tools.project import attach_project
 from aiflow.tools.recall import recall
 
@@ -38,6 +39,10 @@ def _setup(tmp_path: Path) -> tuple[Path, Path, Path]:
     assert remember(
         "proj", type="session", title="Boot log", summary="uart boot",
         anchors=["boot"], yes=True, vault_root=vault,
+    ).ok
+    assert append_memory(
+        "proj", type="summary", summary="UART parser handles frames",
+        anchors=["parser.c"], vault_root=vault,
     ).ok
 
     workspace = workspace_dir_for(code, data_root=data)
@@ -68,6 +73,17 @@ def _setup(tmp_path: Path) -> tuple[Path, Path, Path]:
         encoding="utf-8",
     )
     return vault, data, workspace
+
+
+def test_recall_expand_adds_anchor_tokens(tmp_path):
+    vault, data, _workspace = _setup(tmp_path)
+    base = recall("proj", "uart", vault_root=vault, data_root=data)
+    expanded = recall("proj", "uart", vault_root=vault, data_root=data, expand=True)
+
+    assert base.ok and expanded.ok, expanded.to_dict()
+    assert expanded.data["expansion"]["enabled"] is True
+    assert "parser" in expanded.data["expansion"]["terms"]
+    assert expanded.data["total"] >= base.data["total"]
 
 
 def test_recall_across_sources(tmp_path):

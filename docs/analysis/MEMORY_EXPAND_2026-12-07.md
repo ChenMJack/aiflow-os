@@ -1,0 +1,34 @@
+# 记忆检索：opt-in lexical 扩展评测（2026-12-07）
+
+> 层级：分析稿（非基线）｜状态：首轮评测完成｜项目：d8007-real
+> 目的：验证 `recall --expand`（模型无关）是否比默认词法检索更好；结果决定是否默认开。
+
+---
+
+## 1. 方法
+
+- 数据集：`docs/analysis/memory_eval_questions_paraphrase.yaml` 的 6 个改写问题。
+- 命令：`aiflow recall --project d8007-real --limit 5 --query <q>`，对比 `--expand` 开关。
+- 命中判定：top 5 结果的 title/snippet/path 中出现 `expect_any` 任一词。
+- **不加载任何模型**；RAG 关闭；只用 memory/索引/词法。
+
+## 2. 结果
+
+| 模式 | 命中 | 明细 |
+|---|---:|---|
+| 默认词法 | **4/6** | p1、p4、p5、p6 |
+| `--expand` | **4/6** | p1、p2、p4、p5 |
+
+- p2（“界面切换的代码在哪个文件？”）扩展后命中；p6（“开机后第一步做什么？”）扩展后丢失。
+- 扩展词偏泛：`d8007`、`handoffs`、`architecture`、`firmware`、`common`、`gui` 等，容易把结果拉向泛化路径。
+- 无净提升，当前不值得默认开。
+
+## 3. 结论
+
+1. `recall --expand` 保留为 **opt-in**，默认关闭。
+2. 若要默认开，先做两件事：过滤泛化 token（项目名/目录名/playbook 名），并用更大题集验证。
+3. 本轮没有加载大模型；在 MemAvailable 低于护栏时不建议引入向量/rerank。
+
+---
+
+_最后更新：2026-12-07｜6 题改写：默认 4/6，--expand 4/6；保持 opt-in。_
