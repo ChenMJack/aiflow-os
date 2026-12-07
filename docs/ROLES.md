@@ -4,6 +4,7 @@
 > **`vault/roles/` 已有 12 个角色（role.yaml + SKILL.md + evals）；Phase 1 的 4 个核心角色已全部落地。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么派角色）、`PLAYBOOKS.md`（角色怎么编排）、`VAULT.md`（交接/记忆）
+> **角色/workflow 目标设计（2026-12-07）**：见 `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md`（设计提案，未实现；含模拟证据、差距、P0-P3 计划）。
 
 ---
 

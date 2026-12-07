@@ -21,7 +21,7 @@
 | 你要做什么 | 先读 | 再按需读 |
 |---|---|---|
 | 改 aiflow 代码/契约 | `../ARCHITECTURE.md`、`../CONVERSATION_RULES.md` §0/§2/§3 | `../TESTING.md`、对应模块的 `docs/*.md` |
-| 改 conductor/角色/剧本 | `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md` | `docs/VAULT.md`、`docs/DECISIONS.md` |
+| 改 conductor/角色/剧本 | `docs/CONDUCTOR.md`、`docs/ROLES.md`、`docs/PLAYBOOKS.md` | `docs/VAULT.md`、`docs/DECISIONS.md`、`docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md`（角色/workflow 设计分析） |
 | 改 state/handoff/记忆/vault | `docs/VAULT.md`、`docs/STATUS.md` §0 | `docs/schema/*.schema.yaml`、`docs/DECISIONS.md` |
 | 新公司/新项目接入 | `docs/ONBOARDING.md`、`docs/COMPANY_CONTEXT_MODEL.md` | `docs/PROFILES.md`、`docs/environment.md` |
 | 改 UI/看板/工作台 | `docs/UI_WORKBENCH.md` | `docs/archive/phases/PHASE4_P4-2_REPORT.md`（归档后按需） |

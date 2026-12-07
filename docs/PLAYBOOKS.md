@@ -4,6 +4,7 @@
 > **`vault/playbooks/` 已有 9 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` + `small_change` + `quick_change` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
+> **角色/复审顺序目标设计（2026-12-07）**：见 `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md`；reviewer 需求复审/代码复审双模式、playbook 可选 stage 是 Target。
 
 ---
 
