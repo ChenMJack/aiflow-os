@@ -557,6 +557,32 @@ def _code_anchors(text: str) -> list[str]:
     return list(dict.fromkeys(anchors))
 
 
+def _parse_code_map_section(section: str, title: str) -> tuple[str, list[str]]:
+    """code-map 段：优先取 summary 行；锚点取 anchors/source/正文里的文件与函数。"""
+    summary = ""
+    anchors: list[str] = []
+    for raw in (section or "").splitlines():
+        line = raw.strip()
+        if line.startswith("- summary:"):
+            summary = line.split(":", 1)[1].strip()
+        elif line.startswith("- anchors:"):
+            value = line.split(":", 1)[1].strip().strip("[]")
+            anchors.extend(x.strip() for x in value.split(",") if x.strip())
+        elif line.startswith("- source:"):
+            anchors.extend(_code_anchors(line.split(":", 1)[1]))
+    if not summary:
+        summary = "\n".join(
+            line for line in (section or "").splitlines()
+            if line.strip() and not line.strip().startswith(
+                ("- type:", "- confidence:", "- created_at:", "- task:", "- anchors:", "- source:")
+            )
+        )
+    extra = list(dict.fromkeys([*anchors, *_code_anchors(summary)]))
+    if _looks_like_code(title):
+        extra = [title, *extra]
+    return summary, extra
+
+
 def backfill_memory(
     project: str,
     *,
@@ -617,11 +643,9 @@ def backfill_memory(
         _fm, body = _split_frontmatter(text)
         sections = _sections(body) or [(code_map.stem, body)]
         for title, section in sections:
-            extra = _code_anchors(section)
-            if _looks_like_code(title):
-                extra = [title, *extra]
+            summary, extra = _parse_code_map_section(section, title)
             candidates.append(
-                (code_map, "code-map", section, "", title or "code-map", extra)
+                (code_map, "code-map", summary or section, "", title or "code-map", extra)
             )
 
     written = 0
