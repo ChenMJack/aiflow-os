@@ -541,8 +541,20 @@ def _next_stage(pb: dict, project_dir: Path, task: str) -> dict | None:
     return None
 
 
+def _task_md_done(project_dir: Path, task: str) -> bool:
+    """task.md 显式 done 时视为任务完成（兼容旧任务/共享输出）。"""
+    path = project_dir / "handoffs" / task / "task.md"
+    try:
+        fm, _body = _frontmatter(path.read_text(encoding="utf-8"))
+    except OSError:
+        return False
+    return fm.get("status") == "done"
+
+
 def _task_done(project_dir: Path, task: str, pb: dict) -> bool:
     """All playbook stages complete; used to avoid reusing a finished task."""
+    if _task_md_done(project_dir, task):
+        return True
     stages = [s for s in (pb.get("stages") or []) if isinstance(s, dict)]
     return bool(stages) and all(_stage_complete(project_dir, task, s) for s in stages)
 

@@ -164,6 +164,23 @@ def test_conductor_role_allowed():
     assert _check(pb) == []
 
 
+def test_seed_playbooks_do_not_share_stage_output_files():
+    """同一输出文件不能属于两个 stage，否则前一 stage 会误判后一 stage 完成。"""
+    seed = ROOT / "vault_seed" / "playbooks"
+    assert seed.is_dir()
+    for path in sorted(seed.glob("*.yaml")):
+        pb = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        seen: dict[str, str] = {}
+        for stage in pb.get("stages") or []:
+            for raw in stage.get("outputs") or []:
+                name = Path(str(raw)).name
+                assert name not in seen, (
+                    f"{path.name}: output {name!r} shared by "
+                    f"{seen[name]!r} and {stage.get('id')!r}"
+                )
+                seen[name] = str(stage.get("id"))
+
+
 def test_budgets_are_bounded():
     pb = _valid_playbook()
     pb["budgets"]["max_questions_per_role"] = 9

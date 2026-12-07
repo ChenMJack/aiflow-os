@@ -256,6 +256,23 @@ def test_bash_protected_path_enforced_outside_scope(tmp_path, guard):
     assert result["decision"] == "deny"
 
 
+def test_bash_protected_prefix_sibling_is_allowed(tmp_path, guard):
+    """d8007-dayB 不能被 d8007 的子串匹配误判为受保护。"""
+    roots = _make_roots(tmp_path)
+    unrelated = tmp_path / "unrelated"
+    unrelated.mkdir()
+    sibling = str(roots["company"]) + "-dayB"
+    result = guard.decide(
+        _payload(
+            tmp_path, "Bash",
+            command=f"cd {sibling} && make -j",
+            subagent=True, cwd=unrelated,
+        ),
+        _policy(tmp_path),
+    )
+    assert result["decision"] == "allow"
+
+
 def test_subagent_allowed_glob(tmp_path, guard):
     roots = _make_roots(tmp_path)
     lab = tmp_path / "lab-x" / "scratch.txt"

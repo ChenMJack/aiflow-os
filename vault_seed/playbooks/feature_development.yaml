@@ -32,7 +32,7 @@ stages:
     role: conductor
     entry: review status approved
     outputs:
-      - vault/projects/<p>/handoffs/<task>/summary.md
+      - vault/projects/<p>/handoffs/<task>/git-notes.md
 budgets:
   max_review_loops: 3
   max_questions_per_role: 8

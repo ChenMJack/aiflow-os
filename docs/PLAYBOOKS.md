@@ -114,7 +114,7 @@ stages:
   - id: git
     role: conductor          # Phase 1：主 CC 的 Git 帽子；独立 git 角色 Phase 3
     entry: review.status == "approved"
-    outputs: [handoffs/<task>/summary.md]
+    outputs: [handoffs/<task>/git-notes.md]
 budgets:
   max_review_loops: 3
   max_questions_per_role: 8
@@ -132,6 +132,8 @@ next:
 ---
 
 **新建/删除**：`aiflow edit create playbook <name> [--from <yaml>] [--yes]`；`aiflow edit delete playbook <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/playbook`。
+
+**输出唯一性**：同一输出文件名不能出现在两个 stage 的 `outputs` 中；否则前一 stage 写出的文件会让后一 stage 被误判完成（2026-12-07 日更暴露：requirement 与 git 共用 `summary.md` 导致 commit 未执行）。`tests/contract/test_playbook_schema.py` 会检查 seed playbooks。
 
 ## 4. 路线协商与中途变更
 

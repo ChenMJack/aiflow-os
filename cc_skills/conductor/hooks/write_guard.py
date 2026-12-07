@@ -73,6 +73,14 @@ def is_under(path: str, root: str) -> bool:
     return p == r or p.startswith(r + os.sep)
 
 
+def command_mentions_root(command: str, root: str) -> bool:
+    """命令里的绝对路径 token 是否落在 root 下（路径段匹配，不是子串）。"""
+    for token in re.findall(r"(?<![\w.-])/[^\s\"'`;|&()<>]+", command):
+        if is_under(token, root):
+            return True
+    return False
+
+
 def matches_glob(path: str, pattern: str) -> bool:
     return fnmatch.fnmatch(normalize_path(path), pattern)
 
@@ -242,7 +250,9 @@ def decide(
     # 其他项目的子 agent 不受影响（全局 hook 的 blast radius 控制）。
     target_protected = bool(path) and any(is_under(path, root) for root in protected)
     cwd_in_scope = bool(cwd) and any(is_under(cwd, root) for root in scope)
-    command_hits_protected = bool(command) and any(root in command for root in protected)
+    command_hits_protected = bool(command) and any(
+        command_mentions_root(command, root) for root in protected
+    )
     if not (target_protected or cwd_in_scope or command_hits_protected):
         return _allow("outside aiflow scope; no-op")
 
