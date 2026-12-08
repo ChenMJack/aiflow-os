@@ -261,6 +261,27 @@ eval:
 - 何时派：UI 行为变化、回归面较大、高风险/多文件、用户明确要求；小改动可跳过并记录理由。
 - 禁止：改代码/写项目/部署/在公司项目留测试产物。
 
+### 10.7 `product`
+
+- 需求守门员：真问题、场景覆盖、验收可测、范围/代价；只对真缺口标 blocking，不重写需求。
+- 何时派：新功能、高风险、需求模糊、影响面大，或用户明确要求；1–2 行明确改动可跳过。
+- 写：`requirement-review.md`（findings/verdict/confidence）；不写代码。
+- 公司没有产品评审流程时可选，不默认阻塞。
+
+### 10.8 `user`
+
+- 用户视角：首次使用/入口/空状态、误操作/确认/撤销、反馈/错误/恢复；可访问性次要。
+- 输入：requirement、UI/流程图/截图/录屏、profile（运行/远程桌面）。
+- 写：`user-review.md`（findings/复现步骤/建议）；不写代码。
+- 何时派：GUI/交互变更、高风险、用户明确要求；没有运行证据标 `unknown`。
+
+### 10.9 `git`
+
+- 提交/分支/push/PR 计划：commit-plan/branch-plan/commit-message/push-plan/pr-body；主 CC 执行，用户确认。
+- 读：review、summary、authoritative.diff、decisions、standards/、`state.git_profile`。
+- push/PR：remote/target branch、PR title/body、reviewers、checks、merge 策略；GitHub 用 `gh`、GitLab 用 `glab`（有则用）。
+- 禁止：自动 commit/push、force push、改写历史、`git add .`。
+
 ---
 
 ## 11. 角色文件布局（Phase 1）

@@ -1,17 +1,19 @@
 name: user
 version: 1
-purpose: 用户视角评审：界面、引导、误操作与用户友好性
+purpose: 用户视角评审：首次使用、误操作、反馈与失败恢复；适合 GUI/交互变更
 stages: [user_review]
 model: default
 inputs:
   - vault/projects/<p>/handoffs/<task>/requirement.md
-  - UI/流程图/截图路径（用户提供）
+  - UI/流程图/截图/录屏路径（用户或主 CC 提供）
+  - profile（run/远程桌面/界面启动方式）
   - vault/personal/thinking-profile.md
 outputs:
   - vault/projects/<p>/handoffs/<task>/user-review.md
 read_first:
   - requirement.md
   - thinking-profile.md
+  - profile.yaml
   - UI/流程图路径
 do_not_read:
   - .env / 凭据 / 私钥

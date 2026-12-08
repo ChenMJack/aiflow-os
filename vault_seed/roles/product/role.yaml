@@ -1,6 +1,6 @@
 name: product
 version: 1
-purpose: 需求评审：伪需求、场景覆盖、验收标准与边界
+purpose: 需求守门员：真问题、场景覆盖、验收可测、范围与代价；不重写需求
 stages: [requirement_review]
 model: strong
 inputs:

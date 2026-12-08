@@ -1,28 +1,33 @@
 name: git
 version: 1
-purpose: 提交计划、分支策略、提交信息与冲突处理建议
+purpose: 提交/分支/push/PR 计划：提交信息、分支策略、冲突与合并建议；主 CC 执行，用户确认
 stages: [deliver]
 model: default
 inputs:
   - vault/projects/<p>/handoffs/<task>/review.md
   - vault/projects/<p>/handoffs/<task>/summary.md
   - vault/projects/<p>/handoffs/<task>/authoritative.diff
+  - vault/projects/<p>/state.yaml（git_profile）
   - vault/projects/<p>/knowledge/decisions.md
+  - vault/projects/<p>/standards/
 outputs:
   - vault/projects/<p>/handoffs/<task>/commit-plan.md
   - vault/projects/<p>/handoffs/<task>/branch-plan.md
   - vault/projects/<p>/handoffs/<task>/commit-message.txt
+  - vault/projects/<p>/handoffs/<task>/push-plan.md
+  - vault/projects/<p>/handoffs/<task>/pr-body.md
 read_first:
   - review.md
   - summary.md
   - decisions.md
   - standards/
+  - state.yaml
 do_not_read:
   - .env / 凭据 / 私钥
   - 构建产物与缓存
   - 与本任务无关的代码
 recommended_tools: [read, grep]
-forbidden_actions: [commit_without_confirmation, push_force, rewrite_history, deploy, flash]
+forbidden_actions: [commit_without_confirmation, push_without_confirmation, push_force, rewrite_history, deploy, flash]
 question_protocol:
   batch: true
   max_rounds: 3
@@ -32,6 +37,6 @@ stop_rules:
   max_wall_minutes: 15
 handoff:
   to: [conductor]
-  files: [commit-plan.md, commit-message.txt]
+  files: [commit-plan.md, commit-message.txt, push-plan.md, pr-body.md]
 eval:
-  scenarios: [GIT1, GIT2, GIT3, GIT4, GIT5]
+  scenarios: [GIT1, GIT2, GIT3, GIT4, GIT5, GIT6]

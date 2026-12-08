@@ -1,6 +1,6 @@
 # 角色 / 工作流设计分析（2026-12-07）
 
-> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer/project-analyst/reviewer/tester/architect + profile/overlay）；product/user/git/tech_lead/mentor/manager 待做
+> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer/project-analyst/reviewer/tester/architect/product/user/git + profile/overlay）；tech_lead/mentor/manager 待做
 > 场景：D8007 模拟 Round 1/2 + `vault/roles/*` 契约复核
 > 目的：把用户对角色/workflow 的真实想法、模拟证据、当前差距和实施方案固定下来，供后续 CC 直接接手，避免重复解释。
 
@@ -220,7 +220,10 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 - ✅ tester（2026-12-08）：Qt/UI 优先；test-plan/脚本由主 CC 执行；test-run.json；小改动可跳过。
 - ✅ architect（2026-12-08）：`architecture_review` + `feature_design`；2–3 方案/代价/回滚；只在架构/高风险/多模块/用户要求时派。
-- 待做：`product` / `user` / `git` / `tech_lead` / `mentor` / `manager`。按同一方法逐批确认“角色想法”，再改 SKILL.md；不要一次全改。
+- ✅ product（2026-12-08）：需求守门员；真问题/场景/验收/范围/代价；高风险/新功能才用。
+- ✅ user（2026-12-08）：首次使用/误操作/反馈/恢复；GUI/高风险时用。
+- ✅ git（2026-12-08）：commit/branch/push/PR 计划；主 CC 执行，用户确认；不 force/不改写历史。
+- 待做：`tech_lead` / `mentor` / `manager`。按同一方法逐批确认“角色想法”，再改 SKILL.md；不要一次全改。
 
 ---
 
@@ -338,4 +341,4 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 ---
 
-_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer/project-analyst/reviewer/tester/architect SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 支持 requirement/code 双模式与 model_by_mode；tester Qt/UI 优先；architect 评审+方案；product/user/git/tech_lead/mentor/manager 待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_
+_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer/project-analyst/reviewer/tester/architect/product/user/git SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 支持 requirement/code 双模式与 model_by_mode；tester Qt/UI 优先；architect 评审+方案；product 需求守门员；user 首次使用/误操作；git 含 push/PR 计划；tech_lead/mentor/manager 待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_

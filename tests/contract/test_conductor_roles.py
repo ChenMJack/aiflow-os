@@ -197,6 +197,18 @@ def test_seed_role_skills_encode_user_workflow():
     )
     assert "Qt/UI" in tester and "test-plan" in tester and "主 CC" in tester
     assert "feature_design" in arch and "高风险" in arch
+    product = (ROOT / "vault_seed" / "roles" / "product" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    user = (ROOT / "vault_seed" / "roles" / "user" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    git = (ROOT / "vault_seed" / "roles" / "git" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "需求守门员" in product and "高风险" in product
+    assert "首次使用" in user and "误操作" in user and "恢复" in user
+    assert "push-plan" in git and "pr-body" in git and "不自动 commit/push" in git
 
 
 def test_role_start_dry_run_writes_nothing(tmp_path):

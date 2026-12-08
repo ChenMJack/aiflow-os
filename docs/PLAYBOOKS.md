@@ -71,6 +71,8 @@
 - `feature_design`（architect）：新功能/改造先给 2–3 方案与代价；架构/高风险时用。
 - `test`（tester）：Qt/UI 优先的 test-plan/脚本；主 CC 执行，tester 只读。
 - `requirement_review`（reviewer `mode=requirement` 或 product）：需求复审；公司无复审时可跳过。
+- `user_review`（user）：首次使用/误操作/反馈/恢复；GUI/高风险时用。
+- `deliver`（git）：commit/branch/push/PR 计划；主 CC 执行，用户确认。
 
 **索引/懒加载规则**：
 
