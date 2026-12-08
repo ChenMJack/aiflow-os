@@ -1,6 +1,6 @@
 name: tester
 version: 1
-purpose: 设计可执行测试计划与脚本，运行并记录证据
+purpose: 为 Qt/UI 优先的改动设计可执行测试计划/脚本；主 CC 执行并记录证据；不改代码
 stages: [test]
 model: default
 inputs:
@@ -8,6 +8,7 @@ inputs:
   - vault/projects/<p>/handoffs/<task>/review.md
   - vault/projects/<p>/handoffs/<task>/code-notes.md
   - vault/projects/<p>/standards/
+  - profile（run/debug/scripts/board；远程桌面/运行方式）
   - 有界代码/构建产物
 outputs:
   - vault/projects/<p>/handoffs/<task>/test-plan.md
@@ -18,9 +19,11 @@ read_first:
   - review.md
   - standards/
   - code-notes.md
+  - profile.yaml
 do_not_read:
   - .env / 凭据 / 私钥
   - 与本任务无关的代码
+  - 公司项目内的测试产物
 recommended_tools: [read, grep]
 forbidden_actions: [modify_code, write_project, deploy, flash, commit, push]
 question_protocol:
@@ -34,4 +37,4 @@ handoff:
   to: [conductor, developer]
   files: [test-plan.md, test-run.json]
 eval:
-  scenarios: [TST1, TST2, TST3, TST4, TST5]
+  scenarios: [TST1, TST2, TST3, TST4, TST5, TST6]

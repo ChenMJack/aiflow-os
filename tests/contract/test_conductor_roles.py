@@ -189,6 +189,14 @@ def test_seed_role_skills_encode_user_workflow():
     assert "调用方" in dev and "被调用方" in dev and "overlay" in dev
     assert "授权项目根内可以直接改" in dev
     assert "profile-notes" in pa and "公司封装" in pa and "company_docs" in pa
+    tester = (ROOT / "vault_seed" / "roles" / "tester" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    arch = (ROOT / "vault_seed" / "roles" / "architect" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Qt/UI" in tester and "test-plan" in tester and "主 CC" in tester
+    assert "feature_design" in arch and "高风险" in arch
 
 
 def test_role_start_dry_run_writes_nothing(tmp_path):

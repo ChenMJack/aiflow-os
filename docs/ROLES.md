@@ -244,6 +244,23 @@ eval:
 - **可选**：公司没有复审流程时可以跳过/不加 stage；不要默认阻塞；
 - 禁止：改代码、写项目、部署。
 
+### 10.5 `architect`
+
+- **模式**：`architecture_review`/`architecture`（现有系统评审）或 `feature_design`（新功能/改造方案，2–3 选项 + 代价/可逆/回滚）。
+- 读：state、thinking-profile、decisions、code-map、standards/overlay、有界代码/文档（docs-first）。
+- 写：architecture.md / interfaces.md / risks.md / adr.md / summary.md；新方案至少给 2–3 选项 + 推荐 + 撤回条件。
+- 何时派：架构变更、多模块/多文件、接口/数据流变化、高风险，或用户明确要求；1–2 行小改动不派。
+- 模型：strong；禁止写项目/改代码/部署。
+
+### 10.6 `tester`
+
+- **优先方向**：Qt/UI 行为（当前 D8007）；通信/数据测试以后按项目需要再加，不一次做通用平台。
+- 读：requirement、review、standards、code-notes、profile（运行/远程桌面）、有界代码/产物。
+- 写：`test-plan.md`（环境/用例/退出标准）、`test-script.py`（工具侧/副本可执行）、`test-run.json`（pass/fail/skip；failed==0 才进 git）。
+- 执行：tester 只出计划+脚本；主 CC 在 lab/工具侧执行并回填 test-run；tester 保持只读。
+- 何时派：UI 行为变化、回归面较大、高风险/多文件、用户明确要求；小改动可跳过并记录理由。
+- 禁止：改代码/写项目/部署/在公司项目留测试产物。
+
 ---
 
 ## 11. 角色文件布局（Phase 1）

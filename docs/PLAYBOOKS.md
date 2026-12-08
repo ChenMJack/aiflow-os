@@ -67,6 +67,11 @@
 | 需求/用户评审也要走 | `feature_development_reviewed` | 可选 |
 | 没有具体需求 | 留在 onboarding / `code_init` | 不编需求 |
 
+**可选角色 stage（按项目/公司需要加，不默认全开）**：
+- `feature_design`（architect）：新功能/改造先给 2–3 方案与代价；架构/高风险时用。
+- `test`（tester）：Qt/UI 优先的 test-plan/脚本；主 CC 执行，tester 只读。
+- `requirement_review`（reviewer `mode=requirement` 或 product）：需求复审；公司无复审时可跳过。
+
 **索引/懒加载规则**：
 
 - 先读紧凑索引（名称、何时用、stage 链、角色、产物、不适用），**不要每次读全部 `playbook.yaml`**。
