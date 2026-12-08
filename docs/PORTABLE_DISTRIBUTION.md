@@ -314,13 +314,14 @@ dist/
 
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
-| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,258,962 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
+| 绿色纯净版（Linux） | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,258,962 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
+| 绿色纯净版（Windows） | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,405,344 B | Windows 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
 
-2026-12-08：Linux 本体已按当前 `main` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；RAG addon/models 未变，`SHA256SUMS` 对应行保持不变；Windows 本体待 Windows 侧重建。
+2026-12-08：Linux 本体已按当前 `main` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；Windows 本体已重建并上传（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变，`SHA256SUMS` 对应行保持不变。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
 
 **已发布（2026-12-04，已收敛）**
@@ -332,14 +333,14 @@ dist/
 
 **Windows 绿色纯净版（✅ 已按最新 main 重建/发布 2026-12-05）**
 
-> v0.1.0 的 Linux 包与 Windows zip 均已按 2026-12-05 的 `main` 重建（含 Codex/token/索引/图谱/RAG/预算）；Windows zip/addon 已重传，下表 SHA 为最新。
+> v0.1.0 的 Linux 包与 Windows zip 均已按 2026-12-08 的 `main` 重建（含 Codex/token/索引/图谱/RAG/预算 + CRLF/write guard 修复）；Windows zip 已重传，下表 SHA 为最新；addon 未重建。
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 79,836,168 B | `8edc2d5c28e0dadc51e2eec0c50733b2c470325a5602badb658c62fcb4df0a7e` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,405,344 B | `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8` |
 | Windows RAG addon | `aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz` | 436,460,269 B | `c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04` |
 
-- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-05，HEAD `ae168bc`；全量 1833 passed + 50 skipped）。
+- 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-08，HEAD `638782d`；全量 1950 passed + 52 skipped）；公网下载 sha256 与 `SHA256SUMS` 一致。
 - 已上传：zip + `.sha256` + 合并后的 `SHA256SUMS`；release 同时包含 Linux green-pure、Windows zip、Linux/Windows addon、models。
 - RAG：`accept_windows.ps1 -WithRag -RagAddon ... -RagModel ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 已按平台选择。
 
