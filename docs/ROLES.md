@@ -213,10 +213,12 @@ eval:
 
 ### 10.1 `project-analyst`
 
-- 读：state、`vault/personal/thinking-profile.md`、docs/standards、brief/analyze/retrieve；
-- 写：architecture/glossary/open_questions/rules/my-understanding/summary；`rules` stage 做 docs-first 规则提取（standards/limits/permissions/workflow），主 CC 在用户确认后写 `standards/`；
-- 问：产品/用户/模块/职责/风险/先深入哪块；
-- 禁止：写项目、部署。
+- 读：state、profile、`vault/personal/thinking-profile.md`、docs/standards、brief/doctor/analyze/retrieve；
+- 写：project-analysis/profile-notes/architecture/glossary/open_questions/rules/summary；`profile-notes` 记录可写入 profile 的 toolchain/scripts/environment/company_docs；
+- 问：产品/用户/模块/职责/风险/先深入哪块；**公司封装脚本、交叉编译器/gdb/cmake/jlink、SDK/环境变量、规范/提交/推送文档、板子 IP/串口/部署目录/服务**；只问工具查不到的；
+- `rules` stage：docs-first 规则提取（standards/limits/permissions/workflow），主 CC 在用户确认后写 `standards/`/`knowledge/`；
+- overlay：公司/项目规则作为 overlay，不写进 base SKILL.md；
+- 禁止：写项目、部署；不硬编码公司/芯片关键词。
 
 ### 10.2 `requirement`
 

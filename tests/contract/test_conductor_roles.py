@@ -132,6 +132,17 @@ def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
     assert rev.data["role_contract"]["read_only"] is True
     assert rev.data["role_contract"]["model"] == "fast"
 
+    _set_stage(project_dir, "existing_code_onboarding", "code_structure", "project-analyst")
+    pa = conductor_role_start(
+        project="proj", stage_id="code_structure", role="project-analyst", vault_root=vault,
+    )
+    assert pa.ok, pa.to_dict()
+    assert pa.data["skills"] == [
+        "docs-first", "rules-extraction", "role/project-analyst",
+    ]
+    assert pa.data["role_contract"]["model"] == "default"
+    assert any(p.endswith("roles/project-analyst/SKILL.md") for p in pa.data["skill_paths"])
+
 
 def test_seed_role_skills_encode_user_workflow():
     req = (ROOT / "vault_seed" / "roles" / "requirement" / "SKILL.md").read_text(
@@ -140,9 +151,13 @@ def test_seed_role_skills_encode_user_workflow():
     dev = (ROOT / "vault_seed" / "roles" / "developer" / "SKILL.md").read_text(
         encoding="utf-8"
     )
+    pa = (ROOT / "vault_seed" / "roles" / "project-analyst" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
     assert "Verbatim" in req and "Normalized requirement" in req and "blocking" in req
     assert "调用方" in dev and "被调用方" in dev and "overlay" in dev
     assert "授权项目根内可以直接改" in dev
+    assert "profile-notes" in pa and "公司封装" in pa and "company_docs" in pa
 
 
 def test_role_start_dry_run_writes_nothing(tmp_path):

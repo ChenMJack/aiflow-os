@@ -153,6 +153,15 @@ vault/
 - 主 CC 派角色时传：role.yaml + 本 stage 的 skill + 项目/公司规则摘要 + bounded 文件。
 - 知识外置：skill 是“怎么做”的检查表，不写进 Python。
 
+### 5.4.1 角色 base + overlay（2026-12-08）
+
+- **base**：`vault/roles/<role>/SKILL.md` 只放跨公司/跨项目通用的规范与思路。
+- **overlay**：公司/项目特定规则放在 `vault/companies/<company>/rules/`、`vault/projects/<p>/standards/`、`knowledge/company-rules.md` 或 `profile.company_docs` 指向的文档；不写进 base skill。
+- **提取**：project-analyst 读公司/项目文档，把规则/流程/工具/脚本入口提取到 `rules.md` → 用户确认后主 CC 写 `standards/`/`knowledge/`；不需要用户手写 skill。
+- **派发**：conductor 把 base SKILL.md + overlay 路径/摘要一起传给角色；角色的 `read_first` 包含 overlay。
+- **优先级**：沿用 §5.1（任务 > 项目 > 公司 > 个人）；冲突写入 `events.jsonl`/`state.constraints`；安全红线不允许被覆盖。
+- **developer/reviewer**：developer 在授权项目根内直接写时遵循 overlay；reviewer 用 overlay 审需求/代码。
+
 ### 5.5 默认个人规则（没接公司工具时）
 
 `vault/personal/defaults.yaml` 建议字段：

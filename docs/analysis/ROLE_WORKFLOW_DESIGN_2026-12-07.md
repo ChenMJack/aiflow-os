@@ -1,6 +1,6 @@
 # 角色 / 工作流设计分析（2026-12-07）
 
-> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer）；reviewer 及其它角色待做
+> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer/project-analyst + profile/overlay）；reviewer 及其它角色待做
 > 场景：D8007 模拟 Round 1/2 + `vault/roles/*` 契约复核
 > 目的：把用户对角色/workflow 的真实想法、模拟证据、当前差距和实施方案固定下来，供后续 CC 直接接手，避免重复解释。
 
@@ -267,8 +267,8 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 11. playbook：`feature_development` 增加可选 `requirement_review`；新增/确认 `deploy`/`run` stage；公司/项目变体。
 12. UI：`edit serve` 可编辑 role.yaml + SKILL.md + overlay；显示 role skills/model/tools；改 vault 热生效。
-13. project-analyst：profile 事实清单（板子 IP、串口、部署目录、服务、工具链、**公司封装脚本/wrapper/SDK**）；只问工具查不到的；写 profile/state/knowledge/standards；doctor 验证。
-14. 公司/项目规范提取：分析角色从公司文档提取规则到 `standards/`/`knowledge/`，供 developer/reviewer 读取；不要求用户手写 skill。
+13. ✅ project-analyst：`SKILL.md`/`role.yaml` 已加入 `profile-notes.md`、公司封装脚本/工具链/SDK/规范文档追问、`company_docs`/`scripts`/`environment`；`docs/PROFILES.md` 增加可选字段（2026-12-08）。
+14. ✅ 公司/项目规范提取：`COMPANY_CONTEXT_MODEL.md` §5.4.1 定义 base+overlay；分析角色提取到 `standards/`/`knowledge/`，主 CC 用户确认后写入；不要求用户手写 skill（2026-12-08）。
 15. build/run/deploy：**不新增角色**；conductor + 工具 + developer 使用工具（profile 提供路径）；reviewer 只读。
 16. developer 写权限：授权项目根允许直接改（遵循公司规范），`commit/push/deploy` 仍由主 CC/用户确认；write guard 只拦未授权路径。
 
@@ -336,4 +336,4 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 ---
 
-_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer SKILL.md 已按用户口述更新；reviewer 及其它角色待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_
+_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer/project-analyst SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 及其它角色待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_

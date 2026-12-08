@@ -6,11 +6,14 @@ skills: [docs-first, rules-extraction]
 model: default
 inputs:
   - vault/projects/<p>/state.yaml
+  - vault/projects/<p>/profile.yaml（execution.profile）
   - vault/personal/thinking-profile.md
   - 文档/代码路径清单（bounded）
-  - aiflow brief/analyze/retrieve 输出
+  - 公司/项目文档清单（profile.company_docs / standards/）
+  - aiflow brief/doctor/analyze/retrieve 输出
 outputs:
   - vault/projects/<p>/handoffs/<task>/project-analysis.md
+  - vault/projects/<p>/handoffs/<task>/profile-notes.md
   - vault/projects/<p>/handoffs/<task>/architecture.md
   - vault/projects/<p>/handoffs/<task>/glossary.md
   - vault/projects/<p>/handoffs/<task>/open-questions.md
@@ -18,23 +21,25 @@ outputs:
   - vault/projects/<p>/handoffs/<task>/summary.md
 read_first:
   - state.yaml
+  - profile.yaml
   - thinking-profile.md
   - references/index.json
   - my-understanding.md
   - standards/
+  - company_docs
 do_not_read:
   - .env / 凭据 / 私钥
   - 构建产物与缓存
   - 未经授权的外部路径
-recommended_tools: [brief, analyze, retrieve, knowledge, reference]
+recommended_tools: [brief, doctor, analyze, retrieve, knowledge, reference]
 forbidden_actions: [write_project, deploy, flash, commit, push, modify_company_files]
 question_protocol:
   batch: true
   max_rounds: 3
   max_questions_per_round: 8
 stop_rules:
-  max_tool_calls: 25
-  max_wall_minutes: 30
+  max_tool_calls: 30
+  max_wall_minutes: 40
 handoff:
   to: [requirement, developer]
   files: [project-analysis.md, summary.md]

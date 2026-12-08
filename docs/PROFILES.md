@@ -137,6 +137,18 @@ probe:
   speed: <int>
   device: <str>
 
+# 可选：公司/项目封装脚本与环境（project-analyst 收集；角色按需读取）
+scripts:
+  build: <path or command>      # 公司封装的 build/wrapper
+  package: <path or command>    # 打包/发布
+  flash: <path or command>      # 烧写
+  release: <path or command>    # 发布
+  wrapper: <path or command>    # 其它封装脚本
+environment:
+  sdk: <path>                   # SDK/驱动/工具根
+  vars: {<k>: <v>}              # 需要注入的环境变量
+company_docs: [<path>]          # 公司规则/规范/编码/提交/推送/评审文档
+
 telemetry:
   - {type: service_logs, service: <str>}
   - {type: dmesg}
@@ -494,6 +506,18 @@ probe:
   adapter: <jlink|openocd|stlink|pyocd>
   ...
 
+# 可选：公司封装脚本/环境/规范文档（project-analyst 收集，角色按需读取）
+scripts:
+  build: <path or command>
+  package: <path or command>
+  flash: <path or command>
+  release: <path or command>
+  wrapper: <path or command>
+environment:
+  sdk: <path>
+  vars: {<k>: <v>}
+company_docs: [<path>]
+
 telemetry:
   - {type: service_logs, service: <service>}
   - {type: dmesg}
@@ -504,13 +528,18 @@ capabilities:
   unknown: []
 ```
 
+> `scripts` / `environment` / `company_docs` 是可选的角色输入：`validate_profile` 不强制校验（未知 section 不报错），
+> project-analyst 把工具查不到的公司脚本/工具链/规范文档写进 `profile-notes.md`，主 CC 确认后补到 profile；
+> developer/reviewer 通过 `read_first`/overlay 读取。
+
 **填写顺序**：
 1. `project`：名称/类型/根/芯片。
 2. `build`：先照项目现有构建命令填；不确定就留空，让 `brief` 列 unknown。
 3. `run`/`deploy`：优先用 service；没有 service 才用 command。
 4. `debug`/`probe`：填 gdbserver/JLink 路径和 device。
-5. `telemetry`：日志服务/串口。
-6. 跑 `aiflow doctor`，把 `missing` 逐项补齐。
+5. `scripts`/`environment`/`company_docs`：公司封装脚本、SDK/环境变量、规范文档路径；project-analyst 收集，工具暂不强制读取。
+6. `telemetry`：日志服务/串口。
+7. 跑 `aiflow doctor`，把 `missing` 逐项补齐。
 
 **W6-2 新增模板**（mock 适配器，真机参数按本机改）：
 - `profiles/templates/platformio-stm32-v2.yaml`：`pio run` 构建 + `pio run -t upload` 烧写。
