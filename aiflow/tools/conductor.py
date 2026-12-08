@@ -2237,8 +2237,24 @@ def conductor_start(
                 actions=["run `aiflow init <project_dir>` first, or pass --profile"],
             )
     else:
-        found = resolve_profile_path(cwd)
-        pp = Path(found) if found else None
+        # `--project` 已 attach 时，state.execution.profile 比 cwd 的 profile 更权威；
+        # 子 CC 从 aiflow 仓库 cwd 启动时，cwd 可能解析到错误的 aiflow 项目 profile。
+        pp = None
+        if project:
+            vault = _vault_root(vault_root)
+            st = load_state(project, vault_root=vault)
+            if st.ok:
+                execution = ((st.data["state"].get("project") or {}).get("execution") or {})
+                raw = str(execution.get("profile") or "").strip()
+                if raw:
+                    candidate = Path(raw).expanduser()
+                    if not candidate.is_absolute():
+                        candidate = (vault / "projects" / project / candidate).resolve()
+                    if candidate.is_file():
+                        pp = candidate
+        if pp is None:
+            found = resolve_profile_path(cwd)
+            pp = Path(found) if found else None
         if pp is None:
             pp = _profile_in_data_root(data_root, cwd)
         if pp is None or not pp.is_file():

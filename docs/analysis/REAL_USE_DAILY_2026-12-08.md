@@ -49,12 +49,19 @@
 
 ---
 
-## 5. Day 2 计划
+## 5. Day 2 恢复结果（2026-12-08）
 
-- 新对话只给：`项目路径 + 目标`；先 `aiflow resume --project d8007-real`。
-- 目标：不看聊天上下文，能说出 active task/commit/git-notes/下一步；0 次重复背景。
-- 下一个真实小任务：可选 `winOtherSetMenu` 也切到宏，或用户指定。
-- 记录四指标，特别关注 resume 是否展示 quick_change 的 change-notes。
+- 新上下文子 CC（只给项目路径 + 恢复目标）：34.5k tokens / 20 calls / 65.8s。
+- **0 次重问背景**；正确说出：
+  - active task `T-menu-treeview-wrap-helper`，playbook `quick_change`，active stage 空；
+  - commit `4db0514`、3 个文件、宏展开等价、host md5 `dec3d1cb…`、未部署/未 push；
+  - 下一步：收口任务/可选 target build/部署需用户确认。
+- handoff 复用：change-notes、git-notes、task.md（3 处）。
+- 发现的摩擦：
+  1. ✅ **packet profile 错误（已修）**：`packet.md` 指向 `aiflow_b41f12e0/profile.yaml`（aiflow 仓库），而 `state.execution.profile` 是 `d8007-real/profile.yaml`。根因：`conductor_start` 无 `--profile` 时只看 cwd；子 CC 从 aiflow 仓库 cwd 启动就用了仓库 profile。已改为**项目 state.execution.profile 优先**；`conductor start --project d8007-real --quick --dry-run` 已显示正确 profile；新增 1 条测试。
+  2. ◐ **quick task 状态语义**：`task.md=done`，`change-notes.md=ready_for_review`，但 `resume` 仍显示 active task。需要决定：quick_change 的 change-notes 用 done，或 resume 把 done task 显示为“last task”。
+  3. `git diff --check` CRLF 假阳性；known_code 仍偏长。
+- Day 2 指标：重复解释 **0**；handoff 复用 **3**；零写入 PASS（只读恢复）。
 
 ---
 
@@ -67,4 +74,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修，conductor start 改为项目 state.execution.profile 优先（2006+1）；quick task 状态语义待收口。_

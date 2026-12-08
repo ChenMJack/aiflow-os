@@ -90,6 +90,37 @@ def _fill_template(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def test_start_prefers_project_state_profile_over_cwd(tmp_path, monkeypatch):
+    root, data, profile, vault = _setup(tmp_path)
+    first = _start(profile, data, vault, intent="onboard")
+    assert first.ok, first.to_dict()
+
+    weird = tmp_path / "weird.yaml"
+    weird.write_text(
+        "version: 1\n"
+        "project:\n"
+        "  name: weird\n"
+        "  type: c-qmake\n"
+        f"  root: {root}\n"
+        "build:\n"
+        "  adapter: qmake\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        "aiflow.tools.conductor.resolve_profile_path", lambda *a, **k: str(weird)
+    )
+
+    out = conductor_start(
+        project="demo",
+        vault_root=str(vault),
+        data_root=str(data),
+        analyze=False,
+        dry_run=True,
+    )
+    assert out.ok, out.to_dict()
+    assert Path(out.data["profile"]).resolve() == profile.resolve()
+
+
 def test_onboard_creates_task_state_packet_and_events(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="onboard")
