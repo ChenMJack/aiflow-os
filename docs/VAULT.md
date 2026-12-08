@@ -403,9 +403,11 @@ review_at: 2027-02-26
   以及 RAG 模型/索引/MemAvailable 护栏状态；不加载模型，可作为“是否该跑 `memory index`/`recall --rag`”的前置判断。
 - **✅ 冲突/合并建议（2026-12-07）**：`aiflow project memory conflicts --project <p>` 只读列出重复摘要和
   “共享具体锚点但结论不同”的新旧记录，并给出 `memory supersede --id <older> --by <newer>` 建议；不自动写。
-- **✅ 可选 lexical 扩展（2026-12-07）**：`recall --expand` 默认关闭；从命中记忆的锚点补充 token，不加载模型。
-  6 题改写评测：默认 4/6、`--expand` 4/6；过滤泛化 token 后仍 4/6（p2 +1、p1 -1），暂不默认开。
-  见 `docs/analysis/MEMORY_EXPAND_2026-12-07.md`。
+- **✅ 可选 lexical 扩展（2026-12-08 改版）**：`recall --expand` 默认关闭，做**确定性同义/序数扩展**
+  （提交号→commit、统一写法→宏/helper、网络地址→ip、第四轮→round 4；ASCII 词按整词边界，固定 +6），
+  不加载模型。20 题实测：词法 13→16、混合 15→18，MRR 0.735，零回退。
+  旧的“从命中记忆锚点补 token”改为独立开关 `--expand-anchors`（实验性；20 题实测会掉到 9/20，默认不开）。
+  历史 6 题结论见 `docs/analysis/MEMORY_EXPAND_2026-12-07.md`，新结果见 `docs/analysis/MEMORY_EVAL_2026-12-05.md` §6.8。
 - **✅ 评测（P1，首轮 2026-12-05；扩题 2026-12-08）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
   d8007-real backfill 后 + CJK 2-gram 达到 10/10；改写题集 2026-12-08 扩到 20 题：
   词法 13/20（MRR 0.52、precision@1 0.45），混合 15/20（MRR 0.545、precision@1 0.45），

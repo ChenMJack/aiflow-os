@@ -46,6 +46,7 @@ def evaluate(
     top_k: int = 5,
     with_rag: bool = False,
     strategy: str | None = None,
+    expand: bool = False,
 ) -> dict:
     rows = []
     for item in questions:
@@ -57,6 +58,7 @@ def evaluate(
         result = recall(
             project, question, vault_root=vault_root, limit=top_k, with_rag=with_rag,
             strategy=strategy or ("hybrid" if with_rag else "lexical"),
+            expand=expand,
         )
         results = (result.data.get("results") or []) if result.ok else []
         hit_rank = next(
@@ -106,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         "--strategy", choices=["lexical", "hybrid", "rerank"], default=None,
         help="explicit recall strategy (default: lexical, or hybrid with --rag)",
     )
+    parser.add_argument("--expand", action="store_true", help="enable synonym/ordinal expansion")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -122,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     report = evaluate(
         args.project, questions,
         vault_root=args.vault_root, top_k=args.top_k, with_rag=args.rag,
-        strategy=args.strategy,
+        strategy=args.strategy, expand=args.expand,
     )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

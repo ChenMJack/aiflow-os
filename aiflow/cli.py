@@ -252,7 +252,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_recall.add_argument(
         "--expand", action="store_true",
-        help="opt-in lexical expansion from matching memory anchors (no model)",
+        help="deterministic synonym/ordinal expansion (no model)",
+    )
+    sp_recall.add_argument(
+        "--expand-anchors", action="store_true",
+        help="also expand from matching memory anchors (experimental)",
     )
     sp_recall.add_argument("--limit", type=int, default=10)
     sp_recall.add_argument("--vault-root", default=None)
@@ -1638,6 +1642,7 @@ def _cmd_recall(args) -> int:
         all_projects=bool(args.all_projects),
         with_rag=bool(getattr(args, "rag", False)),
         expand=bool(getattr(args, "expand", False)),
+        anchor_expand=bool(getattr(args, "expand_anchors", False)),
         strategy=str(getattr(args, "strategy", "auto") or "auto"),
     )
     print(result.to_json())

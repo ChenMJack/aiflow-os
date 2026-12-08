@@ -92,15 +92,19 @@ def test_workspace_prefers_registered_profile_dir(tmp_path):
     assert _workspace(vault / "projects" / "proj", data) == custom
 
 
-def test_recall_expand_adds_anchor_tokens(tmp_path):
+def test_recall_expand_anchors_are_opt_in(tmp_path):
     vault, data, _workspace = _setup(tmp_path)
     base = recall("proj", "uart", vault_root=vault, data_root=data)
-    expanded = recall("proj", "uart", vault_root=vault, data_root=data, expand=True)
+    synonym_only = recall("proj", "uart", vault_root=vault, data_root=data, expand=True)
+    anchored = recall(
+        "proj", "uart", vault_root=vault, data_root=data, anchor_expand=True,
+    )
 
-    assert base.ok and expanded.ok, expanded.to_dict()
-    assert expanded.data["expansion"]["enabled"] is True
-    assert "parser" in expanded.data["expansion"]["terms"]
-    assert expanded.data["total"] >= base.data["total"]
+    assert base.ok and synonym_only.ok and anchored.ok, anchored.to_dict()
+    assert synonym_only.data["expansion"]["terms"] == []
+    assert anchored.data["expansion"]["enabled"] is True
+    assert "parser" in anchored.data["expansion"]["terms"]
+    assert anchored.data["total"] >= base.data["total"]
 
 
 def test_recall_across_sources(tmp_path):
@@ -373,6 +377,43 @@ def test_recall_rerank_reorders_fused_top(tmp_path, monkeypatch):
     assert all(item["rerank_score"] is not None for item in results)
     scores = [item["rerank_score"] for item in results]
     assert scores == sorted(scores, reverse=True)
+
+
+def test_synonym_terms_are_deterministic():
+    from aiflow.tools.recall import _synonym_terms
+
+    assert "commit" in _synonym_terms("提交号是多少？")
+    assert "round 4" in _synonym_terms("第四轮窗口加固")
+    assert "宏" in _synonym_terms("统一写法是什么？")
+    assert "宏" in _synonym_terms("这些宏怎么统一")
+    assert "ip" in _synonym_terms("网络地址是多少？")
+    assert _synonym_terms("普通问题") == []
+
+
+def test_recall_expand_maps_commit_and_ordinal(tmp_path):
+    vault, data, _workspace = _setup(tmp_path)
+    assert append_memory(
+        "proj", type="summary", summary="Git build: commit: `abc1234` 宏重构",
+        vault_root=vault,
+    ).ok
+    assert append_memory(
+        "proj", type="summary", summary="round 4: winFilePath.c guard",
+        vault_root=vault,
+    ).ok
+
+    plain = recall("proj", "提交号是多少？", vault_root=vault, data_root=data)
+    assert not any("abc1234" in str(r.get("summary")) for r in plain.data["results"])
+    expanded = recall("proj", "提交号是多少？", vault_root=vault, data_root=data, expand=True)
+    assert expanded.data["expansion"]["synonyms"] == ["commit"]
+    assert any("abc1234" in str(r.get("summary")) for r in expanded.data["results"])
+
+    plain_ord = recall("proj", "第四轮加固改了哪个文件？", vault_root=vault, data_root=data)
+    assert not any("winFilePath.c" in str(r.get("summary")) for r in plain_ord.data["results"])
+    expanded_ord = recall(
+        "proj", "第四轮加固改了哪个文件？", vault_root=vault, data_root=data, expand=True,
+    )
+    assert expanded_ord.data["expansion"]["synonyms"] == ["round 4"]
+    assert any("winFilePath.c" in str(r.get("summary")) for r in expanded_ord.data["results"])
 
 
 def test_recall_rerank_runtime_failure_keeps_fused_order(tmp_path, monkeypatch):

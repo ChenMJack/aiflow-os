@@ -314,6 +314,60 @@ def choose_strategy(query: str, *, with_rag: bool) -> tuple[str, str]:
     return "hybrid", "rag enabled"
 
 
+# 确定性同义扩展（只在 `--expand` 时启用）：中文自然语言 → 记忆里常用的英文/单字 token。
+# 这些是“等价说法”，命中时给高于普通词的权重，避免只多 1 分仍进不了 top-5。
+_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "提交号": ("commit",),
+    "提交": ("commit",),
+    "版本号": ("commit",),
+    "统一写法": ("宏", "helper"),
+    "统一使用": ("宏", "helper"),
+    "封装": ("宏", "helper"),
+    "写法": ("宏",),
+    "网络地址": ("ip",),
+    "地址": ("ip",),
+}
+_CN_DIGITS = {"一": "1", "二": "2", "三": "3", "四": "4", "五": "5",
+              "六": "6", "七": "7", "八": "8", "九": "9", "十": "10"}
+_ORDINAL_RE = re.compile(r"第([一二三四五六七八九十0-9]+)(轮|项|步|次)")
+
+
+def _term_count(text: str, term: str) -> int:
+    """ASCII 词按整词边界计数（避免 `ip` 命中 `script`）；中文按子串计数。"""
+    if term.isascii() and re.fullmatch(r"[A-Za-z0-9_ .-]+", term):
+        return len(re.findall(rf"\b{re.escape(term)}\b", text))
+    return text.count(term)
+
+
+def _synonym_terms(query: str, limit: int = 8) -> list[str]:
+    """从查询生成确定性同义/序数 token；不做语义模型、不读项目数据。"""
+    terms: list[str] = []
+    text = query or ""
+    for key, values in _SYNONYMS.items():
+        if key in text:
+            terms.extend(values)
+    # 单字目标词（如“宏”）在空格分词里会丢；查询里已出现时补回来。
+    for values in _SYNONYMS.values():
+        for value in values:
+            if value in text:
+                terms.append(value)
+    for match in _ORDINAL_RE.finditer(text):
+        number, unit = match.group(1), match.group(2)
+        digit = _CN_DIGITS.get(number, number)
+        if unit == "轮":
+            terms.append(f"round {digit}")
+        elif unit == "项":
+            terms.append(f"item {digit}")
+        elif unit == "步":
+            terms.append(f"step {digit}")
+    out: list[str] = []
+    for term in terms:
+        term = term.strip().lower()
+        if term and term not in out:
+            out.append(term)
+    return out[:limit]
+
+
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 _GENERIC_TOKENS = frozenset({
     "d8007", "handoffs", "knowledge", "architecture", "requirements",
@@ -551,6 +605,7 @@ def _memory_matches(
     words: list[str],
     anchor_filters: list[str],
     bigrams: list[str] | None = None,
+    synonyms: set[str] | None = None,
 ) -> list[dict]:
     matches: list[dict] = []
     now = datetime.now().astimezone()
@@ -574,6 +629,12 @@ def _memory_matches(
             ).lower()
             score = 0
             for word in words:
+                if synonyms and word in synonyms:
+                    if _term_count(text, word):
+                        score += 6
+                    if word in anchors:
+                        score += 5
+                    continue
                 count = text.count(word)
                 if count:
                     score += min(count, 5)
@@ -747,6 +808,7 @@ def recall(
     all_projects: bool = False,
     with_rag: bool = False,
     expand: bool = False,
+    anchor_expand: bool = False,
     strategy: str = "auto",
 ):
     """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。
@@ -802,10 +864,16 @@ def recall(
     effective_rag = used in {"hybrid", "rerank"}
     bigrams = _cjk_bigrams(query)
     expansion_terms: list[str] = []
-    if expand and not all_projects and project_dir is not None:
+    synonym_terms: list[str] = []
+    if expand:
+        synonym_terms = _synonym_terms(query)
+        if synonym_terms:
+            words = list(dict.fromkeys([*words, *synonym_terms]))
+    if anchor_expand and not all_projects and project_dir is not None:
         expansion_terms = _expansion_terms(project_dir, words, bigrams)
         if expansion_terms:
             words = list(dict.fromkeys([*words, *expansion_terms]))
+    synonyms = set(synonym_terms)
 
     if all_projects:
         docs, warnings = _global_docs(vault)
@@ -824,7 +892,7 @@ def recall(
         ]
     else:
         project_dirs = [(project, project_dir)] if project_dir is not None else []
-    memory_matches = _memory_matches(project_dirs, words, anchor_filters, bigrams)
+    memory_matches = _memory_matches(project_dirs, words, anchor_filters, bigrams, synonyms)
     matches.extend(memory_matches)
 
     for doc in docs:
@@ -834,6 +902,14 @@ def recall(
         anchors = doc["anchors"]
         score = 0
         for word in words:
+            if synonyms and word in synonyms:
+                if _term_count(lower, word):
+                    score += 6
+                if _term_count(title, word):
+                    score += 3
+                if word in anchors:
+                    score += 5
+                continue
             count = lower.count(word)
             if count:
                 score += min(count, 5)
@@ -955,7 +1031,11 @@ def recall(
             "rerank": rerank_info,
             "strategy": {"requested": requested, "used": used, "reason": reason},
             "query": query,
-            "expansion": {"enabled": bool(expand), "terms": expansion_terms},
+            "expansion": {
+                "enabled": bool(expand or anchor_expand),
+                "terms": expansion_terms,
+                "synonyms": synonym_terms,
+            },
             "results": shown,
             "count": len(shown),
             "total": len(matches),
