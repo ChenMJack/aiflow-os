@@ -169,13 +169,14 @@ done/maintenance → requirement（新需求/回归）
 
 ### 7.1 角色 prompt 组成
 
-1. `role.yaml`（契约）；
-2. 输入文件列表（只给需要的，不给全仓库）；
+1. `role.yaml`（契约）+ `vault/roles/<role>/SKILL.md`（角色视角）；`role start` 返回 `skill_paths`（含 `role/<role>`）和 `role_contract`；
+2. 输入文件/artifact 列表（只给需要的，不给全仓库；含 profile/standards/公司 overlay）；
 3. 输出契约（写哪些 handoff 文件）；
 4. 提问协议（批量、编号、最多 8 个/轮、最多 3 轮）；
 5. 预算（tool calls/wall time/文件数）；
-6. 禁止项（不写项目、不部署、不提交）；
-7. 返回格式（status/artifacts/questions/summary/evidence/confidence）。
+6. 禁止项（授权项目外不写、不部署、不提交）；
+7. 返回格式（status/artifacts/questions/summary/evidence/confidence）；
+8. 模型/工具/子 agent 类型：`role_contract.model`/`model_hint`（strong/default/fast）、`tools`/`recommended_tools`、`agent_type`（`Explore` 只读 / `general-purpose` 可写）；harness 支持模型覆盖时按项目 model policy 映射，否则继承并在报告说明。
 
 ### 7.2 执行方式
 
@@ -191,9 +192,11 @@ done/maintenance → requirement（新需求/回归）
 收报告后
 `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`。
 `aiflow dashboard` 据此显示当前角色、role 时间线、下一个 stage/角色与产物；不要手写 `events.jsonl`。
-`role start` 返回 `skills` 名单/路径（`role.yaml.skills` + stage `skills`），主 CC 把它们和规则来源一起传给子 agent。
+`role start` 返回 `skills`/`skill_paths`（角色自己的 `SKILL.md` + `role.yaml.skills` + stage `skills`）和 `role_contract`（purpose/inputs/outputs/read_first/do_not_read/question_protocol/stop_rules/model/model_hint/agent_type/tools/recommended_tools/forbidden_actions），主 CC 把它们和规则来源一起传给子 agent；不要把上一角色聊天贴进去。
 
-**派发门禁**：`role start` 已接入 role guard——role.yaml 必须存在；派发角色必须等于 stage 角色，跨角色帽子需显式 `--allow-hat`；声明 `--tool` 时每个能力必须在 role.yaml 的 `tools` 白名单内，否则拒绝派发。返回的 `role_contract`（tools/forbidden_actions/read_only/model）就是给子 agent 的权限边界。
+**派发门禁**：`role start` 已接入 role guard——role.yaml 必须存在；派发角色必须等于 stage 角色，跨角色帽子需显式 `--allow-hat`；声明 `--tool` 时每个能力必须在 role.yaml 的 `tools` 白名单内，否则拒绝派发。返回的 `role_contract` 就是给子 agent 的权限边界。
+
+**写权限（2026-12-08）**：developer 在授权项目根内可以直接改，但必须遵循 `standards/`/公司 overlay；未授权/公司项目只返回 patch。`commit/push/deploy` 仍由主 CC/用户确认。reviewer 可选；`mode=requirement` 审需求、`mode=code` 审 diff；公司无复审时可跳过。
 
 ### 7.3 提问中转
 

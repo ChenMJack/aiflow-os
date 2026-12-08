@@ -63,6 +63,17 @@ def _events(project_dir: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
+def _set_stage(project_dir: Path, playbook: str, stage: str, role: str) -> None:
+    path = project_dir / "state.yaml"
+    state = yaml.safe_load(path.read_text(encoding="utf-8"))
+    state["project"]["playbook"] = playbook
+    state["project"]["active_stage"] = stage
+    state["role"] = role
+    path.write_text(
+        yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8",
+    )
+
+
 def test_role_start_and_end_write_events(tmp_path):
     vault, project_dir = _setup(tmp_path)
 
@@ -70,8 +81,14 @@ def test_role_start_and_end_write_events(tmp_path):
         project="proj", stage_id="scope", role="architect", vault_root=vault,
     )
     assert start.ok, start.to_dict()
-    assert start.data["skills"] == ["docs-first"]
+    assert start.data["skills"] == ["docs-first", "role/architect"]
     assert Path(start.data["skill_paths"][0]).as_posix().endswith("docs-first/SKILL.md")
+    assert Path(start.data["role_skill"]["path"]).as_posix().endswith(
+        "roles/architect/SKILL.md"
+    )
+    assert start.data["agent_type"] == "general-purpose"
+    assert start.data["role_contract"]["model"] == "strong"
+    assert start.data["role_contract"]["read_first"]
     end = conductor_role_end(
         project="proj", stage_id="scope", role="architect",
         status="done", tool_calls=9,
@@ -84,10 +101,48 @@ def test_role_start_and_end_write_events(tmp_path):
     events = _events(project_dir)
     assert [e["event"] for e in events] == ["role_start", "role_end"]
     assert events[0]["role"] == "architect" and events[0]["stage"] == "scope"
-    assert events[0]["skills"] == ["docs-first"]
+    assert events[0]["skills"] == ["docs-first", "role/architect"]
+    assert events[0]["role_skill"]["name"] == "role/architect"
+    assert events[0]["agent_type"] == "general-purpose"
     assert events[1]["status"] == "done"
     assert events[1]["tool_calls"] == 9
     assert events[1]["artifacts"] == ["handoffs/T-1/architecture-scope.md"]
+
+
+def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+
+    _set_stage(project_dir, "feature_development", "requirement", "requirement")
+    req = conductor_role_start(
+        project="proj", stage_id="requirement", role="requirement", vault_root=vault,
+    )
+    assert req.ok, req.to_dict()
+    assert req.data["skills"] == ["role/requirement"]
+    assert req.data["agent_type"] == "general-purpose"
+    assert req.data["role_contract"]["model"] == "strong"
+    assert any(p.endswith("roles/requirement/SKILL.md") for p in req.data["skill_paths"])
+
+    _set_stage(project_dir, "feature_development", "review", "reviewer")
+    rev = conductor_role_start(
+        project="proj", stage_id="review", role="reviewer", vault_root=vault,
+    )
+    assert rev.ok, rev.to_dict()
+    assert rev.data["skills"] == ["role/reviewer"]
+    assert rev.data["agent_type"] == "Explore"
+    assert rev.data["role_contract"]["read_only"] is True
+    assert rev.data["role_contract"]["model"] == "fast"
+
+
+def test_seed_role_skills_encode_user_workflow():
+    req = (ROOT / "vault_seed" / "roles" / "requirement" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    dev = (ROOT / "vault_seed" / "roles" / "developer" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Verbatim" in req and "Normalized requirement" in req and "blocking" in req
+    assert "调用方" in dev and "被调用方" in dev and "overlay" in dev
+    assert "授权项目根内可以直接改" in dev
 
 
 def test_role_start_dry_run_writes_nothing(tmp_path):

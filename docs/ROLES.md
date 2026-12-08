@@ -58,6 +58,9 @@ eval:
 - 派角色：`conductor role start` 把解析出的 skill 名单/路径写进 `role_start` 事件与返回数据；主 CC 把这些路径和规则来源一起传给子 agent。
 - 示例：`project-analyst` 默认 `[docs-first, rules-extraction]`；`architect` 默认 `[docs-first]`。
 - 新建/删除：`aiflow edit create role <name> [--from <yaml>] [--yes]`；`aiflow edit delete role <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/role`。
+- **P0 已实现（2026-12-08）**：`conductor role start` 自动把 `vault/roles/<role>/SKILL.md` 作为 `role/<role>` 加入 `skills`/`skill_paths`（即使 `role.yaml.skills` 为空）；返回 `role_contract` 含 purpose/inputs/outputs/read_first/do_not_read/question_protocol/stop_rules/model/model_hint/agent_type/tools/recommended_tools；只读角色 `agent_type=Explore`，可写角色 `general-purpose`。
+- **developer 写权限（2026-12-08）**：授权项目根内可直接改，但遵循 `standards/`/公司 overlay；未授权/公司项目只返回 patch；`commit/push/deploy` 仍由主 CC/用户确认。
+- **overlay**：公司/项目规则由 project-analyst 提取到 `standards/`/`knowledge/`，作为 overlay 读入；不要写进 base `SKILL.md`。
 
 ### 1.2 角色选择与紧凑索引
 

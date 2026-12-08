@@ -1564,14 +1564,49 @@ def conductor_role_start(
         role=role, stage=stage_id, playbook=pb_name,
         company=company, industry=industry, vault_root=vault,
     )
-    skill_names = [s["name"] for s in (skill_r.data.get("skills") or [])]
+    resolved_skills = skill_r.data.get("skills") or []
+    skill_names = [s["name"] for s in resolved_skills]
+    skill_paths = [s["skill_md"] for s in resolved_skills]
+    # 角色自己的 SKILL.md 是一等输入：主 CC 必须把它传给子 agent，
+    # 否则只能靠 role.yaml 的契约字段临时拼 prompt。
+    role_skill_path = vault / "roles" / role / "SKILL.md"
+    role_skill = None
+    if role_skill_path.is_file():
+        role_skill = {
+            "name": f"role/{role}",
+            "path": str(role_skill_path),
+            "source": "role",
+        }
+        skill_names.append(role_skill["name"])
+        skill_paths.append(role_skill["path"])
     warnings.extend(skill_r.warnings)
+    read_only = bool(role_data.get("read_only"))
+    tools_whitelist = role_data.get("tools")
+    if read_only or (
+        tools_whitelist is not None and set(tools_whitelist) <= {"read", "grep"}
+    ):
+        agent_type = "Explore"
+    else:
+        agent_type = "general-purpose"
     role_contract = {
-        "tools": role_data.get("tools"),
+        "purpose": role_data.get("purpose"),
+        "stages": role_data.get("stages") or [],
+        "inputs": role_data.get("inputs") or [],
+        "outputs": role_data.get("outputs") or [],
+        "read_first": role_data.get("read_first") or [],
+        "do_not_read": role_data.get("do_not_read") or [],
+        "question_protocol": role_data.get("question_protocol") or {},
+        "stop_rules": role_data.get("stop_rules") or {},
+        "handoff": role_data.get("handoff") or {},
+        "tools": tools_whitelist,
         "recommended_tools": role_data.get("recommended_tools") or [],
         "forbidden_actions": role_data.get("forbidden_actions") or [],
-        "read_only": bool(role_data.get("read_only")),
+        "read_only": read_only,
         "model": role_data.get("model"),
+        "model_hint": role_data.get("model"),
+        "agent_type": agent_type,
+        "skill_paths": skill_paths,
+        "role_skill": role_skill,
     }
     row = {
         "ts": _now(),
@@ -1581,6 +1616,8 @@ def conductor_role_start(
         "event": "role_start",
         "playbook": pb_name,
         "skills": skill_names,
+        "role_skill": role_skill,
+        "agent_type": agent_type,
         "stage_role": stage_role,
         "declared_tools": declared_tools,
         "allow_hat": bool(allow_hat),
@@ -1598,7 +1635,9 @@ def conductor_role_start(
             "stage_role": stage_role,
             "playbook": pb_name,
             "skills": skill_names,
-            "skill_paths": [s["skill_md"] for s in (skill_r.data.get("skills") or [])],
+            "skill_paths": skill_paths,
+            "role_skill": role_skill,
+            "agent_type": agent_type,
             "declared_tools": declared_tools,
             "role_contract": role_contract,
             "path": str(project_dir / "events.jsonl"),

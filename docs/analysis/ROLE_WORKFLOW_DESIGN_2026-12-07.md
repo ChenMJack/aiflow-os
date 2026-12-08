@@ -1,6 +1,6 @@
 # 角色 / 工作流设计分析（2026-12-07）
 
-> 层级：分析稿（非基线）｜状态：设计提案，未实现
+> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer）；reviewer 及其它角色待做
 > 场景：D8007 模拟 Round 1/2 + `vault/roles/*` 契约复核
 > 目的：把用户对角色/workflow 的真实想法、模拟证据、当前差距和实施方案固定下来，供后续 CC 直接接手，避免重复解释。
 
@@ -246,18 +246,19 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 ## 6. 实施计划
 
-### P0：把角色 skill 管线接上（必须先做）
+### P0：把角色 skill 管线接上（2026-12-08 已实现）
 
 1. conductor 派角色时加载 `role.yaml` + `SKILL.md`，生成紧凑 role brief；把 `SKILL.md` 路径/内容传给孙 CC。
-2. `role.yaml model` → Agent `model` 映射（strong/default/fast；映射可配置，例如 strong→sonnet/opus，fast→haiku）。
-3. 传 `recommended_tools`/`tools`；`conductor role start --tool` 用真实白名单；`role_start` 记录非空 `skills`。
-4. 给 requirement/reviewer 等角色补 `skills`（或直接由 conductor 读 `vault/roles/<role>/SKILL.md`）；让 `skills resolve` 能解析。
-5. 测试：派发 prompt 含 SKILL.md；`role_start` 的 skills/model/tools 正确；无 skill 时降级不报错。
+2. `role.yaml model` → `role_contract.model/model_hint`（strong/default/fast）；实际模型映射由项目 model policy 决定，harness 不支持时继承并记录。
+3. 传 `recommended_tools`/`tools`；`role_start` 返回 `role_contract.tools/recommended_tools`；`conductor role start --tool` 用真实白名单。
+4. `conductor role start` 自动把 `vault/roles/<role>/SKILL.md` 作为 `role/<role>` 加入 `skills`/`skill_paths`；即使 `role.yaml.skills` 为空也有角色 skill。
+5. `agent_type`：只读/`tools<=read,grep` → `Explore`；可写 → `general-purpose`。
+6. 测试：`role_start` 的 skills/skill_paths/role_skill/model/agent_type 正确；seed SKILL.md 含规范化/依赖邻域关键内容。
 
 ### P1：角色内容 + 选路
 
-6. requirement：原话保留 + 规范化 + blocking-only 提问 + 短输出（改 `vault/roles/requirement/SKILL.md`）。
-7. developer：依赖邻域检查表（调用/被调用/声明/头文件/配置）+ 有界读清单 + patch/impact + **允许授权项目直接写** + **公司/项目规则 overlay**（改 developer SKILL.md/role.yaml）。
+6. ✅ requirement：原话保留 + 规范化 + blocking-only 提问 + 短输出（`vault_seed/roles/requirement/SKILL.md` 已更新，2026-12-08）。
+7. ✅ developer：依赖邻域检查表（调用/被调用/声明/头文件/配置）+ 有界读清单 + patch/impact + **允许授权项目直接写** + **公司/项目规则 overlay**（`vault_seed/roles/developer/SKILL.md` 已更新，2026-12-08）。
 8. reviewer：需求复审/代码复审双模式；**可选/可配置**，公司无复审时不默认阻塞（改 reviewer SKILL.md + role.yaml + playbooks）。
 9. conductor：选路规则（quick/small/full）、role brief 模板、问题批量、artifact 交接、model/tools/skills 传递（改 `cc_skills/conductor/SKILL.md`）。
 10. 小改动默认 quick/small；完整角色只在多文件/风险/审计或用户明确要求时使用。
@@ -335,4 +336,4 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 ---
 
-_最后更新：2026-12-07｜基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_
+_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer SKILL.md 已按用户口述更新；reviewer 及其它角色待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_

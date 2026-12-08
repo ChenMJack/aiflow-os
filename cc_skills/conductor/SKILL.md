@@ -20,6 +20,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 ## 1. 启动 / 恢复
 
 0. **先理解用户目标，不要要求用户背命令**：用户说“帮我分析这个项目 / 设计架构 / 遇到这个 bug”时，先按 `vault/playbooks/` 的紧凑索引（名称/何时用/stage/角色/产物）选路线，再跑 `conductor start`；最多问一句澄清。只有用户明确指定剧本/命令时才照抄。**选择和解释路线是你的职责；aiflow 只提供索引/状态/工具，不做语义路由或角色推荐。**
+   **选路轻量优先**：1–2 文件、边界清楚的小改动优先 `quick_change`（单 stage）或 `small_change`（需求/开发/验证）；不要默认 `feature_development` + 角色。只有多文件/高风险/需要审计，或用户明确要求角色分工时，才走完整角色流程。
    **默认入口**：先跑
    `aiflow conductor start --intent onboard|architecture|change|bug`
    （绿色纯净版用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。
@@ -59,22 +60,30 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 0. **stage 开始**：`aiflow conductor stage start --project <p> --stage <id>`
    自动建 handoff 骨架、设 `state.role`、追加 `stage_start`；不要手写这些。
-1. 读 `vault/roles/<role>/role.yaml`。
-2. 派**只读**子 agent（默认不给写工具），只传：role.yaml、bounded 输入文件、输出契约、提问协议、预算、禁止项。
-   派之前先记录：
+1. 读 `vault/roles/<role>/role.yaml` + `vault/roles/<role>/SKILL.md`。
+2. 派角色前先记录：
    `aiflow conductor role start --project <p> --stage <id> --role <role> --tool <cap> ...`
    这是硬门禁：role.yaml 必须存在；角色必须等于 stage 角色（换帽子加 `--allow-hat` 并说明原因）；
-   `--tool` 只列子 agent 实际会拿到的能力，且必须在 role.yaml `tools` 白名单内。返回的
-   `role_contract` 就是权限边界；被拒绝时不要绕过，先改派发或问用户。
-3. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
-4. 收报告；记录：
+   `--tool` 只列子 agent 实际会拿到的能力，且必须在 role.yaml `tools` 白名单内。
+   返回的 `role_contract` 就是权限边界；被拒绝时不要绕过，先改派发或问用户。
+3. **构造紧凑 role brief**（不要写成长篇 ad-hoc prompt，不要贴上一角色聊天）：
+   - 角色/阶段/task；`role_contract.purpose`；
+   - `skill_paths`（含 `role/<role>` 的 SKILL.md 和 resolved skills）；让子 agent 先读 SKILL.md；
+   - `read_first` / `do_not_read` + bounded 输入文件（handoff 产物、profile、standards/overlay）；
+   - `outputs`、`question_protocol`、`stop_rules`、`forbidden_actions`；
+   - `tools` / `recommended_tools`（只允许用这些；`role_contract` 是边界）；
+   - `model_hint`（strong/default/fast）：harness 支持模型覆盖时按项目 model policy 映射；否则继承并在报告里说明；
+   - `agent_type`：`Explore`（只读/read_only）或 `general-purpose`（developer 等可写角色）。
+   子 agent 只读 artifact，不读上一角色聊天；同一 stage 的问题批量中转（≤8/轮、≤3 轮）。
+4. 子 agent 不能用的工具，由主 CC 代执行并记录 fallback。
+5. 收报告；记录：
    `aiflow conductor role end --project <p> --stage <id> --role <role> --status done --tool-calls <n> --artifact <path>`
    校验 `handoffs/<task>/` 的 frontmatter 与必需文件；缺文件不进入下一 stage。
    `aiflow dashboard` 会显示当前角色、role 时间线、下一个 stage/角色与产物。
-5. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
-6. **stage 结束**：`aiflow conductor stage finish --project <p> --stage <id> --status ready_for_review --evidence <ref> --tool-calls <n>`
+6. 有问题：子 agent 返回编号问题（`id/question/context/options/default/blocking`）；主 CC **一次批量**问用户（≤8/轮、≤3 轮），带 Q&A 重开。
+7. **stage 结束**：`aiflow conductor stage finish --project <p> --stage <id> --status ready_for_review --evidence <ref> --tool-calls <n>`
    自动校验产物、更新 handoff 状态、追加 `stage_end`；超角色预算会 warning。
-7. **ad-hoc 跟进**（playbook 没有对应 stage，例如用户追问“细化风险 R1”）：
+8. **ad-hoc 跟进**（playbook 没有对应 stage，例如用户追问“细化风险 R1”）：
    `aiflow handoff add --project <p> --task <t> --file <report.md> --role reviewer`
    自动补/保留 frontmatter 并写入同一 task；不要绕过 handoff 直接写文件。
 
@@ -82,10 +91,10 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 3. Patch + 验证
 
-1. developer 只返回 unified diff，不写项目。
-2. 主 CC 过 policy/gate 后应用；在项目 git 中生成**权威 `git diff`**。
-3. 主 CC 执行 build/run/debug，写 `verify.md`；`build_ok` 才进复审。
-4. reviewer 只读 requirement + 权威 diff + code-notes，不读开发聊天/口头描述。
+1. developer 可以在**授权项目根**内直接改（遵循 profile/standards/overlay）；未授权/公司项目只返回 unified diff。`commit/push/deploy` 仍由主 CC/用户确认。
+2. 主 CC 过 policy/gate；在项目 git 中生成**权威 `git diff`**。
+3. build/run/debug 由主 CC 执行，或由 developer 在授权 lab 执行；写 `verify.md`，`build_ok` 才进复审。
+4. reviewer 是**可选/可配置**角色：`mode=requirement`（开发前审需求）或 `mode=code`（开发后审 diff）；只读 requirement + 权威 diff + code-notes，不读开发聊天/口头描述。公司没有复审流程时可跳过。
 
 ## 4. 失败与回退
 
