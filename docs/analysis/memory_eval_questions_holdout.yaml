@@ -1,0 +1,34 @@
+# holdout 评测（d8007-real，2026-12-08）
+# 目的：在 20 题调参集之外新造 10 题，验证同义/序数扩展是否过拟合。
+# 规则：题面避开调参用过的说法（提交号/统一写法/网络地址/第四轮等）；
+#       expect token 已核对存在于 active memory 的 summary/anchors/evidence_refs。
+- id: h1
+  question: 固件是给哪种 CPU 编译的？
+  expect_any: ["aarch64"]
+- id: h2
+  question: 部署前旧版本放在哪里？
+  expect_any: ["备份", ".bak"]
+- id: h3
+  question: 分配内存后应该先检查什么、最后做什么？
+  expect_any: ["判空", "清理"]
+- id: h4
+  question: 界面刷新和工艺程序分别由哪个函数跑？
+  expect_any: ["winMain", "PrgProcess"]
+- id: h5
+  question: 板卡上跑的服务进程叫什么？
+  expect_any: ["main_application"]
+- id: h6
+  question: 上板后怎么确认二进制没有传坏？
+  expect_all: ["sha256", "一致"]
+- id: h7
+  question: 窗口加固第三轮覆盖了哪两个源文件？
+  expect_any: ["winSecAdj.c", "winCurveSet.c"]
+- id: h8
+  question: 为什么 lab 工作副本会被拒绝修改？
+  expect_any: ["write guard", "守卫"]
+- id: h9
+  question: PC 侧和板卡侧都需要构建吗？
+  expect_all: ["host", "target"]
+- id: h10
+  question: 这套控制电脑用在什么现场？
+  expect_any: ["工业现场", "染色机"]
