@@ -59,7 +59,7 @@
 - handoff 复用：change-notes、git-notes、task.md（3 处）。
 - 发现的摩擦：
   1. ✅ **packet profile 错误（已修）**：`packet.md` 指向 `aiflow_b41f12e0/profile.yaml`（aiflow 仓库），而 `state.execution.profile` 是 `d8007-real/profile.yaml`。根因：`conductor_start` 无 `--profile` 时只看 cwd；子 CC 从 aiflow 仓库 cwd 启动就用了仓库 profile。已改为**项目 state.execution.profile 优先**；`conductor start --project d8007-real --quick --dry-run` 已显示正确 profile；新增 1 条测试。
-  2. ◐ **quick task 状态语义**：`task.md=done`，`change-notes.md=ready_for_review`，但 `resume` 仍显示 active task。需要决定：quick_change 的 change-notes 用 done，或 resume 把 done task 显示为“last task”。
+  2. ✅ **quick task 状态语义（已修 2026-12-08）**：`resume` 对 `task.md=done` 显示 `last task: ... (done)`，next 建议 new task；conductor skill/PLAYBOOKS 明确 `quick_change` 完成用 `stage finish --status done`（无复审）；现有 `change-notes.md` 已置 done。新增 1 条测试（2007+1）。
   3. `git diff --check` CRLF 假阳性；known_code 仍偏长。
 - Day 2 指标：重复解释 **0**；handoff 复用 **3**；零写入 PASS（只读恢复）。
 
@@ -74,4 +74,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修，conductor start 改为项目 state.execution.profile 优先（2006+1）；quick task 状态语义待收口。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。_

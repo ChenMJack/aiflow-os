@@ -90,6 +90,25 @@ def _last_stage(project_dir: Path, task: str) -> dict:
     return last
 
 
+def _task_status(project_dir: Path, task: str) -> str:
+    if not task:
+        return ""
+    path = project_dir / "handoffs" / task / "task.md"
+    if not path.is_file():
+        return ""
+    text = read_text_fallback(path)
+    if not text.startswith("---\n"):
+        return ""
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return ""
+    try:
+        fm = yaml.safe_load(text[4:end]) or {}
+    except yaml.YAMLError:
+        return ""
+    return str(fm.get("status") or "") if isinstance(fm, dict) else ""
+
+
 def _handoff_notes(
     project_dir: Path, task: str, *, skip: set[str] | None = None,
 ) -> list[tuple[str, str]]:
@@ -114,8 +133,14 @@ def _render(data: dict) -> str:
     lines = [
         f"aiflow resume: {data['project']}",
         f"phase: {data.get('phase') or '(unknown)'} | playbook: {data.get('playbook') or '(none)'} | role: {data.get('role') or '(none)'}",
-        f"active task: {data.get('active_task') or '(none)'} | active stage: {data.get('active_stage') or '(none)'}",
     ]
+    if data.get("task_done"):
+        lines.append(f"last task: {data.get('active_task')} (done) | active stage: (none)")
+    else:
+        lines.append(
+            f"active task: {data.get('active_task') or '(none)'} "
+            f"| active stage: {data.get('active_stage') or '(none)'}"
+        )
     if data.get("last_stage"):
         lines.append(
             f"last stage: {data.get('last_stage')} "
@@ -200,6 +225,8 @@ def resume_project(
     role = str(state.get("role") or project_state.get("role") or "").strip()
 
     summary_path, summary = _read_summary(project_dir, task)
+    task_status = _task_status(project_dir, task)
+    task_done = task_status == "done"
     last = _last_stage(project_dir, task)
     skip_notes = {summary_path.name} if summary_path else set()
     notes = _handoff_notes(project_dir, task, skip=skip_notes)
@@ -213,7 +240,9 @@ def resume_project(
     records = (mem.data.get("records") or []) if mem.ok else []
     memory_file = memory_path(project, vault_root=vault_root)
 
-    if stage:
+    if task and task_done:
+        next_action = f"aiflow conductor start --project {project} (new task)"
+    elif stage:
         next_action = f"continue active stage {stage!r} (conductor stage start/finish)"
     elif task:
         next_action = f"aiflow conductor start --project {project} (resume task {task})"
@@ -226,6 +255,8 @@ def resume_project(
         "playbook": playbook,
         "role": role,
         "active_task": task,
+        "task_status": task_status,
+        "task_done": task_done,
         "active_stage": stage,
         "last_stage": last.get("stage"),
         "last_stage_status": last.get("status"),

@@ -26,7 +26,7 @@
 | `existing_code_onboarding` | 有代码无需求 | brief/doctor → 代码结构/栈/入口 → rules → profile → 记忆 → teach-back | ✅ 已落地 |
 | `feature_development` | 日常开发 | 需求 → 开发 → build/run → 复审 → git → 记忆 | ✅ 已落地 |
 | `small_change` | 小改动（带需求/验证） | 需求 → 开发 → 验证（3 stage） | ✅ 已落地 |
-| `quick_change` | 单 stage 快速改动 | 主 CC 直接做，只留 `change-notes.md` | ✅ 已落地（`conductor start --quick`；跳过 brief/doctor/analyze/UI） |
+| `quick_change` | 单 stage 快速改动 | 主 CC 直接做，只留 `change-notes.md`；完成用 `stage finish --status done`（无复审） | ✅ 已落地（`conductor start --quick`；跳过 brief/doctor/analyze/UI） |
 | `debug_crash` | 排错 | 澄清 → 证据 → 假设 → 修复 → build/flash → 验证 → 复审 → case | ✅ 已落地 |
 | `new_project_architecture` | 从零新项目 | 产品 → 架构 → 选型 → scaffold → 文档/git | ✅ 已落地 |
 | `architecture_review` | 现有系统架构评审 | 读代码/文档 → 架构图/边界/接口/权衡/风险/选项 | ✅ 已落地 |

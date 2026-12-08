@@ -81,6 +81,23 @@ def test_resume_returns_state_summary_and_memory(tmp_path):
     assert "Q1" in text
 
 
+def test_resume_marks_done_task_as_last_task(tmp_path):
+    vault = _setup(tmp_path)
+    _state_with_task(vault)
+    handoff = vault / "projects" / "proj" / "handoffs" / "T-1"
+    (handoff / "task.md").write_text(
+        "---\nstatus: done\n---\n# Task\n", encoding="utf-8",
+    )
+
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    assert out.data["task_done"] is True
+    assert out.data["task_status"] == "done"
+    assert "last task: T-1 (done)" in out.data["text"]
+    assert "active task: T-1" not in out.data["text"]
+    assert "new task" in out.data["next_action"]
+
+
 def test_resume_uses_change_notes_for_quick_task(tmp_path):
     vault = _setup(tmp_path)
     path = vault / "projects" / "proj" / "state.yaml"
