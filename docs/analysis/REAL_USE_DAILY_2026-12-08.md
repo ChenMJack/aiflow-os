@@ -65,24 +65,46 @@
 
 ---
 
-## 6. 下次接手（避免重复解释）
+## 6. Day 3（2026-12-08）
+
+| 项 | 内容 |
+|---|---|
+| 任务 | `winOtherSetMenu` 的 `TREEVIEW_SetWrapUpAtTop/DownAtBottom` 两行换成 Day 1 的 `TREEVIEW_SetWrapBoth` 宏；行为不变，host build |
+| 流程 | `quick_change`（单 stage，无角色）；task `T-menu-winotherset-wrap-both` |
+| 安全 | 只改 lab；不写 `/opt`；不 push；不部署 |
+
+执行：
+1. `aiflow resume --project d8007-real`：恢复 `last task (done)`、host md5 `dec3d1cb…`、未部署/未 push；**0 次重复背景提问**。
+2. diff：1 文件 `+1/−2`；宏展开与原来两行逐字等价。
+3. `aiflow build --host`：exit 0；产物 md5 `dec3d1cb66b0e54109ee5d908e658777`（与基线一致）。
+4. commit：`d7b80f5` `refactor(winOtherSetMenu): use TREEVIEW_SetWrapBoth helper`（未 push）。
+5. `stage finish --status done`；`handoff add git-notes.md` → memory `MEM-20261208-100340-fol`。
+6. `/opt/D8007` 下今天被修改文件：**0 个**（零写入 PASS）。
+
+四指标（Day 3）：隔天恢复 resume <1s；重复解释 **0**；handoff 复用 **2**（change-notes + git-notes）；真实公司零写入 **PASS**。
+
+观察：`known_code` 仍偏长（13 行、anchor 列表很长），复现 Day 1 观察项；其余无新摩擦。
+
+---
+
+## 7. 下次接手（避免重复解释）
 
 - 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
-- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `4db0514`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
+- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `d7b80f5`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
 - MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
-- 下一步：Day 3 新对话先 `resume`，再看是否做 `winOtherSetMenu` 切宏或用户指定任务；小改动用 `--quick`，记录四指标。
+- 下一步：Day 4 新对话先 `resume`，再有任务时走 `--quick`；候选：target build 验证、收口宏重构任务、或用户指定新任务。
 - 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
 - 未修/观察：known_code 仍偏长（可加 anchor 上限/过滤）；`git diff --check` 对 CRLF 假阳性；宏重构未跑 target build；板上人工 AC。
 
 ---
 
-## 7. 证据
+## 8. 证据
 
-- A lab commit：`4db0514`
+- A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）
 - handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-menu-treeview-wrap-helper/`
 - memory：`knowledge/memory.jsonl`（`MEM-20261208-093947-fol` 等）
 - `/opt` hash：`3e342eb2accfc26e02a198890fedc52282e8dca292bff0904b3fc24f90154d1a`
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。_
