@@ -70,6 +70,20 @@ def test_known_code_collects_file_anchors(tmp_path):
     assert "UART" in items[0]["summary"]
 
 
+def test_known_code_caps_anchor_list(tmp_path):
+    from aiflow.tools.memory_store import known_code
+
+    vault = _vault(tmp_path)
+    anchors = [f"file{i}.c:{i}" for i in range(1, 7)]
+    assert append_memory(
+        "proj", type="code-map", summary="many anchors",
+        anchors=anchors, vault_root=vault,
+    ).ok
+    items = known_code("proj", vault_root=vault)
+    assert items[0]["anchors"] == anchors[:3]
+    assert items[0]["anchor_count"] == 6
+
+
 def test_lead_summary_is_title_plus_first_line(tmp_path):
     from aiflow.tools.memory_store import lead_summary
 

@@ -45,7 +45,7 @@
 1. ✅ **`resume` 对 `quick_change` 不展示 `change-notes.md`（已修 2026-12-08）**：`resume` 现在优先用 active task 的 `change-notes.md` 作为 summary，并从 handoff notes 去重；git-notes 仍展示。真实 resume 已验证显示宏重构内容。
 2. **`git diff --check` 把 CRLF 当 trailing whitespace**：项目是 CRLF；每次新增行都会报。不要为这个改行尾；记录为项目特性。
 3. **quick task 状态语义**：`task.md=done`，但 `change-notes.md=ready_for_review`；没有 reviewer。建议 quick_change 的 change-notes 用 `done` 或明确“无复审”。
-4. **known_code 仍偏长**：12 行，部分 anchor 列表很长；可后续加 anchor 上限/过滤。
+4. ✅ **known_code 仍偏长（已修 2026-12-08）**：`known_code` 的 `anchors` 截到前 3 个，保留 `anchor_count` 供 resume/brief 显示 "(+N more)"；新增 1 条测试。
 
 ---
 

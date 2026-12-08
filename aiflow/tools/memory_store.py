@@ -297,8 +297,15 @@ def _is_symbol(anchor: str) -> bool:
     ) and len(text) >= 3
 
 
+_KNOWN_CODE_MAX_ANCHORS = 3
+
+
 def known_code(project: str, *, vault_root: str | Path | None = None, limit: int = 12) -> list[dict]:
-    """从记忆里汇总“看过哪些文件/函数+大致作用”，供新对话直接恢复。"""
+    """从记忆里汇总“看过哪些文件/函数+大致作用”，供新对话直接恢复。
+
+    展示用 ``anchors`` 只保留前 ``_KNOWN_CODE_MAX_ANCHORS`` 个；``anchor_count``
+    记录真实数量，供 resume/brief 显示 “(+N more)”。
+    """
     project_dir, err = _project_dir(project, vault_root)
     if err:
         return []
@@ -334,7 +341,8 @@ def known_code(project: str, *, vault_root: str | Path | None = None, limit: int
         seen_summaries.add(key)
         out.append({
             "anchor": anchors[0],
-            "anchors": anchors,
+            "anchors": anchors[:_KNOWN_CODE_MAX_ANCHORS],
+            "anchor_count": len(anchors),
             "summary": summary,
             "type": record.get("type"),
             "task": record.get("task"),

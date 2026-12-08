@@ -159,8 +159,14 @@ def _render(data: dict) -> str:
     if known:
         lines.append("known code (from memory):")
         for item in known:
-            anchors = item.get("anchors") or [item.get("anchor")]
-            label = ", ".join(str(a) for a in anchors if a)
+            anchors = [str(a) for a in (item.get("anchors") or [item.get("anchor")]) if a]
+            label = ", ".join(anchors)
+            try:
+                total = int(item.get("anchor_count") or len(anchors))
+            except (TypeError, ValueError):
+                total = len(anchors)
+            if total > len(anchors):
+                label += f" (+{total - len(anchors)} more)"
             lines.append(f"  - {label}: {item.get('summary')}")
         lines.append("")
     lines.append("summary:")
