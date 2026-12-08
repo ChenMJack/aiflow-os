@@ -325,6 +325,7 @@ dist/
 2026-12-08：Linux 本体已按 `638782d` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；Windows 本体已按 `9fa838f` 重建并上传（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变。
 **注意**：此后 `0ecc3d4`（`--strategy`/稳健融合/rerank）与 `e5dcce0`（`--expand` 同义扩展）尚未进入 release 主包；使用这两个功能需 git `main` 或等主包重建。
 2026-12-08 另上传可选 reranker 模型 `aiflow-0.1.0-models-bge-reranker-base.tar.gz`（989,230,527 B，sha256 `9b616a0306429b3e72703abc281745b67b2233f948f1d5234850230bffd32c15`）；它平台无关，依赖 RAG addon 的 `sentence-transformers`/torch。
+安装器第 2 步已支持可选“语义重排模型”：勾选 RAG 后可填离线包或在线 URL，下载/校验/安装到 runtime `app/data/models/bge-reranker-base`；不勾选则跳过。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
 
 **已发布（2026-12-04，已收敛）**

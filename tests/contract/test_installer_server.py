@@ -222,6 +222,68 @@ def test_rag_offline_path_install(installer, tmp_path, monkeypatch):
     assert str(calls["model"]).endswith("aiflow-models-bge-m3.tar.gz")
 
 
+def test_rerank_offline_install(installer, tmp_path, monkeypatch):
+    from aiflow.core.result import make_success
+
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    addon = tmp_path / "addon.tar.gz"
+    model = tmp_path / "bge-m3.tar.gz"
+    rerank = tmp_path / "bge-reranker-base.tar.gz"
+    for path in (addon, model, rerank):
+        path.write_text("x", encoding="utf-8")
+    calls = {}
+
+    def fake_rag(addon_path, **kwargs):
+        calls["addon"] = str(addon_path)
+        return make_success("rag_addon", data={"installed": True})
+
+    def fake_rerank(path, **kwargs):
+        calls["rerank"] = str(path)
+        return make_success("rerank_model", data={"installed": True})
+
+    monkeypatch.setattr("aiflow.tools.rag_addon.install_addon", fake_rag)
+    monkeypatch.setattr("aiflow.tools.rag_addon.install_rerank_model", fake_rerank)
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step2", {
+        "token": TOKEN, "rag_enabled": "1", "rag_addon": str(addon),
+        "rag_model": str(model), "rerank_enabled": "1", "rerank_model": str(rerank),
+    })
+    assert status == 200 and "语义重排模型" in body
+    status, body = _post(port, "/install/step3", {"token": TOKEN})
+    assert status == 200
+    assert "rag-addon" in body and "rerank-model" in body
+    assert calls["rerank"].endswith("bge-reranker-base.tar.gz")
+
+
+def test_rerank_requires_rag(installer, tmp_path):
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    rerank = tmp_path / "bge-reranker-base.tar.gz"
+    rerank.write_text("x", encoding="utf-8")
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step2", {
+        "token": TOKEN, "rerank_enabled": "1", "rerank_model": str(rerank),
+    })
+    assert status == 400 and "依赖 RAG" in body
+
+
+def test_rerank_offline_missing_path_rejected(installer):
+    port, _home, root = installer
+    (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
+    addon = root / "addon.tar.gz"
+    addon.write_text("x", encoding="utf-8")
+    assert _post(port, "/check", {"token": TOKEN})[0] == 200
+    assert _post(port, "/install/step1", {"token": TOKEN})[0] == 200
+    status, body = _post(port, "/install/step2", {
+        "token": TOKEN, "rag_enabled": "1", "rag_addon": str(addon),
+        "rerank_enabled": "1",
+    })
+    assert status == 400 and "请选择离线包" in body
+
+
 def test_rag_offline_missing_path_rejected(installer):
     port, _home, root = installer
     (root / "RUNTIME.json").write_text('{"version": "0.1.0"}', encoding="utf-8")
@@ -302,9 +364,11 @@ def test_step2_prefills_release_rag_urls(installer):
     addon = f"{RELEASE_BASE}/aiflow-0.1.0-rag-addon-{platform_name}-x86_64-cp311-cpu.tar.gz"
     assert addon in body
     assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-m3.tar.gz" in body
+    assert f"{RELEASE_BASE}/aiflow-0.1.0-models-bge-reranker-base.tar.gz" in body
     # 默认 URL 自动校验：sha 行默认隐藏，URL 带 data-default 供前端切换。
     assert 'id="addon_sha_row" style="display:none"' in body
     assert 'id="model_sha_row" style="display:none"' in body
+    assert 'id="rerank_sha_row" style="display:none"' in body
     assert f'data-default="{addon}"' in body
 
 
@@ -504,6 +568,37 @@ def test_online_rag_download(installer, tmp_path, monkeypatch):
             "token": TOKEN, "rag_enabled": "1", "rag_mode": "online",
         })
         assert status == 200 and "RAG 离线包" in body
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_online_rerank_download(installer, tmp_path, monkeypatch):
+    import functools
+    import http.server
+
+    from aiflow.tools import installer_server
+
+    port, home, _root = installer
+    monkeypatch.setattr(installer_server, "RELEASE_BASE_URL", "http://127.0.0.1:1/releases")
+    (tmp_path / "addon.tar.gz").write_bytes(b"fake-addon")
+    (tmp_path / "rerank.tar.gz").write_bytes(b"fake-rerank")
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        assert _post(port, "/check", {"token": TOKEN})[0] == 200
+        status, body = _post(port, "/download-rag", {
+            "token": TOKEN,
+            "addon_url": f"{base}/addon.tar.gz",
+            "rerank_url": f"{base}/rerank.tar.gz",
+        })
+        assert status == 200 and json.loads(body)["ok"] is True
+        state = _wait_download(port)
+        assert state.get("done") is True, state
+        assert str(state.get("rerank_path") or "").endswith("rerank.tar.gz")
+        assert (home / ".aiflow" / "downloads" / "rerank.tar.gz").read_bytes() == b"fake-rerank"
     finally:
         httpd.shutdown()
         httpd.server_close()

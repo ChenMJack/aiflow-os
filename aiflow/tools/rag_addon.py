@@ -439,34 +439,34 @@ def _install_by_unpack(wheels: list[Path], pylib: Path) -> list[str]:
 # model install
 # ---------------------------------------------------------------------------
 
-def _find_model_dir(root: Path) -> Path | None:
-    direct = root / "models" / "bge-m3"
+def _find_model_dir(root: Path, name: str = "bge-m3") -> Path | None:
+    direct = root / "models" / name
     if direct.is_dir():
         return direct
-    for candidate in root.rglob("bge-m3"):
+    for candidate in root.rglob(name):
         if candidate.is_dir():
             return candidate
     return None
 
 
 def _install_model(
-    model_archive: Path, models_dir: Path, *, force: bool
+    model_archive: Path, models_dir: Path, *, force: bool, name: str = "bge-m3"
 ) -> dict[str, Any]:
     models_dir.mkdir(parents=True, exist_ok=True)
-    target = models_dir / "bge-m3"
-    with tempfile.TemporaryDirectory(prefix="aiflow-rag-model-", dir=models_dir) as tmp:
+    target = models_dir / name
+    with tempfile.TemporaryDirectory(prefix=f"aiflow-{name}-model-", dir=models_dir) as tmp:
         extracted = Path(tmp) / "extract"
         _extract_tar(model_archive, extracted)
-        source = _find_model_dir(extracted)
+        source = _find_model_dir(extracted, name)
         if source is None:
-            raise ValueError("model archive does not contain models/bge-m3")
+            raise ValueError(f"model archive does not contain {name}")
         if target.exists() and not force:
             return {"path": str(target), "status": "kept", "installed_by_addon": False}
-        staged = Path(tmp) / "staged-bge-m3"
+        staged = Path(tmp) / f"staged-{name}"
         shutil.copytree(source, staged)
         backup: Path | None = None
         if target.exists():
-            backup = models_dir / f".bge-m3.old-{int(time.time())}"
+            backup = models_dir / f".{name}.old-{int(time.time())}"
             os.replace(target, backup)
         try:
             os.replace(staged, target)
@@ -631,6 +631,31 @@ def install_addon(
         return _failure(f"install failed: {exc}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def install_rerank_model(
+    model_archive: str | Path,
+    *,
+    runtime_dir: str | Path | None = None,
+    force: bool = False,
+):
+    """安装可选的 bge-reranker-base 模型到 runtime 的 models 目录。
+
+    与 RAG addon 解耦：模型平台无关；依赖由 RAG addon 提供（sentence-transformers/torch）。
+    """
+    root = Path(runtime_dir).expanduser().resolve() if runtime_dir else detect_runtime_root()
+    if root is None:
+        return _failure("runtime not found; pass --runtime DIR or set AIFLOW_RUNTIME_ROOT")
+    archive = Path(model_archive).expanduser()
+    if not archive.is_file():
+        return _failure(f"rerank model archive not found: {archive}")
+    try:
+        data = _install_model(
+            archive, _models_dir(root), force=force, name="bge-reranker-base",
+        )
+    except (ValueError, OSError, tarfile.TarError) as exc:
+        return _failure(f"rerank model install failed: {exc}")
+    return make_success("rerank_model", data=data)
 
 
 def addon_status(*, runtime_dir: str | Path | None = None):

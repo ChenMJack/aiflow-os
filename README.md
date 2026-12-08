@@ -69,7 +69,7 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 - 离线/内网：`./aiflow-installer --runtime-zip <本地 runtime 包>`；GitHub 不可达时也可用。
 - RAG 可选：安装第 2 步按平台自动预填 Linux/Windows addon 与模型 URL，也可选择离线包。
 - 语义重排可选：release 另有 `aiflow-0.1.0-models-bge-reranker-base.tar.gz`（约 944MB，**Linux/Windows 通用**，MIT）；
-  解压到 `data/models/` 后可用 `aiflow recall --strategy rerank`，不装则自动回退 hybrid。
+  安装器第 2 步可在线/离线安装，或解压到 `data/models/`；之后可用 `aiflow recall --strategy rerank`，不装则自动回退 hybrid。
 
 > 为什么叫“绿色”：解压即用、不污染系统、可整体复制到 U 盘/换机器、删除目录即移除。详细步骤见 `docs/ONBOARDING.md`；Windows 说明见 `docs/WINDOWS.md`。
 > aiflow **不调用任何 LLM/API**，不需要 API key；RAG/reranker 不默认安装。

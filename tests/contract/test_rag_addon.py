@@ -244,6 +244,25 @@ def test_install_fake_wheel_and_model(tmp_path: Path):
     assert status.data["model_present"] is True
 
 
+def test_install_rerank_model(tmp_path: Path):
+    model_dir = tmp_path / "rr" / "bge-reranker-base"
+    model_dir.mkdir(parents=True)
+    (model_dir / "config.json").write_text('{"hidden_size": 768}', encoding="utf-8")
+    archive = tmp_path / "rerank.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(model_dir, arcname="bge-reranker-base")
+
+    runtime = _runtime(tmp_path)
+    result = rag_addon.install_rerank_model(archive, runtime_dir=runtime)
+    assert result.ok, result.to_dict()
+    target = rag_addon._models_dir(runtime) / "bge-reranker-base" / "config.json"
+    assert target.is_file()
+
+    again = rag_addon.install_rerank_model(archive, runtime_dir=runtime)
+    assert again.ok
+    assert again.data["status"] == "kept"
+
+
 def test_reinstall_keeps_files_and_force_replaces_model(tmp_path: Path):
     runtime = _runtime(tmp_path)
     model_a, _ = _model(tmp_path, "model-a", "A")

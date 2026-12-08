@@ -64,10 +64,12 @@ RELEASE_BASE_URL = f"https://github.com/ChenMJack/aiflow-os/releases/download/{R
 RAG_ADDON_ASSET = "aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"
 RAG_ADDON_ASSET_WINDOWS = "aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz"
 RAG_MODEL_ASSET = "aiflow-0.1.0-models-bge-m3.tar.gz"
+RERANK_MODEL_ASSET = "aiflow-0.1.0-models-bge-reranker-base.tar.gz"
 # 与 release v0.1.0 资产一致；重传 addon/model 时必须同步更新。
 RAG_ADDON_SHA256 = "e7d843298c714a7dcbf507b4ef68e5094544310ad6f5e405f6603bb963d89d09"
 RAG_ADDON_SHA256_WINDOWS = "c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04"
 RAG_MODEL_SHA256 = "c8f2de08a6e8fd81d96c82ab028046f2f3a84d1b5a0a16e786a92182a3f06499"
+RERANK_MODEL_SHA256 = "9b616a0306429b3e72703abc281745b67b2233f948f1d5234850230bffd32c15"
 
 
 def _is_x86_64() -> bool:
@@ -96,6 +98,15 @@ def _addon_sha256() -> str:
     return _release_addon_asset()[1]
 
 
+def _release_rerank_url() -> str:
+    return f"{RELEASE_BASE_URL}/{RERANK_MODEL_ASSET}"
+
+
+def resolve_rerank_url() -> str:
+    """reranker 模型 URL：环境变量 > release 内置默认。"""
+    return os.environ.get("AIFLOW_RERANK_MODEL_URL", "").strip() or _release_rerank_url()
+
+
 def resolve_rag_urls() -> dict[str, str]:
     """RAG URL 优先级：环境变量 > ~/.aiflow/defaults.yaml rag.* > release 内置默认。"""
     urls = _release_rag_urls()
@@ -119,10 +130,14 @@ def _effective_sha(url: str, provided: str, official_url: str, default_sha: str)
 
 def _download_candidates(primary: str, kind: str) -> list[str]:
     """主 URL + env/defaults 备用源 + release 官方源（最后兜底）。"""
-    env_key = f"AIFLOW_RAG_{kind.upper()}_FALLBACK_URLS"
-    extra = mirrors.normalize_urls(os.environ.get(env_key, ""))
-    extra += rag_fallback_urls().get(f"{kind}_fallback_urls", [])
-    official = _release_rag_urls().get(f"{kind}_url", "")
+    if kind == "rerank":
+        extra = mirrors.normalize_urls(os.environ.get("AIFLOW_RERANK_FALLBACK_URLS", ""))
+        official = _release_rerank_url()
+    else:
+        env_key = f"AIFLOW_RAG_{kind.upper()}_FALLBACK_URLS"
+        extra = mirrors.normalize_urls(os.environ.get(env_key, ""))
+        extra += rag_fallback_urls().get(f"{kind}_fallback_urls", [])
+        official = _release_rag_urls().get(f"{kind}_url", "")
     return mirrors.normalize_urls([primary, *extra, official])
 
 
@@ -148,6 +163,25 @@ def _install_rag(root: Path, addon: str, model: str) -> tuple[bool, dict]:
         use_pip=True,
         timeout=1800,
     )
+    return r.ok, {
+        "tool": r.tool_name,
+        "data": r.data,
+        "errors": [e.message for e in r.errors],
+        "warnings": list(r.warnings or []),
+    }
+
+
+def _install_rerank(root: Path, archive: str) -> tuple[bool, dict]:
+    if not (root / "RUNTIME.json").is_file():
+        return False, {"error": "green-pure runtime not found; reranker requires a runtime package"}
+    path = Path(archive).expanduser()
+    if not path.is_file():
+        return False, {"error": f"reranker model archive not found: {path}"}
+    try:
+        from aiflow.tools.rag_addon import install_rerank_model
+    except Exception as exc:  # noqa: BLE001
+        return False, {"error": f"rerank model module unavailable: {exc}"}
+    r = install_rerank_model(path, runtime_dir=root, force=False)
     return r.ok, {
         "tool": r.tool_name,
         "data": r.data,
@@ -192,7 +226,11 @@ def _download_file(url: str, sha256: str, dest_dir: Path, progress) -> tuple[Pat
 
 
 def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
-    title = "选择 RAG addon 压缩包" if kind == "addon" else "选择 bge-m3 模型包"
+    title = {
+        "addon": "选择 RAG addon 压缩包",
+        "model": "选择 bge-m3 模型包",
+        "rerank": "选择 bge-reranker 模型包",
+    }.get(kind, "选择文件")
     if os.name == "nt":
         script = (
             "Add-Type -AssemblyName System.Windows.Forms; "
@@ -227,7 +265,7 @@ def _browse_dialog(kind: str) -> tuple[str | None, str | None]:
         "root=tk.Tk(); root.withdraw(); root.attributes('-topmost', True)\n"
         "title=sys.argv[1] if len(sys.argv)>1 else '选择文件'\n"
         "kind=sys.argv[2] if len(sys.argv)>2 else 'addon'\n"
-        "types=[('Archives','*.tar.gz *.tgz *.zip'),('All files','*.*')] if kind=='addon' else [('All files','*.*')]\n"
+        "types=[('Archives','*.tar.gz *.tgz *.zip'),('All files','*.*')] if kind in ('addon','rerank') else [('All files','*.*')]\n"
         "path=filedialog.askopenfilename(title=title, filetypes=types)\n"
         "print(path or '')\n"
         "root.destroy()\n"
@@ -396,7 +434,7 @@ def _check_page(integrity: dict | None, token: str, root: Path, repair: dict | N
 """
     return _layout("完整性检查", body, step="第 1 步 / 检查")
 
-def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None, rag: dict | None = None, codex_selected: bool = False) -> str:
+def _install_page(step: int, integrity: dict | None, status: dict, token: str, root: Path, result: dict | None = None, rag: dict | None = None, rerank: str | None = None, codex_selected: bool = False) -> str:
     if not (integrity and integrity.get("ok")):
         body = """<div class="card center"><h2>请先完成完整性检查</h2><p class="bad">安装/配置在检查通过前不可用。</p><p><a href="/check">去检查</a>　<a href="/">返回主页</a></p></div>"""
         return _layout("安装", body, step="安装")
@@ -421,6 +459,9 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
         official_urls = _release_rag_urls()
         addon_custom = bool(rag_urls["addon_url"]) and rag_urls["addon_url"] != official_urls.get("addon_url", "")
         model_custom = bool(rag_urls["model_url"]) and rag_urls["model_url"] != official_urls.get("model_url", "")
+        rerank_url = resolve_rerank_url()
+        official_rerank = _release_rerank_url()
+        rerank_custom = bool(rerank_url) and rerank_url != official_rerank
         body = f"""
 <div class="card"><h2>安装：可选配件</h2><div class="steps">{steps}</div>
 {('<p class="bad">' + _esc(result.get('error')) + '</p>') if result and result.get('error') else ''}
@@ -447,35 +488,50 @@ def _install_page(step: int, integrity: dict | None, status: dict, token: str, r
     <progress id="dl_progress" value="0" max="100" style="width:100%"></progress>
     <p id="dl_text" class="small">尚未下载</p>
   </div>
+  <hr style="border:0;border-top:1px solid #edf1f6;margin:16px 0">
+  <p><label><input type="checkbox" name="rerank_enabled" value="1" id="rerank_enabled" onchange="toggleRerank()"> 安装语义重排模型（可选，约 944MB；需 RAG 配件包）</label></p>
+  <div id="rerank_paths" style="display:none">
+    <p class="small">离线包与 URL 二选一；在线下载需选择“在线下载”模式。</p>
+    <p><label>reranker 离线包<br><input type="text" name="rerank_model" id="rerank_model" style="width:100%;padding:8px" placeholder="点击“浏览…”选择"><br>
+    <button type="button" onclick="browseFile('rerank')">浏览…</button></label></p>
+    <p><label>reranker 模型 URL<br><input type="text" name="rerank_url" id="rerank_url" value="{_esc(rerank_url)}" data-default="{_esc(official_rerank)}" oninput="toggleShaFields()" style="width:100%;padding:8px" placeholder="https://.../aiflow-...-models-bge-reranker-base.tar.gz"></label></p>
+    <p id="rerank_sha_row" style="display:{'block' if rerank_custom else 'none'}"><label>reranker sha256（可选；仅自定义 URL 时用于校验）<br><input type="text" name="rerank_sha256" style="width:100%;padding:8px"></label></p>
+  </div>
 </div>
 <div class="actions"><a class="btn" href="/install/step1" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button type="submit" name="skip" value="1">跳过并继续 →</button><button class="primary" type="submit">下一步（安装所选）→</button></div></form>
 <script>
 function toggleRag(){{document.getElementById('rag_paths').style.display=document.getElementById('rag_enabled').checked?'block':'none';}}
+function toggleRerank(){{document.getElementById('rerank_paths').style.display=document.getElementById('rerank_enabled').checked?'block':'none';}}
 function toggleRagMode(){{
   const online=document.querySelector('input[name=rag_mode]:checked').value==='online';
   document.getElementById('rag_offline').style.display=online?'none':'block';
   document.getElementById('rag_online').style.display=online?'block':'none';
 }}
 function toggleShaFields(){{
-  const a=document.getElementById('addon_url'), m=document.getElementById('model_url');
+  const a=document.getElementById('addon_url'), m=document.getElementById('model_url'), r=document.getElementById('rerank_url');
   const custom=(el)=>el.value.trim() && el.value.trim()!==(el.dataset.default||'');
   document.getElementById('addon_sha_row').style.display=custom(a)?'block':'none';
   document.getElementById('model_sha_row').style.display=custom(m)?'block':'none';
+  document.getElementById('rerank_sha_row').style.display=custom(r)?'block':'none';
 }}
 async function browseFile(kind){{
   const token=document.querySelector('input[name=token]').value;
   const body='token='+encodeURIComponent(token)+'&kind='+encodeURIComponent(kind);
   const r=await fetch('/browse',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body}});
   const j=await r.json();
-  if(j.ok){{document.getElementById(kind==='addon'?'rag_addon':'rag_model').value=j.path;}}
+  const field=kind==='addon'?'rag_addon':(kind==='model'?'rag_model':'rerank_model');
+  if(j.ok){{document.getElementById(field).value=j.path;}}
   else{{alert(j.error||'无法打开文件选择器');}}
 }}
 async function startDownload(){{
   const token=document.querySelector('input[name=token]').value;
+  const rerankEnabled=document.getElementById('rerank_enabled').checked;
   const body=new URLSearchParams({{token, addon_url:document.getElementById('addon_url').value,
     model_url:document.getElementById('model_url').value,
     addon_sha256:document.querySelector('input[name=addon_sha256]').value,
-    model_sha256:document.querySelector('input[name=model_sha256]').value}});
+    model_sha256:document.querySelector('input[name=model_sha256]').value,
+    rerank_url:rerankEnabled?document.getElementById('rerank_url').value:'',
+    rerank_sha256:rerankEnabled?document.querySelector('input[name=rerank_sha256]').value:''}});
   const r=await fetch('/download-rag',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body}});
   const j=await r.json();
   if(!j.ok){{alert(j.error||'下载启动失败');return;}}
@@ -486,7 +542,7 @@ async function pollDownload(){{
   const bar=document.getElementById('dl_progress'), text=document.getElementById('dl_text');
   if(j.error){{text.textContent='下载失败：'+j.error; bar.value=0; return;}}
   if(j.running){{bar.value=j.percent||0; text.textContent=(j.label||'下载中')+' '+(j.percent||0)+'%'+(j.source?' · '+j.source:''); setTimeout(pollDownload,500); return;}}
-  if(j.done){{bar.value=100; text.textContent='下载完成：'+(j.addon_path||'')+' '+(j.model_path||'')+(j.source?'（最后源：'+j.source+'）':'');}}
+  if(j.done){{bar.value=100; text.textContent='下载完成：'+(j.addon_path||'')+' '+(j.model_path||'')+' '+(j.rerank_path||'')+(j.source?'（最后源：'+j.source+'）':'');}}
 }}
 </script></div>
 """
@@ -495,6 +551,7 @@ async function pollDownload(){{
 <div class="card"><h2>安装：确认</h2><div class="steps">{steps}</div>
 <p>将执行：注册 aiflow MCP、安装 CC skills、补齐 vault seed。</p>
 {('<p><b>RAG 离线包</b>：<code>' + _esc(rag.get('addon')) + '</code>' + (('<br>模型：<code>' + _esc(rag.get('model')) + '</code>') if rag.get('model') else '') + '</p>') if rag else '<p class="small">未选择 RAG 配件包。</p>'}
+{('<p><b>语义重排模型</b>：<code>' + _esc(rerank) + '</code></p>') if rerank else ''}
 <form method="post" action="/install/step3"><input type="hidden" name="token" value="{_esc(token)}">
 <p><label><input type="checkbox" name="ui_autostart" value="1"> 同时开启 UI 自动启动（可选）</label></p>
 <div class="actions"><a class="btn" href="/install/step2" style="padding:9px 18px;border-radius:9px;background:#e2e8f0;color:#334155">← 上一步</a><button class="primary" type="submit">开始安装</button></div></form>
@@ -563,13 +620,16 @@ def create_installer_server(
     token = token or secrets.token_urlsafe(24)
     state: dict = {"checked": None, "rag": None, "download": None, "repair_result": None, "harness_codex": False}
 
-    def _start_download(addon_url: str, model_url: str, addon_sha: str, model_sha: str = "") -> tuple[bool, str]:
+    def _start_download(
+        addon_url: str, model_url: str, addon_sha: str,
+        model_sha: str = "", rerank_url: str = "", rerank_sha: str = "",
+    ) -> tuple[bool, str]:
         if state.get("download") and state["download"].get("running"):
             return False, "已有下载任务在运行"
         state["download"] = {
             "running": True, "done": False, "error": "", "label": "addon",
             "bytes": 0, "total": 0, "percent": 0, "addon_path": "", "model_path": "",
-            "source": "", "probes": [],
+            "rerank_path": "", "source": "", "probes": [],
         }
         dest_dir = home_path / ".aiflow" / "downloads"
 
@@ -613,6 +673,13 @@ def create_installer_server(
                         progress("model"),
                     )
                     state["download"]["model_path"] = str(model_path)
+                if rerank_url:
+                    rerank_path = with_failover(
+                        _download_candidates(rerank_url, "rerank"),
+                        rerank_sha,
+                        progress("rerank"),
+                    )
+                    state["download"]["rerank_path"] = str(rerank_path)
                 state["download"].update({"running": False, "done": True, "percent": 100, "label": "完成"})
             except Exception as exc:  # noqa: BLE001
                 state["download"].update({"running": False, "error": str(exc), "label": "失败"})
@@ -695,7 +762,7 @@ def create_installer_server(
                 self._send(200, _install_page(2, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
                 return
             if path == "/install/step3":
-                self._send(200, _install_page(3, state["checked"], _status(home_path), token, root_path, rag=state.get("rag")))
+                self._send(200, _install_page(3, state["checked"], _status(home_path), token, root_path, rag=state.get("rag"), rerank=state.get("rerank")))
                 return
             if path == "/install/done":
                 self._send(200, _install_page(4, state["checked"], _status(home_path), token, root_path, result=state.get("install_result"), rag=state.get("rag")))
@@ -726,6 +793,7 @@ def create_installer_server(
             if path == "/download-rag":
                 addon_url = str(form.get("addon_url") or "").strip()
                 model_url = str(form.get("model_url") or "").strip()
+                rerank_url = str(form.get("rerank_url") or "").strip()
                 official = _release_rag_urls()
                 addon_sha = _effective_sha(
                     addon_url, str(form.get("addon_sha256") or ""),
@@ -735,16 +803,22 @@ def create_installer_server(
                     model_url, str(form.get("model_sha256") or ""),
                     official.get("model_url", ""), RAG_MODEL_SHA256,
                 )
+                rerank_sha = _effective_sha(
+                    rerank_url, str(form.get("rerank_sha256") or ""),
+                    _release_rerank_url(), RERANK_MODEL_SHA256,
+                )
                 if not addon_url:
                     self._send_json(400, {"ok": False, "error": "addon_url is required"})
                     return
-                ok, error = _start_download(addon_url, model_url, addon_sha, model_sha)
+                ok, error = _start_download(
+                    addon_url, model_url, addon_sha, model_sha, rerank_url, rerank_sha,
+                )
                 self._send_json(200 if ok else 409, {"ok": ok, "error": error})
                 return
 
             if path == "/browse":
                 kind = str(form.get("kind") or "")
-                if kind not in {"addon", "model"}:
+                if kind not in {"addon", "model", "rerank"}:
                     self._send_json(400, {"ok": False, "error": "invalid kind"})
                     return
                 selected, error = _browse_dialog(kind)
@@ -773,8 +847,17 @@ def create_installer_server(
                     self._redirect("/install/step2")
                     return
                 if path == "/install/step2":
-                    if str(form.get("skip") or "") == "1" or str(form.get("rag_enabled") or "") != "1":
+                    rag_enabled = str(form.get("rag_enabled") or "") == "1"
+                    rerank_enabled = str(form.get("rerank_enabled") or "") == "1"
+                    if rerank_enabled and not rag_enabled:
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": "reranker 依赖 RAG 配件包（sentence-transformers/torch），请先勾选 RAG"},
+                        ))
+                        return
+                    if str(form.get("skip") or "") == "1" or not rag_enabled:
                         state["rag"] = None
+                        state["rerank"] = None
                         self._redirect("/install/step3")
                         return
                     if str(form.get("rag_mode") or "offline") == "online":
@@ -785,14 +868,22 @@ def create_installer_server(
                                 result={"error": "请先完成在线下载，再进入下一步"},
                             ))
                             return
+                        if rerank_enabled and not download.get("rerank_path"):
+                            self._send(400, _install_page(
+                                2, state["checked"], _status(home_path), token, root_path,
+                                result={"error": "已勾选 reranker，请先完成在线下载（或改用离线包）"},
+                            ))
+                            return
                         state["rag"] = {
                             "addon": download["addon_path"],
                             "model": download.get("model_path") or "",
                         }
+                        state["rerank"] = download.get("rerank_path") or ""
                         self._redirect("/install/step3")
                         return
                     addon = str(form.get("rag_addon") or "").strip()
                     model = str(form.get("rag_model") or "").strip()
+                    rerank_file = str(form.get("rerank_model") or "").strip()
                     if not addon:
                         self._send(400, _install_page(
                             2, state["checked"], _status(home_path), token, root_path,
@@ -813,7 +904,21 @@ def create_installer_server(
                             result={"error": f"模型文件不存在: {model_path}"},
                         ))
                         return
+                    if rerank_enabled and not rerank_file:
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": "已勾选 reranker，请选择离线包或改用在线下载"},
+                        ))
+                        return
+                    rerank_path = Path(rerank_file).expanduser() if rerank_file else None
+                    if rerank_path is not None and not rerank_path.is_file():
+                        self._send(400, _install_page(
+                            2, state["checked"], _status(home_path), token, root_path,
+                            result={"error": f"reranker 文件不存在: {rerank_path}"},
+                        ))
+                        return
                     state["rag"] = {"addon": str(addon_path), "model": str(model_path) if model_path else ""}
+                    state["rerank"] = str(rerank_path) if (rerank_enabled and rerank_path) else ""
                     self._redirect("/install/step3")
                     return
                 results = []
@@ -829,6 +934,9 @@ def create_installer_server(
                 if state.get("rag"):
                     ok, result = _install_rag(root_path, state["rag"]["addon"], state["rag"].get("model") or "")
                     results.append({"action": "rag-addon", "ok": ok, "result": result})
+                if state.get("rerank"):
+                    ok, result = _install_rerank(root_path, state["rerank"])
+                    results.append({"action": "rerank-model", "ok": ok, "result": result})
                 state["install_result"] = {"results": results}
                 self._redirect("/install/done")
                 return
