@@ -35,7 +35,7 @@
 | 查规则来源/优先级 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` | `aiflow rules show --project <p>` |
 | 查/加角色 skill | `docs/ROLES.md` §1.1、`docs/COMPANY_CONTEXT_MODEL.md` | `aiflow skills list/resolve` |
 | 测试/真实使用/子 CC/孙 CC/重载握手 | `docs/REAL_USE_TEST.md` | `docs/STATUS.md` §3、`docs/EVOLUTION.md` 附录 |
-| 查历史/证据 | `docs/archive/README.md` | 对应 phase/acceptance 报告；`docs/analysis/NEUTRAL_REVIEW_2026-12-05.md`（2026-12-05 中立复盘）、`docs/analysis/AB_TEST_2026-12-05.md`（2026-12-05 A/B 实测） |
+| 查历史/证据 | `docs/archive/README.md` | 对应 phase/acceptance 报告；`docs/analysis/NEUTRAL_REVIEW_2026-12-05.md`（2026-12-05 中立复盘）、`docs/analysis/AB_TEST_2026-12-05.md`（2026-12-05 A/B 实测）、`docs/analysis/ROLE_SIM_2026-12-08.md`（2026-12-08 角色/工作流 A/B 模拟） |
 
 ### 1.1 关键词 → 文档
 
