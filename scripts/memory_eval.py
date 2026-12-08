@@ -45,6 +45,7 @@ def evaluate(
     vault_root: str | None = None,
     top_k: int = 5,
     with_rag: bool = False,
+    strategy: str | None = None,
 ) -> dict:
     rows = []
     for item in questions:
@@ -55,9 +56,14 @@ def evaluate(
         expect_kind = str(item.get("expect_kind") or "")
         result = recall(
             project, question, vault_root=vault_root, limit=top_k, with_rag=with_rag,
+            strategy=strategy or ("hybrid" if with_rag else "lexical"),
         )
         results = (result.data.get("results") or []) if result.ok else []
-        hit = any(_matches(r, expect_any, expect_all) for r in results)
+        hit_rank = next(
+            (i + 1 for i, r in enumerate(results) if _matches(r, expect_any, expect_all)),
+            None,
+        )
+        hit = hit_rank is not None
         memory_hit = any(r.get("kind") == "memory" for r in results)
         if expect_kind == "memory":
             hit = hit and memory_hit
@@ -66,6 +72,7 @@ def evaluate(
             "id": qid,
             "question": question,
             "hit": bool(hit),
+            "hit_rank": hit_rank,
             "memory_hit": bool(memory_hit),
             "expect_kind": expect_kind or "any",
             "top_kind": top.get("kind"),
@@ -82,6 +89,8 @@ def evaluate(
         "memory_hits": sum(1 for r in rows if r["memory_hit"]),
         "recall_at_k": round(sum(1 for r in rows if r["hit"]) / total, 3),
         "memory_hit_rate": round(sum(1 for r in rows if r["memory_hit"]) / total, 3),
+        "mrr": round(sum(1.0 / r["hit_rank"] for r in rows if r["hit_rank"]) / total, 3),
+        "precision_at_1": round(sum(1 for r in rows if r["hit_rank"] == 1) / total, 3),
         "rows": rows,
     }
 
@@ -93,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vault-root", default=None)
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--rag", action="store_true", help="also merge code RAG hits")
+    parser.add_argument(
+        "--strategy", choices=["lexical", "hybrid", "rerank"], default=None,
+        help="explicit recall strategy (default: lexical, or hybrid with --rag)",
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -109,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     report = evaluate(
         args.project, questions,
         vault_root=args.vault_root, top_k=args.top_k, with_rag=args.rag,
+        strategy=args.strategy,
     )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -125,7 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"recall@{report['top_k']}: {report['hits']}/{report['count']} "
         f"({report['recall_at_k']}); memory hit: {report['memory_hits']}/{report['count']} "
-        f"({report['memory_hit_rate']})"
+        f"({report['memory_hit_rate']}); MRR: {report['mrr']}; "
+        f"precision@1: {report['precision_at_1']}"
     )
     return 0
 

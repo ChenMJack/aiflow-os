@@ -1,5 +1,7 @@
-# 同义改写评测（d8007-real，2026-12-05）
+# 同义改写评测（d8007-real，2026-12-05；2026-12-08 扩到 20 题）
 # 目的：看向量记忆索引能否补上"界面→窗口/隐患→风险/开机→入口"等同义改写。
+# 规则：问题必须能用 d8007-real 已有记忆回答；expect_any 的 token 已核对存在于
+#       active memory 的 summary/anchors 中（2026-12-08）。
 - id: p1
   question: 这个程序从哪里开始执行？
   expect_any: ["app_init", "main.c", "入口"]
@@ -18,3 +20,47 @@
 - id: p6
   question: 开机后第一步做什么？
   expect_any: ["app_init", "初始化", "启动"]
+
+# —— 2026-12-08 扩展：覆盖产品/部署/记忆设计/菜单回绕/加固/构建/服务验收 ——
+- id: p7
+  question: 这台设备是做什么用的？
+  expect_any: ["染色机"]
+- id: p8
+  question: 新固件怎么安全地换到板子上？
+  expect_any: ["备份", "D8007.bin"]
+- id: p9
+  question: 内存分配之后的读写流程应该怎么防错？
+  expect_any: ["分配", "校验", "清理"]
+- id: p10
+  question: 电脑菜单的上下键循环是怎么改的？
+  expect_any: ["winComputerMenu"]
+- id: p11
+  question: PLC 工具菜单也支持上下回绕了吗？
+  expect_any: ["winPlcToosMenu"]
+- id: p12
+  question: 多个菜单都设回绕，后来是怎么统一写法的？
+  expect_any: ["TREEVIEW_SetWrapBoth"]
+- id: p13
+  question: 第四轮窗口加固改的是哪个文件？
+  expect_any: ["winFilePath.c"]
+- id: p14
+  question: 窗口代码加固的要求是什么？
+  expect_any: ["野指针", "空指针", "防御"]
+- id: p15
+  question: 目标板固件是什么架构、产物叫什么？
+  expect_any: ["aarch64", "D8007.bin"]
+- id: p16
+  question: 部署重启后怎么确认服务状态正常？
+  expect_any: ["MainPID", "NRestarts"]
+- id: p17
+  question: 上次把重复回绕写法合并成宏的提交号是多少？
+  expect_any: ["4db0514"]
+- id: p18
+  question: 图形界面底层用的是什么实现？
+  expect_any: ["SDL_emWin", "SDL"]
+- id: p19
+  question: 工艺程序是在哪里被调度的？
+  expect_any: ["PrgProcess"]
+- id: p20
+  question: 上键回绕在板子上是怎么验收的？
+  expect_any: ["AC1", "板端"]

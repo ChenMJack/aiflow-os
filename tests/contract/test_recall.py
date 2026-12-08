@@ -234,11 +234,11 @@ def test_recall_chinese_bigrams_match_memory(tmp_path):
     assert any(m.get("kind") == "memory" for m in r.data["results"])
 
 
-def test_merge_memory_rag_boosts_and_adds():
+def test_merge_memory_rag_keeps_lexical_order():
     from aiflow.tools.recall import _merge_memory_rag
 
     matches = [{
-        "kind": "memory", "memory_id": "M1", "score": 5,
+        "kind": "memory", "memory_id": "M1", "score": 5, "lexical_score": 5,
         "sources": ["memory"], "summary": "x",
     }]
     _merge_memory_rag(
@@ -250,10 +250,155 @@ def test_merge_memory_rag_boosts_and_adds():
         ],
         memory_file="/memory.jsonl",
     )
-    assert matches[0]["score"] > 5
+    assert matches[0]["score"] == 5
+    assert matches[0]["vector_score"] == 0.9
     assert "memory-rag" in matches[0]["sources"]
-    assert any(m.get("memory_id") == "M2" and m["kind"] == "memory" for m in matches)
+    added = next(m for m in matches if m.get("memory_id") == "M2")
+    assert added["kind"] == "memory"
+    assert added["score"] < 5
+    assert added["lexical_score"] == 0
     assert not any(m.get("memory_id") == "M3" for m in matches)
+
+
+def test_merge_memory_rag_vector_only_below_all_lexical():
+    from aiflow.tools.recall import _merge_memory_rag
+
+    matches = [
+        {"kind": "memory", "memory_id": "M1", "score": 3, "sources": ["memory"], "summary": "a"},
+        {"kind": "session", "memory_id": "M2", "score": 2, "sources": ["memory"], "summary": "b"},
+    ]
+    _merge_memory_rag(
+        matches,
+        [{"memory_id": "M9", "vector_score": 0.55, "summary": "vector only", "type": "summary"}],
+        memory_file="/memory.jsonl",
+    )
+    added = next(m for m in matches if m.get("memory_id") == "M9")
+    assert added["score"] == 1
+    assert [m["memory_id"] for m in sorted(matches, key=lambda m: -m["score"])] == ["M1", "M2", "M9"]
+
+
+def test_dedupe_memory_keeps_stronger_exact_duplicate():
+    from aiflow.tools.recall import _dedupe_memory
+
+    weaker = {"kind": "memory", "summary": "same  summary", "score": 2}
+    stronger = {"kind": "memory", "summary": "same summary", "score": 5}
+    doc = {"kind": "session", "summary": "same summary", "score": 9}
+    out = _dedupe_memory([weaker, stronger, doc])
+    assert stronger in out
+    assert weaker not in out
+    assert doc in out
+
+
+def test_choose_strategy_routes_anchors_and_rag():
+    from aiflow.tools.recall import choose_strategy
+
+    assert choose_strategy("anchor:uart 的相关记录", with_rag=True)[0] == "lexical"
+    assert choose_strategy("上次改的是哪个窗口？", with_rag=True)[0] == "hybrid"
+    assert choose_strategy("上次改的是哪个窗口？", with_rag=False)[0] == "lexical"
+
+
+def test_recall_strategy_lexical_skips_memory_vector(tmp_path, monkeypatch):
+    import aiflow.cognition.rag.memory_index as memory_index
+
+    vault, data, _workspace = _setup(tmp_path)
+    calls: list[int] = []
+    monkeypatch.setattr(memory_index, "search_memory_index", lambda *a, **k: calls.append(1))
+    monkeypatch.setattr(
+        "aiflow.tools.recall._rag_matches",
+        lambda *a, **k: ([], {"ok": False, "reason": "test"}, []),
+    )
+
+    r = recall(
+        "proj", "uart", vault_root=vault, data_root=data,
+        with_rag=True, strategy="lexical",
+    )
+    assert r.ok, r.to_dict()
+    assert not calls
+    assert r.data["strategy"] == {
+        "requested": "lexical", "used": "lexical", "reason": "explicit",
+    }
+
+
+def test_recall_rerank_strategy_falls_back_to_hybrid(tmp_path, monkeypatch):
+    import aiflow.cognition.rag.memory_index as memory_index
+    import aiflow.cognition.rag.rerank as rerank_mod
+
+    vault, data, _workspace = _setup(tmp_path)
+    monkeypatch.setattr(rerank_mod, "available", lambda: False)
+    monkeypatch.setattr(
+        memory_index, "search_memory_index",
+        lambda *a, **k: type("R", (), {
+            "ok": False, "errors": [type("E", (), {"message": "no index"})()], "data": {},
+        })(),
+    )
+    monkeypatch.setattr(
+        "aiflow.tools.recall._rag_matches",
+        lambda *a, **k: ([], {"ok": False, "reason": "test"}, []),
+    )
+
+    r = recall("proj", "uart", vault_root=vault, data_root=data, strategy="rerank")
+    assert r.ok, r.to_dict()
+    assert r.data["strategy"]["requested"] == "rerank"
+    assert r.data["strategy"]["used"] == "hybrid"
+    assert any("reranker" in w for w in r.data["warnings"])
+
+
+def test_recall_rerank_reorders_fused_top(tmp_path, monkeypatch):
+    import aiflow.cognition.rag.memory_index as memory_index
+    import aiflow.cognition.rag.rerank as rerank_mod
+
+    vault, data, _workspace = _setup(tmp_path)
+    monkeypatch.setattr(rerank_mod, "available", lambda: True)
+    monkeypatch.setattr(
+        rerank_mod, "rerank",
+        lambda query, candidates, top_k=None: [float(i) for i in range(len(candidates))],
+    )
+    monkeypatch.setattr(
+        memory_index, "search_memory_index",
+        lambda *a, **k: type("R", (), {
+            "ok": False, "errors": [type("E", (), {"message": "no index"})()], "data": {},
+        })(),
+    )
+    monkeypatch.setattr(
+        "aiflow.tools.recall._rag_matches",
+        lambda *a, **k: ([], {"ok": False, "reason": "test"}, []),
+    )
+
+    r = recall("proj", "uart", vault_root=vault, data_root=data, strategy="rerank")
+    assert r.ok, r.to_dict()
+    assert r.data["strategy"]["used"] == "rerank"
+    assert r.data["rerank"]["ok"] is True
+    results = r.data["results"]
+    assert results
+    assert all(item["rerank_score"] is not None for item in results)
+    scores = [item["rerank_score"] for item in results]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_recall_rerank_runtime_failure_keeps_fused_order(tmp_path, monkeypatch):
+    import aiflow.cognition.rag.memory_index as memory_index
+    import aiflow.cognition.rag.rerank as rerank_mod
+
+    vault, data, _workspace = _setup(tmp_path)
+    monkeypatch.setattr(rerank_mod, "available", lambda: True)
+    monkeypatch.setattr(rerank_mod, "rerank", lambda *a, **k: None)
+    monkeypatch.setattr(
+        memory_index, "search_memory_index",
+        lambda *a, **k: type("R", (), {
+            "ok": False, "errors": [type("E", (), {"message": "no index"})()], "data": {},
+        })(),
+    )
+    monkeypatch.setattr(
+        "aiflow.tools.recall._rag_matches",
+        lambda *a, **k: ([], {"ok": False, "reason": "test"}, []),
+    )
+
+    r = recall("proj", "uart", vault_root=vault, data_root=data, strategy="rerank")
+    assert r.ok, r.to_dict()
+    assert r.data["strategy"]["used"] == "hybrid"
+    assert r.data["rerank"]["ok"] is False
+    assert any("rerank failed" in w for w in r.data["warnings"])
+    assert all(item["rerank_score"] is None for item in r.data["results"])
 
 
 def test_recall_memory_rag_boosts_and_marks_source(tmp_path, monkeypatch):

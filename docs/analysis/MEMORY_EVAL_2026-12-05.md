@@ -83,4 +83,110 @@ AIFLOW_DEV_REPO=$PWD PYTHONPATH=$PWD:runtime/pylib \
 
 ---
 
-_最后更新：2026-12-05｜P1 首次评测；命令复现见上；问题集与脚本已入库。_
+## 6. 扩题集复测（2026-12-08）
+
+- 问题集：`docs/analysis/memory_eval_questions_paraphrase.yaml` 从 6 题扩到 **20 题**（p1–p6 原样保留，新增 p7–p20，覆盖产品/部署/最小防御/菜单回绕/加固/构建/服务验收）。
+- 公平性：新增题目的 `expect_any` token 已逐条核对，均存在于 active memory 的 summary/anchors 中；不是“库里没有答案”的题。
+- 命令（词法 / 混合）：
+
+```bash
+AIFLOW_DEV_REPO=$PWD PYTHONPATH=$PWD:runtime/pylib \
+  runtime/python/bin/python3 scripts/memory_eval.py --project d8007-real \
+  --questions docs/analysis/memory_eval_questions_paraphrase.yaml --top-k 5 \
+  --vault-root /home/embedsky/aiflow-real-8007/vault [--rag]
+```
+
+### 6.1 汇总
+
+| 模式 | recall@5 | memory hit |
+|---|---:|---:|
+| 词法（无 RAG） | **13/20（0.65）** | 19/20（0.95） |
+| 混合（`--rag`） | **15/20（0.75）** | 20/20（1.0） |
+
+对比旧 6 题（2026-12-05）：词法 3/6、混合 4/6；扩题后混合 0.75，说明旧结论“混合略优”在更大题集上成立，但**不是单调变好**。
+
+### 6.2 逐题变化（词法 → 混合）
+
+| 变化 | 题目 |
+|---|---|
+| 混合新增命中 | p1（入口）、p5（板卡 IP）、p6（开机第一步）、p7（产品）、p18（GUI 底层） |
+| 混合回退 | p3（安全隐患）、p13（round 4 文件）、p14（加固要求） |
+| 两种模式均未命中 | p12（统一写法宏）、p17（提交号） |
+
+### 6.3 回退原因（top-5 实测）
+
+- **p3**：词法第 5 位是 `scope: Scope 报告 — 指针/健壮性评审`（snippet 含 `malloc`）；混合后向量加分把 `Open questions`（含“野指针”，但不含 `malloc/strcpy/未判空/内存`）推到第 1，scope 文档掉出 top-5。
+- **p13**：词法第 5 位是 `impact: round 4`（snippet 含 `winFilePath.c`）；混合后该记录被多篇 winOtherSetMenu 记录挤出。
+- **p14**：词法命中 `requirement: 窗口文件防御性加固`；混合后 `D8007 部署流程要求` / `Scope 报告` 等被向量加分顶到前面。
+- 结论：**向量按 `memory_id` 加分后不重排，会打乱原本正确的词法序**；缺的是 rerank（向量候选 → 二次排序），不是索引覆盖。
+
+### 6.4 未命中题
+
+- p12：期望 `TREEVIEW_SetWrapBoth`，该 token 只在 3 条记录里、且这些记录与题面（“统一写法/宏”）没有词法交集。
+- p17：期望 `4db0514`，所在 followup 记录（`Git / build：TREEVIEW_SetWrapBoth 宏重构`）与题面（“提交号”）无词法交集；正文 token `commit:` 也未被问法命中。
+
+### 6.5 下一步（有证据）
+
+1. ✅ **混合检索 rerank（2026-12-08 已实现，见 §6.6）**：改为“词法序权威、向量只补空位/同分 tie-break”；20 题回归 ≥15 且 p3/p13/p14 不退化。
+2. 扩到第二个项目 / 30–50 题；补“答案是否正确/是否过期”的人工判定。
+3. 题面里可以把 `提交号/commit` 这类词加入同义归一（属于查询扩展，需单独评测）。
+4. 可选 cross-encoder reranker（addon，未安装时 no-op）；先用真实使用数据决定是否需要。
+
+### 6.6 稳健融合复测（2026-12-08）
+
+实现：`recall --strategy auto|lexical|hybrid|rerank`；向量结果不再 `score += vector_score*20`，
+而是——已有词法命中只附加 `vector_score`（同分 tie-break），向量-only 排在所有词法命中之后且只补空位；
+合并后对摘要完全相同的记忆去重；输出带 `strategy` 与 `lexical_score/vector_score/rerank_score/sources`。
+
+| 模式 | recall@5 | memory hit | MRR | precision@1 |
+|---|---:|---:|---:|---:|
+| 词法 | 13/20（0.65） | 19/20 | 0.520 | 0.45 |
+| 混合（新融合） | **15/20（0.75）** | 20/20 | **0.545** | 0.45 |
+
+逐题对比（相对词法）：
+- 新增命中：p1（同分 tie-break 把 `Project analysis` 提到第 4）、p7（词法只有 2 条，向量补 3 条空位）。
+- **p3/p13/p14 不再回退**：向量-only 分数低于所有词法命中，词法第 5 名保留。
+- 仍失败：p12（“统一写法”与 `TREEVIEW_SetWrapBoth` 无词法交集）、p17（“提交号”与 `4db0514` 记录无交集）、
+  p5/p6/p18（正确记录在词法 top-5 之外，但向量 top-5 也不含它们；见 §6.3 的相似度重叠）。
+
+结论：在**不引入重模型**的前提下，`--rag` 从“净 +2 但 3 题回退”变为“净 +2 且零回退”；
+下一步若仍要提升概念问法，应做查询扩展或可选 cross-encoder rerank，而不是继续调阈值。
+
+### 6.7 本机 cross-encoder 实验（2026-12-08，未进发布包）
+
+模型：`BAAI/bge-reranker-base`（ModelScope 下载，1.06GB，`data/models/bge-reranker-base`，gitignore）。
+环境：CPU（8 核）、`sentence-transformers 6.3.0`，加载 2.8s、RSS 约 1.1GB。
+
+两种接法对比（同一 20 题、top-5）：
+
+| 方案 | recall@5 | MRR | precision@1 | 20 题耗时 |
+|---|---:|---:|---:|---:|
+| 词法 | 13 | 0.520 | 0.45 | — |
+| 词法+向量（稳健融合） | **15** | 0.520–0.545 | 0.40–0.45 | 向量检索 + bge-m3 |
+| 全候选并集 rerank（词法 20 + 向量 20 → reranker） | 14 | 0.650 | 0.60 | 2m43s |
+| **只重排融合后 top-5** | **15** | **0.677** | **0.65** | **29.7s**（≈1.5s/问，含加载） |
+
+关键结论：
+- **reranker 擅长排序，不擅长召回**：p13/p14 从第 5/2 名直接升到第 1（0.99 / 0.99），p4/p8/p16 也回到第 1；
+  MRR/P@1 显著提升。
+- **全并集 rerank 反而掉 recall（15→14）**：p3 的证据在 doc snippet 里，reranker 看不到全文，
+  被 risks 记录挤出 top-5；同时 20 题耗时 2m43s，不适合交互。
+- **只重排融合后 top-5 是最佳接法**：候选集不变 → recall 不降（15/20），只改顺序；
+  延迟约 1.5s/问，只有重模型成本。
+- reranker 无法补“候选里没有”的题：p5/p6/p18/p12/p17 仍 miss；要解决需扩大候选或查询扩展。
+
+已集成（2026-12-08）：`recall --strategy rerank` / `memory_eval --strategy rerank`。
+实现只重排**融合后的 top-k**，不改变候选集；模型路径 `AIFLOW_RERANK_MODEL` 或
+`data/models/bge-reranker-base`，未安装则回退 hybrid；模型不进基础包/发布包。
+
+内存表现（本机 10GB、VS Code 约 3.3GB）：
+- 两阶段实验（先 bge-m3 取候选，再单独进程 rerank）达到上表 15/20、MRR 0.677。
+- 单进程 `recall --strategy rerank` 同时加载 bge-m3（2.2GB）+ reranker（1.1GB）时，
+  系统可用内存从 ~4.0GB 继续下降；bge-m3 的 4GB 护栏会拒绝后续向量检索，
+  此时退化为“词法 + 重排”（13/20、MRR 0.585、P@1 0.55）。
+- 因此 rerank 默认护栏 `AIFLOW_RERANK_MIN_FREE_MB=2000`；内存不足时自动回退，
+  不阻塞 recall。16GB 以上机器可同时启用 hybrid + rerank。
+
+---
+
+_最后更新：2026-12-08｜§6.7：bge-reranker-base 已集成为可选 `--strategy rerank`（只重排融合 top-k）；两阶段 15/20、MRR 0.677；单进程受内存护栏限制时退化为词法+重排。_

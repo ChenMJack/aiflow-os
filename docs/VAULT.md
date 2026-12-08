@@ -376,11 +376,21 @@ review_at: 2027-02-26
   2026-12-07 收口：`known_code` 按记录分组（`anchors` 内联），并跳过重复摘要，避免一个记录按 anchor 重复展开。
 - **✅ 检索（P1，已实现 2026-12-05）**：`recall`/`brief` 合并 `memory.jsonl` + `knowledge/index.json` + 可选 RAG；
   排序按"新鲜度 + 重要性 + 锚点命中"；中文查询加无依赖 CJK 2-gram 扩展；结果带来源（task/stage/role/evidence）。
-- **✅ 向量记忆索引（P1，已实现 2026-12-05）**：`aiflow project memory index --project <p>` 用 bge-m3 + LanceDB
-  给 `memory.jsonl` 建索引；`recall --rag` 合并词法 + 向量（按 memory_id 提升并标 `sources: ["memory-rag"]`）。
-  首轮改写评测：词法 3/6 → 混合 4/6；rerank/查询扩展仍待做。
-  2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；固定 10 题 10/10，改写 4/6→5/6；
-  `--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
+- **✅ 向量记忆索引（P1，已实现 2026-12-05；融合修正 2026-12-08）**：`aiflow project memory index --project <p>`
+  用 bge-m3 + LanceDB 给 `memory.jsonl` 建索引；`recall --rag` 合并词法 + 向量。
+  2026-12-08 起融合规则改为**词法序权威**：已有词法命中只附加 `vector_score`（同分时作 tie-break），
+  向量-only 记录排在所有词法命中之后、只补空位；不再用 `vector_score*20` 直接加分。
+  这样 `--rag` 可以在词法稀疏时补充语义候选，但不会把余弦噪声（0.45–0.57）压过词法证据。
+  2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；`--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；
+  低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
+- **✅ 检索策略与可选 rerank（2026-12-08）**：`recall --strategy auto|lexical|hybrid|rerank`。
+  `auto` 在未带 `--rag` 时只走词法（不触发模型），带 `--rag` 时走 hybrid；anchor 查询强制词法。
+  `rerank` 用本地 cross-encoder（`bge-reranker-base`，路径 `AIFLOW_RERANK_MODEL` 或
+  `data/models/bge-reranker-base`）**只重排融合后的 top-k，不改变候选集**；未安装/内存不足时
+  回退 hybrid 并 warning。模型不进基础包；护栏 `AIFLOW_RERANK_MIN_FREE_MB` 默认 2000。
+  本机 20 题：只重排融合 top-5 时 MRR 0.520→0.677、P@1 0.40→0.65，recall 保持 15/20。
+  输出新增 `strategy`/`rerank` 和每条结果的 `lexical_score/vector_score/rerank_score/sources`，
+  便于主 CC 解释排序。近重复记忆（摘要完全相同）在合并后去重，保留证据更强的一条。
 - **✅ 历史导入（P1，已实现 2026-12-05）**：`aiflow project memory backfill --project <p>` 把已有
   handoffs/requirements/knowledge 导入 `memory.jsonl`（按 hash + task/summary 去重，可重复执行；
   2026-12-07 起摘要取标题+首行，不再写入原始 YAML/整篇正文）。
@@ -396,9 +406,11 @@ review_at: 2027-02-26
 - **✅ 可选 lexical 扩展（2026-12-07）**：`recall --expand` 默认关闭；从命中记忆的锚点补充 token，不加载模型。
   6 题改写评测：默认 4/6、`--expand` 4/6；过滤泛化 token 后仍 4/6（p2 +1、p1 -1），暂不默认开。
   见 `docs/analysis/MEMORY_EXPAND_2026-12-07.md`。
-- **✅ 评测（P1，首轮 2026-12-05）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
-  d8007-real backfill 后 + CJK 2-gram 达到 10/10；同义改写 6 题词法 3/6、混合 4/6
-  （见 `docs/analysis/MEMORY_EVAL_2026-12-05.md`）；仍需 rerank/查询扩展、扩题集与证据正确性判定。
+- **✅ 评测（P1，首轮 2026-12-05；扩题 2026-12-08）**：10 个真实问题固定集，测 `recall@5` 与 memory 命中；
+  d8007-real backfill 后 + CJK 2-gram 达到 10/10；改写题集 2026-12-08 扩到 20 题：
+  词法 13/20（MRR 0.52、precision@1 0.45），混合 15/20（MRR 0.545、precision@1 0.45），
+  且混合不再回退词法命中（见 `docs/analysis/MEMORY_EVAL_2026-12-05.md` §6）。
+  仍需可选 cross-encoder rerank、查询扩展、第二项目与证据正确性判定。
 - **边界**：aiflow 不调 LLM；记忆由 CC 提议、用户确认；只存摘要+锚点+证据，不存聊天全文。
 - **简化面**：用户只需 `start / resume / remember / status` 四个动词；其余由 CC skill/MCP 调用。
 

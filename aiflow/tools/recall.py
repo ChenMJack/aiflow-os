@@ -299,6 +299,21 @@ def _parse_query(query: str) -> tuple[list[str], list[str]]:
     return words, anchors
 
 
+def choose_strategy(query: str, *, with_rag: bool) -> tuple[str, str]:
+    """`auto` 策略的确定性路由；不加载模型、不做语义分类。
+
+    - anchor 语法 → lexical：精确过滤，不需要向量；
+    - 未启用 RAG → lexical：不因一个普通问句触发 2GB 模型加载；
+    - 显式启用 RAG → hybrid：词法为主，向量只补空位/做同分 tie-break。
+    """
+    _words, anchors = _parse_query(query)
+    if anchors:
+        return "lexical", "anchor filter"
+    if not with_rag:
+        return "lexical", "rag not enabled"
+    return "hybrid", "rag enabled"
+
+
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 _GENERIC_TOKENS = frozenset({
     "d8007", "handoffs", "knowledge", "architecture", "requirements",
@@ -480,6 +495,9 @@ def _rag_matches(
             "path": file,
             "line": 0,
             "score": 5,
+            "lexical_score": 0,
+            "vector_score": None,
+            "rerank_score": None,
             "anchors": [],
             "snippet": str(item.get("snippet") or ""),
             "distance": item.get("score"),
@@ -504,6 +522,7 @@ def _merge_rag(matches: list[dict], rag_matches: list[dict]) -> None:
                 sources.append("rag")
             existing["rag_distance"] = rag.get("distance")
             existing["score"] = int(existing.get("score") or 0) + 1
+            existing["lexical_score"] = existing["score"]
             continue
         matches.append(rag)
         by_title[title] = rag
@@ -597,6 +616,9 @@ def _memory_matches(
                 "path": str(path),
                 "line": 0,
                 "score": score,
+                "lexical_score": score,
+                "vector_score": None,
+                "rerank_score": None,
                 "anchors": anchors,
                 "snippet": summary[:240],
                 "summary": summary,
@@ -622,20 +644,30 @@ def _merge_memory_rag(
     *,
     memory_file: str,
 ) -> None:
+    """融合记忆向量结果：词法序权威，向量只补空位/做同分 tie-break。
+
+    旧实现把 `vector_score * 20` 直接加到词法分上，会让 0.45–0.57 的余弦噪声
+    压过词语法证据（2026-12-08 20 题评测复现）。现在：
+    - 已有词法命中：只附加 `vector_score` 与来源，不改 `score`；
+    - 向量-only：分数取“所有词法命中最低分 - 1”，排在其后；
+    - 超过 `_MEMORY_VECTOR_MIN` 才算候选。
+    这样 `--rag` 在词法结果不足 limit 时补充语义候选，但永不挤掉词法命中。
+    """
     by_id = {
         m.get("memory_id"): m
         for m in matches
         if m.get("kind") == "memory" and m.get("memory_id")
     }
+    lexical_scores = [int(m.get("score") or 0) for m in matches]
+    floor = (min(lexical_scores) - 1) if lexical_scores else 0
+    additions: list[dict] = []
     for hit in rag_results:
         memory_id = hit.get("memory_id")
         vector_score = float(hit.get("vector_score") or 0.0)
         if not memory_id or vector_score < _MEMORY_VECTOR_MIN:
             continue
-        boost = round(vector_score * 20)
         existing = by_id.get(memory_id)
         if existing is not None:
-            existing["score"] += boost
             existing["vector_score"] = vector_score
             sources = list(existing.get("sources") or ["memory"])
             if "memory-rag" not in sources:
@@ -649,7 +681,8 @@ def _merge_memory_rag(
             "title": f"[{hit.get('type') or 'memory'}] {summary[:60]}",
             "path": memory_file,
             "line": 0,
-            "score": boost,
+            "score": floor,
+            "lexical_score": 0,
             "anchors": [str(a) for a in (hit.get("anchors") or [])],
             "snippet": summary[:240],
             "summary": summary,
@@ -662,10 +695,46 @@ def _merge_memory_rag(
             "created_at": hit.get("created_at"),
             "confidence": hit.get("confidence"),
             "vector_score": vector_score,
+            "rerank_score": None,
             "sources": ["memory-rag"],
         }
-        matches.append(record)
+        additions.append(record)
         by_id[memory_id] = record
+    # 同为补位分时，向量相似度高的排前；再按标题保持稳定。
+    additions.sort(key=lambda r: (-float(r.get("vector_score") or 0.0), str(r.get("title"))))
+    matches.extend(additions)
+
+
+def _dedupe_memory(matches: list[dict]) -> list[dict]:
+    """去掉摘要完全相同的重复记忆（session 镜像等），保留证据更强的一条。
+
+    只做精确重复，不做模糊合并，避免误删不同任务的相似结论。
+    """
+    kept: list[dict] = []
+    seen: dict[str, tuple[int, dict]] = {}
+    for match in matches:
+        if match.get("kind") != "memory":
+            kept.append(match)
+            continue
+        text = re.sub(r"\s+", " ", str(match.get("summary") or "").strip().casefold())
+        if not text:
+            kept.append(match)
+            continue
+        previous = seen.get(text)
+        if previous is None:
+            seen[text] = (len(kept), match)
+            kept.append(match)
+            continue
+        index, previous_match = previous
+        current_key = (int(match.get("score") or 0), float(match.get("vector_score") or 0.0))
+        previous_key = (
+            int(previous_match.get("score") or 0),
+            float(previous_match.get("vector_score") or 0.0),
+        )
+        if current_key > previous_key:
+            kept[index] = match
+            seen[text] = (index, match)
+    return kept
 
 
 def recall(
@@ -678,8 +747,17 @@ def recall(
     all_projects: bool = False,
     with_rag: bool = False,
     expand: bool = False,
+    strategy: str = "auto",
 ):
-    """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。"""
+    """只读检索项目记忆；`all_projects=True` 时跨项目检索全局索引。
+
+    `strategy`:
+    - `auto`（默认）：`choose_strategy` 决定；未带 `with_rag` 时只走词法，
+      不因普通问句触发模型加载；
+    - `lexical`：强制词法；
+    - `hybrid`：词法 + 记忆向量（显式指定即启用 RAG）；
+    - `rerank`：预留；未安装 reranker 时回退 hybrid 并 warning。
+    """
     vault = _vault_root(vault_root)
     workspace = None
     if all_projects:
@@ -702,6 +780,26 @@ def recall(
     words, anchor_filters = _parse_query(query)
     if not words and not anchor_filters:
         return _failure("query is required (keyword or anchor:xxx)")
+    requested = (strategy or "auto").strip().lower()
+    if requested not in {"auto", "lexical", "hybrid", "rerank"}:
+        return _failure(
+            f"invalid strategy: {strategy!r}",
+            actions=["use one of: auto, lexical, hybrid, rerank"],
+        )
+    if requested == "auto":
+        used, reason = choose_strategy(query, with_rag=bool(with_rag))
+    else:
+        used, reason = requested, "explicit"
+    if all_projects and used != "lexical":
+        used, reason = "lexical", "all-projects is lexical-only"
+    strategy_warnings: list[str] = []
+    if used == "rerank":
+        from aiflow.cognition.rag.rerank import available as rerank_available
+
+        if not rerank_available():
+            used, reason = "hybrid", "reranker not installed; fallback to hybrid"
+            strategy_warnings.append(reason)
+    effective_rag = used in {"hybrid", "rerank"}
     bigrams = _cjk_bigrams(query)
     expansion_terms: list[str] = []
     if expand and not all_projects and project_dir is not None:
@@ -715,6 +813,7 @@ def recall(
         assert project_dir is not None
         workspace = _workspace(project_dir, _data_root(data_root))
         docs, warnings = _iter_docs(project_dir, workspace)
+    warnings.extend(strategy_warnings)
 
     matches: list[dict] = []
     if all_projects:
@@ -767,13 +866,16 @@ def recall(
             "path": doc["path"],
             "line": doc["line"] + lower[: lower.find(words[0])].count("\n") if words and lower.find(words[0]) >= 0 else doc["line"],
             "score": score,
+            "lexical_score": score,
+            "vector_score": None,
+            "rerank_score": None,
             "anchors": anchors,
             "snippet": _snippet(text, [*words, *anchor_filters]),
         })
 
     rag_info: dict = {"ok": False, "reason": "not requested"}
     memory_rag_info: dict = {"ok": False, "reason": "not requested"}
-    if with_rag:
+    if effective_rag:
         if all_projects:
             memory_rag_info = {"ok": False, "reason": "per-project memory index only"}
         else:
@@ -793,22 +895,56 @@ def recall(
                     "path": mem_rag.data.get("path"),
                 }
             else:
-                reason = (
+                rag_reason = (
                     mem_rag.errors[0].message if mem_rag.errors else "memory vector search failed"
                 )
-                memory_rag_info = {"ok": False, "reason": reason}
-                warnings.append(f"memory vector search skipped: {reason}")
+                memory_rag_info = {"ok": False, "reason": rag_reason}
+                warnings.append(f"memory vector search skipped: {rag_reason}")
 
         rag_matches, rag_info, rag_warnings = _rag_matches(workspace, project, query, limit)
         _merge_rag(matches, rag_matches)
         warnings.extend(rag_warnings)
 
-    matches.sort(key=lambda m: (m["score"], m["path"], m["line"]), reverse=True)
+    matches = _dedupe_memory(matches)
+    matches.sort(
+        key=lambda m: (
+            m["score"],
+            float(m.get("vector_score") or 0.0),
+            m["path"],
+            m["line"],
+        ),
+        reverse=True,
+    )
     try:
         keep = max(0, int(limit))
     except (TypeError, ValueError):
         keep = 10
     shown = matches[:keep]
+    rerank_info: dict = {"ok": False, "reason": "not requested"}
+    if used == "rerank":
+        from aiflow.cognition.rag import rerank as rerank_mod
+
+        scores = rerank_mod.rerank(query, shown)
+        if scores is not None and len(scores) == len(shown):
+            for item, score in zip(shown, scores):
+                item["rerank_score"] = float(score)
+            shown = [
+                item
+                for item, _score in sorted(
+                    zip(shown, scores),
+                    key=lambda pair: (
+                        -float(pair[1]),
+                        -int(pair[0].get("score") or 0),
+                        str(pair[0].get("path") or ""),
+                    ),
+                )
+            ]
+            rerank_info = {"ok": True, "count": len(shown)}
+        else:
+            # 只排序、不扩候选；失败时保持融合顺序，不让可选能力影响 recall。
+            rerank_info = {"ok": False, "reason": "reranker unavailable at runtime"}
+            warnings.append("rerank failed; keeping fused order")
+            used, reason = "hybrid", "reranker failed; fallback to fused order"
     return make_success(
         TOOL_NAME,
         data={
@@ -816,6 +952,8 @@ def recall(
             "all_projects": all_projects,
             "rag": rag_info,
             "memory_rag": memory_rag_info,
+            "rerank": rerank_info,
+            "strategy": {"requested": requested, "used": used, "reason": reason},
             "query": query,
             "expansion": {"enabled": bool(expand), "terms": expansion_terms},
             "results": shown,

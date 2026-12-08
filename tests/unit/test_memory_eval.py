@@ -38,6 +38,9 @@ def test_evaluate_scores_evidence_and_memory(monkeypatch):
     assert report["recall_at_k"] == 1.0
     assert report["memory_hit_rate"] == 1.0
     assert report["rows"][0]["memory_hit"] is True
+    assert report["rows"][0]["hit_rank"] == 1
+    assert report["mrr"] == 1.0
+    assert report["precision_at_1"] == 1.0
 
 
 def test_evaluate_misses_when_expected_token_absent(monkeypatch):
@@ -55,3 +58,28 @@ def test_evaluate_misses_when_expected_token_absent(monkeypatch):
     )
     assert report["recall_at_k"] == 0.0
     assert report["rows"][0]["hit"] is False
+    assert report["rows"][0]["hit_rank"] is None
+    assert report["mrr"] == 0.0
+    assert report["precision_at_1"] == 0.0
+
+
+def test_evaluate_mrr_uses_hit_rank(monkeypatch):
+    module = _load()
+
+    class FakeResult:
+        ok = True
+        data = {"results": [
+            {"kind": "memory", "summary": "other"},
+            {"kind": "memory", "summary": "入口 app_init"},
+        ]}
+
+    monkeypatch.setattr(module, "recall", lambda *a, **k: FakeResult())
+    report = module.evaluate(
+        "proj",
+        [{"question": "入口是什么？", "expect_any": ["app_init"]}],
+        top_k=5,
+    )
+    assert report["recall_at_k"] == 1.0
+    assert report["rows"][0]["hit_rank"] == 2
+    assert report["mrr"] == 0.5
+    assert report["precision_at_1"] == 0.0

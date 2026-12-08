@@ -244,7 +244,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_recall.add_argument("--query", required=True, help="keyword, or anchor:uart / @uart")
     sp_recall.add_argument(
         "--rag", action="store_true",
-        help="also merge code RAG hits (requires a built RAG index; failures are warnings)",
+        help="allow memory/code RAG (auto skips it for anchor: queries)",
+    )
+    sp_recall.add_argument(
+        "--strategy", choices=["auto", "lexical", "hybrid", "rerank"], default="auto",
+        help="retrieval strategy; hybrid/rerank enable RAG explicitly",
     )
     sp_recall.add_argument(
         "--expand", action="store_true",
@@ -1634,6 +1638,7 @@ def _cmd_recall(args) -> int:
         all_projects=bool(args.all_projects),
         with_rag=bool(getattr(args, "rag", False)),
         expand=bool(getattr(args, "expand", False)),
+        strategy=str(getattr(args, "strategy", "auto") or "auto"),
     )
     print(result.to_json())
     return 0 if result.ok else 1
