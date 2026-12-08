@@ -167,24 +167,48 @@
 
 ---
 
-## 10. 下次接手（避免重复解释）
+## 10. 换形态任务 round 3（2026-12-08）
+
+| 项 | 内容 |
+|---|---|
+| 剧本 | `small_change`（requirement → development → verify） |
+| 文件 | `winSecAdj.c`、`winCurveSet.c`（2 文件，继续处理 round 2 残余） |
+| 守卫 | 11 条：回调/入口 `pDialogStatus`/`hData`/`pEdit` 判空、`_close` 防二次释放、`hName` 分配、`pArray` 判空、`GetCrossType` NULL |
+| diff | `+31/−2`，CRLF 保持 |
+| commit | lab `2273ae8`（未 push） |
+
+执行：
+1. requirement 子 agent（Explore）产出 round-3 requirement；developer 子 agent 做“XDIALOG 信任边界统一判空 + 调用图可达性核对”，返回 11 条守卫。
+2. 主 CC 逐条核对真实代码后应用；host build `ok=true`、exit 0、无新增告警。
+3. 运行：dummy+software 6s 后被 timeout 杀掉，无崩溃；`/opt` 零写入 PASS。
+4. `verify.md` + `authoritative.diff`；`next-round.md` 记录 round 4 候选。
+
+摩擦/观察：
+- **有效预算 = min(role 60, mode `standard` 30)**：本轮全文件可达性分析用了 111 tool_calls，超门禁，`--allow-budget` 记录接受。只提高 role 预算不够，mode 预算仍是 30；后续每轮 1–2 文件 + 有界读取，或调整 mode 预算。
+- 全文件调用图分析比“表面对齐”贵很多（152k tokens / 111 calls / 约 11 分钟）；但覆盖面更完整。
+
+四指标（本轮）：resume 0 重问；重复解释 **0**；handoff 复用；零写入 **PASS**。
+
+---
+
+## 11. 下次接手（避免重复解释）
 
 - 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
-- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `e752967`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
+- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `2273ae8`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
 - MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
-- 下一步：新对话先 `resume`；防御性加固 round 3 看 handoff `T-defensive-windows-2/next-round.md`（`winCurveSet.c:974`、`_close`/`ReDraw` 等）；小改动 `--quick`。
+- 下一步：新对话先 `resume`；防御性加固 round 4 看 handoff `T-defensive-windows-3/next-round.md`（建议优先 `winFilePath.c`，每轮 1–2 文件）；小改动 `--quick`。
 - 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
 - 未修/观察：`git diff --check` 对 CRLF 假阳性；板上人工 AC2–AC5；developer 3 文件预算偏紧；requirement agent_type 映射。
 
 ---
 
-## 11. 证据
+## 12. 证据
 
-- A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）、`2e7e74c`（防御性加固 round 1）、`e752967`（round 2）
+- A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）、`2e7e74c`（防御性加固 round 1）、`e752967`（round 2）、`2273ae8`（round 3）
 - handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-menu-treeview-wrap-helper/`
 - memory：`knowledge/memory.jsonl`（`MEM-20261208-093947-fol` 等）
 - `/opt` hash：`3e342eb2accfc26e02a198890fedc52282e8dca292bff0904b3fc24f90154d1a`
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。round 3 完成（2 文件、11 条守卫、commit 2273ae8）；发现有效预算受 mode `standard` 30 限制（111 calls 用 allow-budget 接受）。_
