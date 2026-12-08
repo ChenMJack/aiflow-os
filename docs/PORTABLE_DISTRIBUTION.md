@@ -346,6 +346,12 @@ dist/
 > 结果：Linux 包已按最新 `main` 重建并重传（54,326,130 B，sha256 `5cfe9de6…`），包含 pytest 与 2026-12-05 体验层功能；Windows zip 同样已按最新 `main` 重建并重传（79,836,168 B，sha256 `8edc2d5c…`）。
 > 背景：此前 release 的 Linux 包是旧构建（不含 pytest、旧启动器）。代码已让 runtime 默认包含 pytest。以下步骤保留为复现记录。
 
+> **2026-12-08 实测（避免再次卡住）**：本机从 GitHub 下载 python-build-standalone 可能长时间挂起（连接建立、0 字节）。若目标只是重建**本体包**：
+> - 不重新下载 GitHub 大包：用现有 `runtime/python` 建一个只含 `python/` 的临时 runtime，再 `python3 scripts/bundle_runtime.py --os linux --from-runtime <临时runtime> --out dist`（**不要加 `--skip-deps`**，让脚本从 PyPI 装 4 个基础依赖：pyyaml/mcp/pyserial/pytest；加了会把 2GB 的 RAG pylib 打进包）。
+> - 国内网络可临时用镜像：`PIP_INDEX_URL=https://repo.huaweicloud.com/repository/pypi/simple PIP_TRUSTED_HOST=repo.huaweicloud.com`（只作用于本次命令，不改全局 pip 配置）。
+> - **addon/模型包不重建**：RAG addon、models 已在 GitHub release，本轮只更新 `aiflow-<ver>-green-pure-<os>` 本体包；`SHA256SUMS` 里 addon/models 行保持不变。
+> - 包内验收：`aiflow --version`、`serve --check`（隔离 HOME 避开正在跑的旧 server）；直接 `python -m pytest` 需 `PYTHONPATH=runtime/pylib`（启动器/`test.sh` 已自动设置）。
+
 1. **同步**（Linux 仓库）：
    ```bash
    git remote -v          # origin 必须是 https://github.com/ChenMJack/aiflow-os.git

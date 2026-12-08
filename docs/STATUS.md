@@ -195,7 +195,7 @@ Phase -1 可行性验证已完成（2026-11-27，Go 8/8）；三项强制项（�
 ### 7.0 当前下一步（2026-12-08）
 
 1. ✅ **Windows 全量复跑 + CRLF/写守卫修复**：Windows `1950 + 52, 0 failed`（168.82s）；Linux `507c285` `2017 + 2, 0 failed`（56.06s）；跨平台门双绿。
-2. ▶ **发布包重建**：按当前 `main` 重建 Linux/Windows green-pure（当前 release 仍是 2026-12-05 构建）；Windows 包重建后跑 `accept_windows.ps1`。
+2. ▶ **发布包重建（只更新本体包）**：按当前 `main` 重建 Linux/Windows green-pure 本体；**RAG addon/models 已在 release，不重建**。Linux 已于 2026-12-08 本地重建（55,258,962 B，sha256 `137380dc…`，未上传）；Windows 包重建后跑 `accept_windows.ps1`。构建避坑见 `docs/PORTABLE_DISTRIBUTION.md`（勿从 GitHub 重下 python-build-standalone）。
 3. ◐ **真实日更续跑**：round 5+ 可用 `conductor start --reuse-requirement-from`；记录四指标；板上人工 AC2–AC5。
 4. **Not now**：新 harness/角色/剧本、code RAG、重 UI。
 

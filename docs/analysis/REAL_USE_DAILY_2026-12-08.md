@@ -225,6 +225,7 @@
 - 随后 `known_code` 再收口：摘要上限 240→160 字、默认条数 12→8；真实 resume 61→45 行；新增 1 条测试。
 - 新增 `aiflow budget show`：打印 role/mode/industry 的生效 `min` 与来源（built-in / personal override），不再需要读 `budgets.py`；新增 3 条测试。
 - Windows 复跑（2026-12-08）：Windows CC 在 `9fa838f` 复跑发现 CRLF frontmatter 与 Windows 路径写守卫问题，修复提交 `507c285`（`normalize_newlines`、生成物统一 LF、write guard 支持 `C:\`/UNC、3 条回归测试）；Windows **1950 + 52, 0 failed**（168.82s）；Linux 复跑 **2017 + 2, 0 failed**（56.06s），跨平台门双绿。
+- 发布包重建（2026-12-08）：Linux 本体包 `55,258,962 B`、sha256 `137380dc…`，已生成 `.sha256`，**未上传**。GitHub 下载 python-build-standalone 挂起（10+ 分钟 0 字节）；改用现有 `runtime/python` + 空 pylib + 华为云 PyPI 镜像构建，避坑步骤已写入 `docs/PORTABLE_DISTRIBUTION.md`。RAG addon/models 已在 release，本轮**只更新本体包**。
 
 ---
 
