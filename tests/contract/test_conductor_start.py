@@ -926,6 +926,42 @@ def test_stage_finish_repairs_missing_frontmatter(tmp_path):
     assert last["frontmatter_repaired"] is True
 
 
+def test_stage_finish_allows_raw_diff_without_frontmatter(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    pb_path = vault / "playbooks" / "architecture_review.yaml"
+    pb = yaml.safe_load(pb_path.read_text(encoding="utf-8"))
+    for stage in pb["stages"]:
+        if stage["id"] == "architecture":
+            stage["outputs"].append(
+                "vault/projects/<p>/handoffs/<task>/architecture.diff"
+            )
+    pb_path.write_text(
+        yaml.safe_dump(pb, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    task = r.data["task"]
+    assert conductor_stage_start(
+        project="demo", stage_id="architecture", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task
+    # .diff 是原始 patch：stage start 不应写入 YAML frontmatter
+    assert (hdir / "architecture.diff").read_text(encoding="utf-8") == ""
+    _fill_template(hdir / "architecture.md")
+    _fill_template(hdir / "interfaces.md")
+    diff_text = (
+        "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
+    )
+    (hdir / "architecture.diff").write_text(diff_text, encoding="utf-8")
+
+    f = conductor_stage_finish(
+        project="demo", stage_id="architecture", vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert (hdir / "architecture.diff").read_text(encoding="utf-8") == diff_text
+
+
 def test_stage_within_budget_passes(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")

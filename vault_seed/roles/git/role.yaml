@@ -40,3 +40,4 @@ handoff:
   files: [commit-plan.md, commit-message.txt, push-plan.md, pr-body.md]
 eval:
   scenarios: [GIT1, GIT2, GIT3, GIT4, GIT5, GIT6]
+read_only: true

@@ -36,3 +36,4 @@ handoff:
   files: [feedback.md, learning-plan.md]
 eval:
   scenarios: [MT1, MT2, MT3, MT4, MT5, MT6]
+read_only: true

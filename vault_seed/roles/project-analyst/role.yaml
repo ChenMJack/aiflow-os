@@ -45,3 +45,4 @@ handoff:
   files: [project-analysis.md, summary.md]
 eval:
   scenarios: [PA1, PA2, PA3, PA4, PA5]
+read_only: true

@@ -33,3 +33,4 @@ handoff:
   files: [user-review.md]
 eval:
   scenarios: [UR1, UR2, UR3, UR4, UR5]
+read_only: true

@@ -37,3 +37,4 @@ handoff:
   files: [management-plan.md, risk-register.md]
 eval:
   scenarios: [MGR1, MGR2, MGR3, MGR4, MGR5, MGR6]
+read_only: true

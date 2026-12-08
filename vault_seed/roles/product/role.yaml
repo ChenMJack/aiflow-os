@@ -37,3 +37,4 @@ handoff:
   files: [requirement-review.md, summary.md]
 eval:
   scenarios: [PR1, PR2, PR3, PR4, PR5]
+read_only: true

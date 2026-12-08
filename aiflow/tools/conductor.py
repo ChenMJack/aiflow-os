@@ -837,6 +837,10 @@ def conductor_stage_start(
             path.parent.mkdir(parents=True, exist_ok=True)
             payload = {**fm, "note": f"created by aiflow conductor stage start: {stage_id}"}
             path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        elif path.suffix.lower() in {".diff", ".patch"}:
+            # 原始 patch 不能带 YAML frontmatter（会破坏 git apply）；建空文件即可。
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
         else:
             body = f"# {stage_id}\n\nCreated by `aiflow conductor stage start`.\n"
             _write_handoff(path, fm, body)
@@ -1072,6 +1076,11 @@ def conductor_stage_finish(
             if evidence:
                 data["evidence_refs"] = list(dict.fromkeys([*existing, *evidence]))
             pending_writes.append((path, data, None))
+            updated.append(str(path))
+            continue
+
+        if path.suffix.lower() in {".diff", ".patch"}:
+            # 原始 patch 不加/不校验 frontmatter；内容保持原样。
             updated.append(str(path))
             continue
 

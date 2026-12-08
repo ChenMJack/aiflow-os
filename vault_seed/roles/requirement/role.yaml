@@ -36,3 +36,4 @@ handoff:
   files: [requirement.md, summary.md]
 eval:
   scenarios: [RQ1, RQ2, RQ3, RQ4, RQ5]
+read_only: true

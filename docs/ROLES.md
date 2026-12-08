@@ -59,6 +59,7 @@ eval:
 - 示例：`project-analyst` 默认 `[docs-first, rules-extraction]`；`architect` 默认 `[docs-first]`。
 - 新建/删除：`aiflow edit create role <name> [--from <yaml>] [--yes]`；`aiflow edit delete role <name> [--yes]`（移到 `.history/trash`；stage 锁新鲜时拒绝）。UI：`/new/role`。
 - **P0 已实现（2026-12-08）**：`conductor role start` 自动把 `vault/roles/<role>/SKILL.md` 作为 `role/<role>` 加入 `skills`/`skill_paths`（即使 `role.yaml.skills` 为空）；返回 `role_contract` 含 purpose/inputs/outputs/read_first/do_not_read/question_protocol/stop_rules/model/model_hint/agent_type/tools/recommended_tools；只读角色 `agent_type=Explore`，可写角色 `general-purpose`。
+- **只读标记（2026-12-08）**：`role.yaml` 的 `read_only: true` 决定 `agent_type=Explore`；除 `developer` 外的分析/评审/协调角色已标记（requirement、reviewer、architect、tester、product、user、git、tech_lead、mentor、manager、project-analyst）。
 - **developer 写权限（2026-12-08）**：授权项目根内可直接改，但遵循 `standards/`/公司 overlay；未授权/公司项目只返回 patch；`commit/push/deploy` 仍由主 CC/用户确认。
 - **overlay**：公司/项目规则由 project-analyst 提取到 `standards/`/`knowledge/`，作为 overlay 读入；不要写进 base `SKILL.md`。
 
@@ -232,6 +233,7 @@ eval:
 - 读取顺序：**规范 → 需求 → 决策/记忆 → thinking-profile → 代码**；
 - 写：impact.md（文件/风险/回滚）、diff.patch、code-notes.md、验证建议；
 - 做：检索代码、读相关文件、最小改动；
+- 预算：`max_tool_calls: 60`（2026-12-08 实测：3 文件 + 依赖邻域约 56 calls；更多文件拆轮）；
 - 禁止：直接提交、越权写、跳过 build/run。
 
 ### 10.4 `reviewer`

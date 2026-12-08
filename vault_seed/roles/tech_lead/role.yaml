@@ -39,3 +39,4 @@ handoff:
   files: [tech-lead-notes.md, decisions.md]
 eval:
   scenarios: [TL1, TL2, TL3, TL4, TL5, TL6]
+read_only: true

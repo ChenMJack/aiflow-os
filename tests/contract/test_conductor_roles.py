@@ -86,7 +86,7 @@ def test_role_start_and_end_write_events(tmp_path):
     assert Path(start.data["role_skill"]["path"]).as_posix().endswith(
         "roles/architect/SKILL.md"
     )
-    assert start.data["agent_type"] == "general-purpose"
+    assert start.data["agent_type"] == "Explore"
     assert start.data["role_contract"]["model"] == "strong"
     assert start.data["role_contract"]["read_first"]
     end = conductor_role_end(
@@ -103,7 +103,7 @@ def test_role_start_and_end_write_events(tmp_path):
     assert events[0]["role"] == "architect" and events[0]["stage"] == "scope"
     assert events[0]["skills"] == ["docs-first", "role/architect"]
     assert events[0]["role_skill"]["name"] == "role/architect"
-    assert events[0]["agent_type"] == "general-purpose"
+    assert events[0]["agent_type"] == "Explore"
     assert events[1]["status"] == "done"
     assert events[1]["tool_calls"] == 9
     assert events[1]["artifacts"] == ["handoffs/T-1/architecture-scope.md"]
@@ -118,7 +118,7 @@ def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
     )
     assert req.ok, req.to_dict()
     assert req.data["skills"] == ["role/requirement"]
-    assert req.data["agent_type"] == "general-purpose"
+    assert req.data["agent_type"] == "Explore"
     assert req.data["role_contract"]["model"] == "strong"
     assert any(p.endswith("roles/requirement/SKILL.md") for p in req.data["skill_paths"])
 

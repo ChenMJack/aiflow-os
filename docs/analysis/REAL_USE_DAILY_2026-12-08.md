@@ -129,9 +129,9 @@
 四指标（本轮）：resume 0 重问；重复解释 **0**；handoff 复用（requirement/impact/code-notes/verify）；真实公司零写入 **PASS**。
 
 发现的摩擦/观察：
-1. **developer 预算 30 tool_calls 对 3 文件偏紧**：本轮 56，`stage finish` 硬门禁拒绝，最后用 `--allow-budget` 记录接受；后续可拆 2 文件/轮或提高该角色预算。
-2. **diff.patch 产物覆盖后丢 frontmatter**：主 CC 用 `git diff` 覆盖 skeleton 后 `stage finish` 报 contract error；用 `--repair-frontmatter` 修复。产物约定需要主 CC 记住保留 frontmatter，或 CLI 对 `.diff` 放宽。
-3. **requirement 角色被映射为 general-purpose**（`tools` 含 knowledge → `read_only=false`），只读约束靠主 CC prompt 保证；与“只读角色 → Explore”的设计不完全一致。
+1. ✅ **developer 预算 30 tool_calls 对 3 文件偏紧（已修）**：seed 与真实 vault 的 `max_tool_calls` 30→60；ROLES §10.3 记录实测 56 calls。
+2. ✅ **diff.patch 产物覆盖后丢 frontmatter（已修）**：`conductor stage start` 对 `.diff/.patch` 建空文件；`stage finish` 不再要求/写入 frontmatter；新增 1 条测试。
+3. ✅ **requirement 角色被映射为 general-purpose（已修）**：11 个分析/评审/协调角色 `role.yaml` 加 `read_only: true`（developer 除外）；requirement/architect 的 `agent_type` 测试改为 `Explore`。
 4. host 无 Xvfb；`dummy` + `software` 渲染可让程序启动运行，但未做界面交互 smoke。
 5. `git diff --check` 对 CRLF 项目仍假阳性（已知）。
 
