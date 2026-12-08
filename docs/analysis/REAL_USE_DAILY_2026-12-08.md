@@ -184,7 +184,8 @@
 4. `verify.md` + `authoritative.diff`；`next-round.md` 记录 round 4 候选。
 
 摩擦/观察：
-- **有效预算 = min(role 60, mode `standard` 30)**：本轮全文件可达性分析用了 111 tool_calls，超门禁，`--allow-budget` 记录接受。只提高 role 预算不够，mode 预算仍是 30；后续每轮 1–2 文件 + 有界读取，或调整 mode 预算。
+- **有效预算 = min(role 60, mode `standard` 30)**：本轮全文件可达性分析用了 111 tool_calls，超门禁，`--allow-budget` 记录接受。只提高 role 预算不够，mode 预算仍是 30。
+- ✅ **已调整（2026-12-08）**：`vault/personal/budgets.yaml` 覆盖 `modes.standard` 为 120 calls / 400k tokens；developer role 60→120；实测 `effective_budget(...)=120/400000`。本轮 111 calls 现在在预算内。
 - 全文件调用图分析比“表面对齐”贵很多（152k tokens / 111 calls / 约 11 分钟）；但覆盖面更完整。
 
 四指标（本轮）：resume 0 重问；重复解释 **0**；handoff 复用；零写入 **PASS**。

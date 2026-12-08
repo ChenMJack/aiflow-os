@@ -233,7 +233,7 @@ eval:
 - 读取顺序：**规范 → 需求 → 决策/记忆 → thinking-profile → 代码**；
 - 写：impact.md（文件/风险/回滚）、diff.patch、code-notes.md、验证建议；
 - 做：检索代码、读相关文件、最小改动；
-- 预算：`max_tool_calls: 60`（2026-12-08 实测：3 文件 + 依赖邻域约 56 calls；更多文件拆轮）；
+- 预算：`max_tool_calls: 120`（2026-12-08 实测：3 文件 + 依赖邻域约 56 calls；2 文件全文件可达性分析 111 calls）；mode `standard` 默认 30 可用 `vault/personal/budgets.yaml` 覆盖；
 - 禁止：直接提交、越权写、跳过 build/run。
 
 ### 10.4 `reviewer`
