@@ -87,18 +87,40 @@
 
 ---
 
-## 7. 下次接手（避免重复解释）
+## 7. Day 4（2026-12-08）
+
+| 项 | 内容 |
+|---|---|
+| 任务 | 对 Day 1/Day 3 的 wrap 宏重构跑 target（aarch64）build 验证；无代码改动 |
+| 流程 | resume → `aiflow build --target` → `handoff add target-build.md`（挂在 `T-menu-winotherset-wrap-both` 下） |
+| 安全 | 不写 `/opt`；不 push；不部署/不烧写 |
+
+执行：
+1. `aiflow resume --project d8007-real`：恢复 `last task (done)`、`d7b80f5`、host md5、未部署；**0 次重复背景提问**。
+2. `aiflow build --target`：`ok=true`、exit 0；adapter qmake、Qt 5.15.4 aarch64、`OLD_ARM`。
+3. 产物 `build-target/D8007.bin`，4,053,168 bytes，md5 `58353abd421580ccbc70fe31b3f65bc7`（与 Round 3 target 基线一致）。
+4. 重链接时间 10:09 晚于源码 10:02，确认本次重新构建；告警均为既有告警。
+5. `handoff add target-build.md` → memory `MEM-20261208-100916-fol`。
+6. `/opt/D8007` 下今天被修改文件：**0 个**（零写入 PASS）。
+
+四指标（Day 4）：新对话恢复 resume <1s；重复解释 **0**；handoff 复用 **1**（git-notes）+ 新写 1 条 target-build；真实公司零写入 **PASS**。
+
+观察：target build 增量为 2.3s（仅重链接），但仍需确认 md5；无新摩擦。
+
+---
+
+## 8. 下次接手（避免重复解释）
 
 - 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
 - 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `d7b80f5`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
 - MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
-- 下一步：Day 4 新对话先 `resume`，再有任务时走 `--quick`；候选：target build 验证、收口宏重构任务、或用户指定新任务。
+- 下一步：Day 5 新对话先 `resume`，再有任务时走 `--quick`；候选：用户指定新任务、板上人工 AC、或 Windows 复跑。
 - 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
-- 未修/观察：known_code 仍偏长（可加 anchor 上限/过滤）；`git diff --check` 对 CRLF 假阳性；宏重构未跑 target build；板上人工 AC。
+- 未修/观察：known_code 仍偏长（可加 anchor 上限/过滤）；`git diff --check` 对 CRLF 假阳性；板上人工 AC2–AC5。
 
 ---
 
-## 8. 证据
+## 9. 证据
 
 - A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）
 - handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-menu-treeview-wrap-helper/`
@@ -107,4 +129,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS；无新摩擦。_
