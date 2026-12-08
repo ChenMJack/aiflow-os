@@ -296,6 +296,7 @@ aiflow fanout plan --project <p> --vault-root <v> \
 - 生效预算是**最严格上限**：`min(role.yaml stop_rules.max_tool_calls, mode 默认, budgets.yaml 的 mode/industry 覆盖)`；token 取 mode/industry 的最小值。
 - 内置 mode 默认：lite 15 calls/80k tokens、standard 30/200k、field 40/250k、architecture 60/400k、compliance 50/350k、consulting 40/300k、personal 20/150k。
 - 覆盖文件：`vault/personal/budgets.yaml`，例如 `modes.lite.max_tokens: 5000`、`industries.mcu.max_tool_calls: 20`；只读，不自动写。
+- 查看生效值：`aiflow budget show --project <p> [--role <role>] [--mode <m>] [--industry <i>]`；打印每个 role 的 `min(role, mode, industry)` 与来源（built-in / personal override），不需要读代码。
 - 未上报 `--tokens` 时 token 预算不强制（`token_budget_enforced=false`）；时间统计仍按事件时间戳展示，不做硬预算。
 
 ---

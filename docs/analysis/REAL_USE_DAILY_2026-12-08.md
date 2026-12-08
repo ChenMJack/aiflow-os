@@ -223,6 +223,7 @@
   - 源未批准/不存在 → 失败；目标已存在 → 跳过；`--dry-run` 只预览。
 - 新增 2 条契约测试；文档同步 `CONDUCTOR.md`、`PLAYBOOKS.md`、conductor skill（repo + 本机）。
 - 随后 `known_code` 再收口：摘要上限 240→160 字、默认条数 12→8；真实 resume 61→45 行；新增 1 条测试。
+- 新增 `aiflow budget show`：打印 role/mode/industry 的生效 `min` 与来源（built-in / personal override），不再需要读 `budgets.py`；新增 3 条测试。
 
 ---
 

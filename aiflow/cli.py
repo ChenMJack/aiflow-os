@@ -508,6 +508,20 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_set.add_argument("--vault-root", default=None)
     sp_state_set.add_argument("--dry-run", action="store_true")
 
+    sp_budget = sub.add_parser(
+        "budget", help="show effective role/mode/industry budgets (min + sources)",
+    )
+    budget_sub = sp_budget.add_subparsers(dest="budget_cmd", metavar="<subcommand>", required=True)
+    sp_b_show = budget_sub.add_parser(
+        "show", help="print min(role, mode, industry) tool/token limits and sources",
+    )
+    sp_b_show.add_argument("--project", default=None)
+    sp_b_show.add_argument("--role", default=None)
+    sp_b_show.add_argument("--mode", choices=list(_MODES), default=None)
+    sp_b_show.add_argument("--industry", choices=list(_INDUSTRIES), default=None)
+    sp_b_show.add_argument("--vault-root", default=None)
+    sp_b_show.add_argument("--json", action="store_true")
+
     sp_rules = sub.add_parser(
         "rules", help="read-only rule sources/precedence (personal/company/project/packs)",
     )
@@ -3545,6 +3559,49 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_project(args)
     if args.cmd == "state":
         return _cmd_state(args)
+    if args.cmd == "budget":
+        from aiflow.tools.budget import budget_show
+
+        if args.budget_cmd != "show":
+            print("error: budget <subcommand> required (show)", file=sys.stderr)
+            return 2
+        r = budget_show(
+            project=args.project,
+            role=args.role,
+            mode=args.mode,
+            industry=args.industry,
+            vault_root=args.vault_root,
+        )
+        if args.json:
+            print(r.to_json())
+        elif r.ok:
+            d = r.data
+            mb = d.get("mode_budget") or {}
+            ib = d.get("industry_budget") or {}
+            print(
+                f"budget: {d.get('project') or '(no project)'} "
+                f"mode={d.get('mode') or '-'} industry={d.get('industry') or '-'}"
+            )
+            print(
+                f"mode {d.get('mode') or '-'}: "
+                f"max_tool_calls={mb.get('max_tool_calls')} "
+                f"max_tokens={mb.get('max_tokens')} "
+                f"({d.get('mode_budget_source')})"
+            )
+            print(
+                f"industry {d.get('industry') or '-'}: "
+                f"max_tool_calls={ib.get('max_tool_calls')} "
+                f"max_tokens={ib.get('max_tokens')}"
+            )
+            for name, b in (d.get("roles") or {}).items():
+                print(
+                    f"role {name}: max_tool_calls={b.get('max_tool_calls')} "
+                    f"max_tokens={b.get('max_tokens')} "
+                    f"(role={b.get('role_max_tool_calls')})"
+                )
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
     if args.cmd == "rules":
         from aiflow.tools.rules import show_rules
         if args.rules_cmd != "show":
