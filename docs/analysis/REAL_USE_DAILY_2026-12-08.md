@@ -35,14 +35,14 @@
 |---|---|
 | 隔天恢复时间 | 本日无前一天；resume <1s，0 次重问背景 |
 | 重复解释次数 | **0** |
-| handoff 复用次数 | 1（git-notes 被 resume 展示；change-notes 在提交前未被 resume 展示） |
+| handoff 复用次数 | 2（修复后 change-notes 作为 summary + git-notes 均被 resume 展示） |
 | 真实公司零写入 | `/opt` hash 不变，PASS |
 
 ---
 
 ## 4. 摩擦
 
-1. **`resume` 对 `quick_change` 不展示 `change-notes.md`**：active task 有 `change-notes.md`，但 resume 的 summary 回退到 onboarding summary；handoff notes 只列 verify/git/deploy。用户/下一个 CC 需要自己打开 change-notes。建议：resume 对 quick_change 优先展示 `change-notes.md`，或把它加入 handoff notes。
+1. ✅ **`resume` 对 `quick_change` 不展示 `change-notes.md`（已修 2026-12-08）**：`resume` 现在优先用 active task 的 `change-notes.md` 作为 summary，并从 handoff notes 去重；git-notes 仍展示。真实 resume 已验证显示宏重构内容。
 2. **`git diff --check` 把 CRLF 当 trailing whitespace**：项目是 CRLF；每次新增行都会报。不要为这个改行尾；记录为项目特性。
 3. **quick task 状态语义**：`task.md=done`，但 `change-notes.md=ready_for_review`；没有 reviewer。建议 quick_change 的 change-notes 用 `done` 或明确“无复审”。
 4. **known_code 仍偏长**：12 行，部分 anchor 列表很长；可后续加 anchor 上限/过滤。
@@ -67,4 +67,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；摩擦：resume 不展示 quick_change 的 change-notes。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。_

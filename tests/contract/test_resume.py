@@ -81,6 +81,29 @@ def test_resume_returns_state_summary_and_memory(tmp_path):
     assert "Q1" in text
 
 
+def test_resume_uses_change_notes_for_quick_task(tmp_path):
+    vault = _setup(tmp_path)
+    path = vault / "projects" / "proj" / "state.yaml"
+    state = yaml.safe_load(path.read_text(encoding="utf-8"))
+    state["project"]["active_task"] = "T-2"
+    state["project"]["active_stage"] = ""
+    state["project"]["playbook"] = "quick_change"
+    path.write_text(
+        yaml.safe_dump(state, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    handoff = path.parent / "handoffs" / "T-2"
+    handoff.mkdir(parents=True)
+    (handoff / "change-notes.md").write_text(
+        "# change: macro refactor\n\n- added TREEVIEW_SetWrapBoth\n", encoding="utf-8",
+    )
+
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    assert "macro refactor" in out.data["summary"]
+    assert "change-notes.md" not in out.data["handoff_notes"]
+    assert "macro refactor" in out.data["text"]
+
+
 def test_resume_shows_known_code_and_thinking_profile(tmp_path):
     from aiflow.tools.memory_store import append_memory
 

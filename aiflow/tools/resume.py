@@ -44,6 +44,10 @@ def _read_summary(project_dir: Path, task: str) -> tuple[Path | None, str]:
         path = project_dir / "handoffs" / task / "summary.md"
         if path.is_file():
             return path, compact_summary(read_text_fallback(path), 900)
+        # quick_change 只有 change-notes；新会话需要优先看到它，而不是回退到 onboarding summary。
+        path = project_dir / "handoffs" / task / "change-notes.md"
+        if path.is_file():
+            return path, compact_summary(read_text_fallback(path), 900)
     handoffs = project_dir / "handoffs"
     if handoffs.is_dir():
         for task_dir in sorted(
@@ -86,13 +90,17 @@ def _last_stage(project_dir: Path, task: str) -> dict:
     return last
 
 
-def _handoff_notes(project_dir: Path, task: str) -> list[tuple[str, str]]:
-    """git/verify/deploy 笔记的短摘要；没有就跳过。"""
+def _handoff_notes(
+    project_dir: Path, task: str, *, skip: set[str] | None = None,
+) -> list[tuple[str, str]]:
+    """change/verify/git/deploy 笔记的短摘要；没有就跳过。"""
     if not task:
         return []
     base = project_dir / "handoffs" / task
     out: list[tuple[str, str]] = []
-    for name in ("verify.md", "git-notes.md", "deploy-notes.md"):
+    for name in ("change-notes.md", "verify.md", "git-notes.md", "deploy-notes.md"):
+        if skip and name in skip:
+            continue
         path = base / name
         if not path.is_file():
             continue
@@ -193,7 +201,8 @@ def resume_project(
 
     summary_path, summary = _read_summary(project_dir, task)
     last = _last_stage(project_dir, task)
-    notes = _handoff_notes(project_dir, task)
+    skip_notes = {summary_path.name} if summary_path else set()
+    notes = _handoff_notes(project_dir, task, skip=skip_notes)
     known_items = known_code(project, vault_root=vault_root)
     thinking_profile = (
         (Path(vault_root).expanduser().resolve() if vault_root else default_vault_root())
