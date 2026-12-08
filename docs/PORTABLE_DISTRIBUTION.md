@@ -314,7 +314,7 @@ dist/
 
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
-| 绿色纯净版（Linux） | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,258,962 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
+| 绿色纯净版（Linux） | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,278,910 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 晚按 `4461cb8` 重建并上传 |
 | 绿色纯净版（Windows） | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,405,344 B | Windows 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
@@ -322,8 +322,7 @@ dist/
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
 
-2026-12-08：Linux 本体已按 `638782d` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；Windows 本体已按 `9fa838f` 重建并上传（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变。
-**注意**：此后 `0ecc3d4`（`--strategy`/稳健融合/rerank）与 `e5dcce0`（`--expand` 同义扩展）尚未进入 release 主包；使用这两个功能需 git `main` 或等主包重建。
+2026-12-08：Linux 本体已按 `4461cb8` 重建并上传（55,278,910 B，sha256 `d0d37d541d53d76a1c46359bae7136b7490805dc32fd5a647808926f7dcc8011`），包含 `--strategy`/稳健融合/rerank/`--expand` 与安装器 reranker 选项；Windows 本体仍为 `9fa838f`（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`），尚未包含这些功能，待真机复跑后重建；RAG addon/models 未变。
 2026-12-08 另上传可选 reranker 模型 `aiflow-0.1.0-models-bge-reranker-base.tar.gz`（989,230,527 B，sha256 `9b616a0306429b3e72703abc281745b67b2233f948f1d5234850230bffd32c15`）；它平台无关，依赖 RAG addon 的 `sentence-transformers`/torch。
 安装器第 2 步已支持可选“语义重排模型”：勾选 RAG 后可填离线包或在线 URL，下载/校验/安装到 runtime `app/data/models/bge-reranker-base`；不勾选则跳过。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
