@@ -220,19 +220,20 @@ def add_handoff(
 
     memory_info: dict | None = None
     try:
-        from aiflow.tools.memory_store import append_memory, compact_summary
+        from aiflow.tools.memory_store import append_memory, lead_summary
 
         mem_type = "risk" if (merged.get("parent_risk") or "risk" in name.lower()) else "followup"
         mem = append_memory(
             project,
             type=mem_type,
-            summary=compact_summary(body) or f"handoff artifact {name}",
+            summary=lead_summary(body) or f"handoff artifact {name}",
             anchors=[name, *[str(x) for x in (merged.get("evidence_refs") or [])]],
             task=task,
             role=str(merged.get("author_role") or role),
             evidence_refs=[str(x) for x in (merged.get("evidence_refs") or [])],
             confidence=str(merged.get("confidence") or "inferred"),
             vault_root=vault_root,
+            dedupe_summary=True,
         )
         memory_info = {"ok": mem.ok, **(mem.data or {})}
     except Exception as exc:  # noqa: BLE001 - handoff write must not fail on memory

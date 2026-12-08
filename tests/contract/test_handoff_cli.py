@@ -318,6 +318,34 @@ def test_add_handoff_fills_frontmatter(tmp_path):
     record = json.loads(memory_file.read_text(encoding="utf-8").splitlines()[-1])
     assert record["type"] == "followup"
     assert record["task"] == TASK
+    assert "\n" not in record["summary"]
+    assert len(record["summary"]) <= 320
+
+
+def test_add_handoff_memory_summary_is_compact(tmp_path):
+    from aiflow.tools.handoff import add_handoff
+
+    vault, base = _setup(tmp_path)
+    assert init_handoff("proj", TASK, vault_root=vault).ok
+    src = tmp_path / "long.md"
+    src.write_text(
+        "# Deploy result：Round 2\n\n"
+        "## 结果\n"
+        "- 本地 target md5：58353abd\n"
+        "- 远端 md5：58353abd\n"
+        "- 服务：active\n"
+        "## 回滚\n"
+        "ssh root@192.168.31.78 \"systemctl stop main_application\"\n",
+        encoding="utf-8",
+    )
+
+    r = add_handoff("proj", TASK, source_path=src, vault_root=vault)
+    assert r.ok, r.to_dict()
+    memory_file = vault / "projects" / "proj" / "knowledge" / "memory.jsonl"
+    record = json.loads(memory_file.read_text(encoding="utf-8").splitlines()[-1])
+    assert "\n" not in record["summary"]
+    assert len(record["summary"]) <= 320
+    assert "Deploy result" in record["summary"]
 
 
 def test_add_handoff_preserves_existing_frontmatter(tmp_path):
