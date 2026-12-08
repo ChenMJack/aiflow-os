@@ -314,11 +314,13 @@ dist/
 
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
-| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 52M | Linux 解压即用（Python + 安装器 + pytest） |
+| 绿色纯净版 | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,258,962 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
+
+2026-12-08：Linux 本体已按当前 `main` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；RAG addon/models 未变，`SHA256SUMS` 对应行保持不变；Windows 本体待 Windows 侧重建。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
 
 **已发布（2026-12-04，已收敛）**
