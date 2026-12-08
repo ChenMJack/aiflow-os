@@ -84,6 +84,21 @@ def test_known_code_caps_anchor_list(tmp_path):
     assert items[0]["anchor_count"] == 6
 
 
+def test_known_code_caps_summary_and_default_limit(tmp_path):
+    from aiflow.tools.memory_store import known_code
+
+    vault = _vault(tmp_path)
+    for i in range(10):
+        assert append_memory(
+            "proj", type="code-map",
+            summary=f"file{i}.c: " + ("x" * 200),
+            anchors=[f"file{i}.c:{i + 1}"], vault_root=vault,
+        ).ok
+    items = known_code("proj", vault_root=vault)
+    assert len(items) == 8
+    assert all(len(item["summary"]) <= 161 for item in items)
+
+
 def test_lead_summary_is_title_plus_first_line(tmp_path):
     from aiflow.tools.memory_store import lead_summary
 

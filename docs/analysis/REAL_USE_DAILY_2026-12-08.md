@@ -45,7 +45,7 @@
 1. ✅ **`resume` 对 `quick_change` 不展示 `change-notes.md`（已修 2026-12-08）**：`resume` 现在优先用 active task 的 `change-notes.md` 作为 summary，并从 handoff notes 去重；git-notes 仍展示。真实 resume 已验证显示宏重构内容。
 2. **`git diff --check` 把 CRLF 当 trailing whitespace**：项目是 CRLF；每次新增行都会报。不要为这个改行尾；记录为项目特性。
 3. **quick task 状态语义**：`task.md=done`，但 `change-notes.md=ready_for_review`；没有 reviewer。建议 quick_change 的 change-notes 用 `done` 或明确“无复审”。
-4. ✅ **known_code 仍偏长（已修 2026-12-08）**：`known_code` 的 `anchors` 截到前 3 个，保留 `anchor_count` 供 resume/brief 显示 "(+N more)"；新增 1 条测试。
+4. ✅ **known_code 仍偏长（已修 2026-12-08）**：`known_code` 的 `anchors` 截到前 3 个，保留 `anchor_count` 供 resume/brief 显示 "(+N more)"；摘要上限 240→160 字、默认条数 12→8（resume 从 61 行降到 45 行）；新增 2 条测试。
 
 ---
 
@@ -222,6 +222,7 @@
   - `next_stage` 直接到 development，跳过 requirement stage；
   - 源未批准/不存在 → 失败；目标已存在 → 跳过；`--dry-run` 只预览。
 - 新增 2 条契约测试；文档同步 `CONDUCTOR.md`、`PLAYBOOKS.md`、conductor skill（repo + 本机）。
+- 随后 `known_code` 再收口：摘要上限 240→160 字、默认条数 12→8；真实 resume 61→45 行；新增 1 条测试。
 
 ---
 
@@ -245,4 +246,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。round 3 完成（2 文件、11 条守卫、commit 2273ae8）；发现有效预算受 mode `standard` 30 限制（111 calls 用 allow-budget 接受），随后把 standard 覆盖为 120/400k、developer 120。round 4 完成（winFilePath.c、13 个判断点、commit 05650cc），58 calls 在预算内。随后暂停加固，转向 aiflow 优化：新增 `conductor start --reuse-requirement-from`（多轮任务复用已批准需求，跳过 requirement stage），新增 2 条测试。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。round 3 完成（2 文件、11 条守卫、commit 2273ae8）；发现有效预算受 mode `standard` 30 限制（111 calls 用 allow-budget 接受），随后把 standard 覆盖为 120/400k、developer 120。round 4 完成（winFilePath.c、13 个判断点、commit 05650cc），58 calls 在预算内。随后暂停加固，转向 aiflow 优化：新增 `conductor start --reuse-requirement-from`（多轮任务复用已批准需求，跳过 requirement stage），新增 2 条测试；`known_code` 摘要 240→160 字、条数 12→8，真实 resume 61→45 行，新增 1 条测试。_
