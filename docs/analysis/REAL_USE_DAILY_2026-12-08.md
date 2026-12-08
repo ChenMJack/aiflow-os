@@ -224,6 +224,7 @@
 - 新增 2 条契约测试；文档同步 `CONDUCTOR.md`、`PLAYBOOKS.md`、conductor skill（repo + 本机）。
 - 随后 `known_code` 再收口：摘要上限 240→160 字、默认条数 12→8；真实 resume 61→45 行；新增 1 条测试。
 - 新增 `aiflow budget show`：打印 role/mode/industry 的生效 `min` 与来源（built-in / personal override），不再需要读 `budgets.py`；新增 3 条测试。
+- Windows 复跑（2026-12-08）：Windows CC 在 `9fa838f` 复跑发现 CRLF frontmatter 与 Windows 路径写守卫问题，修复提交 `507c285`（`normalize_newlines`、生成物统一 LF、write guard 支持 `C:\`/UNC、3 条回归测试）；Windows **1950 + 52, 0 failed**（168.82s）；Linux 复跑 **2017 + 2, 0 failed**（56.06s），跨平台门双绿。
 
 ---
 
@@ -247,4 +248,4 @@
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。round 3 完成（2 文件、11 条守卫、commit 2273ae8）；发现有效预算受 mode `standard` 30 限制（111 calls 用 allow-budget 接受），随后把 standard 覆盖为 120/400k、developer 120。round 4 完成（winFilePath.c、13 个判断点、commit 05650cc），58 calls 在预算内。随后暂停加固，转向 aiflow 优化：新增 `conductor start --reuse-requirement-from`（多轮任务复用已批准需求，跳过 requirement stage），新增 2 条测试；`known_code` 摘要 240→160 字、条数 12→8，真实 resume 61→45 行，新增 1 条测试。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现并修复 developer 预算偏紧、diff frontmatter、requirement agent_type 三个摩擦。round 2 完成（2 文件、5 条守卫、commit e752967），三个修复均在流程中验证生效。round 3 完成（2 文件、11 条守卫、commit 2273ae8）；发现有效预算受 mode `standard` 30 限制（111 calls 用 allow-budget 接受），随后把 standard 覆盖为 120/400k、developer 120。round 4 完成（winFilePath.c、13 个判断点、commit 05650cc），58 calls 在预算内。随后暂停加固，转向 aiflow 优化：新增 `conductor start --reuse-requirement-from`（多轮任务复用已批准需求，跳过 requirement stage），新增 2 条测试；`known_code` 摘要 240→160 字、条数 12→8，真实 resume 61→45 行，新增 1 条测试。Windows 复跑 `9fa838f`+CRLF 修复：Windows 1950+52、Linux 2017+2，均 0 failed。_
