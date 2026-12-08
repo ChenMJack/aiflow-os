@@ -109,24 +109,54 @@
 
 ---
 
-## 8. 下次接手（避免重复解释）
+## 8. 换形态真实任务：防御性加固 round 1（2026-12-08）
 
-- 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
-- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `d7b80f5`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
-- MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
-- 下一步：Day 5 新对话先 `resume`，再有任务时走 `--quick`；候选：用户指定新任务、板上人工 AC、或 Windows 复跑。
-- 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
-- 未修/观察：known_code 仍偏长（可加 anchor 上限/过滤）；`git diff --check` 对 CRLF 假阳性；板上人工 AC2–AC5。
+| 项 | 内容 |
+|---|---|
+| 用户原话 | “很多窗口文件的代码，很不规范，比如很多指针的防御性没有做……每次对话大概几个文件就完善一下……不是让你重构，也不是让你过度设计……修改完后记得编译运行” |
+| 剧本 | `small_change`（requirement → development → verify），走角色 |
+| 角色 | requirement（Explore 子 agent，只读）+ developer（general-purpose 子 agent，只读返回 patch/清单；主 CC 应用） |
+| 范围 | `winFilePath.c`、`winNetSet.c`、`winWifiSet.c`（3 文件） |
+| 结果 | 17 条守卫，`+64/−7`；commit `2e7e74c`（lab，未 push） |
+
+执行：
+1. requirement 子 agent 产出 `requirement.md` / `summary.md`（原话保留 + 范围/非目标/AC1–AC6）。
+2. developer 子 agent 按风险选 3 个文件，返回 `impact.md` / 逐条守卫清单 / 精确编辑清单；主 CC 逐条核对真实代码后应用，CRLF 保持。
+3. host build：`ok=true`、exit 0；移除已无用的 `struct dirent d;` 后无新增告警。
+4. 运行：`SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software timeout -k 2 6 ./D8007.bin` → 运行满 6s 被 timeout 杀掉（exit 137），无崩溃；默认 dummy 渲染器失败时优雅退出。
+5. `verify.md` + `authoritative.diff`；`/opt/D8007` 今日修改文件 **0**。
+
+四指标（本轮）：resume 0 重问；重复解释 **0**；handoff 复用（requirement/impact/code-notes/verify）；真实公司零写入 **PASS**。
+
+发现的摩擦/观察：
+1. **developer 预算 30 tool_calls 对 3 文件偏紧**：本轮 56，`stage finish` 硬门禁拒绝，最后用 `--allow-budget` 记录接受；后续可拆 2 文件/轮或提高该角色预算。
+2. **diff.patch 产物覆盖后丢 frontmatter**：主 CC 用 `git diff` 覆盖 skeleton 后 `stage finish` 报 contract error；用 `--repair-frontmatter` 修复。产物约定需要主 CC 记住保留 frontmatter，或 CLI 对 `.diff` 放宽。
+3. **requirement 角色被映射为 general-purpose**（`tools` 含 knowledge → `read_only=false`），只读约束靠主 CC prompt 保证；与“只读角色 → Explore”的设计不完全一致。
+4. host 无 Xvfb；`dummy` + `software` 渲染可让程序启动运行，但未做界面交互 smoke。
+5. `git diff --check` 对 CRLF 项目仍假阳性（已知）。
+
+下一轮候选已写进 handoff `next-round.md`：`winSecAdj.c:397/469/487`、`winCurveSet.c:965-967`，以及本轮 3 文件尚未覆盖的回调。
 
 ---
 
-## 9. 证据
+## 9. 下次接手（避免重复解释）
 
-- A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）
+- 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
+- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `2e7e74c`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
+- MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
+- 下一步：新对话先 `resume`；防御性加固下一轮看 handoff `T-defensive-windows-1/next-round.md`（`winSecAdj.c`、`winCurveSet.c` 等）；小改动 `--quick`。
+- 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
+- 未修/观察：`git diff --check` 对 CRLF 假阳性；板上人工 AC2–AC5；developer 3 文件预算偏紧；requirement agent_type 映射。
+
+---
+
+## 10. 证据
+
+- A lab commits：`4db0514`（Day 1）、`d7b80f5`（Day 3）、`2e7e74c`（防御性加固 round 1）
 - handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-menu-treeview-wrap-helper/`
 - memory：`knowledge/memory.jsonl`（`MEM-20261208-093947-fol` 等）
 - `/opt` hash：`3e342eb2accfc26e02a198890fedc52282e8dca292bff0904b3fc24f90154d1a`
 
 ---
 
-_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS；无新摩擦。_
+_最后更新：2026-12-08｜Day 1：quick_change 宏重构，commit 4db0514；0 重复解释；零写入 PASS；resume quick_change change-notes 已修（2005+1）。Day 2：新上下文 0 重问、handoff 复用 3；packet profile 错误已修（2006+1）；quick task 状态语义已收口（last task done + change-notes done，2007+1）。Day 3：winOtherSetMenu 统一用 wrap 宏，commit d7b80f5，host md5 不变；resume 0 重问、handoff 复用 2、零写入 PASS；无新摩擦。Day 4：target build 验证 md5 58353abd 与 Round 3 基线一致；resume 0 重问、零写入 PASS。换形态任务：`small_change` 角色流程完成窗口文件防御性加固 round 1（3 文件、17 条守卫、commit 2e7e74c）；host build+启动通过；发现 developer 预算偏紧、diff frontmatter、requirement agent_type 三个新摩擦。_
