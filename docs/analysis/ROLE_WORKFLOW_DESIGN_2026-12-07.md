@@ -1,6 +1,6 @@
 # 角色 / 工作流设计分析（2026-12-07）
 
-> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer/project-analyst + profile/overlay）；reviewer 及其它角色待做
+> 层级：分析稿（非基线）｜状态：P0 已实现（2026-12-08）；P1 部分（requirement/developer/project-analyst/reviewer + profile/overlay）；其它角色待做
 > 场景：D8007 模拟 Round 1/2 + `vault/roles/*` 契约复核
 > 目的：把用户对角色/workflow 的真实想法、模拟证据、当前差距和实施方案固定下来，供后续 CC 直接接手，避免重复解释。
 
@@ -259,7 +259,7 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 6. ✅ requirement：原话保留 + 规范化 + blocking-only 提问 + 短输出（`vault_seed/roles/requirement/SKILL.md` 已更新，2026-12-08）。
 7. ✅ developer：依赖邻域检查表（调用/被调用/声明/头文件/配置）+ 有界读清单 + patch/impact + **允许授权项目直接写** + **公司/项目规则 overlay**（`vault_seed/roles/developer/SKILL.md` 已更新，2026-12-08）。
-8. reviewer：需求复审/代码复审双模式；**可选/可配置**，公司无复审时不默认阻塞（改 reviewer SKILL.md + role.yaml + playbooks）。
+8. ✅ reviewer：需求复审/代码复审双模式；`mode=requirement|code`；`model_by_mode`（requirement=strong/code=fast）；**可选/可配置**，公司无复审时不默认阻塞（reviewer SKILL.md/role.yaml/playbooks 已更新，2026-12-08）。
 9. conductor：选路规则（quick/small/full）、role brief 模板、问题批量、artifact 交接、model/tools/skills 传递（改 `cc_skills/conductor/SKILL.md`）。
 10. 小改动默认 quick/small；完整角色只在多文件/风险/审计或用户明确要求时使用。
 
@@ -336,4 +336,4 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 
 ---
 
-_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer/project-analyst SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 及其它角色待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_
+_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；requirement/developer/project-analyst/reviewer SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 支持 requirement/code 双模式与 model_by_mode；其它角色待做。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_

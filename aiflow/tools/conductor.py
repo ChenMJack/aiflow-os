@@ -1588,9 +1588,15 @@ def conductor_role_start(
         agent_type = "Explore"
     else:
         agent_type = "general-purpose"
+    stage_mode = str((stage or {}).get("mode") or "")
+    model_by_mode = role_data.get("model_by_mode")
+    if not isinstance(model_by_mode, dict):
+        model_by_mode = {}
+    model_hint = model_by_mode.get(stage_mode) or role_data.get("model")
     role_contract = {
         "purpose": role_data.get("purpose"),
         "stages": role_data.get("stages") or [],
+        "mode": stage_mode,
         "inputs": role_data.get("inputs") or [],
         "outputs": role_data.get("outputs") or [],
         "read_first": role_data.get("read_first") or [],
@@ -1603,7 +1609,8 @@ def conductor_role_start(
         "forbidden_actions": role_data.get("forbidden_actions") or [],
         "read_only": read_only,
         "model": role_data.get("model"),
-        "model_hint": role_data.get("model"),
+        "model_hint": model_hint,
+        "model_by_mode": model_by_mode,
         "agent_type": agent_type,
         "skill_paths": skill_paths,
         "role_skill": role_skill,
@@ -1618,6 +1625,7 @@ def conductor_role_start(
         "skills": skill_names,
         "role_skill": role_skill,
         "agent_type": agent_type,
+        "mode": stage_mode,
         "stage_role": stage_role,
         "declared_tools": declared_tools,
         "allow_hat": bool(allow_hat),
@@ -1634,6 +1642,7 @@ def conductor_role_start(
             "role": role,
             "stage_role": stage_role,
             "playbook": pb_name,
+            "mode": stage_mode,
             "skills": skill_names,
             "skill_paths": skill_paths,
             "role_skill": role_skill,

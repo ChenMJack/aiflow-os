@@ -144,6 +144,37 @@ def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
     assert any(p.endswith("roles/project-analyst/SKILL.md") for p in pa.data["skill_paths"])
 
 
+def test_role_start_passes_stage_mode_and_model_hint(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    (vault / "playbooks" / "reviewer_modes.yaml").write_text(
+        "name: reviewer_modes\n"
+        "stages:\n"
+        "  - id: requirement_review\n"
+        "    role: reviewer\n"
+        "    mode: requirement\n"
+        "  - id: review\n"
+        "    role: reviewer\n"
+        "    mode: code\n",
+        encoding="utf-8",
+    )
+
+    _set_stage(project_dir, "reviewer_modes", "requirement_review", "reviewer")
+    req = conductor_role_start(
+        project="proj", stage_id="requirement_review", role="reviewer", vault_root=vault,
+    )
+    assert req.ok, req.to_dict()
+    assert req.data["mode"] == "requirement"
+    assert req.data["role_contract"]["model_hint"] == "strong"
+
+    _set_stage(project_dir, "reviewer_modes", "review", "reviewer")
+    code = conductor_role_start(
+        project="proj", stage_id="review", role="reviewer", vault_root=vault,
+    )
+    assert code.ok, code.to_dict()
+    assert code.data["mode"] == "code"
+    assert code.data["role_contract"]["model_hint"] == "fast"
+
+
 def test_seed_role_skills_encode_user_workflow():
     req = (ROOT / "vault_seed" / "roles" / "requirement" / "SKILL.md").read_text(
         encoding="utf-8"

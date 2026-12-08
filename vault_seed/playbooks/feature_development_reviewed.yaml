@@ -28,6 +28,7 @@ stages:
       - vault/projects/<p>/handoffs/<task>/verify.md
   - id: review
     role: reviewer
+    mode: code
     entry: verify.build_ok == true
     outputs:
       - vault/projects/<p>/handoffs/<task>/review.md

@@ -198,6 +198,8 @@ done/maintenance → requirement（新需求/回归）
 
 **写权限（2026-12-08）**：developer 在授权项目根内可以直接改，但必须遵循 `standards/`/公司 overlay；未授权/公司项目只返回 patch。`commit/push/deploy` 仍由主 CC/用户确认。reviewer 可选；`mode=requirement` 审需求、`mode=code` 审 diff；公司无复审时可跳过。
 
+**reviewer modes（2026-12-08）**：playbook stage 可声明 `mode: requirement|code`；`role_start` 把它放进 `role_contract.mode`；reviewer 的 `model_by_mode` 决定 `model_hint`（requirement=strong、code=fast）。主 CC 按 harness 支持映射模型，否则继承并记录。
+
 ### 7.3 提问中转
 
 - 子 agent 返回问题（`id/question/context/options/default/blocking`）；

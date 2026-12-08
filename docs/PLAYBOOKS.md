@@ -4,7 +4,7 @@
 > **`vault/playbooks/` 已有 9 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` + `small_change` + `quick_change` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
 > 相关：`CONDUCTOR.md`（主 CC 怎么执行）、`ROLES.md`（角色契约）、`VAULT.md`（state/handoff）
-> **角色/复审顺序目标设计（2026-12-07）**：见 `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md`；reviewer 需求复审/代码复审双模式、playbook 可选 stage 是 Target。
+> **角色/复审顺序目标设计（2026-12-07）**：见 `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md`；reviewer 支持 `mode=requirement|code`，playbook 可选加 `requirement_review` stage（2026-12-08 已支持角色/mode；默认仍用 `feature_development`）。
 
 ---
 
@@ -96,10 +96,16 @@ stages:
     role: requirement
     entry: phase == "requirement"
     outputs: [handoffs/<task>/requirement.md, handoffs/<task>/summary.md]
-  # 可选（Phase 2 默认开启）：需求/PM 评审
+  # 可选 A（Phase 2）：product/PM 需求评审
   # - id: requirement_review
   #   role: product
   #   entry: requirement.status == "draft"
+  #   outputs: [handoffs/<task>/requirement-review.md]
+  # 可选 B：reviewer 需求复审（mode=requirement；公司无复审时不用）
+  # - id: requirement_review
+  #   role: reviewer
+  #   mode: requirement
+  #   entry: requirement.status == "approved"
   #   outputs: [handoffs/<task>/requirement-review.md]
   - id: development
     role: developer
@@ -112,6 +118,7 @@ stages:
     outputs: [handoffs/<task>/verify.md]
   - id: review
     role: reviewer
+    mode: code
     entry: verify.build_ok == true
     outputs: [handoffs/<task>/review.md]
   - id: git
@@ -179,9 +186,10 @@ next:
    - 批量提问（默认值/持久化/边界/异常/兼容/日志）；
    - teach-back；
    - 写 `requirement.md`（原话 + 二次澄清 + 范围/非目标 + 验收 + 开放问题）。
-**1b. requirement_review（可选；Phase 2 默认开启）**
-   - `product` 角色只读需求；检查伪需求、场景覆盖、设计合理性、验收标准、风险；
-   - 写 `requirement-review.md`：approved / changes_requested；不通过回 requirement。
+**1b. requirement_review（可选；Phase 2 默认关闭）**
+   - 两种用法：`product` 角色从产品角度审需求；或 `reviewer` 角色 `mode=requirement` 从需求清晰度/可测性/范围审需求；
+   - 写 `requirement-review.md`：approved / changes_requested；不通过回 requirement；
+   - 公司没有复审流程时可以不加这个 stage；不要默认阻塞。
 2. **development**
    - 读规范/需求/决策/code-map；
    - **若公司规范缺失/过时**：显式问你是否补充；是 → `project-analyst`（或 `architect`）提取并更新 `standards/` → 再开发；否 → 按默认规范；
@@ -194,11 +202,12 @@ next:
    - `build`/`run`/`debug`；
    - 写 `verify.md`；
    - **通过才进复审**；失败回 developer（最多 3 次）。
-4. **review**
-   - 只读需求 + 权威 diff + 规范 + 决策/记忆 + code-notes；
+4. **review（code 模式）**
+   - `reviewer` 角色 `mode=code`；只读需求 + 权威 diff + 规范 + 决策/记忆 + code-notes；
    - **只针对少量文档 + diff，成本低**；
    - 检查需求符合、边界/异常、并发/资源、回滚、测试覆盖、规范；
-   - 写 `review.md`：approved / changes_requested。
+   - 写 `review.md`：approved / changes_requested；
+   - **可选**：公司没有复审流程时可以跳过/不加 stage；不要默认阻塞。
 **4b. user_review（可选；Phase 2-3，UI/交互变更时）**
    - `user` 角色读场景/截图/使用文档，从用户角度检查 UI、引导、文案、误操作；
    - 写 `user-review.md`；不改代码，问题回 requirement/developer。

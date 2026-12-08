@@ -50,6 +50,9 @@ properties:
     type: string
     enum: [strong, default, fast]
     default: default
+  model_by_mode:
+    type: object
+    description: "Optional per-mode model hint, e.g. {requirement: strong, code: fast}."
   inputs:
     type: array
     minItems: 1

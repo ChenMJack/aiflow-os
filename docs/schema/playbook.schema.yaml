@@ -36,6 +36,10 @@ properties:
           type: string
           minLength: 1
           description: Role id, or "conductor" for main-CC side effects.
+        mode:
+          type: string
+          enum: [requirement, code]
+          description: Optional role mode (reviewer requirement/code review).
         entry:
           type: string
           minLength: 1

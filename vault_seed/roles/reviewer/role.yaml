@@ -1,8 +1,9 @@
 name: reviewer
 version: 1
-purpose: 只读复审权威 diff，独立判断是否符合需求、边界与规范
-stages: [review]
+purpose: 只读复审；按 mode 做需求复审（开发前）或代码复审（开发后），独立判断是否符合需求、边界、回归与规范
+stages: [review, requirement_review]
 model: fast
+model_by_mode: {requirement: strong, code: fast}
 inputs:
   - vault/projects/<p>/handoffs/<task>/requirement.md
   - vault/projects/<p>/handoffs/<task>/authoritative.diff
@@ -11,6 +12,7 @@ inputs:
   - vault/projects/<p>/knowledge/decisions.md
 outputs:
   - vault/projects/<p>/handoffs/<task>/review.md
+  - vault/projects/<p>/handoffs/<task>/requirement-review.md
 read_first:
   - requirement.md
   - authoritative.diff
@@ -19,7 +21,8 @@ read_first:
   - code-notes.md
 do_not_read:
   - 开发角色的聊天/口头描述
-  - diff 上下文之外的代码
+  - diff 上下文之外的整文件（code mode）
+  - 实现代码（requirement mode）
   - .env / 凭据 / 私钥
 tools: [read, grep]
 recommended_tools: [read, grep]
@@ -34,6 +37,6 @@ stop_rules:
   max_wall_minutes: 20
 handoff:
   to: [conductor]
-  files: [review.md]
+  files: [review.md, requirement-review.md]
 eval:
-  scenarios: [RV1, RV2, RV3, RV4, RV5]
+  scenarios: [RV1, RV2, RV3, RV4, RV5, RV6]

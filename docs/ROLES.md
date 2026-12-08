@@ -236,9 +236,12 @@ eval:
 
 ### 10.4 `reviewer`
 
-- 读：requirement、权威 diff、standards、decisions、code-notes；
-- 写：review.md（findings/severity/evidence/suggestion/status）；
-- 做：检查需求符合、边界/异常、并发/资源、回滚、测试覆盖、规范；
+- **模式**：`mode=requirement`（开发前审需求，不读实现代码）或 `mode=code`（开发后审权威 diff）；由 playbook stage 指定，未指定按 code。
+- 读：requirement、权威 diff（code mode）、standards、decisions、code-notes；
+- 写：`requirement-review.md`（requirement mode）/ `review.md`（code mode）；findings/severity/evidence/suggestion/status；
+- 做：检查需求清晰/可测/范围，或需求符合/边界/回归/回滚/证据/规范；
+- 模型：`model_by_mode`（requirement=strong，code=fast）；主 CC 按 harness 支持映射，否则继承；
+- **可选**：公司没有复审流程时可以跳过/不加 stage；不要默认阻塞；
 - 禁止：改代码、写项目、部署。
 
 ---
