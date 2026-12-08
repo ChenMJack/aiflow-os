@@ -926,6 +926,72 @@ def test_stage_finish_repairs_missing_frontmatter(tmp_path):
     assert last["frontmatter_repaired"] is True
 
 
+def test_start_reuses_approved_requirement_and_skips_stage(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    first = conductor_start(
+        profile=str(profile), vault_root=str(vault), data_root=str(data),
+        analyze=False, intent="change", playbook="small_change", task="T-round-1",
+    )
+    assert first.ok, first.to_dict()
+    task1 = first.data["task"]
+    assert conductor_stage_start(
+        project="demo", stage_id="requirement", vault_root=str(vault)
+    ).ok
+    req1 = vault / "projects" / "demo" / "handoffs" / task1 / "requirement.md"
+    _fill_template(req1)
+    fin = conductor_stage_finish(
+        project="demo", stage_id="requirement", status="approved",
+        vault_root=str(vault),
+    )
+    assert fin.ok, fin.to_dict()
+
+    second = conductor_start(
+        profile=str(profile), vault_root=str(vault), data_root=str(data),
+        analyze=False, intent="change", playbook="small_change", task="T-round-2",
+        reuse_requirement_from=task1,
+    )
+    assert second.ok, second.to_dict()
+    task2 = second.data["task"]
+    assert second.data["next_stage"] == "development"
+    req2 = vault / "projects" / "demo" / "handoffs" / task2 / "requirement.md"
+    text = req2.read_text(encoding="utf-8")
+    assert f"task_id: {task2}" in text
+    assert "status: approved" in text
+    assert f"reused-from:{task1}" in text
+    assert "verified: real content" in text
+
+
+def test_start_reuse_requirement_dry_run_previews_without_copy(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    first = conductor_start(
+        profile=str(profile), vault_root=str(vault), data_root=str(data),
+        analyze=False, intent="change", playbook="small_change", task="T-round-1",
+    )
+    assert first.ok, first.to_dict()
+    task1 = first.data["task"]
+    assert conductor_stage_start(
+        project="demo", stage_id="requirement", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task1
+    _fill_template(hdir / "requirement.md")
+    assert conductor_stage_finish(
+        project="demo", stage_id="requirement", status="approved",
+        vault_root=str(vault),
+    ).ok
+
+    dry = conductor_start(
+        profile=str(profile), vault_root=str(vault), data_root=str(data),
+        analyze=False, intent="change", playbook="small_change", task="T-round-3",
+        reuse_requirement_from=task1, dry_run=True,
+    )
+    assert dry.ok, dry.to_dict()
+    assert dry.data["next_stage"] == "development"
+    assert not (
+        vault / "projects" / "demo" / "handoffs" / "T-round-3" / "requirement.md"
+    ).exists()
+    assert any("would reuse" in w for w in dry.data.get("warnings") or [])
+
+
 def test_stage_finish_allows_raw_diff_without_frontmatter(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     pb_path = vault / "playbooks" / "architecture_review.yaml"

@@ -535,10 +535,18 @@ def _stage_complete(project_dir: Path, task: str, stage: dict) -> bool:
     return True
 
 
-def _next_stage(pb: dict, project_dir: Path, task: str) -> dict | None:
+def _next_stage(
+    pb: dict,
+    project_dir: Path,
+    task: str,
+    *,
+    assume_complete: set[str] | None = None,
+) -> dict | None:
     """First not-yet-complete stage in playbook order (None when all done)."""
     for stage in pb.get("stages") or []:
         if not isinstance(stage, dict):
+            continue
+        if assume_complete and str(stage.get("id") or "") in assume_complete:
             continue
         if not _stage_complete(project_dir, task, stage):
             return stage
@@ -2198,6 +2206,80 @@ def _auto_init_profile(project_dir: Path, data_root, dry_run: bool):
     return init_project(str(project_dir))
 
 
+_REUSE_REQUIREMENT_STATUSES = {"approved", "verified", "done"}
+
+
+def _reuse_requirement(
+    project_dir: Path,
+    source_task: str,
+    target_task: str,
+    *,
+    dry_run: bool = False,
+) -> tuple[list[str], list[str]]:
+    """把已批准的 requirement.md/summary.md 复制到新 task；返回 (warnings, errors)。
+
+    复制后的 requirement.frontmatter 改为新 task_id、status=approved，并追加
+    ``reused-from:<source>`` 证据；源文件不改。
+    """
+    warnings: list[str] = []
+    src = project_dir / "handoffs" / source_task / "requirement.md"
+    if not src.is_file():
+        return warnings, [f"reuse source requirement not found: {src}"]
+    text = src.read_text(encoding="utf-8")
+    fm, body = _frontmatter(text)
+    status = str(fm.get("status") or "")
+    if status not in _REUSE_REQUIREMENT_STATUSES:
+        return warnings, [
+            f"reuse source requirement is not approved: {source_task} "
+            f"(status={status or 'unknown'})"
+        ]
+    dst = project_dir / "handoffs" / target_task / "requirement.md"
+    if dst.is_file():
+        warnings.append(f"reuse skipped: {dst} already exists")
+        return warnings, []
+    if dry_run:
+        warnings.append(f"dry-run: would reuse requirement from {source_task}")
+        return warnings, []
+
+    fm = dict(fm)
+    fm["task_id"] = target_task
+    fm["status"] = "approved"
+    refs = list(fm.get("evidence_refs") or [])
+    ref = f"reused-from:{source_task}"
+    if ref not in refs:
+        refs.append(ref)
+    fm["evidence_refs"] = refs
+    _write_handoff(dst, fm, body)
+
+    summary_src = project_dir / "handoffs" / source_task / "summary.md"
+    summary_dst = project_dir / "handoffs" / target_task / "summary.md"
+    if summary_src.is_file() and not summary_dst.exists():
+        stext = summary_src.read_text(encoding="utf-8")
+        sfm, sbody = _frontmatter(stext)
+        if sfm:
+            sfm = dict(sfm)
+            sfm["task_id"] = target_task
+            _write_handoff(summary_dst, sfm, sbody)
+        else:
+            summary_dst.write_text(stext, encoding="utf-8")
+    warnings.append(f"reused requirement from {source_task}")
+    return warnings, []
+
+
+def _requirement_stage_ids(pb: dict) -> set[str]:
+    """剧本里输出 requirement.md 的 stage id（用于 dry-run 预览复用后的 next stage）。"""
+    ids: set[str] = set()
+    for stage in pb.get("stages") or []:
+        if not isinstance(stage, dict):
+            continue
+        for raw in stage.get("outputs") or []:
+            if str(raw).replace("\\", "/").endswith("requirement.md"):
+                sid = str(stage.get("id") or "")
+                if sid:
+                    ids.add(sid)
+    return ids
+
+
 def conductor_start(
     *,
     profile: str | None = None,
@@ -2214,6 +2296,7 @@ def conductor_start(
     analyze: bool = True,
     attach: bool = True,
     dry_run: bool = False,
+    reuse_requirement_from: str | None = None,
 ):
     """一键进入 conductor 流程；返回 packet 与初始化结果。"""
     # 只有显式传参才覆盖已 attach 项目的 state；省略时保留原值。
@@ -2452,6 +2535,35 @@ def conductor_start(
                 next_actions=hr.next_actions,
             )
 
+    # 5a) 延续任务：复用上一轮已批准的 requirement，跳过 requirement stage。
+    reuse_source_task: str | None = None
+    reuse_warnings: list[str] = []
+    reuse_assume_complete: set[str] = set()
+    if reuse_requirement_from:
+        reuse_source_task = _normalize_task_id(str(reuse_requirement_from))
+        if not reuse_source_task:
+            return _failure(
+                f"invalid --reuse-requirement-from: {reuse_requirement_from!r}",
+                actions=["use a task id like T-my-task (T- is added automatically)"],
+            )
+        if reuse_source_task == task_id:
+            reuse_warnings.append("reuse source equals target task; nothing copied")
+        else:
+            rw, re = _reuse_requirement(
+                project_dir, reuse_source_task, task_id, dry_run=dry_run,
+            )
+            reuse_warnings.extend(rw)
+            if re:
+                return _failure(
+                    re[0],
+                    actions=[
+                        "check the source task id",
+                        "finish/approve the source task's requirement stage first",
+                    ],
+                )
+            if dry_run:
+                reuse_assume_complete = _requirement_stage_ids(pb)
+
     # 5b) roles history: only roles that actually ran, not the whole playbook plan
     task_changed = task_id != active_task_before
     playbook_changed = playbook_name != playbook_before
@@ -2466,13 +2578,17 @@ def conductor_start(
             history_roles.append(first_role)
 
     # 6) state
-    next_stage = _next_stage(pb, project_dir, task_id)
+    next_stage = _next_stage(
+        pb, project_dir, task_id,
+        assume_complete=reuse_assume_complete or None,
+    )
     if not dry_run:
         _sync_stale_task_status(project_dir, task_id, pb)
     active_stage_id = str((next_stage or {}).get("id") or "")
     target_phase = _PHASE_BY_INTENT[intent]
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
+    warnings.extend(reuse_warnings)
     auto_align_name = (
         bool(project)
         and project_name != prof.name
@@ -2651,5 +2767,6 @@ def conductor_start(
             "ui": ui_info,
             "quick": quick,
             "dry_run": dry_run,
+            "reuse_requirement_from": reuse_source_task,
         },
     )

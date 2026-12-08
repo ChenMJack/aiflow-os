@@ -662,6 +662,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--quick", action="store_true",
         help="fast small change: 1-stage quick_change; skips brief/doctor/analyze/UI",
     )
+    sp_c_start.add_argument(
+        "--reuse-requirement-from", default=None,
+        help="continuation round: copy an approved requirement.md from this task "
+             "and skip the requirement stage",
+    )
     sp_c_start.add_argument("--vault-root", default=None)
     sp_c_start.add_argument("--data-root", default=None)
     sp_c_start.add_argument(
@@ -2997,6 +3002,7 @@ def _cmd_conductor(args) -> int:
         analyze=not args.no_analyze,
         attach=not args.no_attach,
         dry_run=args.dry_run,
+        reuse_requirement_from=args.reuse_requirement_from,
     )
     if args.json:
         print(r.to_json())

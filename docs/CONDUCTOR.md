@@ -257,6 +257,8 @@ aiflow fanout plan --project <p> --vault-root <v> \
 
 小改动用 `aiflow conductor start --quick`：自动选 `quick_change`（单 stage，主 CC 直接做），默认跳过 brief/doctor/analyze/UI；只留一份 `change-notes.md`。需要需求/验证的“小改动”用 `--playbook small_change`（3 stage）。
 
+多轮延续任务（如逐轮加固/批量修复）：`aiflow conductor start --playbook small_change --task <新task> --reuse-requirement-from <上一轮task>`。它把上一轮**已批准**的 `requirement.md`（及 `summary.md`）复制到新 task，frontmatter 改为新 task_id、`status: approved`，追加 `reused-from:<上一轮task>` 证据；`next_stage` 直接是 development。源 requirement 未批准/不存在会失败；目标已存在 requirement.md 则跳过。`--dry-run` 只预览（不复制）。
+
 ---
 
 ## 9. 失败分类与回退
