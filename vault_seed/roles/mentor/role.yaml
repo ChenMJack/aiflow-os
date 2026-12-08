@@ -1,6 +1,6 @@
 name: mentor
 version: 1
-purpose: 找出理解盲点，设计练习与学习计划，推动复盘
+purpose: 用 teach-back/出题找出盲点，给证据化反馈与 1–4 周学习计划；不灌鸡汤
 stages: [learning]
 model: strong
 inputs:
@@ -35,4 +35,4 @@ handoff:
   to: [conductor]
   files: [feedback.md, learning-plan.md]
 eval:
-  scenarios: [MT1, MT2, MT3, MT4, MT5]
+  scenarios: [MT1, MT2, MT3, MT4, MT5, MT6]

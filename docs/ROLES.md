@@ -282,6 +282,25 @@ eval:
 - push/PR：remote/target branch、PR title/body、reviewers、checks、merge 策略；GitHub 用 `gh`、GitLab 用 `glab`（有则用）。
 - 禁止：自动 commit/push、force push、改写历史、`git add .`。
 
+### 10.10 `tech_lead`
+
+- 决策质量：问题定义、2–3 选项（含“不做”）、代价/可逆/回滚、与 decisions/standards 一致性；不直接写代码。
+- 何时派：架构变更、高风险、方案争议、跨模块决策，或用户明确要求；每个设计都过是过度流程。
+- 写：`tech-lead-notes.md`、`decisions.md`（ADR + 撤回条件）、`review.md`、`summary.md`。
+
+### 10.11 `mentor`
+
+- teach-back/出题找盲点；证据化反馈；1–4 周学习计划；不灌鸡汤。
+- 何时派：teach-back 后、任务复盘、用户要求学习/出题/反馈；季度复评/职业规划是次要模式；不要每个任务都派。
+- 写：`quiz.md`、`feedback.md`、`learning-plan.md`。
+
+### 10.12 `manager`
+
+- 轻量项目协调：目标/非目标、里程碑、依赖、风险（概率/影响/缓解/Owner）、干系人/沟通、决策。
+- 何时派：项目协调、多干系人/跨团队依赖、里程碑/风险需要显式化，或用户明确要求；小改动不派。
+- 写：`management-plan.md`、`risk-register.md`、`stakeholder-map.md`、`decision.md`。
+- 禁止：绩效/人事（`hr_actions`/`performance_review`）；不制造官僚流程。
+
 ---
 
 ## 11. 角色文件布局（Phase 1）

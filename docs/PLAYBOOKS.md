@@ -73,6 +73,7 @@
 - `requirement_review`（reviewer `mode=requirement` 或 product）：需求复审；公司无复审时可跳过。
 - `user_review`（user）：首次使用/误操作/反馈/恢复；GUI/高风险时用。
 - `deliver`（git）：commit/branch/push/PR 计划；主 CC 执行，用户确认。
+- `tech_decision`（tech_lead）/`learning`（mentor）/`management`（manager）：职业/管理角色，按用户要求或阶段使用，不默认。
 
 **索引/懒加载规则**：
 

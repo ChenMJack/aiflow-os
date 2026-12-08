@@ -1,7 +1,7 @@
 name: tech_lead
 version: 1
-purpose: 架构决策、技术评审、风险与少量代码把关
-stages: [architecture, review]
+purpose: 技术决策把关：问题定义、选项/代价、风险/回滚、与 decisions/standards 一致性；不直接写代码
+stages: [architecture, review, tech_decision]
 model: strong
 inputs:
   - vault/projects/<p>/state.yaml
@@ -38,4 +38,4 @@ handoff:
   to: [developer, reviewer]
   files: [tech-lead-notes.md, decisions.md]
 eval:
-  scenarios: [TL1, TL2, TL3, TL4, TL5]
+  scenarios: [TL1, TL2, TL3, TL4, TL5, TL6]

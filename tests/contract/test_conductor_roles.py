@@ -209,6 +209,18 @@ def test_seed_role_skills_encode_user_workflow():
     assert "需求守门员" in product and "高风险" in product
     assert "首次使用" in user and "误操作" in user and "恢复" in user
     assert "push-plan" in git and "pr-body" in git and "不自动 commit/push" in git
+    tl = (ROOT / "vault_seed" / "roles" / "tech_lead" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    mentor = (ROOT / "vault_seed" / "roles" / "mentor" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    manager = (ROOT / "vault_seed" / "roles" / "manager" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "决策质量" in tl and "不做" in tl
+    assert "teach-back" in mentor and "learning-plan" in mentor
+    assert "轻量" in manager and "不做绩效" in manager
 
 
 def test_role_start_dry_run_writes_nothing(tmp_path):

@@ -1,6 +1,6 @@
 name: manager
 version: 1
-purpose: 轻量 People Manager：需求、计划、风险、干系人与沟通
+purpose: 轻量项目协调：目标/里程碑/依赖/风险/干系人/沟通；不做绩效与人事
 stages: [management]
 model: strong
 inputs:
@@ -36,4 +36,4 @@ handoff:
   to: [conductor, requirement]
   files: [management-plan.md, risk-register.md]
 eval:
-  scenarios: [MGR1, MGR2, MGR3, MGR4, MGR5]
+  scenarios: [MGR1, MGR2, MGR3, MGR4, MGR5, MGR6]
