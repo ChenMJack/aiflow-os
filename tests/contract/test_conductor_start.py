@@ -953,6 +953,7 @@ def test_start_reuses_approved_requirement_and_skips_stage(tmp_path):
     assert second.ok, second.to_dict()
     task2 = second.data["task"]
     assert second.data["next_stage"] == "development"
+    assert "- stage: `development`" in second.data["packet"]
     req2 = vault / "projects" / "demo" / "handoffs" / task2 / "requirement.md"
     text = req2.read_text(encoding="utf-8")
     assert f"task_id: {task2}" in text
@@ -986,6 +987,7 @@ def test_start_reuse_requirement_dry_run_previews_without_copy(tmp_path):
     )
     assert dry.ok, dry.to_dict()
     assert dry.data["next_stage"] == "development"
+    assert "- stage: `development`" in dry.data["packet"]
     assert not (
         vault / "projects" / "demo" / "handoffs" / "T-round-3" / "requirement.md"
     ).exists()

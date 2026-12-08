@@ -260,6 +260,7 @@ def _render_packet(
     doctor_data: dict | None,
     analyze_data: dict | None,
     vault: Path,
+    assume_complete: set[str] | None = None,
 ) -> str:
     lines: list[str] = [
         "# Conductor packet",
@@ -338,10 +339,13 @@ def _render_packet(
     lines += ["", "## 剧本阶段", ""]
     project_dir = vault / "projects" / project_name
     stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
-    next_stage = _next_stage(playbook, project_dir, task)
+    next_stage = _next_stage(
+        playbook, project_dir, task, assume_complete=assume_complete,
+    )
     for stage in stages:
         outs = ", ".join(str(x) for x in (stage.get("outputs") or []))
-        if _stage_complete(project_dir, task, stage):
+        if (assume_complete and str(stage.get("id") or "") in assume_complete) \
+                or _stage_complete(project_dir, task, stage):
             mark = " ✅"
         elif next_stage is not None and stage.get("id") == next_stage.get("id"):
             mark = " ← next"
@@ -2716,6 +2720,7 @@ def conductor_start(
         doctor_data=doctor_data,
         analyze_data=analyze_data,
         vault=vault,
+        assume_complete=reuse_assume_complete or None,
     )
     packet_path = project_dir / "handoffs" / task_id / "packet.md"
     if not dry_run:
