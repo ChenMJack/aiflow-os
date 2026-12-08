@@ -388,6 +388,10 @@ review_at: 2027-02-26
   `rerank` 用本地 cross-encoder（`bge-reranker-base`，路径 `AIFLOW_RERANK_MODEL` 或
   `data/models/bge-reranker-base`）**只重排融合后的 top-k，不改变候选集**；未安装/内存不足时
   回退 hybrid 并 warning。模型不进基础包；护栏 `AIFLOW_RERANK_MIN_FREE_MB` 默认 2000。
+  **可选安装（Linux/Windows 通用，MIT）**：从 release `v0.1.0` 下载
+  `aiflow-0.1.0-models-bge-reranker-base.tar.gz`，解压到 `data/models/` 即可；也可设
+  `AIFLOW_RERANK_MODEL=/path/to/bge-reranker-base`。依赖 RAG addon 的 sentence-transformers/torch；
+  需要包含 `0ecc3d4` 之后代码的版本（git `main` 或重建后的主包）。
   本机 20 题：只重排融合 top-5 时 MRR 0.520→0.677、P@1 0.40→0.65，recall 保持 15/20。
   输出新增 `strategy`/`rerank` 和每条结果的 `lexical_score/vector_score/rerank_score/sources`，
   便于主 CC 解释排序。近重复记忆（摘要完全相同）在合并后去重，保留证据更强的一条。

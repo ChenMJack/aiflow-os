@@ -318,16 +318,20 @@ dist/
 | 绿色纯净版（Windows） | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,405,344 B | Windows 解压即用（Python + 安装器 + pytest）；2026-12-08 按当前 main 重建并上传 |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
+| reranker 模型（可选） | `aiflow-0.1.0-models-bge-reranker-base.tar.gz` | 944M | 可选 cross-encoder，供 `recall --strategy rerank`；**Linux/Windows 通用**（safetensors + tokenizer，MIT） |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
 
-2026-12-08：Linux 本体已按当前 `main` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；Windows 本体已重建并上传（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变，`SHA256SUMS` 对应行保持不变。
+2026-12-08：Linux 本体已按 `638782d` 重建并上传（55,258,962 B，sha256 `137380dcbd3fbdf6a0f9bcd8b1a996f10bf9dee7d859e91b624aaf9a637117ae`）；Windows 本体已按 `9fa838f` 重建并上传（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变。
+**注意**：此后 `0ecc3d4`（`--strategy`/稳健融合/rerank）与 `e5dcce0`（`--expand` 同义扩展）尚未进入 release 主包；使用这两个功能需 git `main` 或等主包重建。
+2026-12-08 另上传可选 reranker 模型 `aiflow-0.1.0-models-bge-reranker-base.tar.gz`（989,230,527 B，sha256 `9b616a0306429b3e72703abc281745b67b2233f948f1d5234850230bffd32c15`）；它平台无关，依赖 RAG addon 的 `sentence-transformers`/torch。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
 
 **已发布（2026-12-04，已收敛）**
 
 - Release：<https://github.com/ChenMJack/aiflow-os/releases/tag/v0.1.0>（tag `v0.1.0`）。
-- 资产：5 个文件（Linux/Windows 本体、Linux/Windows addon、模型）+ 各自 `.sha256` + `SHA256SUMS`，共 11 个；公网抽检 HTTP 200，`SHA256SUMS` 五项全部校验通过。
+- 资产：6 个文件（Linux/Windows 本体、Linux/Windows addon、bge-m3、bge-reranker-base）+ 各自 `.sha256` + `SHA256SUMS`，共 13 个；`SHA256SUMS` 六项。
+  （2026-12-08 前为 5 个文件/11 个资产；reranker 模型为可选追加。）
 - Release 标题/正文已改为“绿色纯净版”，并说明为什么叫绿色；仓库简介同步。
 - 补传/重传：`gh release upload v0.1.0 <file> --clobber`。
 
