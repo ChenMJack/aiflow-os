@@ -65,7 +65,18 @@
 
 ---
 
-## 6. 证据
+## 6. 下次接手（避免重复解释）
+
+- 先读：`CLAUDE.md` → `docs/STATUS.md` §1.0/§3/§7 → 本文件 → `docs/analysis/ROLE_WORKFLOW_DESIGN_2026-12-07.md` §4/附录 → `docs/ROLES.md`。
+- 当前：A lab `/home/embedsky/aiflow-lab/d8007` HEAD `4db0514`，工作树干净；板上 Round 2 固件 `58353abd…`，服务 active；人工 AC2–AC5 待上板。
+- MCP：改了 `resume.py`/`conductor.py`/conductor skill 后需要 Reload Window/新会话；CLI 是当前代码。
+- 下一步：Day 3 新对话先 `resume`，再看是否做 `winOtherSetMenu` 切宏或用户指定任务；小改动用 `--quick`，记录四指标。
+- 已修：resume quick change-notes、conductor start profile 优先级、done task 显示/quick change done、handoff add 摘要、旧长记忆清理。
+- 未修/观察：known_code 仍偏长（可加 anchor 上限/过滤）；`git diff --check` 对 CRLF 假阳性；宏重构未跑 target build；板上人工 AC。
+
+---
+
+## 7. 证据
 
 - A lab commit：`4db0514`
 - handoff：`aiflow-real-8007/vault/projects/d8007-real/handoffs/T-menu-treeview-wrap-helper/`

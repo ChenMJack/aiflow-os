@@ -342,6 +342,21 @@ aiflow 的 flow 方向是对的：**用户口语需求 → 主 CC 选剧本 → 
 - **developer 写权限 / 公司适配**：“既然是开发了，肯定是能直接改的，只是要遵循公司的文档……分析到有公司的规则文档，规范文档，编写文档，推送文档，等等，都要写入记忆库之类的……开发角色来说，skill 可能有二次补充的地方，专门来填写项目或公司的特定规则，不是我来手动写的……aiflow 的灵活的地方，也是这里了。”
 - **reviewer 公司现状**：“我们公司暂时没有复审，所以也很需要你的……根据你经验，来进行这种帮我优化角色的分析……最重要的，记得写文档，我们现在补充的根据你面板的，我不想别的对话又问，又忘之类的。”
 
+## 附录 B：2026-12-08 追加角色选择
+
+> 这些是用户在后续面板里逐项确认的“角色想法”；细节在 `docs/ROLES.md` §10.5-§10.12。
+
+- **tester**：Qt/UI 优先（当前 D8007）；test-plan + 脚本，主 CC 在 lab/工具侧执行并回填 `test-run.json`；小改动可跳过。
+- **architect**：现有系统评审 + `feature_design`（2–3 方案/代价/可逆/回滚）；架构/高风险/多模块/用户要求时派，1–2 行小改动不派。
+- **product**：需求守门员（真问题/场景/验收/范围/代价）；高风险/新功能才用；公司无产品评审时可跳过，不默认阻塞。
+- **user**：首次使用/误操作/反馈/恢复；GUI/高风险时用；可访问性次要；没有运行证据标 `unknown`。
+- **git**：commit/branch/push/PR 计划（commit-plan/branch-plan/message/push-plan/pr-body）；主 CC 执行，用户确认；不 force、不改写历史、不 `git add .`。
+- **tech_lead**：决策把关（问题/2–3 选项含“不做”/代价/风险/回滚）；架构/高风险/争议时派，不直接写代码。
+- **mentor**：teach-back/出题/证据化反馈/1–4 周计划；不在每个任务派，不灌鸡汤。
+- **manager**：轻量项目协调（目标/里程碑/依赖/风险/干系人/沟通）；不做绩效/人事，不制造官僚流程。
+- **project-analyst**：工具优先 + 主动追问公司脚本/工具链/SDK/规范文档/板子事实；输出 profile-notes；公司规则作为 overlay。
+- **build/run/deploy**：不单开角色；conductor + 工具 + developer 使用工具，profile 提供路径。
+
 ---
 
-_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；12 个角色 SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 支持 requirement/code 双模式与 model_by_mode；tester Qt/UI 优先；architect 评审+方案；product 需求守门员；user 首次使用/误操作；git 含 push/PR 计划；tech_lead 决策把关；mentor teach-back；manager 轻量协调。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话。_
+_最后更新：2026-12-08｜P0（role SKILL.md/model/tools/agent_type/role_contract）已实现；12 个角色 SKILL 已按用户口述更新；profile 增加 scripts/environment/company_docs；base+overlay 已文档化；reviewer 支持 requirement/code 双模式与 model_by_mode；tester Qt/UI 优先；architect 评审+方案；product 需求守门员；user 首次使用/误操作；git 含 push/PR 计划；tech_lead 决策把关；mentor teach-back；manager 轻量协调。基于 D8007 Round 1/2 模拟、role_start 事件、role.yaml/SKILL.md 复核，以及用户对 requirement/developer/reviewer/conductor/project-analyst/build-deploy/公司适配的口述设计；附录 A 保留用户原话，附录 B 记录追加角色选择。_
