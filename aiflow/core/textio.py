@@ -9,6 +9,23 @@ from pathlib import Path
 _ENCODINGS = ("utf-8", "gbk", "latin-1")
 
 
+def normalize_newlines(text: str) -> str:
+    """把 CRLF/CR 统一成 LF。
+
+    frontmatter 解析按 ``\\n`` 定位分隔线；Windows 上 ``write_text`` 默认
+    把 ``\\n`` 写成 ``\\r\\n``，若解析前不归一化，aiflow 自己写的
+    task.md/handoff 在 Windows 上会读不出 frontmatter。解析入口统一调用。
+    """
+    if "\r" not in text:
+        return text
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def write_text_lf(path: Path | str, text: str, *, encoding: str = "utf-8") -> None:
+    """写文本时强制 LF，避免同一份 handoff 在两平台产生不同换行。"""
+    Path(path).write_text(text, encoding=encoding, newline="\n")
+
+
 def read_text_fallback(path: Path | str) -> str:
     """按 UTF-8 → GBK → Latin-1 顺序严格解码，返回第一个成功的文本。
 

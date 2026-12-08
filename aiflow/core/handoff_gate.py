@@ -13,6 +13,7 @@ from typing import Any
 
 from aiflow.core.paths import TOOL_ROOT
 from aiflow.core.schema_lite import validate
+from aiflow.core.textio import normalize_newlines
 from aiflow.core.vault_schema import ROLES
 
 STATUSES: tuple[str, ...] = (
@@ -99,7 +100,7 @@ def read_frontmatter(path: Path) -> dict[str, Any] | None:
     import yaml
 
     try:
-        text = path.read_text(encoding="utf-8")
+        text = normalize_newlines(path.read_text(encoding="utf-8"))
     except OSError:
         return None
     if not text.startswith("---\n"):

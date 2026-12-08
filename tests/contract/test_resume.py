@@ -98,6 +98,21 @@ def test_resume_marks_done_task_as_last_task(tmp_path):
     assert "new task" in out.data["next_action"]
 
 
+def test_resume_parses_crlf_task_frontmatter(tmp_path):
+    """Windows 上 task.md 常是 CRLF；frontmatter 解析必须与换行无关。"""
+    vault = _setup(tmp_path)
+    _state_with_task(vault)
+    handoff = vault / "projects" / "proj" / "handoffs" / "T-1"
+    (handoff / "task.md").write_text(
+        "---\r\nstatus: done\r\n---\r\n# Task\r\n", encoding="utf-8", newline="",
+    )
+
+    out = resume_project("proj", vault_root=vault)
+    assert out.ok, out.to_dict()
+    assert out.data["task_done"] is True
+    assert out.data["task_status"] == "done"
+
+
 def test_resume_uses_change_notes_for_quick_task(tmp_path):
     vault = _setup(tmp_path)
     path = vault / "projects" / "proj" / "state.yaml"

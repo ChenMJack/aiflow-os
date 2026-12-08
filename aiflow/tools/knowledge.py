@@ -24,6 +24,7 @@ import yaml
 from aiflow.core.profile import load_profile
 from aiflow.core.redact import redact
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.textio import normalize_newlines
 
 KINDS = ("architecture", "decision", "glossary", "session")
 _KIND_FILES = {
@@ -186,6 +187,7 @@ def _parse_sections(text: str) -> list[str]:
 
 
 def _parse_frontmatter(text: str) -> dict[str, Any]:
+    text = normalize_newlines(text)
     if not text.startswith("---\n"):
         return {}
     end = text.find("\n---\n", 4)

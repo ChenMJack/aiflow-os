@@ -172,6 +172,37 @@ def test_backfill_skips_existing_compact_summary_for_same_task(tmp_path):
     ]) == 1
 
 
+def test_backfill_dedupes_compact_summary_with_crlf_frontmatter(tmp_path):
+    """CRLF frontmatter 也要能剥离；否则 summary 会混入 frontmatter 行导致去重失效。"""
+    from aiflow.tools.memory_store import (
+        append_memory,
+        backfill_memory,
+        lead_summary,
+        memory_path,
+    )
+
+    vault = _vault(tmp_path)
+    task = vault / "projects" / "proj" / "handoffs" / "T-crlf"
+    task.mkdir(parents=True)
+    text = "---\r\ntask_id: T-crlf\r\n---\r\n# Summary\r\n\r\nCRLF body\r\n"
+    (task / "summary.md").write_text(text, encoding="utf-8", newline="")
+    summary = lead_summary(text)
+    assert summary == "Summary: CRLF body"
+    assert append_memory(
+        "proj", type="summary", summary=summary, task="T-crlf",
+        stage="summary", vault_root=vault,
+    ).ok
+
+    r = backfill_memory("proj", vault_root=vault)
+    assert r.ok, r.to_dict()
+    assert r.data["skipped"] >= 1
+    records = [
+        json.loads(line)
+        for line in memory_path("proj", vault_root=vault).read_text(encoding="utf-8").splitlines()
+    ]
+    assert len([x for x in records if x.get("task") == "T-crlf"]) == 1
+
+
 def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
     from aiflow.tools.memory_store import doctor_memory
 

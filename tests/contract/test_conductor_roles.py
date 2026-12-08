@@ -120,7 +120,10 @@ def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
     assert req.data["skills"] == ["role/requirement"]
     assert req.data["agent_type"] == "Explore"
     assert req.data["role_contract"]["model"] == "strong"
-    assert any(p.endswith("roles/requirement/SKILL.md") for p in req.data["skill_paths"])
+    assert any(
+        Path(p).as_posix().endswith("roles/requirement/SKILL.md")
+        for p in req.data["skill_paths"]
+    )
 
     _set_stage(project_dir, "feature_development", "review", "reviewer")
     rev = conductor_role_start(
@@ -141,7 +144,10 @@ def test_role_start_attaches_role_skill_and_agent_type(tmp_path):
         "docs-first", "rules-extraction", "role/project-analyst",
     ]
     assert pa.data["role_contract"]["model"] == "default"
-    assert any(p.endswith("roles/project-analyst/SKILL.md") for p in pa.data["skill_paths"])
+    assert any(
+        Path(p).as_posix().endswith("roles/project-analyst/SKILL.md")
+        for p in pa.data["skill_paths"]
+    )
 
 
 def test_role_start_passes_stage_mode_and_model_hint(tmp_path):

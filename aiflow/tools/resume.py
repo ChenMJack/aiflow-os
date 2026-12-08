@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.core.textio import read_text_fallback
+from aiflow.core.textio import normalize_newlines, read_text_fallback
 from aiflow.core.paths import default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -96,7 +96,7 @@ def _task_status(project_dir: Path, task: str) -> str:
     path = project_dir / "handoffs" / task / "task.md"
     if not path.is_file():
         return ""
-    text = read_text_fallback(path)
+    text = normalize_newlines(read_text_fallback(path))
     if not text.startswith("---\n"):
         return ""
     end = text.find("\n---\n", 4)

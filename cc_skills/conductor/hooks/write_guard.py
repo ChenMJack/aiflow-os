@@ -86,9 +86,16 @@ def is_under(path: str, root: str) -> bool:
     return p == r or p.startswith(r + os.sep)
 
 
+_COMMAND_PATH_RE = re.compile(
+    r"(?<![\w.-])(?:/[^\s\"'`;|&()<>]+"        # POSIX 绝对路径
+    r"|[A-Za-z]:[\\/][^\s\"'`;|&()<>]*"        # Windows 盘符绝对路径
+    r"|\\\\[^\s\"'`;|&()<>]+)"                 # Windows UNC 路径
+)
+
+
 def command_mentions_root(command: str, root: str) -> bool:
     """命令里的绝对路径 token 是否落在 root 下（路径段匹配，不是子串）。"""
-    for token in re.findall(r"(?<![\w.-])/[^\s\"'`;|&()<>]+", command):
+    for token in _COMMAND_PATH_RE.findall(command):
         if is_under(token, root):
             return True
     return False

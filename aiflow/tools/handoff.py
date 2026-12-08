@@ -29,6 +29,7 @@ from aiflow.core.handoff_gate import (
 )
 from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.textio import normalize_newlines, write_text_lf
 from aiflow.core.vault_schema import PROJECT_NAME_RE, ROLES
 
 TOOL_NAME = "handoff"
@@ -49,7 +50,7 @@ def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        tmp.write_text(text, encoding="utf-8")
+        write_text_lf(tmp, text)
         os.replace(tmp, path)
     finally:
         if tmp.exists():
@@ -123,6 +124,7 @@ def init_handoff(
 
 
 def _split_frontmatter(text: str) -> tuple[dict | None, str]:
+    text = normalize_newlines(text)
     if not text.startswith("---\n"):
         return None, text
     end = text.find("\n---\n", 4)

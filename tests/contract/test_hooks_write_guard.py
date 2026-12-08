@@ -256,6 +256,19 @@ def test_bash_protected_path_enforced_outside_scope(tmp_path, guard):
     assert result["decision"] == "deny"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows drive-letter/backslash path")
+def test_bash_protected_path_with_windows_backslashes(tmp_path, guard):
+    roots = _make_roots(tmp_path)
+    unrelated = tmp_path / "unrelated"
+    unrelated.mkdir()
+    command = f"echo x > {roots['company']}\\x.c"
+    result = guard.decide(
+        _payload(tmp_path, "Bash", command=command, subagent=True, cwd=unrelated),
+        _policy(tmp_path),
+    )
+    assert result["decision"] == "deny"
+
+
 def test_conductor_general_purpose_may_write_build_and_spawn(tmp_path, guard):
     roots = _make_roots(tmp_path)
     policy = _policy(

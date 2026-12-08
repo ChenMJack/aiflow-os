@@ -28,6 +28,7 @@ from aiflow.core.paths import TOOL_ROOT, default_vault_root
 from aiflow.core.profile import load_profile, resolve_profile_path
 from aiflow.core.project_knowledge import load_project
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.textio import normalize_newlines, write_text_lf
 from aiflow.core.role_guard import check_action, load_role
 from aiflow.core.schema_lite import validate as validate_schema
 from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
@@ -468,7 +469,7 @@ def _refresh_packet(
     if state_line and notes:
         old_head = old_head.replace(state_line, state_line + "\n" + "\n".join(notes), 1)
     try:
-        path.write_text(old_head + "\n" + new_tail, encoding="utf-8")
+        write_text_lf(path, old_head + "\n" + new_tail)
     except OSError:
         return None
     return path
@@ -664,6 +665,7 @@ def _resolve_report_arg(report: str, project_dir: Path, task_id: str) -> str:
 
 
 def _frontmatter(text: str) -> tuple[dict, str]:
+    text = normalize_newlines(text)
     if not text.startswith("---\n"):
         return {}, text
     parts = text.split("---\n", 2)
@@ -777,9 +779,9 @@ def _prior_review_loops(
 
 def _write_handoff(path: Path, fm: dict, body: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
+    write_text_lf(
+        path,
         "---\n" + yaml.safe_dump(fm, allow_unicode=True, sort_keys=False) + "---\n" + body,
-        encoding="utf-8",
     )
 
 
@@ -848,7 +850,7 @@ def conductor_stage_start(
         if path.suffix.lower() == ".json":
             path.parent.mkdir(parents=True, exist_ok=True)
             payload = {**fm, "note": f"created by aiflow conductor stage start: {stage_id}"}
-            path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            write_text_lf(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
         elif path.suffix.lower() in {".diff", ".patch"}:
             # 原始 patch 不能带 YAML frontmatter（会破坏 git apply）；建空文件即可。
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1254,9 +1256,9 @@ def conductor_stage_finish(
     if not dry_run:
         for path, payload, body in pending_writes:
             if body is None:
-                path.write_text(
+                write_text_lf(
+                    path,
                     json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-                    encoding="utf-8",
                 )
             else:
                 _write_handoff(path, payload, body)
@@ -2265,7 +2267,7 @@ def _reuse_requirement(
             sfm["task_id"] = target_task
             _write_handoff(summary_dst, sfm, sbody)
         else:
-            summary_dst.write_text(stext, encoding="utf-8")
+            write_text_lf(summary_dst, stext)
     warnings.append(f"reused requirement from {source_task}")
     return warnings, []
 
@@ -2725,7 +2727,7 @@ def conductor_start(
     packet_path = project_dir / "handoffs" / task_id / "packet.md"
     if not dry_run:
         packet_path.parent.mkdir(parents=True, exist_ok=True)
-        packet_path.write_text(packet, encoding="utf-8")
+        write_text_lf(packet_path, packet)
 
     ui_info: dict | None = None
     if not dry_run and not quick:

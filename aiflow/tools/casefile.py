@@ -23,6 +23,7 @@ import yaml
 from aiflow.core.profile import load_profile
 from aiflow.core.redact import redact
 from aiflow.core.result import make_failure, make_success
+from aiflow.core.textio import normalize_newlines
 
 TEMPLATE_PATH = Path(__file__).resolve().parents[2] / "skills" / "case_file" / "template.md"
 _PLACEHOLDER_RE = re.compile(r"\{\{[a-zA-Z0-9_]+\}\}")
@@ -235,7 +236,7 @@ def save_case(
 
 
 def _load_meta(path: Path) -> tuple[dict[str, Any], str]:
-    text = path.read_text(encoding="utf-8")
+    text = normalize_newlines(path.read_text(encoding="utf-8"))
     if not text.startswith("---\n"):
         raise ValueError("missing frontmatter")
     end = text.find("\n---\n", 4)

@@ -17,7 +17,7 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from aiflow.core.textio import read_text_fallback
+from aiflow.core.textio import normalize_newlines, read_text_fallback
 from aiflow.core.paths import default_vault_root
 from aiflow.core.result import make_failure, make_success
 from aiflow.core.vault_schema import PROJECT_NAME_RE
@@ -58,6 +58,7 @@ def memory_path(project: str, *, vault_root: str | Path | None = None) -> Path:
 
 
 def _strip_frontmatter(text: str) -> str:
+    text = normalize_newlines(text)
     if not text.startswith("---\n"):
         return text
     end = text.find("\n---\n", 4)
@@ -65,6 +66,7 @@ def _strip_frontmatter(text: str) -> str:
 
 
 def _split_frontmatter(text: str) -> tuple[dict, str]:
+    text = normalize_newlines(text)
     if not text.startswith("---\n"):
         return {}, text
     end = text.find("\n---\n", 4)
@@ -247,7 +249,7 @@ def append_memory(
             data={"path": str(path), "record": record, "skipped": False, "dry_run": True},
         )
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
     return make_success(
         TOOL_NAME,
@@ -795,7 +797,7 @@ def _rewrite_records(path: Path, records: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
-    tmp.write_text(text, encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
     os.replace(tmp, path)
 
 
