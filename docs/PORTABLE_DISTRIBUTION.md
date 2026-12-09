@@ -315,16 +315,16 @@ dist/
 | 资产 | 本地文件 | 大小 | 用途 |
 |---|---|---|---|
 | 绿色纯净版（Linux） | `aiflow-0.1.0-green-pure-linux-x86_64-cp311.tar.gz` | 55,278,910 B | Linux 解压即用（Python + 安装器 + pytest）；2026-12-08 晚按 `4461cb8` 重建并上传 |
-| 绿色纯净版（Windows） | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,423,385 B | Windows 解压即用（Python + 安装器 + pytest）；2026-12-09 按 `86d8711` 本地重建（含 rerank/安装器选项），**未上传**；release 仍为 2026-12-08 包 |
+| 绿色纯净版（Windows） | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,423,385 B | Windows 解压即用（Python + 安装器 + pytest）；2026-12-09 按 `86d8711` 重建（含 rerank/安装器选项）并上传 |
 | RAG addon | `aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz` | 524M | 运行时可选的 RAG wheels |
 | models | `aiflow-0.1.0-models-bge-m3.tar.gz` | 1.3G | bge-m3 模型 |
 | reranker 模型（可选） | `aiflow-0.1.0-models-bge-reranker-base.tar.gz` | 944M | 可选 cross-encoder，供 `recall --strategy rerank`；**Linux/Windows 通用**（safetensors + tokenizer，MIT） |
 
 每个资产旁保留 `.sha256`；release 同时上传 `SHA256SUMS`。
 
-2026-12-08：Linux 本体已按 `4461cb8` 重建并上传（55,278,910 B，sha256 `d0d37d541d53d76a1c46359bae7136b7490805dc32fd5a647808926f7dcc8011`），包含 `--strategy`/稳健融合/rerank/`--expand` 与安装器 reranker 选项；Windows release 仍为 2026-12-08 包（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`）；RAG addon/models 未变。
+2026-12-08：Linux 本体已按 `4461cb8` 重建并上传（55,278,910 B，sha256 `d0d37d541d53d76a1c46359bae7136b7490805dc32fd5a647808926f7dcc8011`），包含 `--strategy`/稳健融合/rerank/`--expand` 与安装器 reranker 选项；Windows 当时仍为 2026-12-08 包（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`），2026-12-09 已重建并上传，见下；RAG addon/models 未变。
 
-2026-12-09：Windows 本体已按 `86d8711` 在本地重建（80,423,385 B，sha256 `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0`），`accept_windows.ps1 -SkipTests` PASS，包内关键文件与工作区逐字节一致；**未上传 release**，所以 `SHA256SUMS` / release 资产仍对应 2026-12-08 包。
+2026-12-09：Windows 本体已按 `86d8711` 重建（80,423,385 B，sha256 `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0`），`accept_windows.ps1 -SkipTests` PASS，包内关键文件与工作区逐字节一致；已上传 release，`SHA256SUMS` Windows 行已更新，公网下载 sha256 一致。
 2026-12-08 另上传可选 reranker 模型 `aiflow-0.1.0-models-bge-reranker-base.tar.gz`（989,230,527 B，sha256 `9b616a0306429b3e72703abc281745b67b2233f948f1d5234850230bffd32c15`）；它平台无关，依赖 RAG addon 的 `sentence-transformers`/torch。
 安装器第 2 步已支持可选“语义重排模型”：勾选 RAG 后可填离线包或在线 URL，下载/校验/安装到 runtime `app/data/models/bge-reranker-base`；不勾选则跳过。
 历史 core / wheels / 旧 runtime 资产已删除（2026-12-04），不再提供 venv 安装路线。
@@ -339,11 +339,11 @@ dist/
 
 **Windows 绿色纯净版（✅ 已按最新 main 重建/发布 2026-12-05）**
 
-> v0.1.0 的 Linux 包与 Windows zip 均已按 2026-12-08 的 `main` 重建（含 Codex/token/索引/图谱/RAG/预算 + CRLF/write guard 修复）；Windows zip 已重传，下表 SHA 为最新；addon 未重建。
+> v0.1.0 的 Linux 包与 Windows zip 均已按 2026-12-09 的 `main` 重建（含 recall `--strategy`/rerank/`--expand`、安装器 reranker 选项）；Windows zip 已重传，下表 SHA 为最新；addon 未重建。
 
 | 资产 | 本地文件 | 大小 | SHA-256 |
 |---|---|---|---|
-| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,405,344 B | `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8` |
+| Windows 绿色纯净版 | `aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip` | 80,423,385 B | `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0` |
 | Windows RAG addon | `aiflow-0.1.0-rag-addon-windows-x86_64-cp311-cpu.tar.gz` | 436,460,269 B | `c8adfe34d57927c4949a2d0d978e97d06e7a6debc02404b313efbcb664c93a04` |
 
 - 验收：`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`（2026-12-08，HEAD `638782d`；全量 1950 passed + 52 skipped）；公网下载 sha256 与 `SHA256SUMS` 一致。
