@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,40 @@ def test_brief_aggregates_knowledge_references_cases(profile_file, tmp_path):
     assert "## Knowledge" in rendered
     assert "uart -> parser" not in rendered  # brief 只列路径/计数，不贴全文
     assert list(project_root.rglob("*")) == []
+
+
+def test_brief_reports_memory_health(tmp_path, monkeypatch):
+    from aiflow.tools.memory_store import append_memory, memory_path
+    from aiflow.tools.project import attach_project
+
+    root = tmp_path / "proj"
+    root.mkdir()
+    (root / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    vault = tmp_path / "vault"
+    assert attach_project(
+        root, name="proj", vault_root=vault, data_root=tmp_path / "data",
+    ).ok
+    monkeypatch.setenv("AIFLOW_VAULT_ROOT", str(vault))
+    assert append_memory(
+        "proj", type="risk", summary="dup risk", review_at="2020-01-01",
+        vault_root=vault,
+    ).ok
+    path = memory_path("proj", vault_root=vault)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    dup = json.loads(lines[-1])
+    dup["id"] = "MEM-duplicate"
+    dup["hash"] = "manual-duplicate"
+    path.write_text("\n".join([*lines, json.dumps(dup)]) + "\n", encoding="utf-8")
+
+    r = brief(project_dir=str(root))
+    assert r.ok, r.to_dict()
+    health = r.data["memory_health"]
+    assert health["duplicate_summaries"] >= 1
+    assert health["due"] >= 1
+    assert any("duplicate" in issue for issue in health["issues"])
+    rendered = render_brief(r.data)
+    assert "## Memory health" in rendered
+    assert "due" in rendered
 
 
 def test_brief_without_profile_has_no_forced_knowledge(tmp_path):

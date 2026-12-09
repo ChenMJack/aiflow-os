@@ -73,11 +73,13 @@ def test_resume_returns_state_summary_and_memory(tmp_path):
     assert data["last_stage_tool_calls"] == 7
     assert "git-notes.md" in data["handoff_notes"]
     assert "resume" in data["next_action"] or "continue active stage" in data["next_action"]
+    assert data["memory_health"]["ok"] is True
     text = data["text"]
     assert "aiflow resume: proj" in text
     assert "last stage: risks" in text
     assert "git-notes.md" in text
     assert "R1" in text
+    assert "memory health:" in text
     assert "Q1" in text
 
 

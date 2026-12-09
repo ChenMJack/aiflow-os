@@ -383,6 +383,9 @@ review_at: 2027-02-26
   这样 `--rag` 可以在词法稀疏时补充语义候选，但不会把余弦噪声（0.45–0.57）压过词法证据。
   2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；`--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；
   低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
+- **✅ resume/brief 记忆健康（2026-12-09）**：`resume`/`brief` 输出 `memory_health`
+  （索引 stale/缺元数据、due、重复摘要、RAG/rerank 可用性），不加载模型；真实 d8007 会显示
+  `metadata missing + 1 duplicate`。顺带修复 doctor 的 due 字段读取错误（此前恒为 0）。
 - **✅ 索引元数据/过期检测（2026-12-09）**：`data/rag_db/<p>_memory/meta.json` 记录
   `model/dim/record_count/source_hash/built_at`；`memory doctor` 的
   `rag.index_stale/index_reasons` 与 `recall --rag` warning 会提示“记忆已变 / 条数变了 /

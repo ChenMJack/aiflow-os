@@ -376,7 +376,7 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
     by_type = Counter(str(r.get("type") or "unknown") for r in active)
 
     due = due_memory(project, vault_root=vault_root)
-    due_count = len((due.data or {}).get("due") or []) if due.ok else 0
+    due_count = int((due.data or {}).get("count") or 0) if due.ok else 0
 
     by_summary: dict[str, list[str]] = {}
     for r in active:
@@ -922,6 +922,52 @@ def merge_memory(
             "target_record": _brief(new_record),
         },
     )
+
+
+def memory_health(project: str, *, vault_root: str | Path | None = None) -> dict:
+    """紧凑记忆健康状态（不加载模型）：索引/到期/重复/冲突/RAG/rerank。"""
+    checked = doctor_memory(project, vault_root=vault_root)
+    if not checked.ok:
+        return {
+            "ok": False,
+            "error": checked.errors[0].message if checked.errors else "memory check failed",
+        }
+    data = checked.data
+    rag = data.get("rag") or {}
+    try:
+        from aiflow.cognition.rag.rerank import available as rerank_available
+
+        rerank_ready = bool(rerank_available())
+    except Exception:  # noqa: BLE001 - optional capability
+        rerank_ready = False
+    health = {
+        "ok": True,
+        "index_present": bool(rag.get("index_present")),
+        "index_stale": rag.get("index_stale"),
+        "index_reasons": list(rag.get("index_reasons") or []),
+        "due": int(data.get("due") or 0),
+        "duplicate_summaries": len(data.get("duplicate_summaries") or []),
+        "shared_anchors": len(data.get("shared_anchors") or []),
+        "rag_model_present": bool(rag.get("model_present")),
+        "rerank_available": rerank_ready,
+    }
+    issues: list[str] = []
+    if health["index_stale"] is True:
+        reason = "; ".join(health["index_reasons"]) or "memory changed"
+        issues.append(f"vector index stale ({reason}); rebuild with project memory index")
+    elif health["index_present"] and health["index_stale"] is None:
+        issues.append("vector index metadata missing; rebuild with project memory index")
+    if health["due"]:
+        issues.append(f"{health['due']} memory record(s) due for review")
+    if health["duplicate_summaries"]:
+        issues.append(
+            f"{health['duplicate_summaries']} duplicate summary group(s); "
+            "review project memory conflicts"
+        )
+    if not health["rag_model_present"]:
+        issues.append("RAG model missing; lexical recall only")
+    health["issues"] = issues
+    return health
 
 
 def due_memory(

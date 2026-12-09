@@ -327,6 +327,18 @@ def render_brief(data: dict[str, Any]) -> str:
                     if total > len(anchors):
                         label += f" (+{total - len(anchors)} more)"
                     lines.append(f"- {label}: {item.get('summary')}")
+    health = data.get("memory_health")
+    if health:
+        lines.extend(["", "## Memory health"])
+        if health.get("ok"):
+            issues = health.get("issues") or []
+            lines.extend([f"- {issue}" for issue in issues] or ["- ok"])
+            lines.append(
+                f"- RAG: {'ready' if health.get('rag_model_present') else 'off'} | "
+                f"reranker: {'ready' if health.get('rerank_available') else 'off'}"
+            )
+        else:
+            lines.append(f"- unavailable: {health.get('error', '')}")
     rag = data.get("rag") or {}
     if rag:
         lines.extend(["", "## RAG (optional)", f"- {rag.get('message', '')}"])
@@ -500,9 +512,12 @@ def brief(
                     (mem.data.get("records") or []) if mem.ok else []
                 )
                 vault_knowledge["memory_count"] = (mem.data or {}).get("count", 0)
-                from aiflow.tools.memory_store import known_code
+                from aiflow.tools.memory_store import known_code, memory_health
 
                 vault_knowledge["known_code"] = known_code(
+                    vault_project.name, vault_root=default_vault_root(),
+                )
+                vault_knowledge["health"] = memory_health(
                     vault_project.name, vault_root=default_vault_root(),
                 )
                 index_path = vault_project / "knowledge" / "index.json"
@@ -521,6 +536,8 @@ def brief(
         data["knowledge"] = workspace_knowledge
         if vault_knowledge is not None:
             data["knowledge"]["vault"] = vault_knowledge
+            if vault_knowledge.get("health") is not None:
+                data["memory_health"] = vault_knowledge["health"]
 
         read_first: list[str] = []
         for source in (vault_knowledge or {}, workspace_knowledge):
@@ -534,5 +551,14 @@ def brief(
         if thinking.is_file() and str(thinking) not in read_first:
             read_first.insert(0, str(thinking))
         data["knowledge"]["read_first"] = read_first
+
+    if "memory_health" not in data:
+        fallback_project = _vault_project_for_root(root)
+        if fallback_project is not None:
+            from aiflow.tools.memory_store import memory_health
+
+            data["memory_health"] = memory_health(
+                fallback_project.name, vault_root=default_vault_root(),
+            )
 
     return make_success("brief", data=data, raw_tail=render_brief(data))

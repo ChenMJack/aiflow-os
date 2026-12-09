@@ -17,6 +17,7 @@ from aiflow.core.vault_schema import PROJECT_NAME_RE
 from aiflow.tools.memory_store import (
     compact_summary,
     known_code,
+    memory_health,
     memory_path,
     recent_memory,
 )
@@ -129,6 +130,16 @@ def _handoff_notes(
     return out
 
 
+def _health_line(health: dict) -> str:
+    if not health or not health.get("ok"):
+        return "memory health: unavailable"
+    issues = health.get("issues") or []
+    status = "ok" if not issues else "; ".join(issues)
+    rag = "RAG ready" if health.get("rag_model_present") else "RAG off"
+    rerank = "rerank ready" if health.get("rerank_available") else "rerank off"
+    return f"memory health: {status} | {rag}, {rerank}"
+
+
 def _render(data: dict) -> str:
     lines = [
         f"aiflow resume: {data['project']}",
@@ -169,6 +180,8 @@ def _render(data: dict) -> str:
                 label += f" (+{total - len(anchors)} more)"
             lines.append(f"  - {label}: {item.get('summary')}")
         lines.append("")
+    lines.append(_health_line(data.get("memory_health") or {}))
+    lines.append("")
     lines.append("summary:")
     summary = data.get("summary") or ""
     if summary:
@@ -274,6 +287,7 @@ def resume_project(
         "open_questions": list(project_state.get("open_questions") or []),
         "memory": records,
         "memory_count": (mem.data or {}).get("count", 0),
+        "memory_health": memory_health(project, vault_root=vault_root),
         "next_action": next_action,
         "pointers": {
             "state": str(state_path),
