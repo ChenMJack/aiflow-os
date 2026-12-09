@@ -203,6 +203,56 @@ def test_backfill_dedupes_compact_summary_with_crlf_frontmatter(tmp_path):
     assert len([x for x in records if x.get("task") == "T-crlf"]) == 1
 
 
+def test_merge_memory_dry_run_then_write(tmp_path):
+    from aiflow.tools.memory_store import load_memory, merge_memory
+
+    vault = _vault(tmp_path)
+    older = append_memory(
+        "proj", type="risk", summary="old conclusion", anchors=["a.c:1"],
+        vault_root=vault,
+    ).data["record"]
+    newer = append_memory(
+        "proj", type="risk", summary="new conclusion", anchors=["a.c:1"],
+        vault_root=vault,
+    ).data["record"]
+
+    dry = merge_memory(
+        "proj", older["id"], newer["id"], reason="superseded by newer",
+        vault_root=vault,
+    )
+    assert dry.ok, dry.to_dict()
+    assert dry.data["dry_run"] is True
+    records = {r["id"]: r for r in load_memory("proj", vault_root=vault).data["records"]}
+    assert records[older["id"]].get("status") != "superseded"
+
+    written = merge_memory(
+        "proj", older["id"], newer["id"], reason="superseded by newer",
+        vault_root=vault, dry_run=False,
+    )
+    assert written.ok, written.to_dict()
+    records = {r["id"]: r for r in load_memory("proj", vault_root=vault).data["records"]}
+    assert records[older["id"]]["status"] == "superseded"
+    assert records[older["id"]]["superseded_by"] == newer["id"]
+    assert records[older["id"]]["supersede_reason"] == "superseded by newer"
+    assert older["id"] in records[newer["id"]]["merged_from"]
+
+
+def test_merge_memory_rejects_invalid_targets(tmp_path):
+    from aiflow.tools.memory_store import merge_memory
+
+    vault = _vault(tmp_path)
+    older = append_memory("proj", type="risk", summary="old", vault_root=vault).data["record"]
+    newer = append_memory("proj", type="risk", summary="new", vault_root=vault).data["record"]
+
+    assert not merge_memory("proj", older["id"], older["id"], vault_root=vault).ok
+    assert not merge_memory("proj", "missing-id", newer["id"], vault_root=vault).ok
+    assert not merge_memory("proj", newer["id"], "missing-id", vault_root=vault).ok
+    assert merge_memory(
+        "proj", older["id"], newer["id"], vault_root=vault, dry_run=False,
+    ).ok
+    assert not merge_memory("proj", older["id"], newer["id"], vault_root=vault).ok
+
+
 def test_doctor_memory_reports_duplicates_and_rag(tmp_path, monkeypatch):
     from aiflow.tools.memory_store import doctor_memory
 

@@ -407,7 +407,8 @@ review_at: 2027-02-26
   `aiflow project memory supersede --id <id> [--by <id>] [--reason ...] [--yes]` 标记 superseded（默认 dry-run）；
   `aiflow project memory due --project <p>` 列出到期；`recall`/`resume`/`brief`/向量索引默认跳过 superseded。
   hash 去重只看 active 记录；superseded 不阻塞重建或重新确认（2026-12-07）。
-  冲突检测/合并仍待做；导出/清理沿用 §4.8。
+  冲突检测/合并：`memory conflicts` 只读建议；`memory merge --from <旧> --into <新> [--reason] [--yes]`
+默认 dry-run，写入时旧记录 superseded + 新记录 `merged_from`（2026-12-09）。导出/清理沿用 §4.8。
 - **✅ 体检（2026-12-07）**：`aiflow project memory doctor --project <p>` 只读输出数量/类型/到期/重复摘要/共享锚点，
   以及 RAG 模型/索引/MemAvailable 护栏状态；不加载模型，可作为“是否该跑 `memory index`/`recall --rag`”的前置判断。
 - **✅ 冲突/合并建议（2026-12-07）**：`aiflow project memory conflicts --project <p>` 只读列出重复摘要和

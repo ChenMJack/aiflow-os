@@ -864,6 +864,66 @@ def supersede_memory(
     )
 
 
+def merge_memory(
+    project: str,
+    older: str,
+    newer: str,
+    *,
+    reason: str = "",
+    vault_root: str | Path | None = None,
+    dry_run: bool = True,
+):
+    """把旧记忆合并进新记忆：旧记录 superseded，新记录记录 merged_from。
+
+    默认 dry-run；--yes 才写。用于解决 conflicts/doctor 提示的“旧结论与新结论同时命中”。
+    """
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    path = project_dir / "knowledge" / "memory.jsonl"
+    records = _read_records(path)
+    by_id = {str(r.get("id") or ""): r for r in records}
+    if older not in by_id:
+        return _failure(f"memory id not found: {older}", actions=[f"check {path}"])
+    if newer not in by_id:
+        return _failure(f"replacement memory id not found: {newer}", actions=[f"check {path}"])
+    if older == newer:
+        return _failure("cannot merge a memory record into itself")
+    old_record = by_id[older]
+    new_record = by_id[newer]
+    if not _is_active(old_record):
+        return _failure(f"memory already superseded: {older}")
+    if not _is_active(new_record):
+        return _failure(f"replacement memory is superseded: {newer}")
+
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    old_record["status"] = "superseded"
+    old_record["superseded_by"] = newer
+    old_record["superseded_at"] = now
+    old_record["supersede_reason"] = reason or f"merged into {newer}"
+    merged_from = [str(x) for x in (new_record.get("merged_from") or [])]
+    if older not in merged_from:
+        merged_from.append(older)
+    new_record["merged_from"] = merged_from
+    new_record["merged_at"] = now
+
+    if not dry_run:
+        _rewrite_records(path, records)
+    return make_success(
+        TOOL_NAME,
+        data={
+            "path": str(path),
+            "dry_run": bool(dry_run),
+            "merged": older,
+            "into": newer,
+            "reason": old_record["supersede_reason"],
+            "source_record": _brief(old_record),
+            "target_record": _brief(new_record),
+        },
+    )
+
+
 def due_memory(
     project: str,
     *,
