@@ -13,8 +13,12 @@
 | quick_change 入口检查 | 用户直接要功能/改入口 | 改代码前确认“用户说的入口/前提存在且可达”；本次 A/B 因此改了不可达 handler |
 | release 主包重建 | 发布前 | 当前主包早于 onboard/写守卫/记忆治理；Linux 可本机重建，Windows 需真机 |
 | Windows 9 条新测试 | 发布前/跨平台门 | 索引治理/合并/健康行/import-docs/onboard |
+| 原生 CC 基线对比 | 验证前 | 对照必须含 auto memory + 好的 AGENTS.md/CLAUDE.md；裸 CC 不算 |
 
 ## 2. 侧车能力（验证通过后按需）
+
+> 原则：不重造原生 CC memory/skills/subagents/hooks，不重造 Serena/Aider/Repomix/J-Link，
+> 不做通用 RAG/图谱；只做“项目配方 + 可携带记忆 + 零写入”的项目经验层。
 
 | 项 | 触发 | 说明 |
 |---|---|---|

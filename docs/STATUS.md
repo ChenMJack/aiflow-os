@@ -7,10 +7,13 @@
 
 ## 0. 当前焦点
 
-见 `docs/FOCUS.md`：**文档/结构 reset + 验证“被动侧车”价值；验证前停止新增功能。**
+见 `docs/FOCUS.md`：**收窄为“嵌入式项目侧车”，验证相对“CC + 原生 auto memory + 好的
+AGENTS.md/CLAUDE.md”的多会话价值；验证前停止新增功能。**
 
-- 阶段：reset 完成 → 待做 2–3 次真实会话验证。
-- 明确不做：新角色/剧本/UI/RAG 功能；小评测集调参；无假设的测试。
+- 阶段：文档/结构 reset 完成 + 方向收窄（ADR-099）→ 待做 2–3 次真实会话验证。
+- 核心赌注：项目配方（build/run/flash/debug）、结构化记忆、零写入/可移植。
+- 明确不做：通用 AI OS/多 agent、通用 RAG/图谱、新角色/剧本/UI/RAG 默认路径、
+  小评测集调参、无假设的测试。
 
 ---
 
@@ -62,7 +65,8 @@
 
 ## 3. 下一步
 
-1. 按 `docs/SCENARIOS.md` 选一个真实项目，连续 2–3 次会话对照纯 CC+NOTES；
+1. 按 `docs/SCENARIOS.md` 选一个真实嵌入式项目，连续 2–3 次会话对照
+   **CC + 原生 auto memory + 好的 AGENTS.md/CLAUDE.md**（不是裸 CC）；
    记录恢复时间/重复提问/重复读文件/累计 token/calls/质量/零写入。
 2. 通过 → 只保留侧车能力继续；不通过 → 按 `THESIS.md` §6 冻结。
 3. 仅修阻断性问题：usage 统计、quick 入口检查、Windows 复跑、release 重建。

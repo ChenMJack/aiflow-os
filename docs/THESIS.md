@@ -20,6 +20,29 @@
 4. 公司项目不能被污染；工具、记忆、流程必须能带走。
 5. 嵌入式/硬件现场需要真实证据（串口、日志、core、GDB、JLink），不能靠猜。
 
+## 1.1 外部现实（2026-12 调研）
+
+- **通用层已被原生 CC 覆盖**：CLAUDE.md + auto memory（约 200 行/25KB）、Skills、
+  Subagents、Hooks、MCP、Plugins。([memory docs](https://code.claude.com/docs/en/memory))
+- **Skills 优先于 Subagent**：SKILL.md 按需加载、可复用；subagent 只用于上下文隔离/并行，
+  为“本该用 Skill 的事”开子 agent 是额外开销。
+  ([Agent Skills](https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills))
+- **编码任务不适合多 agent**：Cognition 指出编码上下文高度耦合，子 agent 共享上下文困难；
+  研究类任务才适合 orchestrator-worker。([Don't Build Multi-Agents](https://cognition.com/blog/dont-build-multi-agents))
+- **记忆不是越复杂越好**：Letta 实测简单文件系统记忆在 LoCoMo 上 74%，不输专门系统；
+  Mem0/Zep 的 benchmark 争议大（49%–94%）。([Letta](https://www.letta.com/blog/benchmarking-ai-agent-memory/))
+- **自动生成的长上下文可能有害**：AGENTS.md 实证研究显示，开发者手写上下文约 +4% 成功率；
+  LLM 自动生成的长上下文不提升且成本 +20%。([arXiv 2602.11988](https://arxiv.org/html/2602.11988v1))
+- **长上下文会退化**：context rot 研究显示所有模型随输入变长而下降；选择性检索优于塞满窗口。
+  ([Chroma](https://www.trychroma.com/research/context-rot))
+- **spec/流程框架有先例也有批评**：Spec Kit/BMAD/Agent OS 存在，但对简单任务是额外开销。
+  ([Spec Kit](https://github.com/github/spec-kit)、[BMAD](https://github.com/bmad-code-org/bmad-method))
+- **代码检索已有成熟层**：Aider repo map、Repomix、Serena（LSP）；**硬件侧**已有
+  SEGGER/Embedder、jlink-mcp 等。([Serena](https://github.com/oraios/serena)、[SEGGER](https://www.segger.com/news/260910-partnership-embedder-segger/))
+
+**推论**：aiflow 不重造通用记忆/skill/subagent/hook，不做通用 RAG/代码索引；
+只做原生 CC 和通用工具没有的 **项目经验层**：嵌入式工具配方 + 可携带结构化记忆 + 零写入/审计。
+
 ## 3. 为什么它会**在某些方面**优于纯 CC
 
 **不是全面超过纯 CC。** 一次性、单文件、无硬件、无重复的任务，纯 CC 更简单，应该直接用纯 CC。
@@ -28,8 +51,8 @@ aiflow 只在“重复 + 多会话 + 项目/硬件上下文重 + 需要审计/�
 | 价值 | 机制 | 什么时候值得 | 什么时候不值得 |
 |---|---|---|---|
 | **流程复用** | playbooks/checklists（3 个基础模式 + 项目专用流程） | 重复任务、多人/多轮、容易漏步 | 一次性小改动 |
-| **角色 skill** | 每个角色一份可复用 SKILL + 工具白名单 + 输出契约 | 需要专门视角（分析/复审/测试/调试）、上下文隔离 | 单文件小改、无需复审 |
-| **项目工具配方** | build/run/flash/debug/collect 的项目专用命令与脚本；首次学会，之后复用 | 有板子/交叉编译/公司脚本/内核/设备树 | 纯 x86 单文件 |
+| **角色 skill** | **SKILL 优先（主 CC 加载）**；只有需要上下文隔离/长复审才开 subagent；3–4 个角色足够 | 需要专门视角（分析/复审/调试）、上下文隔离 | 单文件小改、无需复审；为小事开 subagent |
+| **项目工具配方**（最强差异化） | build/run/flash/debug/collect 的项目专用命令与脚本；首次确认，之后复用；CC 按项目/公司脚本适配 | 有板子/交叉编译/公司脚本/内核/设备树 | 纯 x86 单文件 |
 | **记忆/图谱** | 项目模型 + 决策/风险/code-map/环境/板子 + 选择性检索 | 跨会话、上下文会断、需要少重复问 | 一次会话内能读完的项目 |
 | **可移植/无痕** | 绿色 runtime + 安装器 + vault/data 分离 | 换公司/换机器/公司项目零写入 | 只在一台机器、随便改的环境 |
 
@@ -54,6 +77,10 @@ aiflow 只在“重复 + 多会话 + 项目/硬件上下文重 + 需要审计/�
 - 不做通用 RAG 平台；RAG 只作为记忆/手册的 opt-in 补充。
 - 不把 UI/安装器/角色/剧本做成必须经过的仪式。
 - 不用“功能存在”冒充“用起来更省”。
+- **不重造原生 CC 已覆盖的通用层**：CLAUDE.md/auto memory/Skills/Subagents/Hooks/MCP。
+- **不重造成熟代码/硬件工具**：Aider repo map、Repomix、Serena、J-Link/SEGGER 等；
+  aiflow 做它们的“项目配方/记忆/守卫”层，不做替代品。
+- **不做通用 RAG/图谱平台**：文件 + 索引 + 生命周期优先；向量/图谱只在测出瓶颈后 opt-in。
 
 ## 5. 设计原则（借已有成熟思想）
 
@@ -70,8 +97,12 @@ aiflow 只在“重复 + 多会话 + 项目/硬件上下文重 + 需要审计/�
 
 在**一个真实项目、连续 2–3 次会话**上验证（不是单次 A/B）：
 
-- 成功：第 2 次起，恢复时间/重复提问/重复文件读取明显低于“纯 CC + NOTES”；质量不低于；总 token 不超过纯 CC 的 1.2 倍；公司项目零写入。
-- 失败：做不到上述任一条，或必须靠大量手工维护才有记忆 → **冻结 aiflow 功能开发**，只保留 vault 作为个人笔记/证据库。
+- **对照基线不是裸 CC，而是“CC + 原生 auto memory + 一份好的 AGENTS.md/CLAUDE.md”**；
+  这是 2026 年的现实对手。
+- 成功：第 2 次起，恢复时间/重复提问/重复文件读取明显低于该基线；质量不低于；
+  总 token 不超过其 1.2 倍；公司项目零写入；工具配方被复用。
+- 失败：做不到上述任一条，或必须靠大量手工维护才有记忆 → **冻结 aiflow 功能开发**，
+  只保留 vault 作为个人笔记/证据库。
 
 **不允许**再用“功能完成”或单次测试指标代替这条判据。
 

@@ -36,6 +36,7 @@
 - 工具是**确定性命令/适配器**：build/run/deploy/serial/debug/logs/collect/RAG。
 - 项目配方（recipe）是工具的项目化参数/脚本：首次由用户确认，之后由 CC 维护、随项目变化更新。
 - 工具不思考；CC 决定用哪个、何时确认、如何根据项目调整。配方是“可二次优化”的扩展点。
+- **这是 aiflow 最强差异化**：不重造 J-Link/串口/构建/代码索引，只做项目经验层。
 
 ### 1.4 Process layer
 
@@ -91,6 +92,7 @@
 ## 5. 明确不做
 
 - 通用 workflow DSL/执行器、自治多 Agent、内部 LLM、通用 RAG 平台。
+- 重造原生 CC memory/skills/subagents/hooks；重造 Serena/Aider/Repomix/J-Link 等成熟工具。
 - 把角色/剧本/UI/RAG 做成必须经过的默认路径。
 - 没有真实多会话证据就继续扩功能。
 - 用单次测试/功能存在证明价值。
