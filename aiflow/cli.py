@@ -355,6 +355,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_doc.add_argument("--target", action="store_true")
     sp_doc.add_argument("--json", action="store_true")
 
+    sp_onboard = sub.add_parser(
+        "onboard", help="prepare a project: profile + vault attach + seed, then show next actions",
+    )
+    sp_onboard.add_argument("project_dir", nargs="?", default=None)
+    sp_onboard.add_argument("--name", default=None)
+    sp_onboard.add_argument("--vault-root", default=None)
+    sp_onboard.add_argument("--data-root", default=None)
+
     sp_init = sub.add_parser("init", help="scan a project dir and generate a profile.yaml draft")
     sp_init.add_argument("project_dir")
     sp_init.add_argument(
@@ -3597,6 +3605,15 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_brief(args.project_dir, args.profile, args.json, args.project)
     if args.cmd == "doctor":
         return _cmd_doctor(args.profile, args.target, args.json)
+    if args.cmd == "onboard":
+        from aiflow.tools.start import start_project
+
+        r = start_project(
+            args.project_dir, name=args.name,
+            vault_root=args.vault_root, data_root=args.data_root,
+        )
+        print(r.to_json())
+        return 0 if r.ok else 1
     if args.cmd == "init":
         return _cmd_init(args.project_dir, args.output, args.force)
     if args.cmd == "project":

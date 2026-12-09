@@ -75,6 +75,7 @@ cd E:\aiflow\aiflow-git; .\scripts\test.ps1 full
 
 - **个人使用规格**：`docs/PERSONAL_USE_SPEC.md`（场景/验收/测试纪律；接手前先读）。
 - 主 CC 是指挥官，aiflow 是执行层；先 `brief`/`doctor`，再 tool-first：`build → run → deploy/flash → logs → debug → serial`。
+- **新项目先 `aiflow onboard <project_dir>`**：一条命令完成 profile/attach/seed，按输出 `next_actions` 走；不要手工 `init`/查环境变量/读 aiflow 源码。
 - **记忆优先**：接手/继续项目先 `brief`/`doctor`，再 `resume`/`recall` 查 thinking-profile、上次任务、看过哪些文件/函数；记忆里已有的背景不重复问，最后才扫代码。
 - 读完新文件/函数后，用 `project remember --type code-map` 或 handoff 记录“文件/函数 → 作用/证据”，供下次召回。
 - 工具输出不够，再跑测试/最小命令；最后才自己 `rg`/读文件/搜索。

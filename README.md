@@ -80,6 +80,7 @@ Expand-Archive aiflow-<版本>-green-pure-windows-x86_64-cp311.zip -DestinationP
 
 1. Reload Window / 新开 CC 会话。
 2. 用 VS Code 打开你要分析或开发的项目目录（不是 aiflow 目录）。
+   新项目第一次接手：CC 先跑 `aiflow onboard <项目路径>`（一条命令完成 profile/attach/seed），再继续。
 3. 直接说目标。示例：
    - “先帮我理解这个项目，只读，不要改代码。”
    - “这个 bug：<现象/日志>。先收集证据，再给修复方案。”

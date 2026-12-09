@@ -23,7 +23,11 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    **选路轻量优先**：1–2 文件、边界清楚的小改动优先 `quick_change`（单 stage）或 `small_change`（需求/开发/验证）；不要默认 `feature_development` + 角色。只有多文件/高风险/需要审计，或用户明确要求角色分工时，才走完整角色流程。
    `quick_change` 完成时用 `stage finish --status done`（无复审）；`small_change` 可用 `ready_for_review`。这样 `resume` 会把已完成任务显示为 `last task (done)`，不会误报 active。
    **多轮延续**：同一需求连续多轮（逐轮加固/批量修复）时，用 `conductor start --playbook small_change --reuse-requirement-from <上一轮task>` 复制已批准 requirement 并跳过 requirement stage；不要每轮重复派 requirement 角色。
-   **默认入口**：先跑
+   **新项目/首次接手**：先跑 **`aiflow onboard <project_dir>`**。一条命令完成
+   profile（缺失时自动扫）→ vault attach → roles/playbooks/skills seed，并输出
+   `next_actions`。不要再手工 `aiflow init`、查 `AIFLOW_DATA_DIR`/`AIFLOW_HOME`、或读
+   aiflow 源码；环境/路径以 onboard 输出为准。
+   **默认入口**：项目就绪后跑
    `aiflow conductor start --intent onboard|architecture|change|bug`
    （绿色纯净版用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。
    它已完成 profile → brief/doctor/analyze → playbook 选择 → task/handoff/state/events 初始化，并输出 `handoff/<task>/packet.md`。

@@ -107,6 +107,23 @@ cd aiflow-os
 
 > 第一次是配置 aiflow；第二次开始才是正式使用。先让 CC 只读侦察，再按剧本推进；用户只说要什么和确认路线。
 
+### 2.0 一条命令准备（新项目/新机器）
+
+```bash
+aiflow onboard <project_dir>
+```
+
+一条命令完成：
+
+1. profile 缺失时自动扫描生成（`aiflow init`）；
+2. attach 到 vault（`project attach`，代码不复制）；
+3. 补齐 `vault/roles`、`playbooks`、`skills`（seed）；
+4. 输出 `project/profile/vault/data/active_task/next_actions`。
+
+幂等：已准备好时只汇报，不建 task、不改源码。**不要再手工 `aiflow init`、查
+`AIFLOW_DATA_DIR`/`AIFLOW_HOME`、或读 aiflow 源码**；路径和环境以 onboard 输出为准。
+之后按 `next_actions` 跑 `aiflow conductor start`。
+
 ### 2.1 只有文档
 
 用户：“这是新公司的产品资料，只有文档，先帮我建立产品理解。”
