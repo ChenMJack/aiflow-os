@@ -507,6 +507,7 @@ def brief(
 
                 mem = recent_memory(
                     vault_project.name, limit=5, vault_root=default_vault_root(),
+                    exclude_stages={"docs-import"},
                 )
                 vault_knowledge["memory"] = (
                     (mem.data.get("records") or []) if mem.ok else []

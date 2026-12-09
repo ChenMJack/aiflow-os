@@ -444,6 +444,17 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_mem_merge.add_argument("--reason", default="")
     sp_mem_merge.add_argument("--vault-root", default=None)
     sp_mem_merge.add_argument("--yes", action="store_true")
+    sp_mem_import = memory_sub.add_parser(
+        "import-docs", help="import markdown docs into memory (section-level)",
+    )
+    sp_mem_import.add_argument("--project", required=True)
+    sp_mem_import.add_argument(
+        "--path", action="append", required=True,
+        help="markdown file or directory (repeatable)",
+    )
+    sp_mem_import.add_argument("--max-files", type=int, default=200)
+    sp_mem_import.add_argument("--dry-run", action="store_true")
+    sp_mem_import.add_argument("--vault-root", default=None)
     sp_mem_due = memory_sub.add_parser(
         "due", help="list memory records due for review"
     )
@@ -2421,6 +2432,13 @@ def _cmd_project(args) -> int:
                 args.project, args.older, args.newer, reason=args.reason,
                 vault_root=args.vault_root, dry_run=not args.yes,
             )
+        elif args.memory_cmd == "import-docs":
+            from aiflow.tools.memory_store import import_docs_memory
+
+            r = import_docs_memory(
+                args.project, args.path, vault_root=args.vault_root,
+                dry_run=args.dry_run, max_files=args.max_files,
+            )
         elif args.memory_cmd == "due":
             from aiflow.tools.memory_store import due_memory
 
@@ -2438,7 +2456,7 @@ def _cmd_project(args) -> int:
         else:
             print(
                 "error: project memory <subcommand> required "
-                "(list/backfill/index/supersede/merge/due/doctor/conflicts)",
+                "(list/backfill/import-docs/index/supersede/merge/due/doctor/conflicts)",
                 file=sys.stderr,
             )
             return 2

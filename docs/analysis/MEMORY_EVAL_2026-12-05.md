@@ -249,6 +249,28 @@ AIFLOW_DEV_REPO=$PWD PYTHONPATH=$PWD:runtime/pylib \
 - 结论：**跨项目词法基线只有 6/10**，明显低于 d8007 的 16/20；泛化尚未成立。
   不在这 10 题上调参；下一步需要混合检索（内存允许时）+ 真实项目使用，而不是继续加同义词。
 
+### 6.11 文档导入 memory（2026-12-09）
+
+命令：`aiflow project memory import-docs --project <p> --path <file-or-dir> [--dry-run]`
+
+- 按 Markdown 标题与编号标题（`##` / `1.2 xxx`）切 section；
+- summary 保留 section 正文，最多 600 字（不是只留首行）；
+- anchors = 文件名 + 标题 + 行内代码 / 文件路径 / CamelCase / `GPIO\d+`；
+- 走 `append_memory` 的 hash + summary 去重，可重复执行；
+- `resume`/`brief` 的 recent memory 排除 `stage=docs-import`，避免 28 条文档记忆淹没任务记忆。
+
+Check_Rk（第二项目，同一 10 题）两步对比：
+
+| 导入方式 | recall@5 | MRR | P@1 |
+|---|---:|---:|---:|
+| 不导入（仅原文档） | 6/10 | 0.483 | 0.40 |
+| 只存“标题+首行” | **3/10**（负结果） | 0.250 | 0.20 |
+| **保留 section 正文（≤600 字）** | **8/10** | **0.683** | **0.60** |
+
+- 只留首行会生成大量“空洞记忆”，把原本命中全文的文档挤出 top-5；**必须保留正文**。
+- 保留正文后，`--expand` 仍是 8/10（无回退）；剩余 c8/c9 未命中（485 回环/GPIO28/97 被其他 GPIO 记录稀释）。
+- 结论：文档导入能显著改善新项目冷启动（6→8），但前提是 section 内容完整；不作为默认自动导入，保持显式命令。
+
 ---
 
-_最后更新：2026-12-09｜§6.10：第二项目 Check_Rk holdout 词法 6/10、扩展 6/10（无回退）；混合受内存护栏未跑；泛化尚未成立。_
+_最后更新：2026-12-09｜§6.11：`memory import-docs` 保留 section 正文后，Check_Rk 6/10→8/10、MRR 0.683；仅首行会降到 3/10。_

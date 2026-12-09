@@ -203,6 +203,46 @@ def test_backfill_dedupes_compact_summary_with_crlf_frontmatter(tmp_path):
     assert len([x for x in records if x.get("task") == "T-crlf"]) == 1
 
 
+def test_import_docs_memory_sections_and_dedupe(tmp_path):
+    from aiflow.tools.memory_store import import_docs_memory, load_memory, recent_memory
+
+    vault = _vault(tmp_path)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "arch.md").write_text(
+        "# Arch\n\n## 1. 概述\n\n硬件平台 RK3568，Ubuntu 20.04。\n\n"
+        "## 2. 资源\n\n`GpioController` 管理 GPIO28。\n",
+        encoding="utf-8",
+    )
+    dry = import_docs_memory("proj", [str(docs)], vault_root=vault, dry_run=True)
+    assert dry.ok, dry.to_dict()
+    assert dry.data["dry_run"] is True
+    assert dry.data["sections"] >= 2
+    assert not (load_memory("proj", vault_root=vault).data.get("records") or [])
+
+    written = import_docs_memory("proj", [str(docs)], vault_root=vault)
+    assert written.ok, written.to_dict()
+    assert written.data["written"] >= 2
+    records = load_memory("proj", vault_root=vault).data["records"]
+    summaries = " ".join(str(r.get("summary") or "") for r in records)
+    assert "RK3568" in summaries and "GpioController" in summaries
+    assert any("GPIO28" in (r.get("anchors") or []) for r in records)
+    recent = recent_memory("proj", vault_root=vault, exclude_stages={"docs-import"})
+    assert not (recent.data.get("records") or [])
+
+    again = import_docs_memory("proj", [str(docs)], vault_root=vault)
+    assert again.ok
+    assert again.data["skipped"] >= 2
+
+
+def test_import_docs_memory_rejects_missing_path(tmp_path):
+    from aiflow.tools.memory_store import import_docs_memory
+
+    vault = _vault(tmp_path)
+    result = import_docs_memory("proj", ["/no/such/docs"], vault_root=vault)
+    assert not result.ok
+
+
 def test_merge_memory_dry_run_then_write(tmp_path):
     from aiflow.tools.memory_store import load_memory, merge_memory
 

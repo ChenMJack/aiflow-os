@@ -255,7 +255,9 @@ def resume_project(
         / "personal" / "thinking-profile.md"
     )
 
-    mem = recent_memory(project, limit=limit, vault_root=vault_root)
+    mem = recent_memory(
+        project, limit=limit, vault_root=vault_root, exclude_stages={"docs-import"},
+    )
     records = (mem.data.get("records") or []) if mem.ok else []
     memory_file = memory_path(project, vault_root=vault_root)
 

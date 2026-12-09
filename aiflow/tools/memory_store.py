@@ -577,6 +577,7 @@ def recent_memory(
     limit: int = 8,
     vault_root: str | Path | None = None,
     include_superseded: bool = False,
+    exclude_stages: set[str] | None = None,
 ):
     """最近 N 条记忆（新→旧）；默认跳过 superseded。"""
     project_dir, err = _project_dir(project, vault_root)
@@ -586,6 +587,8 @@ def recent_memory(
     path = project_dir / "knowledge" / "memory.jsonl"
     all_records = _read_records(path)
     records = all_records if include_superseded else [r for r in all_records if _is_active(r)]
+    if exclude_stages:
+        records = [r for r in records if str(r.get("stage") or "") not in exclude_stages]
     limit = max(0, int(limit))
     selected = list(reversed(records[-limit:])) if limit else []
     return make_success(
@@ -920,6 +923,150 @@ def merge_memory(
             "reason": old_record["supersede_reason"],
             "source_record": _brief(old_record),
             "target_record": _brief(new_record),
+        },
+    )
+
+
+_DOC_HEADING_RE = re.compile(
+    r"^(?:#{1,4}\s+.+|\d+(?:\.\d+)*[.、]\s*\S.*)$", re.MULTILINE,
+)
+_DOC_CODE_RE = re.compile(r"`([^`\n]{2,80})`")
+_DOC_FILE_RE = re.compile(
+    r"[A-Za-z0-9_./-]+\.(?:h|hpp|c|cc|cpp|py|pro|md|json|ya?ml|sh|ps1)\b"
+)
+_DOC_IDENT_RE = re.compile(r"\b(?:[A-Z][A-Za-z0-9]{2,}|[A-Za-z_]+_[A-Za-z0-9_]+|GPIO\d+)\b")
+_DOC_SKIP_DIRS = {".git", "build", "dist", "node_modules", "__pycache__", ".venv", "runtime"}
+
+
+def _doc_sections(text: str) -> list[tuple[str, str, int]]:
+    """按 Markdown 标题/编号标题切段；无标题则整篇一段。"""
+    matches = list(_DOC_HEADING_RE.finditer(text))
+    if not matches:
+        return [("", text, 1)]
+    out: list[tuple[str, str, int]] = []
+    for index, match in enumerate(matches):
+        start = match.start()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        title = match.group(0).lstrip("#").strip()
+        out.append((title, text[start:end], text[:start].count("\n") + 1))
+    return out
+
+
+def _doc_anchors(path: Path, title: str, body: str, limit: int = 10) -> list[str]:
+    found: list[str] = [path.name, title]
+    for match in _DOC_CODE_RE.finditer(body):
+        found.append(match.group(1).strip())
+    found.extend(_DOC_FILE_RE.findall(body))
+    found.extend(_DOC_IDENT_RE.findall(body))
+    out: list[str] = []
+    for value in found:
+        value = str(value).strip()
+        if len(value) < 2 or value.lower() in GENERIC_ANCHORS or value in out:
+            continue
+        out.append(value)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def import_docs_memory(
+    project: str,
+    paths: list[str] | tuple[str, ...],
+    *,
+    vault_root: str | Path | None = None,
+    dry_run: bool = False,
+    max_files: int = 200,
+):
+    """把显式给出的 Markdown 文档按 section 导入 memory（确定性、可重复）。"""
+    project_dir, err = _project_dir(project, vault_root)
+    if err:
+        return _failure(err)
+    assert project_dir is not None
+    files: list[Path] = []
+    errors: list[str] = []
+    for raw in paths:
+        path = Path(raw).expanduser()
+        if path.is_file() and path.suffix.lower() == ".md":
+            files.append(path.resolve())
+        elif path.is_dir():
+            for candidate in sorted(path.rglob("*.md")):
+                if any(part in _DOC_SKIP_DIRS for part in candidate.parts):
+                    continue
+                files.append(candidate.resolve())
+        else:
+            errors.append(f"not a markdown file or directory: {path}")
+    files = list(dict.fromkeys(files))[: max(1, int(max_files))]
+    if not files:
+        return _failure(
+            "no markdown files found",
+            actions=["pass --path <file-or-dir> (repeatable)"],
+        )
+
+    planned: list[dict] = []
+    written = 0
+    skipped = 0
+    for path in files:
+        try:
+            text = read_text_fallback(path)
+        except OSError as exc:
+            errors.append(f"{path}: {exc}")
+            continue
+        if len(text) > 1_000_000:
+            errors.append(f"{path}: skipped (larger than 1MB)")
+            continue
+        for title, body, line in _doc_sections(text):
+            content = compact_summary(
+                "\n".join(
+                    raw for raw in body.splitlines()
+                    if raw.strip() and not raw.lstrip().startswith("#")
+                ),
+                560,
+            )
+            if not content:
+                continue
+            summary = compact_summary(
+                f"{title}: {content}" if title and title not in content else content,
+                600,
+            )
+            if not summary:
+                continue
+            item = {
+                "summary": summary,
+                "anchors": _doc_anchors(path, title, body),
+                "evidence_refs": [f"{path}:{line}"],
+            }
+            planned.append(item)
+            if dry_run:
+                continue
+            result = append_memory(
+                project,
+                type="summary",
+                summary=summary,
+                anchors=item["anchors"],
+                stage="docs-import",
+                evidence_refs=item["evidence_refs"],
+                confidence="inferred",
+                dedupe_summary=True,
+                vault_root=vault_root,
+            )
+            if result.ok and not (result.data or {}).get("skipped"):
+                written += 1
+            else:
+                skipped += 1
+                if not result.ok:
+                    errors.append(result.errors[0].message if result.errors else "append failed")
+
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": project,
+            "dry_run": bool(dry_run),
+            "files": len(files),
+            "sections": len(planned),
+            "written": written,
+            "skipped": skipped,
+            "errors": errors,
+            "sample": planned[:5],
         },
     )
 
