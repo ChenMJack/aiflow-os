@@ -1,6 +1,24 @@
 name: new_project_architecture
 version: 1
 description: 从零新项目：产品→架构→选型→scaffold→文档/git（Phase 3；scaffold 需显式授权）
+family: architecture
+variant: new
+ladder: L2
+complexity: large
+when_to_use: "New project from scratch: product scope, architecture, technology selection, scaffold, docs/git."
+not_for: "Existing code change; use a change playbook."
+min_roles: 1
+max_roles: 1
+cost_profile:
+  tier: high
+  notes: "Scaffold is a project write; explicit authorization required."
+user_gates:
+  - id: route_choice
+    when: "new-project route needs confirmation"
+    blocking: false
+  - id: irreversible_action
+    when: "scaffold/git init writes the project"
+    blocking: true
 stages:
   - id: product
     role: project-analyst

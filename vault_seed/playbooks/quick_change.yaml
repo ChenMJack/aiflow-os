@@ -1,6 +1,21 @@
 name: quick_change
 version: 1
 description: 单 stage 快速改动：主 CC 直接做，只留一份 change-notes
+family: change
+variant: direct
+ladder: L0
+complexity: trivial
+when_to_use: "Emergency one-line fix or user explicitly asks for no role; otherwise prefer single_change."
+not_for: "Normal work; L0 is an explicit escape, not a default."
+min_roles: 0
+max_roles: 0
+cost_profile:
+  tier: low
+  notes: "No worker role; must record lean_escape."
+user_gates:
+  - id: irreversible_action
+    when: "commit/push/deploy/flash/delete is requested"
+    blocking: true
 stages:
   - id: change
     role: conductor

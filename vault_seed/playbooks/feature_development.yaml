@@ -1,6 +1,27 @@
 name: feature_development
 version: 1
 description: 日常功能开发：需求→开发→编译运行→复审→git→记忆
+family: change
+variant: feature
+ladder: L3
+complexity: medium
+when_to_use: "Multi-file or interface/behavior change: requirement, developer, reviewer, build/verify."
+not_for: "1-2 file trivial change; use single_change or small_change."
+min_roles: 3
+max_roles: 3
+cost_profile:
+  tier: high
+  notes: "Full role chain; use when review/risk justifies it."
+user_gates:
+  - id: requirement_clarification
+    when: "acceptance criteria or scope is unresolved"
+    blocking: true
+  - id: irreversible_action
+    when: "commit/push/deploy/flash/delete is requested"
+    blocking: true
+  - id: memory_confirmation
+    when: "task ends and memory candidates are proposed"
+    blocking: false
 # 可选评审（ADR-063，默认关）：requirement_review (product) / user_review (user)
 # 需要时使用 vault/playbooks/feature_development_reviewed.yaml
 stages:

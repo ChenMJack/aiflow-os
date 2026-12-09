@@ -3,6 +3,11 @@
 > 只做路由，不复制规则。默认只读 5 份：本文 → `docs/THESIS.md` →
 > `docs/FOCUS.md` → `docs/STATUS.md` → `ARCHITECTURE.md`。
 > 两个身份：**A. 开发 aiflow**；**B. 在用户项目里使用 aiflow**。先确认身份。
+>
+> **当前交接（2026-12-09）**：新对话先读
+> `docs/analysis/SESSION_HANDOFF_2026-12-09.md` 与
+> `docs/analysis/USER_VISION_2026-12-09.md`，再读上面 5 份；
+> 不要在回答交接 §2 的 5 个问题前改代码，也不要按任务清单机械执行。
 
 ---
 

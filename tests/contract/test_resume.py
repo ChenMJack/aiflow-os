@@ -196,7 +196,7 @@ def test_cli_resume_auto_resolves_project(tmp_path, monkeypatch, capsys):
     def fake_status(**kwargs):
         return make_success("conductor", data={"project": "proj", **kwargs})
 
-    def fake_resume(project, vault_root=None, limit=8):
+    def fake_resume(project, vault_root=None, data_root=None, limit=8):
         called["project"] = project
         return make_success("resume", data={"text": "ok"})
 
@@ -213,7 +213,10 @@ def test_cli_resume_text_and_json(tmp_path, capsys):
     vault = _setup(tmp_path)
     _state_with_task(vault)
 
-    rc = main(["resume", "--project", "proj", "--vault-root", str(vault)])
+    rc = main([
+        "resume", "--project", "proj", "--vault-root", str(vault),
+        "--data-root", str(tmp_path / "data"),
+    ])
     text = capsys.readouterr().out
     assert rc == 0
     assert "aiflow resume: proj" in text

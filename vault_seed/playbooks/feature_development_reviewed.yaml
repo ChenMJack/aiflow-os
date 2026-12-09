@@ -1,6 +1,27 @@
 name: feature_development_reviewed
 version: 1
 description: feature_development + 可选需求/用户评审（Phase 2；默认仍用 feature_development）
+family: change
+variant: reviewed
+ladder: L4
+complexity: large
+when_to_use: "High-risk or new feature needing product/user review in addition to code review."
+not_for: "Normal feature work; use feature_development."
+min_roles: 3
+max_roles: 5
+cost_profile:
+  tier: high
+  notes: "Adds product/user agents; use only when review risk justifies it."
+user_gates:
+  - id: route_choice
+    when: "high-risk feature route needs confirmation"
+    blocking: false
+  - id: requirement_clarification
+    when: "acceptance criteria or scope is unresolved"
+    blocking: true
+  - id: irreversible_action
+    when: "commit/push/deploy/flash/delete is requested"
+    blocking: true
 stages:
   - id: requirement
     role: requirement
@@ -10,6 +31,7 @@ stages:
       - vault/projects/<p>/handoffs/<task>/summary.md
   - id: requirement_review
     role: product
+    gate: optional
     entry: requirement status approved (optional, ADR-063)
     outputs:
       - vault/projects/<p>/handoffs/<task>/requirement-review.md
@@ -34,6 +56,7 @@ stages:
       - vault/projects/<p>/handoffs/<task>/review.md
   - id: user_review
     role: user
+    gate: optional
     entry: review approved (optional, ADR-063)
     outputs:
       - vault/projects/<p>/handoffs/<task>/user-review.md

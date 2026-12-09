@@ -44,16 +44,29 @@
 - 注意：pilot 期间外部 QtCreator 重写过 `/opt` 下的 `.pro.user`，与两臂无关；
   以后基线排除 `*.pro.user`。
 
+### 1.4 Fresh v2/v3 A/B 三会话（2026-12-09）
+
+- 场地：`~/aiflow-lab/sidecar-pilot-v2-20261209`；A/B 各 3 会话；`/opt` 零写入；host/target build 全 PASS。
+- 功能：A/B 都 0 次背景重问；A 的 `project.state.json`、`resume --delta`、`state update`、`route_choice`、`role_start/end`、`adherence.strict` 均工作；B 的 AGENTS/NOTES 也工作。
+- 成本：A/B result total **1.76×**；transcript parser total **2.42×**；tool calls 1.65×；时间 1.24×；uncached 0.94×（A 略低）。**FAIL ≤1.2×**。
+- 质量：S1 等价；S2 B 更完整（`WM_GetId(0)`、free 后 `hData=0`）；S3 A 覆盖更广（helper 也守卫）但总 token 2.4×。**质量不稳定**。
+- 摩擦：`resume/brief` 不接受 `--data-root`；`--reuse-requirement-from` 失败留空 task；`state.mode=code` 非法；S1 20 Write（handoff/memory）重。
+- **v3 follow-up（修摩擦 + task-first）**：A/B result total **0.90×**、parser **0.98×**、calls 0.96×、时间 0.61× → **成本 PASS**；task-first 把 A S1 Write 20→1。但质量仍 **B ≥ A**：S2 B 发现“保存/取消按钮文字互换”行为 bug，S3 B 同改两文件且更便宜；A 的 delta 建议为空、范围偏窄。下一步优化 delta 关联/行为检查。
+- 详情：`docs/analysis/SIDECAR_PILOT_V2_2026-12-09.md`。
+
 ---
 
 ## 2. 未证明 / 当前缺口
 
-1. **文件级 state/delta 不存在**：`brief` 是项目级，`known_code` 来自 memory 记录；
-   没有“文件 hash/已读/已理解/变更/下次只读哪几个”的 map。
+1. **文件级 state/delta 已有初版**：`project.state.json` + `state update` +
+   `brief/resume --delta` 已实现并在 fresh v2/v3 使用；v3 总成本已达标
+   （0.90×/0.98×），但 S3 delta 建议为空、A 只改一个文件，B 改两个且更便宜；
+   下一步要补“关联/依赖/行为检查”，不是继续压成本。
 2. **默认路径仍重**：`vault_seed` 有 12 角色/9 剧本；`conductor start` 容易走完整 flow；
    小改动可能被拖贵。
-3. **角色/交接真实价值未验证**：2026-12-08 修过 role skill/model/tools 传递，
-   但没有在真实多文件任务上证明“捕获单 CC 漏掉的问题”。
+3. **角色/交接真实价值仍未稳定**：机制能跑（route_choice / role_start/end /
+   adherence）；v3 成本已达标，但 S2 B 发现行为 bug、S3 B 覆盖更广且更便宜；
+   A 的 delta 收窄可能是原因。下一步补关联/行为检查，而不是加角色。
 4. **文档膨胀/漂移**：活跃 docs 多、analysis 多；代码已有功能文档没写对，
    文档描述的 Target 被当成 Current。
 5. **成本统计不可信**：`stage finish --tokens` 可手填；CC 的 `total_cost_usd`

@@ -348,6 +348,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--project", default=None,
         help="vault project name; resolve its profile from state.yaml",
     )
+    sp_brief.add_argument("--vault-root", default=None)
+    sp_brief.add_argument("--data-root", default=None)
+    sp_brief.add_argument(
+        "--delta", action="store_true",
+        help="only changed/unknown files from project.state.json (requires --project)",
+    )
     sp_brief.add_argument("--json", action="store_true")
 
     sp_doc = sub.add_parser("doctor", help="check local/project/target environment")
@@ -532,6 +538,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_show = state_sub.add_parser("show", help="print state.yaml as JSON")
     sp_state_show.add_argument("--project", required=True)
     sp_state_show.add_argument("--vault-root", default=None)
+    sp_state_show.add_argument("--data-root", default=None)
     sp_state_show.add_argument(
         "--json", action="store_true", help="accepted for consistency (output is JSON by default)",
     )
@@ -542,7 +549,32 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_state_set.add_argument("--mode", choices=list(_MODES), default=None)
     sp_state_set.add_argument("--playbook", default=None)
     sp_state_set.add_argument("--vault-root", default=None)
+    sp_state_set.add_argument("--data-root", default=None)
     sp_state_set.add_argument("--dry-run", action="store_true")
+    sp_state_update = state_sub.add_parser(
+        "update", help="update file-level project.state.json (changed files only)",
+    )
+    sp_state_update.add_argument("--project", required=True)
+    sp_state_update.add_argument("--vault-root", default=None)
+    sp_state_update.add_argument("--data-root", default=None)
+    sp_state_update.add_argument(
+        "--read", action="append", default=None,
+        help="mark a file as read now (repeatable)",
+    )
+    sp_state_update.add_argument(
+        "--understood", action="append", default=None,
+        help="mark a file as understood (repeatable)",
+    )
+    sp_state_update.add_argument("--summary", default=None)
+    sp_state_update.add_argument("--task", default=None)
+    sp_state_update.add_argument("--stage", default=None)
+    sp_state_update.add_argument(
+        "--next", action="append", default=None, dest="next_actions",
+        help="append a next action (repeatable)",
+    )
+    sp_state_update.add_argument("--max-files", type=int, default=200)
+    sp_state_update.add_argument("--dry-run", action="store_true")
+    sp_state_update.add_argument("--json", action="store_true")
 
     sp_budget = sub.add_parser(
         "budget", help="show effective role/mode/industry budgets (min + sources)",
@@ -717,6 +749,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="continuation round: copy an approved requirement.md from this task "
              "and skip the requirement stage",
     )
+    sp_c_start.add_argument(
+        "--route-reason", default=None,
+        help="why this playbook/role plan was chosen (recorded in route_choice)",
+    )
+    sp_c_start.add_argument(
+        "--route-candidate", action="append", default=None, dest="route_candidates",
+        help="candidate playbook shown in the selection panel; repeatable",
+    )
+    sp_c_start.add_argument(
+        "--chosen-by", choices=["user", "auto", "fallback"], default=None,
+        help="who chose the route (recorded in route_choice)",
+    )
     sp_c_start.add_argument("--vault-root", default=None)
     sp_c_start.add_argument("--data-root", default=None)
     sp_c_start.add_argument(
@@ -768,6 +812,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_s_start.add_argument("--stage", required=True)
     sp_s_start.add_argument("--task", default=None)
     sp_s_start.add_argument("--vault-root", default=None)
+    sp_s_start.add_argument("--data-root", default=None)
     sp_s_start.add_argument("--dry-run", action="store_true")
     sp_s_start.add_argument("--json", action="store_true")
     sp_s_finish = stage_sub.add_parser("finish", help="validate outputs + set status/event")
@@ -790,6 +835,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="model tokens used in this stage (reported by CC; optional)",
     )
     sp_s_finish.add_argument("--vault-root", default=None)
+    sp_s_finish.add_argument("--data-root", default=None)
     sp_s_finish.add_argument(
         "--allow-placeholder", action="store_true",
         help="allow finishing a stage whose output is still the stage-start template",
@@ -810,6 +856,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_s_finish.add_argument(
         "--repair-frontmatter", action="store_true",
         help="re-add default frontmatter when a Markdown output lost it (writes warning/event)",
+    )
+    sp_s_finish.add_argument(
+        "--lean-escape", action="store_true",
+        help="explicit L0/L1 escape: skip predecessor/role lifecycle checks (records event)",
+    )
+    sp_s_finish.add_argument(
+        "--lean-reason", default=None,
+        help="why the escape is needed (required with --lean-escape)",
+    )
+    sp_s_finish.add_argument(
+        "--allow-skip-role", action="store_true",
+        help="allow lean_escape on L2+ with explicit user approval",
     )
     sp_s_finish.add_argument("--dry-run", action="store_true")
     sp_s_finish.add_argument("--json", action="store_true")
@@ -832,7 +890,20 @@ def _build_parser() -> argparse.ArgumentParser:
             "--allow-hat", action="store_true",
             help="allow a dispatched role that differs from the stage role (explicit hat)",
         )
+        _p.add_argument(
+            "--execution", choices=["hat", "agent"], default=None,
+            help="execution form; default from the playbook stage (hat|agent)",
+        )
+        _p.add_argument(
+            "--reason", default=None,
+            help="why this execution/role was chosen (recorded in role_start)",
+        )
+        _p.add_argument(
+            "--allow-execution-override", action="store_true",
+            help="allow execution to differ from the stage plan (requires --reason)",
+        )
         _p.add_argument("--vault-root", default=None)
+        _p.add_argument("--data-root", default=None)
         _p.add_argument("--dry-run", action="store_true")
         _p.add_argument("--json", action="store_true")
     sp_r_end = role_sub.add_parser("end", help="record role_end with tool calls/artifacts")
@@ -848,6 +919,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_r_end.add_argument("--report", default=None)
     sp_r_end.add_argument("--task", default=None)
     sp_r_end.add_argument("--vault-root", default=None)
+    sp_r_end.add_argument("--data-root", default=None)
     sp_r_end.add_argument("--dry-run", action="store_true")
     sp_r_end.add_argument("--json", action="store_true")
 
@@ -978,6 +1050,31 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_dashboard.add_argument("--host", default="127.0.0.1", help="loopback host (default: 127.0.0.1)")
     sp_dashboard.add_argument("--port", type=int, default=8765)
     sp_dashboard.add_argument("--refresh", type=int, default=10, help="auto-refresh seconds; 0 disables")
+
+    sp_usage = sub.add_parser("usage", help="offline transcript usage import/report")
+    usage_sub = sp_usage.add_subparsers(dest="usage_cmd", metavar="<subcommand>", required=True)
+    sp_u_status = usage_sub.add_parser("status", help="read-only usage summary")
+    sp_u_status.add_argument("--project", required=True)
+    sp_u_status.add_argument("--vault-root", default=None)
+    sp_u_status.add_argument("--json", action="store_true")
+    sp_u_import = usage_sub.add_parser("import", help="import a CC transcript JSONL")
+    sp_u_import.add_argument("--project", required=True)
+    sp_u_import.add_argument("--transcript", required=True)
+    sp_u_import.add_argument("--task", default=None)
+    sp_u_import.add_argument("--stage", default=None)
+    sp_u_import.add_argument("--role", default=None)
+    sp_u_import.add_argument("--session", default=None)
+    sp_u_import.add_argument("--source", default="transcript", choices=["transcript"])
+    sp_u_import.add_argument("--vault-root", default=None)
+    sp_u_import.add_argument("--dry-run", action="store_true")
+    sp_u_import.add_argument("--json", action="store_true")
+    sp_u_report = usage_sub.add_parser("report", help="aggregate usage events")
+    sp_u_report.add_argument("--project", required=True)
+    sp_u_report.add_argument("--task", default=None)
+    sp_u_report.add_argument("--stage", default=None)
+    sp_u_report.add_argument("--by", choices=["stage", "role", "model", "session"], default="stage")
+    sp_u_report.add_argument("--vault-root", default=None)
+    sp_u_report.add_argument("--json", action="store_true")
 
     sp_career = sub.add_parser("career", help="career loop (status/reflect/due/mentor/review)")
     career_sub = sp_career.add_subparsers(dest="career_cmd", metavar="<subcommand>", required=True)
@@ -1145,7 +1242,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="vault project name; omit to resolve from cwd/profile",
     )
     sp_resume.add_argument("--vault-root", default=None)
+    sp_resume.add_argument("--data-root", default=None)
     sp_resume.add_argument("--limit", type=int, default=8)
+    sp_resume.add_argument(
+        "--delta", action="store_true",
+        help="append changed/unknown files from project.state.json",
+    )
     sp_resume.add_argument("--json", action="store_true")
 
     sp_cancel = sub.add_parser("cancel", help="cancel a running task")
@@ -1954,13 +2056,35 @@ def _cmd_brief(
     profile: str | None,
     as_json: bool,
     project: str | None = None,
+    vault_root: str | None = None,
+    data_root: str | None = None,
+    delta: bool = False,
 ) -> int:
+    _ = data_root
+    if delta:
+        from aiflow.tools.project_state import brief_delta, render_delta
+
+        if not project:
+            print(json.dumps({
+                "ok": False,
+                "errors": [{"type": "env", "message": "--delta requires --project"}],
+            }, ensure_ascii=False))
+            return 2
+        r = brief_delta(project, vault_root=vault_root)
+        if as_json:
+            print(r.to_json())
+        elif r.ok:
+            print(render_delta(r.data))
+        else:
+            print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
+
     from aiflow.tools.brief import brief, render_brief
 
     if project and not profile:
         from aiflow.tools.state import load_state
 
-        st = load_state(project)
+        st = load_state(project, vault_root=vault_root)
         if not st.ok:
             print(st.to_json())
             return 1
@@ -2572,8 +2696,23 @@ def _cmd_state(args) -> int:
                     loaded.data["state"],
                     vault_root=args.vault_root,
                 )
+    elif args.state_cmd == "update":
+        from aiflow.tools.project_state import state_update
+
+        r = state_update(
+            args.project,
+            vault_root=args.vault_root,
+            read=args.read,
+            understood=args.understood,
+            summary=args.summary,
+            task=args.task,
+            stage=args.stage,
+            next_actions=args.next_actions,
+            max_files=args.max_files,
+            dry_run=args.dry_run,
+        )
     else:
-        print("error: state <subcommand> required (show/set)", file=sys.stderr)
+        print("error: state <subcommand> required (show/set/update)", file=sys.stderr)
         return 2
     print(r.to_json())
     return 0 if r.ok else 1
@@ -2716,6 +2855,48 @@ def _cmd_career(args) -> int:
         print("error: career <subcommand> required", file=sys.stderr)
         return 2
     print(r.to_json())
+    return 0 if r.ok else 1
+
+
+def _cmd_usage(args) -> int:
+    from aiflow.tools.usage import (
+        render_report,
+        usage_import,
+        usage_report,
+        usage_status,
+    )
+
+    if args.usage_cmd == "status":
+        r = usage_status(project=args.project, vault_root=args.vault_root)
+    elif args.usage_cmd == "import":
+        r = usage_import(
+            transcript=args.transcript,
+            project=args.project,
+            task=args.task,
+            stage=args.stage,
+            role=args.role,
+            session=args.session,
+            source=args.source,
+            vault_root=args.vault_root,
+            dry_run=args.dry_run,
+        )
+    else:
+        r = usage_report(
+            project=args.project,
+            task=args.task,
+            stage=args.stage,
+            by=args.by,
+            vault_root=args.vault_root,
+        )
+    if args.json:
+        print(r.to_json())
+    elif r.ok:
+        if args.usage_cmd == "import":
+            print(json.dumps(r.data, ensure_ascii=False, indent=2))
+        else:
+            print(render_report(r.data))
+    else:
+        print(r.to_json(), file=sys.stderr)
     return 0 if r.ok else 1
 
 
@@ -3007,6 +3188,9 @@ def _cmd_conductor(args) -> int:
                 allow_loop=getattr(args, "allow_loop", False),
                 report=args.report,
                 repair_frontmatter=getattr(args, "repair_frontmatter", False),
+                lean_escape=getattr(args, "lean_escape", False),
+                lean_reason=getattr(args, "lean_reason", None),
+                allow_skip_role=getattr(args, "allow_skip_role", False),
             )
         if args.json:
             print(r.to_json())
@@ -3026,6 +3210,9 @@ def _cmd_conductor(args) -> int:
                 task=args.task,
                 tools=args.tool or None,
                 allow_hat=args.allow_hat,
+                execution=args.execution,
+                reason=args.reason,
+                allow_execution_override=args.allow_execution_override,
                 vault_root=args.vault_root,
                 dry_run=args.dry_run,
             )
@@ -3069,6 +3256,9 @@ def _cmd_conductor(args) -> int:
         attach=not args.no_attach,
         dry_run=args.dry_run,
         reuse_requirement_from=args.reuse_requirement_from,
+        route_reason=args.route_reason,
+        route_candidates=args.route_candidates,
+        chosen_by=args.chosen_by,
     )
     if args.json:
         print(r.to_json())
@@ -3602,7 +3792,10 @@ def main(argv: list[str] | None = None) -> int:
             args.profile, args.pid, args.process, args.port, args.timeout,
         )
     if args.cmd == "brief":
-        return _cmd_brief(args.project_dir, args.profile, args.json, args.project)
+        return _cmd_brief(
+            args.project_dir, args.profile, args.json, args.project,
+            args.vault_root, args.data_root, args.delta,
+        )
     if args.cmd == "doctor":
         return _cmd_doctor(args.profile, args.target, args.json)
     if args.cmd == "onboard":
@@ -3799,6 +3992,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_audit(args)
     if args.cmd == "dashboard":
         return _cmd_dashboard(args)
+    if args.cmd == "usage":
+        return _cmd_usage(args)
     if args.cmd == "career":
         return _cmd_career(args)
     if args.cmd == "scaffold":
@@ -3845,12 +4040,28 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             project = str((st.data or {}).get("project") or "")
         r = resume_project(
-            project, vault_root=args.vault_root, limit=args.limit,
+            project,
+            vault_root=args.vault_root,
+            data_root=args.data_root,
+            limit=args.limit,
         )
+        delta_data = None
+        if args.delta:
+            from aiflow.tools.project_state import brief_delta, render_delta
+
+            dr = brief_delta(project, vault_root=args.vault_root)
+            if not dr.ok:
+                print(dr.to_json(), file=sys.stderr)
+                return 1
+            delta_data = dr.data
+            if r.ok:
+                r.data["delta"] = delta_data
         if args.json:
             print(r.to_json())
         elif r.ok:
             print(r.data.get("text") or r.to_json())
+            if delta_data:
+                print(render_delta(delta_data))
         else:
             print(r.to_json(), file=sys.stderr)
         return 0 if r.ok else 1

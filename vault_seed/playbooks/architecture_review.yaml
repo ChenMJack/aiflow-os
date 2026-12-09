@@ -1,6 +1,24 @@
 name: architecture_review
 version: 1
 description: 现有系统架构评审：边界/接口/数据流/权衡/风险/选项（Phase 1-2；architect 帽子）
+family: architecture
+variant: review
+ladder: L3
+complexity: large
+when_to_use: "Review an existing system's architecture/design: boundaries, interfaces, data flow, tradeoffs, risks, options; no code changes."
+not_for: "Feature implementation or routine code changes; use a change playbook."
+min_roles: 2
+max_roles: 2
+cost_profile:
+  tier: medium
+  notes: "Read-only architecture analysis; cost is depth, not role count."
+user_gates:
+  - id: route_choice
+    when: "architecture review is not the first requested task"
+    blocking: false
+  - id: memory_confirmation
+    when: "review concludes and memory candidates are proposed"
+    blocking: false
 stages:
   - id: scope
     role: architect

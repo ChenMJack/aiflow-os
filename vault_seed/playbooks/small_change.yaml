@@ -1,6 +1,24 @@
 name: small_change
 version: 1
 description: 小改动快速路径：需求→开发→验证（3 stage；复审/提交可选）
+family: change
+variant: small
+ladder: L2
+complexity: small
+when_to_use: "2-3 files with a clear requirement: requirement + developer, main CC verify; review optional."
+not_for: "1-file trivial change (single_change) or high-risk multi-file (feature_development)."
+min_roles: 2
+max_roles: 2
+cost_profile:
+  tier: medium
+  notes: "Two role agents; review is optional."
+user_gates:
+  - id: requirement_clarification
+    when: "acceptance criteria or scope is unresolved"
+    blocking: false
+  - id: irreversible_action
+    when: "commit/push/deploy/flash/delete is requested"
+    blocking: true
 stages:
   - id: requirement
     role: requirement

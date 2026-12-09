@@ -1,0 +1,43 @@
+name: single_change
+version: 1
+family: change
+variant: single
+ladder: L1
+complexity: trivial
+description: L1 单角色快速路径：一个清晰改动 + 主 CC verify
+when_to_use: 1-2 files or one symbol; boundary clear; no cross-module design; locally verifiable
+not_for: multi-file/interface/data-flow change, ambiguous scope, irreversible action, independent review required
+min_roles: 1
+max_roles: 1
+cost_profile:
+  tier: low
+  notes: developer hat is cheapest; agent developer costs one sub-CC context
+user_gates:
+  - id: requirement_clarification
+    when: acceptance criteria or scope is unresolved
+    blocking: true
+  - id: irreversible_action
+    when: commit/push/deploy/flash/delete
+    blocking: true
+stages:
+  - id: work
+    role: developer
+    execution: hat
+    gate: required
+    entry: bootstrap done; request is clear and bounded
+    inputs:
+      - vault/projects/<p>/state.yaml
+      - vault/projects/<p>/knowledge/project-model.md
+      - vault/personal/thinking-profile.md
+      - bounded target files
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/change-notes.md
+      - vault/projects/<p>/handoffs/<task>/diff.patch
+    budget:
+      max_tool_calls: 30
+      max_tokens: 120000
+    model_hint: strong
+budgets:
+  max_review_loops: 1
+  max_questions_per_role: 6
+  max_question_rounds: 2

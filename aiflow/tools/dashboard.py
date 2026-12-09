@@ -386,8 +386,13 @@ def build_dashboard(project: str, *, vault_root=None, event_limit: int = 20) -> 
         for e in all_events
         if e.get("event") == "stage_end" and (not active_task or e.get("task_id") == active_task)
     )
+    from aiflow.tools.usage import usage_report
+
+    usage_result = usage_report(project=project, vault_root=vault)
+    usage_data = usage_result.data if usage_result.ok else {"unknown": True}
     return {
         "project": project,
+        "usage": usage_data,
         "phase": proj.get("phase"),
         "role": (state or {}).get("role"),
         "mode": (state or {}).get("mode"),

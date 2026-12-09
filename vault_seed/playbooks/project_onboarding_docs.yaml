@@ -1,6 +1,24 @@
 name: project_onboarding_docs
 version: 2
 description: 只有文档时的项目接管：清点→产品/架构分析→rules→术语→teach-back→记忆
+family: onboard
+variant: docs
+ladder: onboarding
+complexity: ambiguous
+when_to_use: "New company/project with docs but little/no code: inventory, product/architecture, rules, terms, teach-back."
+not_for: "A small code change; use a change playbook."
+min_roles: 1
+max_roles: 1
+cost_profile:
+  tier: medium
+  notes: "Docs analysis; bounded, no full-repo code scan."
+user_gates:
+  - id: environment_facts
+    when: "product/company facts are missing"
+    blocking: false
+  - id: route_choice
+    when: "onboarding is done and the next task is not specified"
+    blocking: false
 stages:
   - id: inventory
     role: project-analyst

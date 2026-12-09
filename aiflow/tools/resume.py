@@ -181,6 +181,17 @@ def _render(data: dict) -> str:
             lines.append(f"  - {label}: {item.get('summary')}")
         lines.append("")
     lines.append(_health_line(data.get("memory_health") or {}))
+    usage = data.get("usage") or {}
+    if usage:
+        totals = usage.get("totals") or {}
+        if usage.get("unknown"):
+            lines.append("usage: unknown (no transcript import)")
+        else:
+            lines.append(
+                f"usage: source={usage.get('source')} "
+                f"total={totals.get('total_tokens', 0)} "
+                f"tool_calls={totals.get('tool_calls', 0)}"
+            )
     lines.append("")
     lines.append("summary:")
     summary = data.get("summary") or ""
@@ -217,8 +228,12 @@ def resume_project(
     project: str,
     *,
     vault_root: str | Path | None = None,
+    data_root: str | Path | None = None,
     limit: int = 8,
 ):
+    # data_root is accepted for CLI consistency with `conductor start`; resume
+    # reads vault/state/memory only and does not need the execution workspace.
+    _ = data_root
     project_dir, err = _project_dir(project, vault_root)
     if err:
         return _failure(err)
@@ -270,8 +285,15 @@ def resume_project(
     else:
         next_action = f"aiflow conductor start --project {project}"
 
+    from aiflow.tools.usage import usage_report
+
+    usage_result = usage_report(
+        project=project, task=task, vault_root=vault_root,
+    )
+    usage_data = usage_result.data if usage_result.ok else {"unknown": True}
     data = {
         "project": project,
+        "usage": usage_data,
         "phase": phase,
         "playbook": playbook,
         "role": role,

@@ -1340,3 +1340,53 @@ def test_stage_budget_acceptance_is_inherited_for_same_task_role(tmp_path):
     assert r.ok, r.to_dict()
     assert r.data["budget_inherited"] is True
     assert any("inherited" in w for w in r.data["warnings"])
+
+
+def test_start_records_route_choice(tmp_path):
+    """ADR-102: the main CC/user choice is recorded; aiflow does not route."""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(
+        profile,
+        data,
+        vault,
+        intent="change",
+        playbook="single_change",
+        quick=True,
+        route_reason="1 file, clear boundary",
+        route_candidates=["single_change", "small_change"],
+        chosen_by="user",
+    )
+    assert r.ok, r.to_dict()
+    assert r.data["route_choice"]["playbook"] == "single_change"
+    assert r.data["route_choice"]["chosen_by"] == "user"
+    assert r.data["route_choice"]["candidates"] == ["single_change", "small_change"]
+
+    lines = (
+        vault / "projects" / "demo" / "events.jsonl"
+    ).read_text(encoding="utf-8").splitlines()
+    events = [json.loads(line) for line in lines]
+    choices = [e for e in events if e["event"] == "route_choice"]
+    assert choices, "route_choice event missing"
+    last = choices[-1]
+    assert last["playbook"] == "single_change"
+    assert last["chosen_by"] == "user"
+    assert last["candidates"] == ["single_change", "small_change"]
+    assert last["reason"] == "1 file, clear boundary"
+
+
+def test_reuse_failure_leaves_no_empty_task(tmp_path):
+    """init_handoff creates the target before the reuse source is validated."""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(
+        profile,
+        data,
+        vault,
+        intent="change",
+        quick=True,
+        task="T-REUSE-BAD",
+        reuse_requirement_from="T-DOES-NOT-EXIST",
+    )
+    assert not r.ok
+    assert not (
+        vault / "projects" / "demo" / "handoffs" / "T-REUSE-BAD"
+    ).exists()

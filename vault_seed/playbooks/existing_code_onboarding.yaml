@@ -1,6 +1,24 @@
 name: existing_code_onboarding
 version: 2
 description: 有代码无需求时的接管：brief/doctor→结构/栈→rules→profile→teach-back→记忆
+family: onboard
+variant: code
+ladder: onboarding
+complexity: ambiguous
+when_to_use: "New codebase with no clear requirements: establish build/run/toolchain/module model before changing code."
+not_for: "A small change on an already onboarded project; use a change playbook."
+min_roles: 1
+max_roles: 1
+cost_profile:
+  tier: medium
+  notes: "Bounded onboarding; avoid full-repo scans."
+user_gates:
+  - id: environment_facts
+    when: "toolchain/board/deploy facts are missing"
+    blocking: false
+  - id: route_choice
+    when: "onboarding is done and the next task is not specified"
+    blocking: false
 stages:
   - id: brief_doctor
     role: conductor

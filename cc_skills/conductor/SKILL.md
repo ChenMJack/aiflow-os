@@ -19,9 +19,20 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 1. 启动 / 恢复
 
-0. **先理解用户目标，不要要求用户背命令**：用户说“帮我分析这个项目 / 设计架构 / 遇到这个 bug”时，先按 `vault/playbooks/` 的紧凑索引（名称/何时用/stage/角色/产物）选路线，再跑 `conductor start`；最多问一句澄清。只有用户明确指定剧本/命令时才照抄。**选择和解释路线是你的职责；aiflow 只提供索引/状态/工具，不做语义路由或角色推荐。**
-   **选路轻量优先**：1–2 文件、边界清楚的小改动优先 `quick_change`（单 stage）或 `small_change`（需求/开发/验证）；不要默认 `feature_development` + 角色。只有多文件/高风险/需要审计，或用户明确要求角色分工时，才走完整角色流程。
-   `quick_change` 完成时用 `stage finish --status done`（无复审）；`small_change` 可用 `ready_for_review`。这样 `resume` 会把已完成任务显示为 `last task (done)`，不会误报 active。
+0. **先理解用户目标，不要要求用户背命令**：用户说“帮我分析这个项目 / 设计架构 / 遇到这个 bug”时，先按 `aiflow playbook list --json` 的紧凑索引（family/variant/ladder/complexity/when_to_use/roles/cost/user_gates）选路线，再跑 `conductor start`；最多问一句澄清。只有用户明确指定剧本/命令时才照抄。**选择和解释路线是你的职责；aiflow 只提供索引/状态/工具，不做语义路由或角色推荐。**
+   **选路面板（ADR-102）**：
+   - **非平凡**（>1 文件 / 需求不清 / 高风险 / 不可逆 / 新项目）必须给 2–3 个候选，用 `AskUserQuestion`；推荐项放第一位，写清角色数、execution、会问什么、成本。
+   - **1 行/极清楚**可自动，但记录 `--chosen-by auto --route-reason "..."`，不要静默。
+   - 选择后：
+     `aiflow conductor start --playbook <canonical> --route-candidate <c1> --route-candidate <c2> --route-reason "..." --chosen-by user|auto|fallback`
+     会写 `route_choice` 事件（candidates/recommended/chosen_by/reason）。
+   - **阶梯**：L0 `quick_change` 只作显式逃生；1–2 文件优先 `single_change`（L1 developer hat）；2–3 文件 `small_change`（L2 requirement + developer）；多文件/高风险 `feature_development` / `feature_development_reviewed`。
+   - **执行形态**：developer 可 hat；requirement/reviewer/architect/debugger/tester 必须 agent；reviewer 永不用 hat 审自己。`execution` 来自 playbook stage/role_plan，不写 `role.yaml`。
+   - **任务优先**：如果用户第一句就是明确改动，`onboard` 后直接
+     `conductor start --intent change --playbook single_change`；bootstrap 会写
+     `knowledge/project-model.md`。不要先跑完整 `existing_code_onboarding`/
+     `project_onboarding_docs`，除非用户要系统性理解项目；1 文件改动不要写 8 个 onboarding handoff。
+   `single_change` 完成时用 `stage finish --status done`；`small_change` 可用 `ready_for_review`。这样 `resume` 会把已完成任务显示为 `last task (done)`，不会误报 active。
    **多轮延续**：同一需求连续多轮（逐轮加固/批量修复）时，用 `conductor start --playbook small_change --reuse-requirement-from <上一轮task>` 复制已批准 requirement 并跳过 requirement stage；不要每轮重复派 requirement 角色。
    **新项目/首次接手**：先跑 **`aiflow onboard <project_dir>`**。一条命令完成
    profile（缺失时自动扫）→ vault attach → roles/playbooks/skills seed，并输出
@@ -32,9 +43,22 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    （绿色纯净版用 `~/aiflow-green/runtime/aiflow` 绝对路径；可加 `--dry-run`）。
    它已完成 profile → brief/doctor/analyze → playbook 选择 → task/handoff/state/events 初始化，并输出 `handoff/<task>/packet.md`。
    **不要再手工重复 brief/doctor/analyze，也不要手工拼 state。**
+
+### 1.0.1 选路面板模板
+
+`AskUserQuestion` 只列 2–3 个候选 + Other，不要列 9 条：
+- **推荐：small_change** — 2 角色（requirement agent + developer hat）；会问 0–2 个阻塞问题；成本 medium；产物 requirement/impact/code-notes。
+- **更轻：single_change** — 1 角色（developer hat）；不问需求；成本 low；产物 change-notes/diff。
+- **更稳：feature_development** — 3 角色（+reviewer agent）；成本 high；适合多文件/高风险。
+
+选完后用 `conductor start --playbook ... --route-candidate ... --chosen-by ...` 记录；不要只口头选。
+
 1. **新会话先跑 `aiflow resume --project <p>`**：一屏给出 state/阶段、summary、
    最近记忆、未闭合问题、下一步与指针；没有 state 时再 `conductor start`。
-   需要细节时读 `packet.md`、`vault/projects/<p>/state.yaml` 与 `vault/playbooks/<name>.yaml`。
+   需要增量时跑 `aiflow resume --project <p> --delta` 或
+   `aiflow brief --project <p> --delta`：只给变更/未知/建议阅读（≤5 文件），
+   不要重扫全仓库。需要细节时读 `packet.md`、`vault/projects/<p>/state.yaml`
+   与 `vault/playbooks/<name>.yaml`。
    **恢复 handoff 时先读 `handoffs/<task>/summary.md`（唯一人工入口）；**
    需要细节再读 architecture/risks/adr/interfaces 等产物。`aiflow handoff list`
    的 `entry` 字段会标出 summary.md。
@@ -121,6 +145,10 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 - 记录 decisions/requirements/code-map/session；不存聊天全文。
 - 写入用 `aiflow project remember --type decision|requirement|session|code-map ...`；
   默认 dry-run，用户确认后加 `--yes`。
+- 会话结束跑
+  `aiflow state update --project <p> --summary "..." --task <t> --stage <s>
+  [--read <file>] [--understood <file>]`；只处理 git 变更文件，≤1 分钟；
+  没有 git 时按 `git_error` 记录，不要假装全量扫描。
 - 每个 stage 结束写 checkpoint；重启后先复述 task/stage/done/todo。
 
 ## 7. 零写入

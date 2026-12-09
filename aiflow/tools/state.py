@@ -96,6 +96,7 @@ def set_state(
     active_stage: str | None = None,
     roles_used: list[str] | None = None,
     docs_paths: list[str] | None = None,
+    bootstrap: dict | None = None,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
@@ -126,6 +127,26 @@ def set_state(
                 f"unknown role(s) in roles_used: {bad}",
                 actions=[f"choose from {ROLES}"],
             )
+    if bootstrap is not None:
+        if not isinstance(bootstrap, dict):
+            return _failure("bootstrap must be an object")
+        status = bootstrap.get("status")
+        if status not in {"pending", "running", "done", "skipped"}:
+            return _failure(f"unknown bootstrap status: {status!r}")
+        mode = bootstrap.get("mode")
+        if mode not in {"docs", "code", "mixed", "unknown"}:
+            return _failure(f"unknown bootstrap mode: {mode!r}")
+        artifacts = bootstrap.get("artifacts")
+        if artifacts is not None and (
+            not isinstance(artifacts, list)
+            or any(not isinstance(a, str) or not a.strip() for a in artifacts)
+        ):
+            return _failure("bootstrap.artifacts must be a list of non-empty strings")
+        open_questions = bootstrap.get("open_questions")
+        if open_questions is not None and (
+            not isinstance(open_questions, int) or open_questions < 0
+        ):
+            return _failure("bootstrap.open_questions must be >= 0")
 
     path, err = _state_path(project, vault_root)
     if err:
@@ -201,6 +222,14 @@ def set_state(
             "to": list(roles_used),
         }
         data["project"]["roles_used"] = list(roles_used)
+    if bootstrap is not None:
+        normalized = dict(bootstrap)
+        if data["project"].get("bootstrap") != normalized:
+            changed["bootstrap"] = {
+                "from": data["project"].get("bootstrap"),
+                "to": normalized,
+            }
+            data["project"]["bootstrap"] = normalized
 
     if not changed:
         return make_success(

@@ -1,6 +1,24 @@
 name: debug_crash
 version: 1
 description: 排错：澄清→证据→假设→修复→build/run→复审→case（Phase 1-2）
+family: debug
+variant: crash
+ladder: L3
+complexity: ambiguous
+when_to_use: "Crash/hang/field failure: collect evidence first (logs/serial/core), form hypotheses, fix, build/verify, review."
+not_for: "A known root cause with a trivial one-file fix; use single_change or small_change."
+min_roles: 3
+max_roles: 3
+cost_profile:
+  tier: high
+  notes: "Evidence gathering and verification dominate cost."
+user_gates:
+  - id: environment_facts
+    when: "logs/board/physical facts are missing"
+    blocking: true
+  - id: irreversible_action
+    when: "flash/deploy/restart is requested"
+    blocking: true
 stages:
   - id: clarify
     role: requirement

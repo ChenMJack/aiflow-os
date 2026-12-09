@@ -7,7 +7,12 @@ from pathlib import Path
 
 import yaml
 
-from aiflow.tools.conductor import conductor_role_end, conductor_role_start
+from aiflow.tools.conductor import (
+    conductor_role_end,
+    conductor_role_start,
+    conductor_stage_finish,
+    conductor_stage_start,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -346,3 +351,144 @@ def test_cli_role_start_and_end(tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert rc == 0 and out["data"]["tool_calls"] == 7
     assert [e["event"] for e in _events(project_dir)] == ["role_start", "role_end"]
+
+
+def test_role_start_hat_developer_returns_skill_content(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "single_change", "work", "developer")
+    r = conductor_role_start(
+        project="proj", stage_id="work", role="developer",
+        execution="hat", reason="1 file, clear", vault_root=vault,
+    )
+    assert r.ok, r.to_dict()
+    assert r.data["execution"] == "hat"
+    assert r.data["planned_execution"] == "hat"
+    assert r.data["agent_type"] == "hat"
+    assert "developer" in (r.data["role_skill_content"] or "").lower()
+    event = _events(project_dir)[-1]
+    assert event["event"] == "role_start"
+    assert event["execution"] == "hat"
+    assert event["reason"] == "1 file, clear"
+
+
+def test_role_start_rejects_hat_for_agent_only_role(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "feature_development", "requirement", "requirement")
+    r = conductor_role_start(
+        project="proj", stage_id="requirement", role="requirement",
+        execution="hat", vault_root=vault,
+    )
+    assert not r.ok
+    assert "agent-only" in r.errors[0].message
+
+
+def test_role_start_rejects_reviewer_hat(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "feature_development", "review", "reviewer")
+    r = conductor_role_start(
+        project="proj", stage_id="review", role="reviewer",
+        execution="hat", vault_root=vault,
+    )
+    assert not r.ok
+    assert "reviewer must run as agent" in r.errors[0].message
+
+
+def test_role_start_execution_mismatch_needs_override(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "single_change", "work", "developer")
+    r = conductor_role_start(
+        project="proj", stage_id="work", role="developer",
+        execution="agent", vault_root=vault,
+    )
+    assert not r.ok
+    assert "does not match planned" in r.errors[0].message
+
+    ok = conductor_role_start(
+        project="proj", stage_id="work", role="developer",
+        execution="agent", allow_execution_override=True,
+        reason="risk needs isolated agent", vault_root=vault,
+    )
+    assert ok.ok, ok.to_dict()
+    assert ok.data["execution"] == "agent"
+
+
+def test_role_end_rejects_stage_mismatch(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "architecture_review", "scope", "architect")
+    r = conductor_role_end(
+        project="proj", stage_id="scope", role="reviewer", vault_root=vault,
+    )
+    assert not r.ok
+    assert "does not match" in r.errors[0].message
+
+
+def _prepare_l1(tmp_path: Path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "single_change", "work", "developer")
+    started = conductor_stage_start(
+        project="proj", stage_id="work", vault_root=vault,
+    )
+    assert started.ok, started.to_dict()
+    notes = project_dir / "handoffs" / "T-1" / "change-notes.md"
+    notes.write_text(
+        notes.read_text(encoding="utf-8").replace(
+            "Created by `aiflow conductor stage start`.",
+            "## Change notes\n\n- real change: verified",
+        ),
+        encoding="utf-8",
+    )
+    return vault, project_dir
+
+
+def test_stage_finish_requires_role_lifecycle_for_l1(tmp_path):
+    vault, _project_dir = _prepare_l1(tmp_path)
+    f = conductor_stage_finish(
+        project="proj", stage_id="work", status="done", vault_root=vault,
+    )
+    assert not f.ok
+    assert "role lifecycle missing" in f.errors[0].message
+
+
+def test_stage_finish_l1_role_lifecycle_and_adherence(tmp_path):
+    vault, project_dir = _prepare_l1(tmp_path)
+    assert conductor_role_start(
+        project="proj", stage_id="work", role="developer",
+        execution="hat", vault_root=vault,
+    ).ok
+    assert conductor_role_end(
+        project="proj", stage_id="work", role="developer",
+        status="done", vault_root=vault,
+    ).ok
+    f = conductor_stage_finish(
+        project="proj", stage_id="work", status="done", vault_root=vault,
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["adherence"]["ok"] is True
+    assert f.data["execution"] == "hat"
+    stage_end = [e for e in _events(project_dir) if e["event"] == "stage_end"][-1]
+    assert stage_end["adherence"]["strict"] is True
+    assert stage_end["execution"] == "hat"
+
+
+def test_stage_finish_l1_lean_escape(tmp_path):
+    vault, project_dir = _prepare_l1(tmp_path)
+    f = conductor_stage_finish(
+        project="proj", stage_id="work", status="done",
+        lean_escape=True, lean_reason="one-line emergency",
+        vault_root=vault,
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["lean_escape"] is True
+    escapes = [e for e in _events(project_dir) if e["event"] == "lean_escape"]
+    assert escapes and escapes[-1]["reason"] == "one-line emergency"
+    assert escapes[-1]["approved_by"] == "user"
+
+
+def test_stage_finish_lean_escape_requires_reason(tmp_path):
+    vault, _project_dir = _prepare_l1(tmp_path)
+    f = conductor_stage_finish(
+        project="proj", stage_id="work", status="done",
+        lean_escape=True, vault_root=vault,
+    )
+    assert not f.ok
+    assert "requires --lean-reason" in f.errors[0].message

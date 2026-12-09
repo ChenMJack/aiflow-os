@@ -98,6 +98,9 @@ def start_project(
     active_task = str(project_state.get("active_task") or "").strip()
     active_stage = str(project_state.get("active_stage") or "").strip()
     playbook = str(project_state.get("playbook") or "").strip()
+    bootstrap = project_state.get("bootstrap")
+    if not isinstance(bootstrap, dict):
+        bootstrap = {}
 
     next_actions = [
         f"aiflow conductor start --project {project_name} --intent onboard "
@@ -121,6 +124,8 @@ def start_project(
             "active_task": active_task,
             "active_stage": active_stage,
             "playbook": playbook,
+            "bootstrap": bootstrap.get("status") or "pending",
+            "bootstrap_artifacts": bootstrap.get("artifacts") or [],
             "next_actions": next_actions,
             "note": (
                 "项目已就绪；不要读 aiflow 源码或猜环境变量。"

@@ -31,7 +31,14 @@ from aiflow.core.result import make_failure, make_success
 from aiflow.core.textio import normalize_newlines, write_text_lf
 from aiflow.core.role_guard import check_action, load_role
 from aiflow.core.schema_lite import validate as validate_schema
-from aiflow.core.vault_schema import INDUSTRIES, MODES, PROJECT_NAME_RE, ROLES
+from aiflow.core.vault_schema import (
+    AGENT_ONLY,
+    HAT_ELIGIBLE,
+    INDUSTRIES,
+    MODES,
+    PROJECT_NAME_RE,
+    ROLES,
+)
 from aiflow.core.vault_seed import ensure_vault_seeded, seed_source_dir
 from aiflow.doctor.checks import run_doctor
 from aiflow.tools.brief import brief
@@ -180,6 +187,82 @@ def _roles_from_events(project_dir: Path) -> list[str]:
     return roles
 
 
+def _last_role_start(
+    project_dir: Path, task: str, stage_id: str, role: str,
+) -> dict | None:
+    """Return the most recent matching role_start, or None."""
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if (
+            isinstance(row, dict)
+            and row.get("event") == "role_start"
+            and str(row.get("task_id") or "") == task
+            and str(row.get("stage") or "") == stage_id
+            and str(row.get("role") or "") == role
+        ):
+            return row
+    return None
+
+
+def _last_role_end(
+    project_dir: Path, task: str, stage_id: str, role: str,
+) -> dict | None:
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if (
+            isinstance(row, dict)
+            and row.get("event") == "role_end"
+            and str(row.get("task_id") or "") == task
+            and str(row.get("stage") or "") == stage_id
+            and str(row.get("role") or "") == role
+        ):
+            return row
+    return None
+
+
+def _stage_skipped(project_dir: Path, task: str, stage_id: str) -> bool:
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return False
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if (
+            isinstance(row, dict)
+            and row.get("event") == "stage_skipped"
+            and str(row.get("task_id") or "") == task
+            and str(row.get("stage") or "") == stage_id
+        ):
+            return True
+    return False
+
+
 def _load_playbook(name: str, vault: Path) -> tuple[dict | None, str | None]:
     if not _PLAYBOOK_RE.fullmatch(name or ""):
         return None, f"invalid playbook name: {name!r}"
@@ -287,6 +370,14 @@ def _render_packet(
             lines.append(
                 "- note: phase=`requirement` 可能是旧版本/attach 遗留，"
                 "不是 architecture_review 的 stage。"
+            )
+        boot = p.get("bootstrap")
+        if isinstance(boot, dict) and boot:
+            lines.append(
+                f"- bootstrap: status=`{boot.get('status')}` "
+                f"mode=`{boot.get('mode')}` "
+                f"artifacts={boot.get('artifacts') or []} "
+                f"open_questions={boot.get('open_questions') or 0}"
             )
     lines += ["", "## 项目快照（已由 brief/doctor/analyze 生成，不要重复跑）", ""]
     if brief_data:
@@ -538,6 +629,52 @@ def _stage_complete(project_dir: Path, task: str, stage: dict) -> bool:
             if fm.get("status") in {"draft", "needs_user_answers", "changes_requested", "blocked"}:
                 return False
     return True
+
+
+def _predecessor_errors(
+    pb: dict, project_dir: Path, task: str, stage_id: str,
+) -> list[str]:
+    """Predecessor outputs must exist and not be draft/changes_requested.
+
+    Optional/skip_if_clear predecessors may be skipped when a `stage_skipped`
+    event exists for the task+stage.
+    """
+    stages = [s for s in pb.get("stages") or [] if isinstance(s, dict)]
+    ids = [str(s.get("id") or "") for s in stages]
+    if stage_id not in ids:
+        return []
+    idx = ids.index(stage_id)
+    errors: list[str] = []
+    incomplete = {"draft", "needs_user_answers", "changes_requested", "blocked"}
+    for stage in stages[:idx]:
+        sid = str(stage.get("id") or "")
+        gate = str(stage.get("gate") or "required")
+        if gate in {"optional", "skip_if_clear"} and _stage_skipped(
+            project_dir, task, sid
+        ):
+            continue
+        for path in _stage_output_paths(project_dir, task, stage):
+            if not path.is_file():
+                errors.append(f"predecessor {sid!r}: missing {path.name}")
+                continue
+            if path.suffix.lower() != ".md":
+                continue
+            try:
+                fm, _body = _frontmatter(path.read_text(encoding="utf-8"))
+            except OSError:
+                errors.append(f"predecessor {sid!r}: cannot read {path.name}")
+                continue
+            if not fm:
+                errors.append(
+                    f"predecessor {sid!r}: {path.name}: missing frontmatter"
+                )
+                continue
+            status = fm.get("status")
+            if status in incomplete:
+                errors.append(
+                    f"predecessor {sid!r}: {path.name}: status {status!r} is not complete"
+                )
+    return errors
 
 
 def _next_stage(
@@ -986,6 +1123,9 @@ def conductor_stage_finish(
     allow_loop: bool = False,
     report: str | None = None,
     repair_frontmatter: bool = False,
+    lean_escape: bool = False,
+    lean_reason: str | None = None,
+    allow_skip_role: bool = False,
 ):
     """校验 stage 产物 frontmatter，更新状态，追加 stage_end。
 
@@ -1025,6 +1165,99 @@ def conductor_stage_finish(
     if not task_id:
         return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
     project_dir = _project_dir(vault, project)
+
+    # ADR-102 adherence: predecessor completeness + current role lifecycle.
+    role = str(stage.get("role") or "conductor")
+    ladder = str(pb.get("ladder") or "")
+    if lean_escape:
+        if not (lean_reason or "").strip():
+            return _failure("--lean-escape requires --lean-reason '...'")
+        if ladder not in {"L0", "L1"} and not allow_skip_role:
+            return _failure(
+                "lean_escape is only allowed for L0/L1 or with --allow-skip-role "
+                f"(ladder={ladder!r})",
+            )
+    strict_adherence = bool(stage.get("execution"))
+    predecessor_errors = _predecessor_errors(pb, project_dir, task_id, stage_id)
+    pre_warnings: list[str] = []
+    missing_roles: list[str] = []
+    role_start_row = None
+    role_end_row = None
+    require_lifecycle = strict_adherence and role != "conductor"
+    if role != "conductor":
+        role_start_row = _last_role_start(project_dir, task_id, stage_id, role)
+        role_end_row = _last_role_end(project_dir, task_id, stage_id, role)
+        if require_lifecycle and not (role_start_row and role_end_row):
+            missing_roles.append(role)
+    if not lean_escape:
+        if predecessor_errors and strict_adherence:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{"type": "contract", "message": e} for e in predecessor_errors],
+                next_actions=[
+                    "finish the predecessor stage(s), or pass --lean-escape "
+                    "--lean-reason '...' with explicit approval",
+                ],
+                data={"stage": stage_id, "predecessors": predecessor_errors},
+            )
+        if predecessor_errors and not strict_adherence:
+            pre_warnings.append(
+                "predecessor issues (legacy stage without execution metadata; "
+                "not enforced): " + "; ".join(predecessor_errors)
+            )
+        if missing_roles:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{
+                    "type": "contract",
+                    "message": (
+                        f"role lifecycle missing for {missing_roles!r}; "
+                        "run conductor role start/end first"
+                    ),
+                }],
+                next_actions=[
+                    f"aiflow conductor role start --project {project} --stage {stage_id} --role {role}",
+                    f"aiflow conductor role end --project {project} --stage {stage_id} --role {role} --status done",
+                    "or pass --lean-escape --lean-reason '...' for an explicit L0/L1 escape",
+                ],
+                data={"stage": stage_id, "missing_roles": missing_roles},
+            )
+    if role_start_row:
+        planned_execution = str(
+            stage.get("execution") or role_start_row.get("planned_execution") or ""
+        )
+        actual_execution = str(role_start_row.get("execution") or "")
+        if planned_execution and actual_execution and planned_execution != actual_execution:
+            return make_failure(
+                TOOL_NAME,
+                errors=[{
+                    "type": "contract",
+                    "message": (
+                        f"execution {actual_execution!r} does not match planned "
+                        f"{planned_execution!r} for stage {stage_id!r}"
+                    ),
+                }],
+                data={
+                    "stage": stage_id,
+                    "planned_execution": planned_execution,
+                    "execution": actual_execution,
+                },
+            )
+    if role == "reviewer":
+        reviewer_execution = str((role_start_row or {}).get("execution") or "")
+        if reviewer_execution == "hat":
+            return _failure(
+                "reviewer must run as agent; a reviewer hat would review its own work"
+            )
+    adherence = {
+        "ok": not missing_roles and (not predecessor_errors or not strict_adherence),
+        "strict": strict_adherence,
+        "missing_roles": missing_roles,
+        "predecessor_errors": predecessor_errors,
+        "lean_escape": bool(lean_escape),
+        "lean_reason": lean_reason or "",
+    }
+
     files = _stage_output_paths(project_dir, task_id, stage)
     missing = [str(p) for p in files if not p.is_file()]
     if missing:
@@ -1263,7 +1496,12 @@ def conductor_stage_finish(
             else:
                 _write_handoff(path, payload, body)
 
-    warnings: list[str] = list(notes)
+    warnings: list[str] = list(notes) + pre_warnings
+    if lean_escape:
+        warnings.append(
+            f"lean_escape recorded: {lean_reason or '(no reason)'}; "
+            "predecessor/role lifecycle checks skipped"
+        )
     accept_how = (
         "inherited from an earlier stage for this task+role"
         if budget_inherited
@@ -1310,6 +1548,18 @@ def conductor_stage_finish(
                 )
         except Exception as e:  # noqa: BLE001 - candidate generation must not break a stage
             warnings.append(f"memory candidates skipped: {e}")
+    if not dry_run and lean_escape:
+        _append_event(project_dir, {
+            "ts": _now(),
+            "task_id": task_id,
+            "stage": stage_id,
+            "role": role,
+            "event": "lean_escape",
+            "reason": lean_reason or "",
+            "approved_by": "policy" if allow_skip_role else "user",
+            "missing_roles": missing_roles,
+            "predecessor_errors": predecessor_errors,
+        })
     if not dry_run:
         _append_event(project_dir, {
             "ts": _now(),
@@ -1319,6 +1569,14 @@ def conductor_stage_finish(
             "event": "stage_end",
             "playbook": pb_name,
             "status": status,
+            "execution": str(
+                stage.get("execution")
+                or ("conductor" if role == "conductor" else "agent")
+            ),
+            "adherence": adherence,
+            "planned_roles": _roles_from_playbook(pb)[1],
+            "observed_roles": _roles_from_events(project_dir),
+            "tokens_source": "manual" if tokens_value is not None else "unknown",
             "evidence_refs": list(evidence or []),
             "artifacts": artifacts,
             "tool_calls": tool_calls,
@@ -1430,6 +1688,13 @@ def conductor_stage_finish(
             "task": task_id,
             "stage": stage_id,
             "status": status,
+            "execution": str(
+                stage.get("execution")
+                or ("conductor" if role == "conductor" else "agent")
+            ),
+            "adherence": adherence,
+            "lean_escape": bool(lean_escape),
+            "tokens_source": "manual" if tokens_value is not None else "unknown",
             "files": updated,
             "next_stage": next_stage,
             "artifacts": artifacts,
@@ -1507,6 +1772,9 @@ def conductor_role_start(
     task: str | None = None,
     tools: list[str] | None = None,
     allow_hat: bool = False,
+    execution: str | None = None,
+    reason: str | None = None,
+    allow_execution_override: bool = False,
     vault_root: str | Path | None = None,
     dry_run: bool = False,
 ):
@@ -1531,6 +1799,44 @@ def conductor_role_start(
         )
     assert role_data is not None
     stage_role = str((stage or {}).get("role") or "")
+    stage_execution = str((stage or {}).get("execution") or (
+        "conductor" if stage_role == "conductor" else "agent"
+    ))
+    execution = str(execution or stage_execution)
+    if execution not in {"hat", "agent"}:
+        return _failure(
+            f"invalid execution for role start: {execution!r} (choose hat or agent)",
+            actions=["conductor stages are executed by the main CC; do not role start them"],
+        )
+    if role == "reviewer" and execution != "agent":
+        return _failure(
+            "reviewer must run as agent; a reviewer hat would review its own work",
+        )
+    if execution == "hat" and role not in HAT_ELIGIBLE:
+        return _failure(
+            f"role {role!r} is agent-only; hat is allowed only for {sorted(HAT_ELIGIBLE)}",
+            actions=["rerun with --execution agent"],
+        )
+    if execution != stage_execution and not allow_execution_override:
+        return make_failure(
+            TOOL_NAME,
+            errors=[{
+                "type": "contract",
+                "message": (
+                    f"execution {execution!r} does not match planned "
+                    f"{stage_execution!r} for stage {stage_id!r}"
+                ),
+            }],
+            next_actions=[
+                "dispatch the planned execution, or rerun with "
+                "--allow-execution-override --reason '...'",
+            ],
+            data={
+                "stage": stage_id,
+                "planned_execution": stage_execution,
+                "execution": execution,
+            },
+        )
     if stage_role and stage_role != role and not allow_hat:
         return make_failure(
             TOOL_NAME,
@@ -1594,6 +1900,7 @@ def conductor_role_start(
     # 否则只能靠 role.yaml 的契约字段临时拼 prompt。
     role_skill_path = vault / "roles" / role / "SKILL.md"
     role_skill = None
+    role_skill_content: str | None = None
     if role_skill_path.is_file():
         role_skill = {
             "name": f"role/{role}",
@@ -1602,10 +1909,17 @@ def conductor_role_start(
         }
         skill_names.append(role_skill["name"])
         skill_paths.append(role_skill["path"])
+        if execution == "hat":
+            role_skill_content = role_skill_path.read_text(
+                encoding="utf-8", errors="replace"
+            )
     warnings.extend(skill_r.warnings)
     read_only = bool(role_data.get("read_only"))
     tools_whitelist = role_data.get("tools")
-    if read_only or (
+    if execution == "hat":
+        agent_type = "hat"
+        warnings.append(f"role {role!r} runs as a main-CC hat; no sub-agent")
+    elif read_only or (
         tools_whitelist is not None and set(tools_whitelist) <= {"read", "grep"}
     ):
         agent_type = "Explore"
@@ -1635,6 +1949,8 @@ def conductor_role_start(
         "model_hint": model_hint,
         "model_by_mode": model_by_mode,
         "agent_type": agent_type,
+        "execution": execution,
+        "planned_execution": stage_execution,
         "skill_paths": skill_paths,
         "role_skill": role_skill,
     }
@@ -1650,6 +1966,9 @@ def conductor_role_start(
         "agent_type": agent_type,
         "mode": stage_mode,
         "stage_role": stage_role,
+        "execution": execution,
+        "planned_execution": stage_execution,
+        "reason": reason or "",
         "declared_tools": declared_tools,
         "allow_hat": bool(allow_hat),
     }
@@ -1670,6 +1989,10 @@ def conductor_role_start(
             "skill_paths": skill_paths,
             "role_skill": role_skill,
             "agent_type": agent_type,
+            "execution": execution,
+            "planned_execution": stage_execution,
+            "role_skill_content": role_skill_content,
+            "reason": reason or "",
             "declared_tools": declared_tools,
             "role_contract": role_contract,
             "path": str(project_dir / "events.jsonl"),
@@ -1704,6 +2027,32 @@ def conductor_role_end(
     if err:
         return _failure(err)
     vault = _vault_root(vault_root)
+    stage_role = str((stage or {}).get("role") or "")
+    start_row = _last_role_start(project_dir, task_id, stage_id, role)
+    execution = str((start_row or {}).get("execution") or (
+        (stage or {}).get("execution")
+        or ("conductor" if stage_role == "conductor" else "agent")
+    ))
+    matches_stage_role = (not stage_role) or (stage_role == role)
+    if not matches_stage_role and not (start_row and start_row.get("allow_hat")):
+        return make_failure(
+            TOOL_NAME,
+            errors=[{
+                "type": "contract",
+                "message": (
+                    f"role {role!r} does not match stage {stage_id!r} "
+                    f"role {stage_role!r}"
+                ),
+            }],
+            next_actions=[
+                "record role_end for the stage role, or use an explicit hat at role start",
+            ],
+            data={"stage": stage_id, "stage_role": stage_role, "role": role},
+        )
+    if role == "reviewer" and execution != "agent":
+        return _failure(
+            "reviewer must run as agent; a reviewer hat would review its own work",
+        )
     if not dry_run:
         from aiflow.core import session_lock
         session_lock.heartbeat(vault, project)
@@ -1722,6 +2071,9 @@ def conductor_role_end(
         "role": role,
         "event": "role_end",
         "status": status,
+        "execution": execution,
+        "stage_role": stage_role,
+        "matches_stage_role": matches_stage_role,
         "tool_calls": int(tool_calls) if tool_calls is not None else None,
         "artifacts": list(artifacts or []),
         "report": report,
@@ -1740,6 +2092,9 @@ def conductor_role_end(
             "stage": stage_id,
             "role": role,
             "status": status,
+            "execution": execution,
+            "stage_role": stage_role,
+            "matches_stage_role": matches_stage_role,
             "tool_calls": row["tool_calls"],
             "artifacts": row["artifacts"],
             "report": report,
@@ -2303,6 +2658,9 @@ def conductor_start(
     attach: bool = True,
     dry_run: bool = False,
     reuse_requirement_from: str | None = None,
+    route_reason: str | None = None,
+    route_candidates: list[str] | None = None,
+    chosen_by: str | None = None,
 ):
     """一键进入 conductor 流程；返回 packet 与初始化结果。"""
     # 只有显式传参才覆盖已 attach 项目的 state；省略时保留原值。
@@ -2510,6 +2868,13 @@ def conductor_start(
     assert pb is not None
     first_role, planned_roles = _roles_from_playbook(pb)
 
+    # ADR-102: route choice audit. aiflow only records; the main CC/user chooses.
+    candidates = [str(c).strip() for c in (route_candidates or []) if str(c).strip()]
+    if playbook_name not in candidates:
+        candidates.insert(0, playbook_name)
+    if chosen_by not in {"user", "auto", "fallback"}:
+        chosen_by = "user" if (playbook or quick) else "fallback"
+
     # 5) task / handoff
     task_id = (task or "").strip()
     if task_id:
@@ -2532,6 +2897,8 @@ def conductor_start(
             active if (active and same_playbook and not active_done)
             else _unique_task_id(intent, project_dir)
         )
+    task_dir = project_dir / "handoffs" / task_id
+    task_dir_existed = task_dir.is_dir()
     if not dry_run:
         hr = init_handoff(project_name, task_id, vault_root=vault)
         if not hr.ok:
@@ -2560,6 +2927,16 @@ def conductor_start(
             )
             reuse_warnings.extend(rw)
             if re:
+                if not dry_run and not task_dir_existed:
+                    # init_handoff created a task dir before the reuse source was
+                    # validated; do not leave an empty half-task behind.
+                    try:
+                        for item in task_dir.iterdir():
+                            if item.is_file() or item.is_symlink():
+                                item.unlink()
+                        task_dir.rmdir()
+                    except OSError:
+                        pass
                 return _failure(
                     re[0],
                     actions=[
@@ -2595,6 +2972,41 @@ def conductor_start(
     phase_arg: str | None = None
     warnings: list[str] = list(seed_warnings)
     warnings.extend(reuse_warnings)
+
+    # ADR-102 Phase 3: implicit, bounded, phase-neutral project bootstrap.
+    bootstrap_info: dict | None = None
+    try:
+        from aiflow.tools.bootstrap import bootstrap_project
+
+        br = bootstrap_project(
+            project_name,
+            project_dir=project_dir,
+            profile_path=pp,
+            state=state or {},
+            vault=vault,
+            brief_data=brief_data,
+            doctor_data=doctor_data,
+            analyze_data=analyze_data,
+            dry_run=dry_run,
+        )
+        if br.ok:
+            bootstrap_info = br.data
+            if not dry_run and state is not None:
+                state.setdefault("project", {})["bootstrap"] = {
+                    "status": br.data.get("status"),
+                    "mode": br.data.get("mode"),
+                    "at": br.data.get("at"),
+                    "artifacts": br.data.get("artifacts") or [],
+                    "open_questions": br.data.get("open_questions") or 0,
+                }
+        else:
+            warnings.append(
+                "bootstrap skipped: "
+                + (br.errors[0].message if br.errors else "unknown error")
+            )
+    except Exception as e:  # noqa: BLE001 - bootstrap must not block the task
+        warnings.append(f"bootstrap skipped: {e}")
+
     auto_align_name = (
         bool(project)
         and project_name != prof.name
@@ -2696,6 +3108,21 @@ def conductor_start(
             "to": effective_phase,
             "playbook": playbook_name,
         })
+        _append_event(project_dir, {
+            "ts": _now(),
+            "task_id": task_id,
+            "stage": effective_phase,
+            "role": first_role,
+            "event": "route_choice",
+            "playbook": playbook_name,
+            "family": pb.get("family"),
+            "variant": pb.get("variant"),
+            "ladder": pb.get("ladder"),
+            "candidates": candidates,
+            "recommended": candidates[0],
+            "chosen_by": chosen_by,
+            "reason": route_reason or "",
+        })
 
     # 8) packet（先用更新后的 state 视图，避免显示旧 phase/active_task）
     if state is not None:
@@ -2757,6 +3184,16 @@ def conductor_start(
             "project": project_name,
             "task": task_id,
             "playbook": playbook_name,
+            "route_choice": {
+                "playbook": playbook_name,
+                "family": pb.get("family"),
+                "variant": pb.get("variant"),
+                "ladder": pb.get("ladder"),
+                "candidates": candidates,
+                "recommended": candidates[0],
+                "chosen_by": chosen_by,
+                "reason": route_reason or "",
+            },
             "phase": phase_arg or old_phase,
             "role": first_role,
             "active_stage": active_stage_id,
@@ -2770,6 +3207,7 @@ def conductor_start(
             "analyze": analyze_data or {},
             "changed": changed,
             "warnings": warnings,
+            "bootstrap": bootstrap_info,
             "seed": seed_result,
             "ui": ui_info,
             "quick": quick,

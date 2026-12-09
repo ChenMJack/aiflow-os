@@ -891,4 +891,37 @@
 
 ---
 
-_最后更新：2026-12-09｜ADR-098（reset）、ADR-099（窄侧车）、ADR-100（窄 thesis FAIL）、ADR-101（lean + 连续性 state + 文档收敛）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-102：角色阶梯 + 剧本 family/variant + 真实计量（2026-12-09）
+
+- **背景**：
+  - 用户 2026-12-09 完整重述理想 + 四次面板确认：**跨公司连续性是前提；角色始终存在、按剧本缩放；成本是“前期高→中期持平/略低→后期低”的曲线；理解/成长是后续 skill 层。**
+  - L1 执行按角色类型混合：developer/change 可 hat；requirement/reviewer/architect/debugger/tester 用 agent；reviewer 不 hat 自己。
+  - 非平凡任务给剧本/角色计划面板；1 行/极清楚可自动但记录。
+  - 代码核实：`conductor role start` 只记录/返回 contract，不开子 agent；无正式 hat；playbook schema 严格；阶梯缺 L1；`stage finish` 不校验前序/`role_start`；token 手填。
+  - 只读审计：real vault 正确；repo vault 10 个只读角色缺 `read_only`，developer 30 vs seed 120；`debugger` 枚举存在但无目录。
+
+- **决策**：
+  1. **产品模型**：连续性前提；角色始终有（默认 = 最小角色计划）；L0–L4 阶梯；L1 hybrid；reviewer 永远 agent；L0 仅显式 escape。
+  2. **角色 = 契约 + SKILL + artifact**；`execution: hat|agent|chain` 是 playbook stage 属性，不写 `role.yaml`；conductor policy 强制 `HAT_ELIGIBLE`/`AGENT_ONLY`。
+  3. **剧本 family+variant**：保留现有 9 条文件名；新增 `single_change`；字段加在 `stages[]`（`execution/gate/inputs/budget/model_hint`），`role_plan` 只做 show/list 派生投影；合并在最后用 `deprecated/replaced_by`。
+  4. **选择**：主 CC 读紧凑索引，给 2–3 候选，非平凡用 `AskUserQuestion`；aiflow 只提供索引/状态，不做语义路由；记录 `route_choice`（candidates/recommended/chosen_by/reason）。
+  5. **Bootstrap**：`conductor start` 内隐式、幂等、phase-neutral；第一次开发/测试/查 bug 也先做有界项目初处理。
+  6. **Adherence**：`role_start`/`role_end` + artifact；`stage finish` 校验前序 stage 和 planned role lifecycle；跳过必须 `lean_escape`；reviewer 独立。
+  7. **Usage**：A/B 用离线 transcript import；日常不测；manual `--tokens` 标 unknown/manual，不作结论。
+  8. **Phase 0 已完成**：repo vault 10 个角色补 `read_only`，developer 30→120；备份 `.bak-20261209`；`role validate` 全绿；real vault 未动。
+
+- **否决**：
+  - 0 角色默认（`quick_change` 作为默认）；12 角色全默认；通用 workflow DSL/执行器；aiflow 语义路由；主 CC 自动 spawn 子 agent；手填 token 做结论；重写 runtime；新增 `debugger` 角色（debug 用 developer）。
+
+- **后果**：
+  - 后续 Phase 1 schema/metadata/L1；Phase 2 execution/adherence；Phase 3 bootstrap；Phase 4 usage；Phase 5 consolidation。
+  - `quick_change` 保留为 L0 escape，不作为默认；`debug_crash` 用 developer；`_roles_from_playbook` 的 conductor-first 回退要修。
+  - 文档：本 ADR + `docs/analysis/VISION_RECALIBRATION_2026-12-09.md` + plan 文件；不再新增分析稿。
+
+- **复评**：2026-12-23 或 3 次真实会话后；看角色阶梯是否让第 2–3 次会话少重复读/少重问、成本曲线是否“前期高→后期低”、reviewer 是否捕获问题；不达标按 `THESIS.md` §6 收缩。
+
+- **证据**：`docs/analysis/VISION_RECALIBRATION_2026-12-09.md`；`aiflow/tools/conductor.py:1502/1682/1019-1035`；`docs/schema/playbook.schema.yaml`；只读审计（repo vault vs seed）；`runtime/aiflow role validate` ok。
+
+---
+
+_最后更新：2026-12-09｜ADR-098（reset）、ADR-099（窄侧车）、ADR-100（窄 thesis FAIL）、ADR-101（lean + 连续性 state + 文档收敛）、ADR-102（角色阶梯/剧本 family/真实计量）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
