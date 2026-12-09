@@ -14,6 +14,7 @@
 5. `ARCHITECTURE.md`（六层/红线）
 
 读完写 5 行：`serves / goal / hypothesis / pass-fail / not doing`；写不出来先问，不开工。
+**当前唯一验证**：`docs/SIDECAR_PILOT.md`（D8007 A/B 三会话）；验证前不加功能。
 
 ## 1. 会话纪律（摘要）
 

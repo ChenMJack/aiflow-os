@@ -65,8 +65,8 @@ AGENTS.md/CLAUDE.md”的多会话价值；验证前停止新增功能。**
 
 ## 3. 下一步
 
-1. 按 `docs/SCENARIOS.md` 选一个真实嵌入式项目，连续 2–3 次会话对照
-   **CC + 原生 auto memory + 好的 AGENTS.md/CLAUDE.md**（不是裸 CC）；
+1. 按 **`docs/SIDECAR_PILOT.md`** 跑 D8007 A/B 三会话（S1/S2/S3）；
+   对照 **CC + 原生 auto memory + 好的 AGENTS.md/CLAUDE.md**（不是裸 CC）；
    记录恢复时间/重复提问/重复读文件/累计 token/calls/质量/零写入。
 2. 通过 → 只保留侧车能力继续；不通过 → 按 `THESIS.md` §6 冻结。
 3. 仅修阻断性问题：usage 统计、quick 入口检查、Windows 复跑、release 重建。

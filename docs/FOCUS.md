@@ -45,10 +45,10 @@
 
 ### 下一步（按顺序）
 
-1. 文档 reset（THESIS/SCENARIOS/SESSION_CONTRACT/FOCUS/ARCHITECTURE/STATUS/BACKLOG）；
-2. 选一个真实项目（Tool 或公司项目）做 2–3 次会话对照；
-3. 记录四指标 + 累计 token/calls + 质量；
-4. 通过则继续侧车方向；不通过则冻结。
+1. ✅ 文档 reset（THESIS/SCENARIOS/SESSION_CONTRACT/FOCUS/ARCHITECTURE/STATUS/BACKLOG）。
+2. 按 **`docs/SIDECAR_PILOT.md`** 跑 D8007 A/B 三会话（S1 改动、S2 恢复复查、S3 配方复用）。
+3. 记录四指标 + 累计 token/calls + 质量；外部统计 usage。
+4. 通过则继续侧车方向；不通过则按 THESIS §6 冻结。
 
 ### 复查
 

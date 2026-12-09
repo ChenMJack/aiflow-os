@@ -21,6 +21,7 @@
 
 | 你要做什么 | 查 |
 |---|---|
+| 当前验证/pilot | `docs/SIDECAR_PILOT.md`（D8007 A/B 三会话） |
 | 安装/换机器/绿色纯净版 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
 | 新项目接手 | `docs/ONBOARDING.md`、`SCENARIOS.md` §2 |
 | 构建/运行/部署/调试/RAG | `docs/PROFILES.md`、`docs/OPERATIONS.md`、`docs/EVIDENCE_AND_RAG.md` |
