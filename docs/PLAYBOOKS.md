@@ -1,5 +1,8 @@
 # 剧本（Playbooks）：建议的流程，不是执行器
 
+> **Reference，非路线**：基础 3 模式见 `docs/SCENARIOS.md`；playbook 是可选检查清单，
+> 不按“剧本数量”扩张。当前目标见 `docs/FOCUS.md`。
+
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-03
 > **`vault/playbooks/` 已有 9 条剧本（均通过 validate）；第一批 5 条 + `architecture_review` + `feature_development_reviewed` + `small_change` + `quick_change` 均已落地。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`

@@ -1,5 +1,8 @@
 # 角色系统：契约、执行、评估
 
+> **Reference，非路线**：角色是可选能力，按风险启用；不要按“角色数量”扩张。
+> 当前产品目标见 `docs/THESIS.md`、`docs/SCENARIOS.md`、`docs/FOCUS.md`。
+
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-03
 > **`vault/roles/` 已有 12 个角色（role.yaml + SKILL.md + evals）；Phase 1 的 4 个核心角色已全部落地。** `cc_skills/roles/*` 仍是旧薄视角（见 `STATUS.md` §0）。
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`

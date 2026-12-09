@@ -1,6 +1,9 @@
 # UI 工作台与角色工作流可视化
 
-> 层级：L2 操作｜状态：✅ P0-P4 已实现（2026-12-03）；残项见 `docs/STATUS.md` §5｜上位：`docs/BLUEPRINT.md`、`ARCHITECTURE.md`、`docs/DECISIONS.md`
+> **Reference，非路线**：只读看板够用；原生表单/深链等按真实摩擦再做。
+> 当前目标见 `docs/FOCUS.md`，不要为 UI 扩平台。
+
+> 层级：L2 操作｜状态：✅ P0-P4 已实现（2026-12-03）；残项见 `docs/STATUS.md`｜上位：`ARCHITECTURE.md`
 > 目的：把“主 CC 在 VS Code 里执行剧本”和“UI 里看当前角色/产物、轮次结束后改角色/剧本”合成一个可持续演进的形态。
 
 ---

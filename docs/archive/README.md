@@ -72,6 +72,7 @@ Phase 计划/报告与 P4-* 功能报告：
 | `ROUNDS.md` | 旧轮次快照 |
 | `OFFLINE_AUDIT.md` | venv/wheels 离线审计历史（2026-12-04 起已删除该路线） |
 | `IDEAS_PRE_V4.md` | 旧想法缓冲区（已并入 `docs/FUTURE_BACKLOG.md` 附录） |
+| `2026-12-09-reset/` | 产品 reset 前的 WHAT_IT_IS/BLUEPRINT/EVOLUTION/PERSONAL_USE_SPEC/CONVERSATION_RULES/FUTURE_BACKLOG/READING_MAP/STATUS/ARCHITECTURE 原文（只作历史） |
 
 ---
 

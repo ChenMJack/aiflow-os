@@ -1,5 +1,8 @@
 # 证据、Case File、RAG 与数据：让 CC 基于事实说话
 
+> **Reference，非路线**：RAG 是 opt-in 补充，不是平台目标；记忆/检索以
+> `docs/VAULT.md` 与 `THESIS.md` 为准。
+
 > 📋 层级：L1 数据/证据｜状态：✅ 当前有效｜必读：做证据/RAG/数据相关开发时读｜最后更新：2026-11-27
 > **v4 说明**：证据/RAG 属于 Substrate；项目记忆/state/handoff 的 schema 以 `docs/VAULT.md` 为准。旧 W/P 引用为历史。
 > **用途**：定义工具如何采集、压缩、引用证据；如何沉淀项目知识（case/行业集）；如何用 RAG；如何省 token；如何做公司数据隔离。

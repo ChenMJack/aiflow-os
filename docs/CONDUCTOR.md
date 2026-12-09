@@ -1,5 +1,8 @@
 # Conductor：主 CC 的流程手册
 
+> **Reference，非路线**：conductor 是可选编排；先用 `aiflow onboard` + 3 模式，
+> 不默认上角色/多 stage。当前目标见 `docs/FOCUS.md`。
+
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
 > **conductor skill、`state.yaml`/`handoffs`、`conductor start/context/stage` 均已落地；残留 Target 见 `STATUS.md` §0。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`

@@ -813,4 +813,22 @@
 
 ---
 
-_最后更新：2026-12-04｜v4.3 活跃 ADR；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）、ADR-097（收敛为绿色纯净版）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-098：2026-12-09 产品 reset（侧车 thesis + 单一焦点 + kill criteria）
+
+- **背景**：真实 A/B（Tool-v5.1）显示：小任务上 aiflow 成本高、质量无优势；A 第一天 49/76 条 Bash
+  是 aiflow 自查；文档/决策没有约束对话，导致每个 session 按上下文主题漂移。
+- **选择**：
+  1. aiflow 定位收敛为**被动侧车**：项目模型/工具配方/记忆/守卫优先；角色/剧本/UI/RAG 可选。
+  2. 文档单一入口改为 `THESIS`/`SCENARIOS`/`FOCUS`/`SESSION_CONTRACT`/`ARCHITECTURE`；
+     旧 `WHAT_IT_IS`/`BLUEPRINT`/`EVOLUTION`/`PERSONAL_USE_SPEC`/`CONVERSATION_RULES` 归档并留短重定向。
+  3. 验证前**停止新增功能**；每个 session 只允许一个目标，写 5 行开工契约。
+  4. 价值判据改为**多会话**：第 2–3 次恢复时间/重复提问/重复读文件/累计 token vs 纯 CC+NOTES；
+     不达标按 `THESIS.md` §6 冻结。
+- **否决**：继续按功能菜单开发；用单次 A/B/功能存在证明价值；为小评测集调参。
+- **后果**：功能冻结至 2026-12-23（或 3 次真实会话完成）；期间只修阻断性问题
+  （usage 统计/quick 入口检查/Windows 复跑/release 重建）。
+- **复评**：2026-12-23，只看 `THESIS.md` §6、`STATUS.md` 证据、本 ADR。
+
+---
+
+_最后更新：2026-12-09｜v5 产品 reset；新增 ADR-098；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）、ADR-097（收敛为绿色纯净版）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_

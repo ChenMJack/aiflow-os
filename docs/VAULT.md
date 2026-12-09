@@ -1,5 +1,7 @@
 # Vault：资产、状态、交接、记忆
 
+> **Reference，非路线**：数据/字段以本文为准；价值判据见 `docs/THESIS.md` §6。
+
 > 层级：L1 设计｜状态：✅ 当前有效｜最后更新：2026-12-02
 > **`vault/` 已建（roles/playbooks/projects/personal，gitignored）；项目记忆已迁到 `vault/projects/<p>/`；`data/workspaces/` 只留 profile/db/ledger/artifacts。**
 > 上位：`BLUEPRINT.md`、`ARCHITECTURE.md`
