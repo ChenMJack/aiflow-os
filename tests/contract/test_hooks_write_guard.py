@@ -289,6 +289,25 @@ def test_conductor_general_purpose_may_write_build_and_spawn(tmp_path, guard):
     )
     assert guard.decide(build, policy)["decision"] == "allow"
 
+    for command in (
+        "make -j4 2>/dev/null",
+        "qmake x.pro 2>/dev/null && make -j4 2>/dev/null",
+        "grep -R x src 2>/dev/null",
+        "echo x >/dev/null",
+    ):
+        result = guard.decide(
+            _payload(tmp_path, "Bash", command=command, subagent=True, cwd=roots["company"]),
+            policy,
+        )
+        assert result["decision"] == "allow", command
+
+    for command in ("echo x > /etc/passwd", "echo x > ~/x"):
+        result = guard.decide(
+            _payload(tmp_path, "Bash", command=command, subagent=True, cwd=roots["company"]),
+            policy,
+        )
+        assert result["decision"] == "deny", command
+
     nested = _payload(tmp_path, "Agent", subagent=True, cwd=roots["company"])
     assert guard.decide(nested, policy)["decision"] == "allow"
 
@@ -400,7 +419,7 @@ def test_subagent_bash_write_patterns(tmp_path, guard):
         "aiflow brief", "aiflow doctor", "aiflow playbook list",
         "aiflow recall --project p --query x",
         "aiflow project candidates list --project p",
-        "rg make src/",
+        "rg make src/", "echo x 2>/dev/null", "echo x >/dev/null",
     ):
         result = guard.decide(
             _payload(tmp_path, "Bash", command=command, subagent=True, cwd=roots["company"]),

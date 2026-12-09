@@ -35,7 +35,7 @@ AGENT_TOOLS = frozenset({"Agent", "Task"})
 # Bash 写模式（best-effort；真正的沙箱不在本 hook 范围内）。
 _BASH_WRITE_RE = re.compile(
     r"(?:^|[;&|]\s*)(?:tee|cp|mv|rm|rmdir|mkdir|touch|chmod|chown|dd|truncate|install|patch)\b"
-    r"|(?<![0-9])>{1,2}(?!&)"
+    r"|(?<![0-9])>{1,2}(?!&)(?!\s*/dev/null\b)"
     r"|\bsed\b[^\n]*\s-i"
     r"|\bperl\b[^\n]*\s-i"
     r"|\bgit\s+(?:apply|checkout|reset|clean|stash|commit|merge|rebase|pull|push|cherry-pick|revert)\b"
@@ -68,7 +68,7 @@ _BASH_DANGEROUS_RE = re.compile(
     r"|(?:^|[;&|]\s*)(?:python[0-9.]*|node)\s+(?:-c|<<|-)\b"
     r"|\bgit\s+(?:push|clean|reset\s+--hard|checkout\s+--)\b"
     r"|(?:^|[;&|]\s*)aiflow\s+(?:deploy|hooks|policy|company|runtime|rag)\b"
-    r"|>\s*(?:/|~)",
+    r"|(?<![0-9])>{1,2}(?!&)(?!\s*/dev/null\b)\s*(?:/|~)",
     re.IGNORECASE,
 )
 
