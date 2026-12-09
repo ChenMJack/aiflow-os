@@ -60,7 +60,7 @@
 | 剧本/playbook/stage/回退/预算 | `docs/PLAYBOOKS.md`、`docs/CONDUCTOR.md` |
 | vault/state/handoff/memory/候选 | `docs/VAULT.md`、`docs/STATUS.md` §0 |
 | 记忆索引/project index/index.json/跨项目/backfill | `docs/VAULT.md` §4.4.1、`docs/STATUS.md` §5 | `docs/VAULT.md` §4.4.2（记忆闭环/resume/backfill） |
-| 记忆闭环/resume/记忆库/检索评测/向量记忆/memory index/生命周期/supersede/due/生态痛点/agent-memory 边界 | `docs/VAULT.md` §4.4.2、`docs/EVOLUTION.md` §4.3 | `docs/analysis/MEMORY_EVAL_2026-12-05.md`、`docs/analysis/memory_eval_questions_paraphrase.yaml`、`docs/analysis/memory_eval_questions_holdout.yaml`、`docs/analysis/AB_TEST_2026-12-05.md`、`docs/analysis/NEUTRAL_REVIEW_2026-12-05.md` |
+| 记忆闭环/resume/记忆库/检索评测/向量记忆/memory index/生命周期/supersede/due/生态痛点/agent-memory 边界 | `docs/VAULT.md` §4.4.2、`docs/EVOLUTION.md` §4.3 | `docs/analysis/MEMORY_EVAL_2026-12-05.md`、`docs/analysis/memory_eval_questions_paraphrase.yaml`、`docs/analysis/memory_eval_questions_holdout.yaml`、`docs/analysis/memory_eval_questions_checkrk.yaml`、`docs/analysis/AB_TEST_2026-12-05.md`、`docs/analysis/NEUTRAL_REVIEW_2026-12-05.md` |
 | UI/看板/工作台/edit serve/可视化 | `docs/UI_WORKBENCH.md` |
 | 公司规则/公司记忆/rules stage/个人默认/rules show/company init/规则检查器 | `docs/COMPANY_CONTEXT_MODEL.md`、`docs/VAULT.md` |
 | MCP/10 tools/setup/conductor start | `docs/STATUS.md` §3、`docs/OPERATIONS.md` |

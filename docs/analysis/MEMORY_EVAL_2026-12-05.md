@@ -235,7 +235,7 @@ AIFLOW_DEV_REPO=$PWD PYTHONPATH=$PWD:runtime/pylib \
   `arch.md`/`User.md`/`file.md` 放到 `knowledge/sessions/` 与 `knowledge/code-map.md`，
   `project memory backfill` 得到 3 条记忆 + 3 份文档。
 - 10 个问题覆盖平台/扩展方式/页面生命周期/防误操作/PLC/日志/资源管理/回环/断电保护/UI 方式；
-  预期 token 已核对存在于文档。
+  题集与复现步骤见 `docs/analysis/memory_eval_questions_checkrk.yaml`；预期 token 已核对存在于文档。
 
 | 模式 | recall@5 | MRR | precision@1 |
 |---|---:|---:|---:|
