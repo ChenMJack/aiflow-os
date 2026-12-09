@@ -383,6 +383,10 @@ review_at: 2027-02-26
   这样 `--rag` 可以在词法稀疏时补充语义候选，但不会把余弦噪声（0.45–0.57）压过词法证据。
   2026-12-07 10GB 实测：50 条记忆索引耗时 2m43s、峰值 3.2GB；`--rag` 单次约 26.6s、峰值 2.1GB，保持 opt-in；
   低内存时护栏拒绝。见 `docs/analysis/MEMORY_RAG_10G_2026-12-07.md`。
+- **✅ 索引元数据/过期检测（2026-12-09）**：`data/rag_db/<p>_memory/meta.json` 记录
+  `model/dim/record_count/source_hash/built_at`；`memory doctor` 的
+  `rag.index_stale/index_reasons` 与 `recall --rag` warning 会提示“记忆已变 / 条数变了 /
+  元数据缺失”；缺元数据视为 unknown，不阻塞检索。重建索引即可刷新元数据。
 - **✅ 检索策略与可选 rerank（2026-12-08）**：`recall --strategy auto|lexical|hybrid|rerank`。
   `auto` 在未带 `--rag` 时只走词法（不触发模型），带 `--rag` 时走 hybrid；anchor 查询强制词法。
   `rerank` 用本地 cross-encoder（`bge-reranker-base`，路径 `AIFLOW_RERANK_MODEL` 或

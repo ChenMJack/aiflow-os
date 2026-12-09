@@ -5,21 +5,91 @@
 """
 from __future__ import annotations
 
+import hashlib
+import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
 from aiflow.core.paths import DATA_DIR
 from aiflow.core.result import make_failure, make_success
-from aiflow.tools.memory_store import load_memory
+from aiflow.tools.memory_store import load_memory, memory_path
 
 _TABLE = "memory"
 TOOL_NAME = "memory_index"
+_META_SCHEMA = "aiflow-memory-index/v1"
+_MODEL_NAME = "bge-m3"
 
 EmbedFn = Callable[[list[str]], list[list[float]]]
 
 
 def memory_db_path(project: str) -> Path:
     return DATA_DIR / "rag_db" / f"{project}_memory"
+
+
+def memory_meta_path(project: str) -> Path:
+    return memory_db_path(project) / "meta.json"
+
+
+def _sha256_file(path: Path) -> str:
+    if not path.is_file():
+        return ""
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    return digest.hexdigest()
+
+
+def read_memory_index_meta(project: str) -> dict | None:
+    path = memory_meta_path(project)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def memory_index_status(project: str, *, vault_root=None) -> dict:
+    """索引是否过期：对比 memory.jsonl 哈希与 active 记录数。"""
+    meta = read_memory_index_meta(project)
+    source = memory_path(project, vault_root=vault_root)
+    source_hash = _sha256_file(source)
+    active = 0
+    source_result = load_memory(project, vault_root=vault_root)
+    if source_result.ok:
+        active = sum(
+            1 for r in (source_result.data.get("records") or [])
+            if str(r.get("status") or "active") != "superseded"
+        )
+    reasons: list[str] = []
+    stale: bool | None
+    if meta is None:
+        stale = None
+        reasons.append("index metadata missing")
+    elif not source_hash:
+        stale = None
+        reasons.append("memory file not found for comparison")
+    else:
+        if str(meta.get("source_hash") or "") != source_hash:
+            reasons.append("memory file changed")
+        if int(meta.get("record_count") or -1) != active:
+            reasons.append("active record count changed")
+        stale = bool(reasons)
+    return {
+        "present": memory_db_path(project).exists(),
+        "meta": meta,
+        "source_path": str(source),
+        "source_hash": source_hash,
+        "active": active,
+        "stale": stale,
+        "reasons": reasons,
+    }
 
 
 def _record_text(record: dict) -> str:
@@ -111,9 +181,37 @@ def build_memory_index(
             TOOL_NAME,
             errors=[{"type": "env", "message": f"memory index build failed: {exc}"}],
         )
+    warnings: list[str] = []
+    source = memory_path(project, vault_root=vault_root)
+    meta = {
+        "schema": _META_SCHEMA,
+        "project": project,
+        "model": _MODEL_NAME,
+        "dim": len(vectors[0]) if vectors else 0,
+        "record_count": len(rows),
+        "source_path": str(source),
+        "source_hash": _sha256_file(source),
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        memory_meta_path(project).write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+        )
+    except OSError as exc:
+        warnings.append(f"index metadata not written: {exc}")
     return make_success(
         TOOL_NAME,
-        data={"path": str(path), "count": len(rows), "status": "built"},
+        data={
+            "path": str(path),
+            "count": len(rows),
+            "status": "built",
+            "meta_path": str(memory_meta_path(project)),
+            "source_hash": meta["source_hash"],
+            "model": meta["model"],
+            "dim": meta["dim"],
+        },
+        warnings=warnings,
     )
 
 
@@ -123,6 +221,7 @@ def search_memory_index(
     *,
     top_k: int = 5,
     embed_fn: EmbedFn | None = None,
+    vault_root=None,
 ):
     path = memory_db_path(project)
     try:
@@ -180,7 +279,16 @@ def search_memory_index(
             "vector_score": round(score, 4),
             "distance": distance,
         })
+    status = memory_index_status(project, vault_root=vault_root)
     return make_success(
         TOOL_NAME,
-        data={"path": str(path), "query": query, "results": results, "count": len(results)},
+        data={
+            "path": str(path),
+            "query": query,
+            "results": results,
+            "count": len(results),
+            "stale": status["stale"],
+            "stale_reasons": status["reasons"],
+            "meta": status["meta"],
+        },
     )

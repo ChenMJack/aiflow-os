@@ -414,6 +414,12 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
     guard_ok = available is None or available >= min_free
     model_present = model_dir.is_dir() and any(model_dir.iterdir())
     index_present = index_dir.exists()
+    try:
+        from aiflow.cognition.rag import memory_index
+
+        index_status = memory_index.memory_index_status(project, vault_root=vault_root)
+    except Exception:  # noqa: BLE001 - doctor must stay read-only and best-effort
+        index_status = None
 
     recommendations: list[str] = []
     if duplicates:
@@ -441,6 +447,10 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
         recommendations.append(
             "model present but no vector index: run `project memory index` if needed"
         )
+    elif (index_status or {}).get("stale") is True:
+        recommendations.append(
+            "vector index stale: rebuild with `project memory index`"
+        )
 
     return make_success(
         TOOL_NAME,
@@ -459,6 +469,9 @@ def doctor_memory(project: str, *, vault_root: str | Path | None = None):
                 "model_path": str(model_dir),
                 "index_present": index_present,
                 "index_path": str(index_dir),
+                "index_stale": (index_status or {}).get("stale"),
+                "index_reasons": (index_status or {}).get("reasons") or [],
+                "index_meta": (index_status or {}).get("meta"),
                 "min_free_mb": min_free,
                 "available_mb": available,
                 "guard_ok": guard_ok,

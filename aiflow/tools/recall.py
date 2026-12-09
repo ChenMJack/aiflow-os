@@ -958,17 +958,31 @@ def recall(
             from aiflow.cognition.rag.memory_index import search_memory_index
             from aiflow.tools.memory_store import memory_path
 
-            mem_rag = search_memory_index(project, query, top_k=limit)
+            mem_rag = search_memory_index(project, query, top_k=limit, vault_root=vault)
             if mem_rag.ok:
                 _merge_memory_rag(
                     matches,
                     mem_rag.data.get("results") or [],
                     memory_file=str(memory_path(project, vault_root=vault)),
                 )
+                index_stale = mem_rag.data.get("stale")
+                index_reasons = list(mem_rag.data.get("stale_reasons") or [])
+                if index_stale is True:
+                    warnings.append(
+                        "memory vector index is stale ("
+                        + "; ".join(index_reasons)
+                        + "); run `aiflow project memory index --project <p>`"
+                    )
+                elif index_stale is None and mem_rag.data.get("meta") is None:
+                    warnings.append(
+                        "memory vector index has no metadata; rebuild it to enable staleness checks"
+                    )
                 memory_rag_info = {
                     "ok": True,
                     "count": mem_rag.data.get("count"),
                     "path": mem_rag.data.get("path"),
+                    "index_stale": index_stale,
+                    "index_reasons": index_reasons,
                 }
             else:
                 rag_reason = (

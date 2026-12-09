@@ -48,14 +48,72 @@ def test_build_and_search_memory_index(tmp_path, monkeypatch):
     )
     assert built.ok, built.to_dict()
     assert built.data["count"] == 2
+    meta = memory_index.read_memory_index_meta("proj")
+    assert meta is not None
+    assert meta["record_count"] == 2
+    assert meta["model"] == "bge-m3"
+    assert meta["source_hash"]
+    assert built.data["meta_path"] == str(memory_index.memory_meta_path("proj"))
 
     found = memory_index.search_memory_index(
-        "proj", "入口", top_k=2, embed_fn=_fake_embed,
+        "proj", "入口", top_k=2, embed_fn=_fake_embed, vault_root=vault,
     )
     assert found.ok, found.to_dict()
     top = found.data["results"][0]
     assert "入口" in top["summary"]
     assert top["vector_score"] > 0.9
+    assert found.data["stale"] is False
+
+
+def test_memory_index_reports_stale_after_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(memory_index, "DATA_DIR", tmp_path / "stale-data")
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="summary", summary="入口 app_init", vault_root=vault,
+    ).ok
+    built = memory_index.build_memory_index("proj", vault_root=vault, embed_fn=_fake_embed)
+    assert built.ok, built.to_dict()
+    status = memory_index.memory_index_status("proj", vault_root=vault)
+    assert status["stale"] is False
+
+    assert append_memory(
+        "proj", type="risk", summary="新增风险", vault_root=vault,
+    ).ok
+    status = memory_index.memory_index_status("proj", vault_root=vault)
+    assert status["stale"] is True
+    assert "memory file changed" in status["reasons"]
+    assert "active record count changed" in status["reasons"]
+
+    found = memory_index.search_memory_index(
+        "proj", "入口", embed_fn=_fake_embed, vault_root=vault,
+    )
+    assert found.ok, found.to_dict()
+    assert found.data["stale"] is True
+
+
+def test_doctor_reports_stale_index(tmp_path, monkeypatch):
+    from aiflow.tools.memory_store import doctor_memory
+
+    monkeypatch.setattr(memory_index, "DATA_DIR", tmp_path / "doctor-index")
+    monkeypatch.setattr("aiflow.core.paths.DATA_DIR", tmp_path / "doctor-index")
+    models = tmp_path / "models"
+    (models / "bge-m3").mkdir(parents=True)
+    (models / "bge-m3" / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("aiflow.core.paths.MODELS_DIR", models)
+    monkeypatch.setenv("AIFLOW_RAG_MIN_FREE_MB", "0")
+    vault = _vault(tmp_path)
+    assert append_memory(
+        "proj", type="summary", summary="入口 app_init", vault_root=vault,
+    ).ok
+    assert memory_index.build_memory_index("proj", vault_root=vault, embed_fn=_fake_embed).ok
+    assert append_memory(
+        "proj", type="risk", summary="新增风险", vault_root=vault,
+    ).ok
+
+    checked = doctor_memory("proj", vault_root=vault)
+    assert checked.ok, checked.to_dict()
+    assert checked.data["rag"]["index_stale"] is True
+    assert any("stale" in item for item in checked.data["recommendations"])
 
 
 def test_search_missing_index(tmp_path, monkeypatch):
