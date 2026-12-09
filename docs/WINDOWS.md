@@ -8,7 +8,7 @@
 
 ## 1. 当前结论
 
-- **2026-12-09 按最新 main 重建 PASS**：`scripts\test.ps1 full` → **1965 passed + 52 skipped, 0 failed**（163.62s）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（80,423,385 B，sha256 `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0`，含 recall `--strategy`/rerank/`--expand`、安装器 reranker 选项，HEAD `86d8711`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`；包内 `rerank.py`/`recall.py`/`installer_server.py`/新测试与工作区逐字节一致，`.sha256` 独立复算一致、zip 完整性通过；已用 `gh release upload v0.1.0 --clobber` 上传 zip/.sha256/`SHA256SUMS`，公网下载 sha256 一致。
+- **2026-12-09 按最新 main 重建 PASS**：`scripts\test.ps1 full` → **1965 passed + 52 skipped, 0 failed**（163.62s）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（80,423,385 B，sha256 `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0`，含 recall `--strategy`/rerank/`--expand`、安装器 reranker 选项，HEAD `86d8711`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`；包内 `rerank.py`/`recall.py`/`installer_server.py`/新测试与工作区 **CRLF 归一后内容一致**（Windows 包使用 CRLF），`.sha256` 独立复算一致、zip 完整性通过；已用 `gh release upload v0.1.0 --clobber` 上传 zip/.sha256/`SHA256SUMS`，公网下载 sha256 一致。
 - **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure、Linux/Windows addon、models 同时存在。
 - **RAG 已完整**：Windows addon 已重建/上传；`accept_windows.ps1 -WithRag ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 按平台选择。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
