@@ -425,7 +425,9 @@ review_at: 2027-02-26
   d8007-real backfill 后 + CJK 2-gram 达到 10/10；改写题集 2026-12-08 扩到 20 题：
   词法 13/20（MRR 0.52、precision@1 0.45），混合 15/20（MRR 0.545、precision@1 0.45），
   且混合不再回退词法命中（见 `docs/analysis/MEMORY_EVAL_2026-12-05.md` §6）。
-  仍需可选 cross-encoder rerank、查询扩展、第二项目与证据正确性判定。
+  第二项目 Check_Rk（RK3568 Qt）10 题：词法 6/10、`--expand` 6/10（无回退），
+  混合受内存护栏未跑；跨项目泛化尚未成立（§6.10）。
+  仍需可选 cross-encoder rerank、查询扩展、真实项目使用与证据正确性判定。
 - **边界**：aiflow 不调 LLM；记忆由 CC 提议、用户确认；只存摘要+锚点+证据，不存聊天全文。
 - **简化面**：用户只需 `start / resume / remember / status` 四个动词；其余由 CC skill/MCP 调用。
 
