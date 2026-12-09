@@ -1,6 +1,6 @@
 # Windows 支持与验收（当前）
 
-> 层级：L2 操作｜状态：✅ 绿色纯净版已于 2026-12-08 按最新 main 重建/全量测试/验收 PASS；Windows 资产已重传 release｜最后更新：2026-12-08
+> 层级：L2 操作｜状态：✅ 绿色纯净版已于 2026-12-09 按最新 main（`86d8711`）重建/全量测试/验收 PASS；本地包已重建，release 仍为 2026-12-08 包｜最后更新：2026-12-09
 > 本文合并旧 `docs/archive/windows-legacy/WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-4_WINDOWS_ACCEPTANCE.md`、`docs/archive/windows-legacy/PHASE4_P4-10_WINDOWS_ACCEPTANCE.md` 的当前结论；完整历史日志在 `docs/archive/windows-legacy/`。
 > 基线数字以 `docs/STATUS.md` §3 为准；本文不重复维护测试计数。
 
@@ -8,12 +8,12 @@
 
 ## 1. 当前结论
 
-- **2026-12-08 按最新 main 重建 PASS**：`scripts\test.ps1 full` → **1950 passed + 52 skipped, 0 failed**（155.73s）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（80,405,344 B，sha256 `0d1df96f3224ebe92cdec906aeb2b6498267c668f9239e7a57a559f97a4437d8`，含 pytest/mcp/pyserial/pyyaml，HEAD `638782d`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`；已用 `gh release upload v0.1.0 --clobber` 上传 zip/.sha256/`SHA256SUMS`，公网下载 sha256 一致。构建用现有 `runtime/python` 复用（`--from-runtime`），未重下 python-build-standalone。
+- **2026-12-09 按最新 main 重建 PASS**：`scripts\test.ps1 full` → **1965 passed + 52 skipped, 0 failed**（163.62s）；发布包 `dist\aiflow-0.1.0-green-pure-windows-x86_64-cp311.zip`（80,423,385 B，sha256 `e53be433224a2ef4bf110563f3fc0427c005ab0251a3da4b1048c431004768f0`，含 recall `--strategy`/rerank/`--expand`、安装器 reranker 选项，HEAD `86d8711`）；`accept_windows.ps1 -RuntimeZip ... -SkipTests` → `RESULT: PASS`；包内 `rerank.py`/`recall.py`/`installer_server.py`/新测试与工作区逐字节一致，`.sha256` 独立复算一致、zip 完整性通过。**本轮未上传 release**；release 的 Windows 包仍是 2026-12-08 构建（`0d1df96f…`）。
 - **已发布**：GitHub release `v0.1.0` 已含 Windows zip + `.sha256` + 合并后的 `SHA256SUMS`；Linux green-pure、Linux/Windows addon、models 同时存在。
 - **RAG 已完整**：Windows addon 已重建/上传；`accept_windows.ps1 -WithRag ...` → PASS（torch 2.14.1+cpu、embedding 1024）；安装器默认 URL 按平台选择。
 - **git clone 即用**：仓库根 `aiflow-installer.cmd` 首次自动下载/校验/解压 runtime；runtime 启动器自动识别 `<repo>\runtime` 并运行仓库源码，同一个目录既能使用也能开发。
 - **本轮修复**：`test.ps1` 补 pywin32 路径；测试隔离 `HOME`/`USERPROFILE` 防止误写真实 `~/.claude.json`；8 条 `uninstall.sh` 契约测试在 Windows 显式 skip；`accept_windows.ps1` 的 uninstaller 路径改为 `runtime\app\scripts`；runtime 默认含 pytest；RAG 安装跳过已满足/更新的 wheel，避免覆盖正在使用的 `.pyd`。
-- **2026-12-05 新功能已复跑**：Codex MCP 勾选、stage token、跨项目索引、任务图谱、recall+RAG 融合、按模式预算已包含在 2026-12-08 重建的 Windows 包内；本轮只重建本体 zip，RAG addon/models 未变。
+- **2026-12-09 新功能已进包**：recall 策略化融合（`--strategy`）、可选 rerank、同义/序数扩展（`--expand`）、安装器 reranker 选项已包含在本地重建的 Windows 包内；RAG addon/models 未重建。
 - **历史**：2026-11-30 的 Windows 绿色运行时与 RAG 外挂包验收 PASS，但那是 `.venv`/core+wheels 并存时期构建的，旧包/流程已不适用。
 - **可选 RAG**：Windows addon 已发布并可在线下载；模型包跨平台。离线构建/验收见 §3.2。
 - **历史缺陷记录**：F1（yaml `.pyd` 文件锁）、F2（addon marker 闭包）、F3（主机满载超时）见 §6 归档；`test_host.py::test_localhost_run_timeout` 满载偶发属同类。
@@ -210,4 +210,4 @@ Windows 本机也可安装 `gh` 登录后上传，但需要账号凭据；仓库
 
 ---
 
-_最后更新：2026-12-08｜Windows 本体按 `main` 重建（1950+52，accept PASS）并重传 release；历史日志在 archive。_
+_最后更新：2026-12-09｜Windows 本体按 `86d8711` 本地重建（1965+52，accept PASS，`e53be433…`）；release 仍为 2026-12-08 包；历史日志在 archive。_
