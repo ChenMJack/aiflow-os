@@ -51,7 +51,7 @@
 - 成本：A/B result total **1.76×**；transcript parser total **2.42×**；tool calls 1.65×；时间 1.24×；uncached 0.94×（A 略低）。**FAIL ≤1.2×**。
 - 质量：S1 等价；S2 B 更完整（`WM_GetId(0)`、free 后 `hData=0`）；S3 A 覆盖更广（helper 也守卫）但总 token 2.4×。**质量不稳定**。
 - 摩擦：`resume/brief` 不接受 `--data-root`；`--reuse-requirement-from` 失败留空 task；`state.mode=code` 非法；S1 20 Write（handoff/memory）重。
-- **v3 follow-up（修摩擦 + task-first）**：A/B result total **0.90×**、parser **0.98×**、calls 0.96×、时间 0.61× → **成本 PASS**；task-first 把 A S1 Write 20→1。但质量仍 **B ≥ A**：S2 B 发现“保存/取消按钮文字互换”行为 bug，S3 B 同改两文件且更便宜；A 的 delta 建议为空、范围偏窄。下一步优化 delta 关联/行为检查。
+- **v3 follow-up（修摩擦 + task-first）**：A/B result total **0.90×**、parser **0.98×**、calls 0.96×、时间 0.61× → **成本 PASS**；task-first 把 A S1 Write 20→1。质量 **S2 B 更好**：B 的“保存/取消按钮文字互换”bug 已人工复核为真；S3 B 多改一个文件属额外覆盖，不构成 A 失败；A 的缺口是 S2 关联/行为检查。下一步优化 delta 关联/行为检查。
 - 详情：`docs/analysis/SIDECAR_PILOT_V2_2026-12-09.md`。
 
 ---
