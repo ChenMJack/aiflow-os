@@ -1,6 +1,6 @@
 # SIDECAR_PILOT：嵌入式项目侧车验证（D8007）
 
-> 层级：L1 当前验证｜状态：📝 计划（未开始）｜最后更新：2026-12-09
+> 层级：L1 当前验证｜状态：❌ FAIL（2026-12-09，窄 thesis）→ ADR-100；ADR-101 重开“连续性 + 角色/交接”方向；证据摘要见 `docs/STATUS.md` §1.2｜最后更新：2026-12-09
 > 上位：`THESIS.md` §6（kill criteria）、`FOCUS.md`（当前唯一目标）。
 > 目的：验证 aiflow 侧车相对“CC + 原生 auto memory + 好的 AGENTS.md”的多会话价值。
 

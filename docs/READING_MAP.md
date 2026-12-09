@@ -1,46 +1,46 @@
 # 阅读地图（唯一入口）
 
 > 层级：L1 入口｜状态：✅ 当前有效｜最后更新：2026-12-09
-> 规则：新对话只读锚点；reference 按任务查；archive/analysis 不当基线。
+> 规则：默认只读 5 份；参考按任务查 1 份；analysis/archive 默认不读。
+> 目的：降低阅读压力，不让文档比干活多。
 
 ---
 
-## 0. 新对话只读 5 份
+## 0. 默认只读 5 份
 
-1. `docs/THESIS.md`：为什么存在、何时不该用、kill criteria。
-2. `docs/SCENARIOS.md`：真实入口场景 + 最小路径。
-3. `docs/FOCUS.md`：当前唯一目标/假设/成功失败。
-4. `docs/SESSION_CONTRACT.md`：开工 5 行、stance、停止规则、收工。
-5. `ARCHITECTURE.md`：六层、边界、红线。
+1. `CLAUDE.md`：身份/会话纪律/硬规则/命令。
+2. `docs/THESIS.md`：为什么/是什么/成功失败判据/场景。
+3. `docs/FOCUS.md`：当前唯一目标/三条工作线/下一步。
+4. `docs/STATUS.md`：当前证据/缺口/下一步。
+5. `ARCHITECTURE.md`：六层/边界/红线。
 
-读完写一句“本次服务哪个场景/目标”，再动手。写不出来 → 先问，不开工。
+读完写 5 行：`serves / goal / hypothesis / pass-fail / not doing`；写不出先问，不开工。
 
 ---
 
-## 1. 任务 → reference
+## 1. 参考（按任务查 1 份，不默认读）
 
-| 你要做什么 | 查 |
+| 任务 | 查 |
 |---|---|
-| 当前验证/pilot | `docs/SIDECAR_PILOT.md`（D8007 A/B 三会话） |
-| 安装/换机器/绿色纯净版 | `docs/ONBOARDING.md`、`docs/PORTABLE_DISTRIBUTION.md` |
-| 新项目接手 | `docs/ONBOARDING.md`、`SCENARIOS.md` §2 |
-| 构建/运行/部署/调试/RAG | `docs/PROFILES.md`、`docs/OPERATIONS.md`、`docs/EVIDENCE_AND_RAG.md` |
-| 角色/剧本/skill/工具白名单 | `docs/ROLES.md`、`docs/PLAYBOOKS.md`、`docs/COMPANY_CONTEXT_MODEL.md` |
-| vault/state/handoff/memory | `docs/VAULT.md`、`docs/schema/` |
-| UI/看板/工作台 | `docs/UI_WORKBENCH.md` |
-| Windows | `docs/WINDOWS.md` |
-| 测试/真实使用 | `TESTING.md`、`docs/REAL_USE_TEST.md` |
-| 扩展/adapter/pack | `docs/extending.md`、`packs/` |
-| 决策/历史 | `docs/DECISIONS.md`、`docs/archive/2026-12-09-reset/` |
+| 工具链/build/run/deploy/debug/profile | `docs/PROFILES.md` |
+| onboard/brief/doctor/build/deploy 操作 | `docs/OPERATIONS.md` |
+| 角色契约/12 角色/评估 | `docs/ROLES.md` |
+| conductor/stage/role/playbook/预算 | `docs/CONDUCTOR.md` |
+| 安装/换机器/绿色纯净版 | `docs/ONBOARDING.md` |
+
+其余顶层文档（`PLAYBOOKS`、`VAULT`、`UI_WORKBENCH`、`COMPANY_CONTEXT_MODEL`、
+`EVIDENCE_AND_RAG`、`PORTABLE_DISTRIBUTION`、`WINDOWS`、`TESTING`、`extending`、
+`environment`、`HARNESS_CODEX`、`REAL_USE_TEST`、`SCENARIOS`、`SESSION_CONTRACT`）
+视为 **legacy/reference**：只有任务明确需要时才读，不在默认路径。
 
 ---
 
 ## 2. 不读什么
 
+- `docs/analysis/**`：分析/测试记录，非基线；默认不读。
 - `docs/archive/**`：历史；只在查“当时为什么”时读。
-- `docs/analysis/**`：分析稿/测试记录，不是基线。
 - 旧 `WHAT_IT_IS/BLUEPRINT/EVOLUTION/PERSONAL_USE_SPEC/CONVERSATION_RULES/FUTURE_BACKLOG`
-  已在 `docs/archive/2026-12-09-reset/`；原路径只保留短重定向。
+  在 `docs/archive/2026-12-09-reset/`；原路径只保留短重定向。
 
 ---
 
@@ -48,13 +48,12 @@
 
 | 内容 | 唯一位置 |
 |---|---|
-| 为什么/何时不用/kill criteria | `docs/THESIS.md` |
-| 场景/最小路径 | `docs/SCENARIOS.md` |
+| 为什么/是什么/判据 | `docs/THESIS.md` |
 | 当前唯一目标 | `docs/FOCUS.md` |
-| 会话纪律 | `docs/SESSION_CONTRACT.md` |
-| 分层/红线 | `ARCHITECTURE.md` |
+| 会话纪律/硬规则 | `CLAUDE.md` |
+| 当前证据/缺口 | `docs/STATUS.md` |
 | 决策/撤回 | `docs/DECISIONS.md` |
-| 当前证据/状态 | `docs/STATUS.md` |
 | 想法/触发 | `docs/BACKLOG.md` |
+| 分层/红线 | `ARCHITECTURE.md` |
 
-新增文档必须登记到本页；否则视为草稿，不进接手路径。
+新增文档必须登记到本页；否则视为草稿，不进接手路径。**默认不新增分析文档。**

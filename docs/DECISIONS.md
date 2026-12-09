@@ -846,4 +846,49 @@
 
 ---
 
-_最后更新：2026-12-09｜v5 产品 reset；ADR-098（reset）、ADR-099（窄侧车）；新增 ADR-070（P4-6 write guard）、ADR-071（P4-1 看板）、ADR-072（P4-8 多项目看板）、ADR-073（P4-3 test runner）、ADR-074（P4-7 recall）、ADR-075（P4-2 编辑后端）、ADR-076（P4-4 runtime）、ADR-077（P4-9 加密/审计）、ADR-078（P4-5 fan-out）、ADR-079（P3-11 评估 label）、ADR-080（P4-2 UI）、ADR-081（RAG 运行时外挂包）、ADR-082（Career mentor 闭环）、ADR-083（c-qmake 类型细分）、ADR-084（onboarding next 路由）、ADR-085（defaults.yaml 默认根）、ADR-086（规则优先级与 rules show）、ADR-087（角色 skill 组合）、ADR-088（stage 锁/pending/daemon）、ADR-089（资产生命周期/trash）、ADR-090（UI 请求文件桥）、ADR-091（会话回顾启发式）、ADR-092（deploy preflight/policy 前置）、ADR-093（体验层：自然语言/Web/边界）、ADR-094（CC 决策，aiflow 只提供数据/工具）、ADR-095（guard 绕过 = FAIL）、ADR-096（GitHub 仓库名 aiflow-os）、ADR-097（收敛为绿色纯净版）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
+## ADR-100：SIDECAR_PILOT 判定 FAIL，冻结 aiflow 功能开发
+
+- **背景**：2026-12-09 D8007 A/B 三会话 + 补一轮记忆测试（证据摘要见 `docs/STATUS.md` §1.2；完整记录已随分析稿清理，以 STATUS 为准）：
+  - 成本判据 PASS：A S1–S3 uncached 158,236 vs B 268,837（0.59×）；含 setup 311,829 vs 370,683（0.84×）。
+  - 质量未不低于：A 8.5 vs B 9.5；B 额外修复 `hData==0` 语义、未初始化 `result`、`row<0`、线程/消息空指针、`hThis` 泄漏。
+  - 恢复无明显优势：S2 两臂都靠 `git diff`；A 未写 session/handoff、未 `resume`/`recall`。
+  - 记忆测试两臂等价：A 用原生 auto memory + aiflow `conventions.md`，B 用 NOTES.md；A 反而更贵（86.7s/$0.863 vs 43.7s/$0.513）。
+  - 两臂 `/opt` 零写入；原始哈希变化仅来自外部 QtCreator 重写 2 个 `.pro.user`。
+- **选择**：
+  1. 按 `THESIS.md` §6 判定 **FAIL**：冻结 aiflow 功能开发。
+  2. 保留 `vault/` 作为个人笔记/证据库；保留现有绿色 runtime 可用，但不再新增角色/剧本/UI/RAG/记忆功能。
+  3. 后续只做证据/文档/阻断性修复，不用功能数量证明价值。
+- **否决**：把“成本低”单独当成功；忽略质量/记忆判据；继续加功能；用单次 A/B 当结论。
+- **后果**：`FOCUS.md` 目标关闭（FAIL）；`STATUS.md` 记录证据；`SIDECAR_PILOT.md` 标记 FAIL。
+- **复评**：用户提出新的真实场景/证据时（或 2026-12-23），只看 `THESIS.md` §6、`STATUS.md` 证据、本 ADR。
+
+---
+
+## ADR-101：方向修正——lean 默认 + 连续性 state + 文档收敛
+
+- **背景**：2026-12-09 指挥官澄清真实意图与场景：
+  - 场景是“去新公司、什么都没有”的冷启动，以及跨公司/项目带走；
+  - 核心是**连续性/自我外置 + 角色/交接可靠性 + 自适应流程**，不是平台功能数量；
+  - 成本必须接近纯 CC：可以略高，不能 2–4×；不要每项目写 skill、不要每次全量分析、
+    不要新会话重复读有交集的文件；
+  - 当前模型是 cc-switch → DeepSeek V4.1 Flash（1M context）；`total_cost_usd`
+    按 Claude 价算，不是真实账单，成本看 token/重复读/延迟；
+  - 现有代码已有 onboard/brief/resume/memory/write guard/quick；但默认路径重、
+    文档膨胀、缺少文件级 state/delta。
+- **选择**：
+  1. 方向：**连续性 + 角色/交接 + 自适应流程**；不竞争“单次分析更聪明”。
+  2. **默认 lean**：单 CC/`quick` 为默认；3–5 个通用角色（project-analyst/developer/reviewer）
+     只在多文件/高风险/新项目/明确要求时用；12 角色/9 剧本不再默认。
+  3. **核心赌注**：文件级 `project.state`（hash/摘要/已读/理解/决策/规范/配方/next）
+     + `brief --delta` + `state update`；不写每项目 skill，不做通用记忆平台。
+  4. **文档收敛**：默认 5 份入口 + 5 份参考；`analysis/archive` 不读；不再新增分析文档。
+  5. **ADR-100 保留**：它是对“窄效率 thesis”的有效 FAIL；不是对“连续性/角色”最终裁决。
+- **否决**：12 角色/9 剧本默认；每项目 skill；每次全量分析；继续加文档；
+  通用 RAG/图谱/多 Agent；用 token 单一指标/单次 A/B 判死。
+- **后果**：`THESIS/FOCUS/STATUS/READING_MAP/CLAUDE` 已按本 ADR 收敛；
+  下一步是 lean 默认 + 文件级 state/delta + 2 项目 × 3 会话验证。
+- **复评**：2026-12-23；只看 `THESIS.md` §5/§6、`STATUS.md` 证据、本 ADR。
+
+---
+
+_最后更新：2026-12-09｜ADR-098（reset）、ADR-099（窄侧车）、ADR-100（窄 thesis FAIL）、ADR-101（lean + 连续性 state + 文档收敛）；旧 ADR 见 `docs/archive/DECISIONS_PRE_V4.md`。_
