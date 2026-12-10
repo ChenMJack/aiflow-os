@@ -70,7 +70,7 @@ not doing: <本次明确不做>
 - tool-first：build/run/deploy/serial/debug/logs/collect；工具不够再读文件/跑命令。
 - 记忆优先：先 resume/recall 看 thinking-profile、上次任务、看过的文件/函数。
 - 项目/仓库零写入；部署/重启/烧写先确认；证据引用 artifact/evidence_id。
-- 小改动直接做；多文件/高风险才加 reviewer/architect；不默认全套角色。
+- 在授权 lab/副本内，小改动直接做；公司/未授权项目只返回 patch，不直接改；多文件/高风险才加 reviewer/architect；不默认全套角色。
 
 ---
 

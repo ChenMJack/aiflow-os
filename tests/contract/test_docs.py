@@ -71,3 +71,9 @@ def test_baseline_is_labeled() -> None:
     for path in ACTIVE:
         text = path.read_text(encoding="utf-8")
         assert "2041 passed" not in text, f"{path.name} has an unlabeled stale baseline"
+
+
+def test_claude_scopes_small_changes_to_authorized_roots() -> None:
+    text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "小改动直接做" in text
+    assert "公司/未授权项目只返回 patch" in text

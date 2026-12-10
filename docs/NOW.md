@@ -48,6 +48,6 @@
 
 ## 基线与证据
 
-- Fast：1893 passed, 1 skipped, 193 deselected（2026-12-10，`docs-purpose-first`）。
+- Fast：1898 passed, 1 skipped, 193 deselected（2026-12-10，`docs-purpose-first`）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
 - 当前分支/提交：`docs-purpose-first` / `d1125f0`（文档重构已提交；未 push）。
