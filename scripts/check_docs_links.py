@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """检查活跃文档中的相对 Markdown 链接是否指向存在的文件。
 
-范围：根目录 `*.md` + `docs/**/*.md`（默认排除 `docs/archive/**`）。
+范围：根目录 `*.md` + `docs/**/*.md`（默认排除 `docs/HISTORY/**` 与
+`docs/archive/**`；历史文档不作为活跃契约）。
 只检查相对路径；http(s)/mailto/锚点链接跳过。代码块内的示例链接跳过。
 用法：`python3 scripts/check_docs_links.py [--include-archive]`
 退出码：有断链返回 1，否则 0。
@@ -22,7 +23,8 @@ def iter_docs(root: Path, *, include_archive: bool = False) -> list[Path]:
     files = sorted(root.glob("*.md"))
     docs = root / "docs"
     for path in sorted(docs.rglob("*.md")):
-        if not include_archive and "archive" in path.relative_to(docs).parts:
+        parts = path.relative_to(docs).parts
+        if not include_archive and ("archive" in parts or "HISTORY" in parts):
             continue
         files.append(path)
     return files

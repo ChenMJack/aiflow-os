@@ -4,7 +4,7 @@
   - scripts/accept_windows.ps1 使用隔离 USERPROFILE/HOME，覆盖
     green-pure runtime → serve --check(10 tools) → 可选 RAG → setup/uninstall；
   - 不再依赖 install.ps1 / bundle_wheels；
-  - docs/WINDOWS.md 给出一条命令、通过标准与 Windows CC 提示词。
+  - docs/OPERATIONS.md §5.1 给出一条命令、通过标准与 Windows CC 提示词。
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "accept_windows.ps1"
-DOC = REPO / "docs" / "WINDOWS.md"
+DOC = REPO / "docs" / "OPERATIONS.md"
 
 
 def test_accept_windows_script_covers_green_pure_steps_and_isolation():
