@@ -570,4 +570,30 @@ capabilities:
 
 ---
 
+## 7. 新增 adapter（build/run/deploy/debug）
+
+> 先判断 profile 字段能否表达；能表达就不要写 adapter（PROFILES §1）。
+
+1. **文件与自动发现**
+   - build：`aiflow/tools/build_<name>.py`；deploy：`aiflow/tools/deploy_<name>.py`。
+   - `aiflow/tools/adapters.py` 按 `build_`/`deploy_` 前缀自动 import，不需要维护名单；cmake 是 `tools/build.py` 内的特例。
+2. **注册**
+   - `@registry.register_adapter(category, name, description=..., actions=(...), required_fields={...})`。
+   - `actions` 只能是 `ADAPTER_ACTIONS` 的子集（`detect/validate/build/run/deploy/debug/collect`）；声明的 action 必须有同名方法。
+   - deploy adapter 必须继承 `aiflow/tools/deploy.py::DeployAdapter`；build adapter 实现 `build()`。
+3. **字段**
+   - `required_fields` 是 `{side: (field, ...)}` 或 adapter 自定义结构；`validate()` 返回缺失字段列表。
+   - 只读自己需要的 profile 字段；缺字段返回 `env` 错误 + `next_actions`，不猜。
+4. **project.type 映射**
+   - 新类型加入 `aiflow/tools/init.py::KNOWN_PROJECT_TYPES`；默认 adapter 加入 `_BUILD_ADAPTER_BY_TYPE`。
+   - 对应 workflow 的 `selection/requires` 同步（`aiflow/workflows/*.yaml`）。
+5. **模板与测试**
+   - 真机参数放 `profiles/templates/<name>-v2.yaml`，不要提交公司配置。
+   - 跑 `test_adapter_contract`、`test_project_type_mapping`、对应 unit 测试、`test_doctor_v2`（capability 清单）。
+6. **不变量**
+   - 不在核心 dispatcher 里加 `if adapter == ...` 分支；扩展只靠新文件 + registry。
+   - build adapter 默认把产物写到 profile `build_dir`（工具侧），不写项目根；若工具链必须写项目树（如 PlatformIO `.pio`），在文档注明。
+
+---
+
 _历史：v4.2（2026-12-02）profile 留 data、记忆迁 vault；project.type 交叉引用修正；qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge。_
