@@ -1574,3 +1574,20 @@ def test_cli_conductor_lock_status_json(tmp_path, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is True
     assert payload["data"]["lock"]["stage"] == "scope"
+
+
+def test_packet_includes_role_brief_material(tmp_path):
+    """Packet should carry SKILL/inputs/budget/forbidden/evidence for the next role."""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    packet = r.data["packet"]
+    assert "## 角色包（role brief 素材）" in packet
+    assert "role.yaml" in packet
+    assert "SKILL:" in packet
+    assert "execution=" in packet and "agent_type=" in packet
+    assert "inputs (bounded):" in packet
+    assert "prior artifacts:" in packet
+    assert "budget:" in packet
+    assert "forbidden_actions:" in packet
+    assert "evidence:" in packet

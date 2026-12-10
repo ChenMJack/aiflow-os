@@ -6,15 +6,15 @@
 
 ## 当前阶段
 
-**Phase 7 契约硬化进行中**（2026-12-10）：文档交接契约已合并。已完成：stage finish 失败释放锁 + lock 命令；全 worker stage 强制 role lifecycle + role_end artifact 校验。
+**Phase 7 契约硬化进行中**（2026-12-10）：文档交接契约已合并。已完成：stage finish 失败释放锁 + lock 命令；全 worker stage 强制 role lifecycle；packet 自带 role brief 素材。
 
 ## 当前唯一目标
 
-继续 Phase 7：user_gates 运行时消费、packet 自包含、去掉隐式路由、真实 token 计量、bootstrap hat 冲突、chain 词表收口。
+继续 Phase 7：user_gates 运行时消费、去掉隐式路由、真实 token 计量、bootstrap hat 冲突、chain 词表收口。
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1928 passed, 1 skipped, 194 deselected**（2026-12-10，Phase 7 lifecycle 后）；`full` = **2121 passed, 2 skipped**（同日）。
+- 测试基线：`scripts/test.sh fast` = **1929 passed, 1 skipped, 194 deselected**（2026-12-10，Phase 7 packet 后）；`full` = **2121 passed, 2 skipped**（上一里程碑）。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
@@ -32,7 +32,7 @@
 ## 未证明 / 缺口
 
 1. 接手演练已三轮；第三轮 8/8（文档口径）且未发现直接冲突。严格复核 6/8 是演练限制，不是文档缺口。
-2. Phase 7 剩余：user_gates、packet、真实 usage、隐式路由、bootstrap hat 冲突、chain。锁安全（ADR-117）与全 worker lifecycle（ADR-118）已完成。
+2. Phase 7 剩余：user_gates、真实 usage、隐式路由、bootstrap hat 冲突、chain。锁安全（ADR-117）、全 worker lifecycle（ADR-118）、packet 自包含（ADR-119）已完成。
 3. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
 4. Phase 9：第二项目/第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
 5. 真实 vault 的 `vault/roles/developer/SKILL.md` 仍含已删除的 `--recipe` 指令（seed/cc_skills 已修）；需要 Phase 7 的 vault 升级机制。

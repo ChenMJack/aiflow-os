@@ -330,6 +330,127 @@ def _unique_task_id(intent: str, project_dir: Path) -> str:
     return candidate
 
 
+def _packet_role_brief(
+    *,
+    vault: Path,
+    project_dir: Path,
+    project_name: str,
+    task: str,
+    playbook_name: str,
+    playbook: dict,
+    stage: dict,
+    state: dict | None,
+) -> list[str]:
+    """Generate the role-brief material for the next stage.
+
+    This is still material for the main CC; packet.md is a snapshot, not a
+    substitute for the compact role brief.
+    """
+    role = str(stage.get("role") or "conductor")
+    if role == "conductor":
+        return [
+            "",
+            "## 角色包（role brief 素材）",
+            "",
+            "- conductor stage：由主 CC 执行，没有 role.yaml / SKILL。",
+        ]
+
+    lines = ["", "## 角色包（role brief 素材）", ""]
+    role_cfg, role_err = load_role(role, vault_root=vault)
+    if role_err or role_cfg is None:
+        lines.append(f"- role contract: MISSING ({role_err})")
+        return lines
+
+    project_state = (state or {}).get("project") or {}
+    company = str(project_state.get("company") or "")
+    industry = str((state or {}).get("industry") or "")
+    try:
+        from aiflow.tools.skills import resolve_skills
+
+        skill_r = resolve_skills(
+            role=role, stage=str(stage.get("id") or ""), playbook=playbook_name,
+            company=company, industry=industry, vault_root=vault,
+        )
+        skill_paths = [str(s.get("skill_md") or "") for s in (skill_r.data.get("skills") or [])]
+    except Exception:  # noqa: BLE001 - packet must render without skill resolution
+        skill_paths = []
+    role_skill = vault / "roles" / role / "SKILL.md"
+    if role_skill.is_file():
+        skill_paths.insert(0, str(role_skill))
+    skill_paths = [p for p in dict.fromkeys(skill_paths) if p]
+
+    execution = str(stage.get("execution") or "agent")
+    agent_type = "Explore" if role_cfg.get("read_only") else "general-purpose"
+    lines.append(
+        f"- stage=`{stage.get('id')}` role=`{role}` execution=`{execution}` "
+        f"agent_type=`{agent_type}`"
+    )
+    lines.append(f"- role.yaml: `{vault / 'roles' / role / 'role.yaml'}`")
+    lines.append(f"- SKILL: {', '.join(f'`{p}`' for p in skill_paths[:6]) or '(none)'}")
+
+    read_first = role_cfg.get("read_first") or []
+    if read_first:
+        lines.append(f"- read_first: {', '.join(str(x) for x in read_first[:6])}")
+
+    def _resolve_ref(raw: object) -> Path | None:
+        text = str(raw).replace("<p>", project_name).replace("<task>", task)
+        if text.startswith("vault/"):
+            return vault / text[len("vault/"):]
+        return None
+
+    inputs = stage.get("inputs") or role_cfg.get("inputs") or []
+    input_lines: list[str] = []
+    for raw in inputs[:8]:
+        path = _resolve_ref(raw)
+        if path is None:
+            input_lines.append(str(raw))
+        else:
+            input_lines.append(f"{raw} ({'exists' if path.is_file() else 'missing'})")
+    if input_lines:
+        lines.append("- inputs (bounded): " + "; ".join(input_lines))
+
+    stages = [s for s in playbook.get("stages") or [] if isinstance(s, dict)]
+    ids = [str(s.get("id") or "") for s in stages]
+    idx = ids.index(str(stage.get("id") or "")) if str(stage.get("id") or "") in ids else -1
+    prior: list[str] = []
+    for prev in stages[:max(0, idx)]:
+        for raw in prev.get("outputs") or []:
+            path = _resolve_ref(raw)
+            if path is not None and path.is_file():
+                prior.append(str(raw))
+    if prior:
+        lines.append("- prior artifacts: " + "; ".join(dict.fromkeys(prior)))
+    else:
+        lines.append("- prior artifacts: (none yet)")
+
+    stop = role_cfg.get("stop_rules") or {}
+    budget_parts = []
+    if stop.get("max_tool_calls") is not None:
+        budget_parts.append(f"max_tool_calls={stop.get('max_tool_calls')}")
+    if stop.get("max_wall_minutes") is not None:
+        budget_parts.append(f"max_wall_minutes={stop.get('max_wall_minutes')}")
+    if stage.get("budget"):
+        budget_parts.append(f"stage_budget={stage.get('budget')}")
+    if stage.get("model_hint"):
+        budget_parts.append(f"model_hint={stage.get('model_hint')}")
+    elif role_cfg.get("model"):
+        budget_parts.append(f"model={role_cfg.get('model')}")
+    lines.append("- budget: " + ("; ".join(budget_parts) or "(not declared)"))
+
+    forbidden = role_cfg.get("forbidden_actions") or []
+    lines.append(
+        "- forbidden_actions: " + (", ".join(str(x) for x in forbidden) or "(none)")
+    )
+    lines.append(
+        "- evidence: file:line / command + exit code / log; 无证据写 `unknown`；"
+        "不手填 tokens。"
+    )
+    lines.append(
+        "- note: packet.md 是项目快照；主 CC 仍需按本段组装 compact role brief。"
+    )
+    return lines
+
+
 def _render_packet(
     *,
     prof: object,
@@ -493,6 +614,17 @@ def _render_packet(
     lines.append(
         f"- 需要更多上下文：`aiflow retrieve \"{profile_path}\" \"<query>\" --top-k 10`"
     )
+    if next_stage is not None:
+        lines += _packet_role_brief(
+            vault=vault,
+            project_dir=project_dir,
+            project_name=project_name,
+            task=task,
+            playbook_name=playbook_name,
+            playbook=playbook,
+            stage=next_stage,
+            state=state,
+        )
     lines += [
         "",
         "## 约束",

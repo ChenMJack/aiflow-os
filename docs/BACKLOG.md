@@ -11,7 +11,6 @@
 | 项 | 触发 | 说明 |
 |---|---|---|
 | user_gates 运行时消费 | 下一次需求不清/不可逆操作 | required/optional/skip_if_clear 真正阻断/提问；`memory_confirmation` 不自动写 |
-| packet 自包含 | 下一次子 agent 重读项目 | 补 SKILL 路径、stage.inputs、前置产物、生效预算、禁止项、证据规则；使用 stage budget/model_hint |
 | 去掉隐式剧本路由 | 下一次用户没显式选剧本 | `_PLAYBOOK_BY_INTENT` 只作提示；非平凡必须面板选择并记录 `chosen_by=user` |
 | bootstrap project-analyst hat 冲突 | 下一次 onboard | bootstrap 推荐 analyst hat，但 `HAT_ELIGIBLE` 只有 developer；二选一修代码或改建议 |
 | chain 运行时或删词表 | 第一次需要多角色顺序执行 | 当前 `chain` 只是词表；没有执行器就不要在文档写成已支持 |

@@ -133,3 +133,11 @@
 - **否决**：用 `execution` 字段决定是否强制；允许无 role start 的 review/架构 stage。
 - **后果**：旧脚本/测试需补 role start/end；`lean_escape --lean-reason` 是唯一跳过方式；debugger 恢复后同样强制。
 - **服务 PURPOSE**：角色始终存在；反 role theater/假完成。
+
+## ADR-119：packet 自包含 role brief 素材（2026-12-10）
+
+- **背景**：`packet.md` 只有项目快照/阶段表；子角色需要的 SKILL、inputs、预算、禁止项靠主 CC 手拼，容易漏。
+- **决策**：packet 增加“角色包”段：stage/role/execution/agent_type、role.yaml、SKILL 路径、read_first、bounded inputs（存在/缺失）、前置产物、预算/model、forbidden_actions、证据规则；packet 仍不是 prompt，主 CC 负责 compact brief。
+- **否决**：把 packet 当角色 prompt；在 packet 里塞全文件内容。
+- **后果**：packet 有界增长（列表截断）；缺 role.yaml 时显示 MISSING。
+- **服务 PURPOSE**：有界上下文；证据优先；减少重复读。
