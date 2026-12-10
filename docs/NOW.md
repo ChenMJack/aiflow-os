@@ -6,15 +6,15 @@
 
 ## 当前阶段
 
-**文档交接契约（docs + tests only）进行中**：让全新 AI 凭文档有思考、有证据地接手开发 aiflow。Phase 6 代码修正已完成并合并；运行时代码本阶段不动。
+**文档交接契约（docs + tests only）已完成并 ff-only 合并到 `main`（2026-12-10，未 push）**：全新 AI 可凭文档有思考、有证据地接手。Phase 6 代码修正此前已完成；本阶段未改运行时代码。
 
 ## 当前唯一目标
 
-完成 ADR-115 的“推理界面”：概念模型、强制执行矩阵、扩展 recipe、证据协议、接手 6 问、drift guard；用全新子 agent 的 8 题演练验收。
+下一阶段（Phase 7，需用户确认后开工）：契约硬化——全剧本 role lifecycle、锁释放、user_gates 运行时消费、packet 自包含、去掉隐式路由、真实 token 计量。
 
 ## 已验证证据
 
-- 测试基线（文档阶段）：`scripts/test.sh fast` = **1923 passed, 1 skipped, 194 deselected**；`full` = **2116 passed, 2 skipped**（2026-12-10，`docs/reasoning-handoff`）。首跑有一次 `test_ui_daemon` 偶发失败，单跑与复跑均通过。
+- 测试基线（文档阶段）：`scripts/test.sh fast` = **1923 passed, 1 skipped, 194 deselected**；`full` = **2116 passed, 2 skipped**（2026-12-10，`main`）。首跑有一次 `test_ui_daemon` 偶发失败，单跑与复跑均通过。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
@@ -39,9 +39,9 @@
 
 ## 下一步选项（按顺序）
 
-1. 跑第三轮接手演练；无直接冲突后收口（full + 合并）。
-2. 合并后进入 Phase 7 契约硬化（代码）。
-4. 之后 Phase 8 角色/剧本、Phase 9 验证/分发。
+1. 重启 CC/MCP 让新文档/代码生效；确认后可 push（先确认）。
+2. 用户确认后进入 Phase 7 契约硬化（代码）。
+3. 之后 Phase 8 角色/剧本、Phase 9 验证/分发。
 
 ## 停止条件
 
@@ -54,7 +54,7 @@
 
 ## 基线与证据
 
-- Fast：1923 passed, 1 skipped, 194 deselected（2026-12-10，`docs/reasoning-handoff`）。
+- Fast：1923 passed, 1 skipped, 194 deselected（2026-12-10，`main`）。
 - Full：2116 passed, 2 skipped（同日；首跑 `test_ui_daemon` 偶发失败，复跑通过）。
-- 当前分支：`docs/reasoning-handoff`（基于 `main` @ `4202a77`）。
+- 当前分支：`main`（ff-only 合并完成；未 push）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
