@@ -81,7 +81,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `agent`：隔离子 CC，用于需要独立视角的角色。
 - **硬规则**：reviewer 永远 agent，不能用 hat 审自己；requirement / architect / tester / debugger 必须 agent；conductor stage 由主 CC 执行，不 `role start`。
 - **所有 worker stage 在 finish 时要求 role start/end**；conductor stage 豁免。`execution` 字段只表达 hat/agent，缺省 agent；developer 戴 hat 要显式声明。`lean_escape --lean-reason` 是唯一跳过方式（L0/L1 或 `--allow-skip-role`）。
-- `chain`：多角色顺序；`[Target]`，当前没有运行时，不要写成已支持。
+- `chain`：不支持；已从 `EXECUTIONS` 删除（ADR-121），剧本不要声明。
 - 跳角色/跳 stage 必须记录 `lean_escape` + 理由；不能静默变 0 角色。
 
 ### 3.3 角色目录

@@ -26,7 +26,7 @@ FAMILIES: tuple[str, ...] = (
     "onboard", "change", "debug", "architecture", "test", "deliver",
 )
 LADDERS: tuple[str, ...] = ("L0", "L1", "L2", "L3", "L4", "onboarding")
-EXECUTIONS: tuple[str, ...] = ("hat", "agent", "chain", "conductor")
+EXECUTIONS: tuple[str, ...] = ("hat", "agent", "conductor")
 COMPLEXITIES: tuple[str, ...] = ("trivial", "small", "medium", "large", "ambiguous")
 USER_GATE_IDS: tuple[str, ...] = (
     "route_choice", "requirement_clarification", "environment_facts",

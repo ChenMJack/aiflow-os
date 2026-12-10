@@ -100,7 +100,7 @@ properties:
           description: Optional role mode (reviewer requirement/code review).
         execution:
           type: string
-          enum: [hat, agent, chain, conductor]
+          enum: [hat, agent, conductor]
           description: Optional execution form; conductor stages use "conductor".
         gate:
           type: string

@@ -50,7 +50,7 @@
 | **conductor** | 主 CC | 每个会话 | 唯一 owner；不是 worker role，没有 `role.yaml`；负责选路/派发/中转/验证/写记忆 |
 | **hat** | 主 CC 的执行形态 | 单 stage | 主 CC 戴角色检查表；当前只有 developer 可 hat；算“有角色”，不等于 0 角色 |
 | **agent** | 主 CC 派出的隔离子 CC | 单 stage | 用于需要独立视角的角色（requirement/reviewer/architect/tester/debugger） |
-| **chain** | 词表 | `[Target]` | 多角色顺序执行；当前没有运行时执行器，不能写成已支持 |
+| **chain** | — | 未支持 | 多角色顺序执行；已从 `EXECUTIONS` 删除（ADR-121），不要在剧本里声明 |
 | **packet** | conductor | 单 stage | 生成物 `handoffs/<task>/packet.md` 是项目快照，含下一 stage 的 SKILL 路径、bounded inputs、前置产物、预算、禁止项、证据规则；主 CC 仍按它组装 compact role brief。`[Current]` |
 | **handoff** | role/stage | 单任务，`handoffs/<task>/` | 每任务产物集，带 frontmatter/status/evidence；下一角色只读它 |
 | **artifact** | role | 单任务 | 消歧：**handoff artifact** = 角色交付产物（requirement.md/diff.patch…）；**build output** = 构建产物。文档禁止裸用 “artifact” |

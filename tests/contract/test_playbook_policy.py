@@ -196,3 +196,9 @@ def test_single_change_seed_is_l1_hat():
     work = next(s for s in pb["stages"] if s["id"] == "work")
     assert work["role"] == "developer"
     assert work["execution"] == "hat"
+
+def test_execution_vocabulary_excludes_chain():
+    from aiflow.core.vault_schema import EXECUTIONS
+
+    assert "chain" not in EXECUTIONS
+    assert set(EXECUTIONS) == {"hat", "agent", "conductor"}

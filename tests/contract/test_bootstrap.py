@@ -45,6 +45,7 @@ def test_bootstrap_writes_model_and_is_phase_neutral(tmp_path):
     assert result.ok, result.to_dict()
     assert result.data["status"] == "done"
     assert result.data["mode"] == "code"
+    assert result.data["role_execution"] == "agent"  # project-analyst never hats
     assert result.data["role"] == "project-analyst"
     model = project_dir / "knowledge" / "project-model.md"
     assert model.is_file()

@@ -13,7 +13,6 @@
 | memory_confirmation gating | 下一次记忆被自动写入且用户想先确认 | blocking stage gates 已消费；memory_confirmation 目前只生成 pending candidates，未在自动写 memory 前强制批准 |
 | 去掉隐式剧本路由 | 下一次用户没显式选剧本 | `_PLAYBOOK_BY_INTENT` 只作提示；非平凡必须面板选择并记录 `chosen_by=user` |
 | bootstrap project-analyst hat 冲突 | 下一次 onboard | bootstrap 推荐 analyst hat，但 `HAT_ELIGIBLE` 只有 developer；二选一修代码或改建议 |
-| chain 运行时或删词表 | 第一次需要多角色顺序执行 | 当前 `chain` 只是词表；没有执行器就不要在文档写成已支持 |
 | 真实 token usage | 下一次成本结论 | 默认 transcript/agent usage；手填 `--tokens` 标 `unknown`，不得用于结论 |
 | live vault 资产升级 | 下一次 `vault_seed` 变更 | seed 不覆盖已有文件；需要版本/漂移检测或显式 upgrade，否则真实 vault 会继续用旧 SKILL |
 

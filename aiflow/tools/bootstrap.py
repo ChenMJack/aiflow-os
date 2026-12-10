@@ -191,11 +191,8 @@ def bootstrap_project(
     mode = _mode(brief_facts, analyze_facts)
     open_questions = _open_questions(brief_facts)
     role = "project-analyst"
-    role_execution = (
-        "agent"
-        if mode in {"docs", "unknown"} or len(open_questions) >= 5
-        else "hat"
-    )
+    # project-analyst is not HAT_ELIGIBLE (only developer may hat); always agent.
+    role_execution = "agent"
     now = _now()
     relative = "knowledge/project-model.md"
     target = project_dir / relative

@@ -149,3 +149,11 @@
 - **否决**：把非 blocking gate 也硬阻断；自动批准。
 - **后果**：requirement/git 等 stage 需先 approve；旧脚本会失败；memory_confirmation 仍是 `[Partial]`（只生成 pending candidates）。
 - **服务 PURPOSE**：用户 gate；反假完成。
+
+## ADR-121：删除 chain 执行词表（2026-12-10）
+
+- **背景**：`EXECUTIONS` 声明 `chain`，但没有运行时执行器；文档/剧本可能误以为支持。
+- **决策**：从 `EXECUTIONS` 与 playbook schema 删除 `chain`；保留术语解释为“未支持/历史”；部分取代 ADR-104 的 chain 部分。
+- **否决**：保留死词表；为词表补一个未验证的执行器。
+- **后果**：声明 `execution: chain` 的剧本会被校验拒绝；真正需要多角色顺序时先走 hat/agent 链式 stage。
+- **服务 PURPOSE**：反功能幻觉；工具-first；证据优先。
