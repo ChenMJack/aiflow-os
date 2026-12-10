@@ -1,6 +1,6 @@
 # 当前状态（唯一证据/状态源）
 
-> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-09
+> 层级：L2 状态｜状态：✅ 当前有效｜最后更新：2026-12-10
 > 只写当前焦点、证据、未证明项、下一步；历史见 `docs/archive/`。
 
 ---
@@ -54,19 +54,35 @@
 - **v3 follow-up（修摩擦 + task-first）**：A/B result total **0.90×**、parser **0.98×**、calls 0.96×、时间 0.61× → **成本 PASS**；task-first 把 A S1 Write 20→1。质量 **S2 B 更好**：B 的“保存/取消按钮文字互换”bug 已人工复核为真；S3 B 多改一个文件属额外覆盖，不构成 A 失败；A 的缺口是 S2 关联/行为检查。下一步优化 delta 关联/行为检查。
 - 详情：`docs/analysis/SIDECAR_PILOT_V2_2026-12-09.md`。
 
+### 1.5 Delta behavior checklist（2026-12-10）
+
+- 背景：v3 S2-A 漏掉 `winClock.c` 保存/取消按钮文字互换；人工复核为真。
+- 改动：`render_delta` 增加 4 行 behavior check（成对映射 ID↔text、创建↔重绘、
+  key↔handler、state↔return；不一致要 file:line；建议阅读是下限）；developer SKILL
+  （`vault_seed`/`cc_skills`）同步；`tests/contract/test_project_state.py` 断言。
+- 聚焦 probe（`sidecar-pilot-v4*`，同一 post-S1 状态）：
+  v3 lean（无角色/无清单）**漏**；角色-only **漏**；角色+清单 **找到**；
+  delta-only lean（无角色，清单仅在 delta）**找到**。
+- 真实 harness（`claude -p`，只读白名单，无角色）：读到 delta checklist，找到同一按钮互换；
+  result tokens 1,130,625（v3 S2-A 1,027,722，1.10×），tool calls 43 vs 59，
+  墙钟 98.5s vs 86.5s，0 重问/0 重复整文件读。
+- 边界：n=1、只读检测，未 Edit/build/runtime；两行修复未应用；`changed:0` vs
+  `git diff +14/-1` 是 lab 重建 artifact（state 快照于 S1 未提交改动之后），不是 delta bug。
+- 提交：`55c2a14`（分支 `delta-behavior-checklist`）；`scripts/test.sh fast` 1890 passed。
+
 ---
 
 ## 2. 未证明 / 当前缺口
 
-1. **文件级 state/delta 已有初版**：`project.state.json` + `state update` +
+1. **文件级 state/delta 已有初版 + 行为清单**：`project.state.json` + `state update` +
    `brief/resume --delta` 已实现并在 fresh v2/v3 使用；v3 总成本已达标
-   （0.90×/0.98×），但 S3 delta 建议为空、A 只改一个文件，B 改两个且更便宜；
-   下一步要补“关联/依赖/行为检查”，不是继续压成本。
+   （0.90×/0.98×）；S2 行为漏检已由 delta behavior check 补上（§1.5）。
+   仍缺：S3 delta 建议为空、任务相关候选；下一步补候选，不是继续压成本。
 2. **默认路径仍重**：`vault_seed` 有 12 角色/9 剧本；`conductor start` 容易走完整 flow；
    小改动可能被拖贵。
 3. **角色/交接真实价值仍未稳定**：机制能跑（route_choice / role_start/end /
    adherence）；v3 成本已达标，但 S2 B 发现行为 bug、S3 B 覆盖更广且更便宜；
-   A 的 delta 收窄可能是原因。下一步补关联/行为检查，而不是加角色。
+   角色-only 仍漏 S2，行为清单在 delta 层有效（§1.5）；角色价值仍需多项目验证。
 4. **文档膨胀/漂移**：活跃 docs 多、analysis 多；代码已有功能文档没写对，
    文档描述的 Target 被当成 Current。
 5. **成本统计不可信**：`stage finish --tokens` 可手填；CC 的 `total_cost_usd`
@@ -80,8 +96,9 @@
 
 1. ✅ 文档收敛：默认 5 份入口 + 5 份参考；analysis/archive 不读。
 2. 默认 lean：`onboard`/`conductor start`/`brief` 去掉重路径；小改动默认 quick。
-3. 文件级 state/delta：`project.state.json` + `brief --delta` + `state update`。
-4. 2 项目 × 3 会话验证：成本 ≤1.2×、重复读下降、0 重问、质量不降。
+3. ✅ 文件级 state/delta：`project.state.json` + `brief --delta` + `state update`
+   + delta behavior check（2026-12-10）。
+4. S3 任务相关候选 + 2 项目 × 3 会话验证：成本 ≤1.2×、重复读下降、0 重问、质量不降。
 5. 通过后再考虑 architect/tester/UI；不通过只留配方/零写入。
 
 ---
@@ -94,4 +111,4 @@
 
 ---
 
-_最后更新：2026-12-09｜方向收窄为 lean + 连续性 state/delta；文档收敛；下一步实现/验证。_
+_最后更新：2026-12-10｜delta 增加 behavior check；S2 行为漏检已补；下一步 S3 任务相关候选 + 多项目验证。_
