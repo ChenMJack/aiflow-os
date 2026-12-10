@@ -6,16 +6,16 @@
 
 ## 当前阶段
 
-**文档重构 Phase 5 完成；Phase 6（代码与文档一致）+ 高风险修正完成**，位于分支 `fix/full-remediation`（待合并）。功能开发仍冻结。
+**文档重构 Phase 5 完成；Phase 6（代码与文档一致）+ 高风险修正完成**，已 ff-only 合并到 `main`（2026-12-10，未 push）。功能开发仍冻结。
 
 ## 当前唯一目标
 
-合并前验证：`scripts/test.sh full` 与手工场景（delta / build target / git ask / onboard / doctor）全绿；合并后进入第二项目冷启动验证（需用户确认）。
+进入第二项目冷启动验证（需用户确认）；验证前先重启 CC/MCP 让新代码生效。
 
 ## 已验证证据
 
 - 文档/代码审计：34 份顶层 docs、28 份 analysis、63 份 archive；活跃事实源曾存在直接冲突（角色默认、recipes 位置、测试基线、profile 存储、role 写权限）。
-- 测试基线：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**；`full` = **2108 passed, 2 skipped**（2026-12-10，`fix/full-remediation`）。
+- 测试基线：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**；`full` = **2108 passed, 2 skipped**（2026-12-10，`main`，ff-merged from `fix/full-remediation`）。
 - `runtime/aiflow serve --check` 报 STALE（运行中的 MCP server 仍是旧代码）；需重启 CC 窗口/MCP 才能加载本次修正，未自动重启。
 - doc lint：`tests/contract/test_docs.py` 11 passed；`scripts/check_docs_links.py` 检查 10 个文件、0 断链；ACTIVE 恰好 8 份核心事实源。
 - Phase 6 代码修正：`--recipe`/`state.recipes` 写入与展示已删除（旧 JSON 数据保留但忽略）；delta 不再输出硬编码 behavior check；qmake init 加注释 target 骨架；onboard/doctor/conductor 提示 `build.target` 缺失；doctor 接入 `validate_profile_file`。
@@ -36,7 +36,7 @@
 
 ## 下一步选项（按顺序）
 
-1. **合并与验证**：重启 CC/MCP 使 `serve --check` 转 fresh → 合并 `fix/full-remediation`（push 先确认）。
+1. **重启与确认**：重启 CC/MCP 使 `serve --check` 转 fresh；确认后可 push（先确认）。
 2. **第二项目/第二家公司** 冷启动验证（PURPOSE 成功判据）。
 3. **Windows 真机验收**：`scripts/accept_windows.ps1`，结果写回本页。
 4. **cc_skills/installer 去重**：需用户确认安装面变化。
@@ -55,4 +55,4 @@
 - Fast：1915 passed, 1 skipped, 194 deselected（2026-12-10，`fix/full-remediation`）。
 - Full（合并前必跑）：以实际输出为准，更新本页；不手填。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
-- 当前分支/提交：`fix/full-remediation`（基于 `main` @ `6979283`；push 以远端状态为准）。
+- 当前分支：`main`（ff-only 合并完成；未 push，以远端状态为准）。
