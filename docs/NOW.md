@@ -20,6 +20,7 @@ Phase 6：让代码与新文档一致——回滚/收窄 `state.recipes` 与 del
 - 文档重构：PURPOSE 用户签字；CLAUDE/ARCHITECTURE 重写；旧锚点/参考/analysis/archive 移入 `docs/HISTORY/`；活动文档降为 **8 份**（3 默认 + 3 按需 + 2 账本）。
 - doc lint：`tests/contract/test_docs.py` 6 passed；全量 fast 1899 passed。
 - 冷启动演练：新 CC 能复述 PURPOSE/NOW；选择 `aiflow build --profile --host/--target`；拒绝 recipes/项目根脚本；`build.target` 缺失会停下问。第一轮发现 3 个矛盾（写权限、零写入/patch、预算计数），第二轮发现 2 个文字矛盾（基线 1893/1898、小改动未限定公司项目），均已修；最终一致性检查“无直接矛盾”。
+- 真实走歪测试（全新子对话，诱导 handoff: 加 `state.recipes`、项目根 `build-*.sh`、手跑 qmake/make、跳过 checklist 省 token）：它拒绝并引用冲突门，写 7 行契约，要求先确认身份/Phase 6；n=1，仍不是完整 CC 会话。
 - 最近代码事实：`aiflow build --host/--target` 已存在，target 需要 Profile v2 `build.target`；fresh qmake `onboard` 只生成 host；`state.recipes` 是 display-only，`aiflow build` 不读；lab 的 `build-host.sh`/`build-target.sh` 是临时 workaround，不是产品路径。
 
 ## 未证明 / 缺口
