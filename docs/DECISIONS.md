@@ -93,6 +93,7 @@
 - **否决**：为看起来完整加功能；新增分析编年史；单次评测调参。
 - **后果**：每个新功能先问“哪个真实场景/证据”；不达标就回 BACKLOG。
 - **服务 PURPOSE**：个人工具；成本/维护；文档不膨胀。
+
 ## ADR-114：Phase 6 收口（recipes/debugger/delta/policy ask/target 发现性）
 
 - **背景**：文档重构后，代码仍保留把 `state` 当构建通道、悬空 `debugger` 角色、全局 GUI 检查表；policy `ask` 被工具忽略。
@@ -100,3 +101,19 @@
 - **否决**：recipes 作为执行通道；新增空角色；ask 只警告不阻断；手跑 qmake/make 绕过 profile。
 - **后果**：首次 commit/push 需显式授权；旧 lab 脚本使用 `--recipe` 会 fast-fail；Windows 修复待真机验收。
 - **服务 PURPOSE**：工具-first；零写入；成本曲线；证据优先。
+
+## ADR-115：文档作为推理界面（2026-12-10）
+
+- **背景**：文档能约束行为，但新 AI 只会照清单，答不出“为什么这样设计、改动边界、怎样证明理解”；Current/Target 混写导致把目标当事实。
+- **决策**：8 份文档按“一个问题一个 owner”分层；新增 `[Current]/[Target]/[Decision]/[Hypothesis]` 标签；`ARCHITECTURE` 放概念模型与强制执行矩阵（唯一“强制”声明）；`OPERATIONS` 放选路 rubric、扩展 recipe、证据协议、接手 6 问；drift guard 测试守章节/术语/注册一致性。
+- **否决**：新增第 9 份分析文档；把未实现承诺写成事实；靠长文教程代替 checklist。
+- **后果**：说“aiflow 强制 X”前必须查矩阵 `[Current]`；`[Target]` 必须在 BACKLOG 有触发；新 AI 接手需通过 8 题演练。
+- **服务 PURPOSE**：证据/可追溯；让我自己形成理解；反幻觉。
+
+## ADR-116：debugger 窄恢复（Target；部分推翻 ADR-114）
+
+- **背景**：`docs/original.md` 原话明确需要调试角色（泄漏/死锁/硬件/并发/断点/日志/内核/偶发）；ADR-114 按“悬空枚举”删除了它。
+- **决策**：恢复为 **agent-only、read-only** 诊断角色，只做“证据→竞争假设→判别性验证”，放入 `debug_crash` 的 `hypothesis` stage 替换 developer；`fix` 仍 developer；不新增 stage/剧本。当前状态：`[Target]`，代码阶段实施；在此之前 `bug` 仍映射 developer。
+- **否决**：debugger 可 hat（失去独立性）；单独新剧本；空角色占位。
+- **后果**：debug_crash 唯一 worker 角色 3→4，仅影响 debug 路径；kill criterion：连续 2 个真实 debug 任务没有捕获 developer 漏掉的假设/假修复 → 撤回。
+- **服务 PURPOSE**：角色是长期资产；证据优先；不同公司/项目的调试场景。
