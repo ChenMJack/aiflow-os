@@ -91,6 +91,26 @@
   `requirement.md` 仍报错。提交 `0458503`。
 - 提交：`3ec927a`；`scripts/test.sh fast` 1891 passed。
 
+### 1.7 v6 D8007 3 会话回归（2026-12-10）
+
+- 场地：`sidecar-pilot-v6-regression-20261210`；A 臂（aiflow+CC），无 B 臂；
+  S1 冷启动，S2/S3 lean。
+- S1：**7,015,097 tokens / 230 calls / 602s / 19 次权限拒绝**；winClock guards +
+  host/target build rc=0（target 需手工清理 Makefile）；recipes 初版依赖 cwd，
+  已手工规范化为 `./build-host.sh` / `./build-target.sh`。
+- S2：**1,388,762 / 36 calls / 170s**；behavior check 发现并修复保存/取消按钮互换
+  + 时区零句柄；build rc=0；0 重问；未启动角色/新任务。
+- S3：**555,745 / 43 calls / 90s**；只改 `winNetSet.c` 同类守卫；build rc=0；
+  0 重问；用 recipes，无 build 命令搜索。
+- 对比：S2+S3 **1.94M/79 calls** vs v3 A 2.52M/133、B 3.86M/117；质量 S2 找到
+  v3 A 漏的按钮 bug。S1 7.0M vs v3 A 2.25M / B 1.44M；3 会话累计 8.96M vs
+  B 5.31M = **1.69×，累计 ≤1.2× FAIL**，失败在 S1 冷启动/toolchain/权限噪声，
+  不在 S2/S3。
+- 结论：behavior check + self-contained recipes 在 S2/S3 生效；下一步是冷启动
+  build profile/toolchain（或第二项目验证），不是继续加 delta 功能。
+- recipes 契约修复：cwd-dependent 命令 warning + SKILL 要求从项目根可执行；
+  提交 `5cbd1e2`；`scripts/test.sh fast` 1893 passed。
+
 ---
 
 ## 2. 未证明 / 当前缺口
@@ -110,6 +130,9 @@
    在 DeepSeek 代理下按 Claude 价算，不是真实账单；看 token/重复读/延迟。
 6. **DeepSeek 有效上下文**：V4.1 Flash 标称 1M，但 300–500K 后质量可能下降；
    不能把 1M 当“随便塞”。
+7. **冷启动 build profile 仍缺失**：profile 只有 host；target 构建命令/toolchain
+   需 S1 探索，v6 S1 7.0M/230 calls/19 次权限拒绝；需在 onboard/profile 或项目文档
+   预置 target build，或用 `--recipe` 记录脚本。
 
 ---
 
@@ -119,7 +142,8 @@
 2. 默认 lean：`onboard`/`conductor start`/`brief` 去掉重路径；小改动默认 quick。
 3. ✅ 文件级 state/delta：`project.state.json` + `brief --delta` + `state update`
    + behavior check + recipes（2026-12-10）。
-4. S3 任务相关候选 + 2 项目 × 3 会话验证：成本 ≤1.2×、重复读下降、0 重问、质量不降。
+4. 2 项目 × 3 会话验证：D8007 v6 已完成；S2/S3 质量/成本改善，但 S1 冷启动使
+   累计 1.69× FAIL；下一步修冷启动 build profile 或第二项目。
 5. 通过后再考虑 architect/tester/UI；不通过只留配方/零写入。
 
 ---
@@ -132,4 +156,4 @@
 
 ---
 
-_最后更新：2026-12-10｜delta 增加 behavior check + build recipes；S2 行为漏检/S3 build 命令发现已补；下一步 S3 任务相关候选 + 多项目验证。_
+_最后更新：2026-12-10｜delta behavior check + recipes + 自包含契约；v6 3 会话回归：S2/S3 改善，S1 冷启动使累计成本 FAIL；下一步修冷启动 build profile / 第二项目。_
