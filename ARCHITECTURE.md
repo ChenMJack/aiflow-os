@@ -27,14 +27,14 @@
 
 - 工具是确定性命令/适配器：build/run/deploy/serial/debug/logs/collect/RAG。
 - profile 是执行层单一来源；host/target 用 `build.host` / `build.target`。
-- 配方是 profile 的项目化参数/脚本，由用户首次确认、CC 维护；不写项目根构建脚本，不把 shell 命令塞进 `project.state`。
+- build/run/deploy 命令只来自 profile 的 `build.host`/`build.target`（必要时 profile `scripts`）；`project.state.recipes` 不是执行源。不写项目根构建脚本，不把 shell 命令塞进 `project.state`。
 - **build/run 只由 `aiflow build/run` + profile 执行**；缺 `build.target` 时停下问用户，不手跑 qmake/make。
 
 ### 1.3 Process layer
 
 - 基础 3 模式：Explore / Change / Verify。
 - playbook = 检查清单/流程模板；role = 有界上下文 + SKILL + 工具白名单 + 输出契约。
-- 主 CC 是唯一 owner；角色只读/返回产物；写/构建/部署由主 CC 执行并确认。
+- 主 CC 是唯一 owner；角色默认只读/返回产物；写权限唯一口径见 §2（公司 patch-only；授权 lab 可直接改）。
 - 小任务默认 lean；多文件/高风险/新项目才升级角色/剧本。角色始终存在，按剧本缩放（hat/agent/chain）。
 
 ### 1.4 Memory layer
@@ -55,8 +55,9 @@
 
 ### 写权限（唯一口径）
 
-- 公司/未授权项目：**零写入**；只读分析、返回 patch，由主 CC 或用户应用。
+- 公司/未授权项目：**零写入**；只读分析、返回 patch，**由用户应用**；主 CC 只在明确授权的 lab/副本应用 patch。
 - 个人 lab/明确授权的项目根：developer 可直接改；仍受 profile `write_paths` 与 write guard 约束。
+- 角色与主 CC 同一写权限边界：公司项目 patch-only；授权 lab 才可直接改。
 - 任何 guard 拦截：停下报告，不换 shell/python/heredoc 绕过。
 
 ---
@@ -86,7 +87,7 @@
 | 想法/触发 | `docs/BACKLOG.md` | 想加功能时 |
 | 历史/审计/旧思想 | `docs/HISTORY/` | 只查“当时为什么” |
 
-**文档预算**：默认 3 份（CLAUDE/PURPOSE/NOW）+ 按需 2 份（ARCHITECTURE/OPERATIONS·PROFILES）+ 账本 2 份（DECISIONS/BACKLOG）。新增文档必须先合并/删除一份；analysis/archive 不进接手路径。
+**文档预算**：默认 3 份（CLAUDE/PURPOSE/NOW）+ 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 账本 2 份（DECISIONS/BACKLOG），共 8 份。新增文档必须先合并/删除一份；analysis/archive 不进接手路径。
 
 ---
 

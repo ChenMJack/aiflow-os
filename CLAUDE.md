@@ -52,7 +52,7 @@ not doing: <本次明确不做>
 - 一个项目一个主 CC；角色是工人，不自治、不投票。
 - 一次一个 goal；新想法写 `docs/BACKLOG.md`，不现场做。
 - 收工只更新一个事实源：`docs/NOW.md`（或 DECISIONS/BACKLOG）；不写新分析稿。
-- 文档预算：默认 3 份 + 按需 2 份 + 账本 2 份；新增文档必须先合并/删除一份。
+- 文档预算：默认 3 份 + 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES） + 账本 2 份；新增文档必须先合并/删除一份。
 
 ---
 

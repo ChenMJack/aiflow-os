@@ -51,7 +51,7 @@ runtime/aiflow build --profile <p> --host|--target
 | 账本 | [DECISIONS](docs/DECISIONS.md)、[BACKLOG](docs/BACKLOG.md) | 改既有决策/想加功能时 |
 | 历史 | [docs/HISTORY/](docs/HISTORY/) | 只查“当时为什么” |
 
-**文档预算**：默认 3 份 + 按需参考 + 2 份账本；新增文档必须先合并/删除一份。不再写分析编年史。
+**文档预算**：默认 3 份 + 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 2 份账本；新增文档必须先合并/删除一份。不再写分析编年史。
 
 ## 开发/维护
 
