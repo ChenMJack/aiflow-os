@@ -117,3 +117,11 @@
 - **否决**：debugger 可 hat（失去独立性）；单独新剧本；空角色占位。
 - **后果**：debug_crash 唯一 worker 角色 3→4，仅影响 debug 路径；kill criterion：连续 2 个真实 debug 任务没有捕获 developer 漏掉的假设/假修复 → 撤回。
 - **服务 PURPOSE**：角色是长期资产；证据优先；不同公司/项目的调试场景。
+
+## ADR-117：stage finish 失败释放锁（2026-12-10）
+
+- **背景**：finish 校验失败会提前 return，锁留 45 分钟；只能等过期或手工删锁文件。
+- **决策**：finish 在 finally 释放 **stage id 匹配**的锁；新增 `conductor lock status/release`；dry-run 不碰锁；不匹配的锁不删。
+- **否决**：失败保留锁等过期；静默删任意锁文件。
+- **后果**：失败可立即修复后重试；这是单用户重试语义，不是并发安全承诺；45 分钟仍是兜底。
+- **服务 PURPOSE**：证据优先；工具不卡人；单用户个人工具。

@@ -1454,3 +1454,74 @@ def test_reuse_requirement_ignored_when_playbook_has_no_requirement_stage(tmp_pa
         vault / "projects" / "demo" / "handoffs" / "T-SINGLE-REUSE"
         / "requirement.md"
     ).exists()
+
+
+def _lock_file(vault: Path, project: str = "demo") -> Path:
+    return vault / "projects" / project / ".locks" / "stage.lock"
+
+
+def test_stage_finish_failure_releases_lock(tmp_path):
+    """finish 失败（placeholder 未填）必须释放锁，便于立即修复后重试。"""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    assert _lock_file(vault).is_file()
+
+    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    assert not f.ok
+    assert not _lock_file(vault).exists(), "failed finish must release its own stage lock"
+
+
+def test_stage_finish_success_releases_lock(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+    task = r.data["task"]
+    path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
+    _fill_template(path)
+    f = conductor_stage_finish(
+        project="demo", stage_id="scope", status="ready_for_review",
+        tool_calls=5, vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert not _lock_file(vault).exists()
+
+
+def test_lock_status_and_release_helpers(tmp_path):
+    from aiflow.tools.conductor import conductor_lock_release, conductor_lock_status
+
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+
+    st = conductor_lock_status(project="demo", vault_root=str(vault))
+    assert st.ok and st.data["present"] is True and st.data["fresh"] is True
+    assert st.data["lock"]["stage"] == "scope"
+
+    rel = conductor_lock_release(project="demo", vault_root=str(vault))
+    assert rel.ok and rel.data["released"] is True
+    assert not _lock_file(vault).exists()
+
+    after = conductor_lock_status(project="demo", vault_root=str(vault))
+    assert after.ok and after.data["present"] is False
+
+
+def test_cli_conductor_lock_status_json(tmp_path, capsys):
+    from aiflow import cli
+
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
+
+    rc = cli.main([
+        "conductor", "lock", "status", "--project", "demo",
+        "--vault-root", str(vault), "--json",
+    ])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["data"]["lock"]["stage"] == "scope"

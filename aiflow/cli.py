@@ -797,6 +797,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_c_status.add_argument("--vault-root", default=None)
     sp_c_status.add_argument("--data-root", default=None)
     sp_c_status.add_argument("--json", action="store_true")
+    sp_c_lock = cond_sub.add_parser(
+        "lock",
+        help="inspect or release the stage lock (recovery after a failed finish)",
+    )
+    lock_sub = sp_c_lock.add_subparsers(
+        dest="lock_cmd", metavar="<action>", required=True,
+    )
+    for _action in ("status", "release"):
+        sp_lock_action = lock_sub.add_parser(_action)
+        sp_lock_action.add_argument("--project", required=True)
+        sp_lock_action.add_argument("--vault-root", default=None)
+        sp_lock_action.add_argument("--json", action="store_true")
     sp_c_ctx = cond_sub.add_parser(
         "context",
         help="one call: modules + symbol/file hits for a query",
@@ -3127,6 +3139,8 @@ def _cmd_playbook(args) -> int:
 def _cmd_conductor(args) -> int:
     from aiflow.tools.conductor import (
         conductor_context,
+        conductor_lock_release,
+        conductor_lock_status,
         conductor_role_end,
         conductor_role_start,
         conductor_stage_finish,
@@ -3239,6 +3253,23 @@ def _cmd_conductor(args) -> int:
             print(r.data.get("markdown") or r.to_json())
         else:
             print(r.to_json(), file=sys.stderr)
+        return 0 if r.ok else 1
+    if args.conductor_cmd == "lock":
+        fn = conductor_lock_status if args.lock_cmd == "status" else conductor_lock_release
+        r = fn(project=args.project, vault_root=args.vault_root)
+        if args.json:
+            print(r.to_json())
+        elif not r.ok:
+            print(r.to_json(), file=sys.stderr)
+        else:
+            data = r.data or {}
+            if args.lock_cmd == "status":
+                print(
+                    f"lock: present={data.get('present')} fresh={data.get('fresh')} "
+                    f"stage={(data.get('lock') or {}).get('stage')}"
+                )
+            else:
+                print(f"lock released: {data.get('released')}")
         return 0 if r.ok else 1
     r = conductor_start(
         profile=args.profile,

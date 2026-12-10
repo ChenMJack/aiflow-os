@@ -11,7 +11,6 @@
 | 项 | 触发 | 说明 |
 |---|---|---|
 | 角色生命周期全剧本强制 | 下一次真实多角色任务 | 所有 worker stage 声明 `execution`；stage finish 默认要求 role start/end；artifact 存在/frontmatter/entry/build_ok；reviewer 无 role_start 一律拒绝 |
-| stage finish 失败释放锁 | 第一次 finish 失败后等待 45 分钟 | 当前失败路径不释放锁；加 `conductor lock status/release` 或失败自动释放 |
 | user_gates 运行时消费 | 下一次需求不清/不可逆操作 | required/optional/skip_if_clear 真正阻断/提问；`memory_confirmation` 不自动写 |
 | packet 自包含 | 下一次子 agent 重读项目 | 补 SKILL 路径、stage.inputs、前置产物、生效预算、禁止项、证据规则；使用 stage budget/model_hint |
 | 去掉隐式剧本路由 | 下一次用户没显式选剧本 | `_PLAYBOOK_BY_INTENT` 只作提示；非平凡必须面板选择并记录 `chosen_by=user` |

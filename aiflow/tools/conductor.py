@@ -1109,6 +1109,42 @@ def _handoff_schema() -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def _release_stage_lock(vault: str | Path, project: str, stage_id: str) -> bool:
+    """释放只属于当前 stage 的锁；不误删其他 stage/task 的锁。"""
+    from aiflow.core import session_lock
+
+    if not project or not stage_id:
+        return False
+    path = session_lock.lock_path(vault, project)
+    lock = session_lock.read_lock(path)
+    if not lock or str(lock.get("stage") or "") != str(stage_id):
+        return False
+    return session_lock.release(vault, project)
+
+
+def _release_lock_on_exit(fn):
+    """stage finish 是锁的释放点；失败/异常也必须释放，便于立即重试。
+
+    只释放 stage id 匹配的锁；dry-run 不碰锁；成功路径已在 impl 内释放，
+    这里是幂等的兜底。
+    """
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            if not kwargs.get("dry_run"):
+                try:
+                    _release_stage_lock(
+                        _vault_root(kwargs.get("vault_root")),
+                        str(kwargs.get("project") or ""),
+                        str(kwargs.get("stage_id") or ""),
+                    )
+                except Exception:  # noqa: BLE001 - 释放失败不能掩盖原始错误
+                    pass
+    return wrapper
+
+
+@_release_lock_on_exit
 def conductor_stage_finish(
     *,
     project: str,
@@ -2294,6 +2330,44 @@ def conductor_status(
     payload["resolved_from"] = resolved_from or "project"
     payload["text"] = render_text(data)
     return make_success(TOOL_NAME, data=payload)
+
+
+def conductor_lock_status(*, project: str, vault_root: str | Path | None = None):
+    """只读：当前项目的 stage 锁状态。"""
+    from aiflow.core import session_lock
+
+    vault = _vault_root(vault_root)
+    name = str(project or "").strip()
+    if not name:
+        return _failure("project is required", actions=["pass --project <name>"])
+    path = session_lock.lock_path(vault, name)
+    lock = session_lock.read_lock(path)
+    return make_success(
+        TOOL_NAME,
+        data={
+            "project": name,
+            "path": str(path),
+            "present": lock is not None,
+            "fresh": session_lock.is_fresh(lock) if lock else False,
+            "stale_minutes": session_lock.DEFAULT_STALE_MINUTES,
+            "lock": lock,
+        },
+    )
+
+
+def conductor_lock_release(*, project: str, vault_root: str | Path | None = None):
+    """显式释放 stage 锁；用于 finish 失败/进程中断后的恢复。"""
+    from aiflow.core import session_lock
+
+    vault = _vault_root(vault_root)
+    name = str(project or "").strip()
+    if not name:
+        return _failure("project is required", actions=["pass --project <name>"])
+    released = session_lock.release(vault, name)
+    return make_success(
+        TOOL_NAME,
+        data={"project": name, "released": released},
+    )
 
 
 def _suggest_playbook(

@@ -150,6 +150,7 @@
 | role start/end 强制 | 仅 stage 声明 `execution` | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 目前只有 `single_change` 声明；调用 role start 时本身会硬校验 |
 | role 工具白名单 | role start 返回 `tools` | `test_conductor_roles` | `OPERATIONS`/role schema | `[Partial]` | 只在显式入口检查；原生 Write/Edit 仍靠 hook |
 | lean_escape 记录 | stage finish 可记录 | 部分 | `OPERATIONS` | `[Partial]` | 不是所有 stage 必填；不作为强制门 |
+| stage finish 失败释放锁 | finish 的 finally 释放本 stage 锁；`conductor lock status/release` | `test_conductor_start`（锁测试） | `OPERATIONS` | `[Current]` | 只释放 stage id 匹配的锁；45 分钟过期兜底 |
 | user_gates 运行时消费 | 无 | 无 | `OPERATIONS` | `[Target]` | 当前只校验声明，需主 CC 手动执行 |
 | packet 完整字段 | 当前 packet 不含 | 无 | `OPERATIONS` | `[Target]` | 缺 SKILL 路径/stage.inputs/前置产物/预算/禁止项 |
 | 真实 token 计量 | 手填 `stage finish --tokens` | `test_conductor_start` | `OPERATIONS` | `[Target]` | `usage import` 是旁路；手填标 manual |
@@ -179,7 +180,7 @@
 | state/build 混用 | 把命令塞进 `project.state`、写项目根脚本 | 出现 `--recipe`/`build-*.sh` | 停；命令只进 profile |
 | gate 被忽略 | required gate 没问用户；optional 变成必做 | user_gates 无运行时消费者 | 主 CC 手动执行；`[Target]` 修复 |
 | packet 污染 | 子角色重读全仓/上轮聊天 | packet 缺边界；上下文膨胀 | 有界 packet；只读 stage.inputs + 前置产物 |
-| 锁过期 | stage finish 失败后 45 分钟不能继续 | active lock 未释放 | 补 role lifecycle/产物后重跑；Phase 7 加 release |
+| 锁过期 | stage finish 失败后不能继续 | active lock 未释放 | finish 失败已自动释放；仍可用 `conductor lock status/release`；45 分钟兜底 |
 | 文档漂移 | 文档说“强制”，代码没做 | 矩阵状态与证据不符 | 降 `[Target]`/`[Partial]`；修单一事实源 |
 | 手填 token | `stage finish --tokens` 没有来源 | `tokens_source=manual` | 标 `unknown`；不作为结论 |
 

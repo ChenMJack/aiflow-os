@@ -157,7 +157,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - 需求缺失/歧义 → requirement；设计缺陷 → architect/developer；实现/构建失败 → developer；测试规格错 → requirement；证据不足 → collect/debug，不先猜。
 - 每个回退环 ≤3 轮；超限 → `blocked`，摆证据，问用户。
 - 子角色超时/崩溃：重试 1–2 次；仍失败 → 主 CC 显式换 hat（记录 `route_overrides`）或 blocked。
-- **锁**：stage start 获取，finish 释放；finish 失败会留下锁，45 分钟过期（`[Target]`：加 release/自动释放）。不要静默删锁；补齐 role lifecycle/产物后重跑 finish。
+- **锁**：stage start 获取，finish 释放；**finish 失败/异常也会释放本 stage 锁**（只按 stage id 匹配，不误删其他 stage；dry-run 不碰锁）。恢复用 `aiflow conductor lock status|release --project <p>`；45 分钟过期是兜底。不要静默删锁文件。
 
 ## 4. 数据 / 记忆
 
@@ -220,6 +220,7 @@ runtime/aiflow project remember --project <p> ...
 runtime/aiflow conductor start --intent change|onboard|architecture|bug [--playbook <name>]
 runtime/aiflow conductor context --project <p>
 runtime/aiflow conductor status --project <p>
+runtime/aiflow conductor lock status|release --project <p>
 runtime/aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8
 runtime/aiflow dashboard
 runtime/aiflow role list / role show <name> / role validate
