@@ -155,6 +155,7 @@ def state_update(
     task: str | None = None,
     stage: str | None = None,
     next_actions: list[str] | None = None,
+    recipes: dict[str, str] | None = None,
     max_files: int = 200,
     dry_run: bool = False,
 ):
@@ -269,6 +270,13 @@ def state_update(
         state["sessions"] = sessions[-20:]
     if next_actions:
         state["next"] = list(dict.fromkeys([*(state.get("next") or []), *next_actions]))
+    if recipes:
+        saved = state.setdefault("recipes", {})
+        for name, command in recipes.items():
+            name = str(name).strip()
+            command = str(command).strip()
+            if name and command:
+                saved[name] = command
     state["updated_at"] = now
 
     path = _state_path(project, vault_root)
@@ -285,6 +293,7 @@ def state_update(
             "skipped": skipped,
             "files_total": len(files),
             "git_error": git_error,
+            "recipes": dict(state.get("recipes") or {}),
             "dry_run": dry_run,
             "duration_ms": int((time.monotonic() - t0) * 1000),
         },
@@ -316,6 +325,7 @@ def brief_delta(
                 "changed": [],
                 "unknown": [],
                 "suggested": [],
+                "recipes": {},
                 "unchanged_count": 0,
                 "next": [],
                 "next_actions": [f"aiflow state update --project {project}"],
@@ -370,6 +380,7 @@ def brief_delta(
             "changed": changed,
             "unknown": unknown,
             "suggested": suggested,
+            "recipes": dict(state.get("recipes") or {}),
             "unchanged_count": unchanged,
             "files_total": len(files),
             "last_session": sessions[-1] if sessions else None,
@@ -407,6 +418,14 @@ def render_delta(data: dict) -> str:
     if not data.get("suggested"):
         lines.append("  (none)")
     lines.append("")
+    recipes = data.get("recipes") or {}
+    if recipes:
+        lines.append("recipes:")
+        for name, command in list(recipes.items())[:5]:
+            lines.append(f"  - {name}: {command}")
+        if len(recipes) > 5:
+            lines.append("  - ...")
+        lines.append("")
     lines.append("behavior check (when changing/inspecting code):")
     lines.append(
         "  - paired mappings: ID<->text, create<->redraw, "

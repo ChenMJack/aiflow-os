@@ -75,6 +75,34 @@ def test_state_update_tracks_changed_files_and_read_flags(tmp_path):
     assert state["sessions"][-1]["summary"] == "changed a"
 
 
+def test_state_update_records_recipes_and_delta_renders_them(tmp_path):
+    _root, vault, project_dir = _setup(tmp_path)
+    host = (
+        "qmake -o build-host/Makefile FIRMWARE/D8007/D8007.pro "
+        "'DEFINES+=X86' && make -C build-host -j4"
+    )
+    target = (
+        "/opt/qt/bin/qmake -o build-target/Makefile FIRMWARE/D8007/D8007.pro "
+        "'DEFINES+=OLD_ARM' && make -C build-target -j4"
+    )
+    first = state_update("proj", vault_root=vault, recipes={"host": host})
+    assert first.ok, first.to_dict()
+    assert _load(project_dir)["recipes"] == {"host": host}
+
+    second = state_update("proj", vault_root=vault, recipes={"target": target})
+    assert second.ok, second.to_dict()
+    state = _load(project_dir)
+    assert state["recipes"] == {"host": host, "target": target}
+
+    delta = brief_delta("proj", vault_root=vault)
+    assert delta.ok, delta.to_dict()
+    assert delta.data["recipes"]["target"] == target
+    text = render_delta(delta.data)
+    assert "recipes:" in text
+    assert f"- host: {host}" in text
+    assert f"- target: {target}" in text
+
+
 def test_brief_delta_suggests_changed_and_unknown_files(tmp_path):
     root, vault, _project_dir = _setup(tmp_path)
     assert state_update("proj", vault_root=vault).ok

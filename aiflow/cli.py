@@ -572,6 +572,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--next", action="append", default=None, dest="next_actions",
         help="append a next action (repeatable)",
     )
+    sp_state_update.add_argument(
+        "--recipe", action="append", default=None, metavar="KEY=COMMAND",
+        help="record a reusable build/run command (repeatable)",
+    )
     sp_state_update.add_argument("--max-files", type=int, default=200)
     sp_state_update.add_argument("--dry-run", action="store_true")
     sp_state_update.add_argument("--json", action="store_true")
@@ -2699,6 +2703,17 @@ def _cmd_state(args) -> int:
     elif args.state_cmd == "update":
         from aiflow.tools.project_state import state_update
 
+        recipes = {}
+        for raw in args.recipe or []:
+            if "=" not in raw:
+                print("error: --recipe must be KEY=COMMAND", file=sys.stderr)
+                return 2
+            name, command = raw.split("=", 1)
+            name, command = name.strip(), command.strip()
+            if not name or not command:
+                print("error: --recipe must be KEY=COMMAND", file=sys.stderr)
+                return 2
+            recipes[name] = command
         r = state_update(
             args.project,
             vault_root=args.vault_root,
@@ -2708,6 +2723,7 @@ def _cmd_state(args) -> int:
             task=args.task,
             stage=args.stage,
             next_actions=args.next_actions,
+            recipes=recipes or None,
             max_files=args.max_files,
             dry_run=args.dry_run,
         )

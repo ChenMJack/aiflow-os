@@ -29,7 +29,9 @@ description: 开发视角：需求+依赖邻域+公司规范，最小改动，�
 1. `impact.md`：文件 / 函数 / 调用方 / 被调用方 / 依赖 / 风险 / 回滚；
 2. `diff.patch`：最小 unified diff（保留 CRLF；不改无关行）；
 3. `code-notes.md`：关键假设、构建/运行命令、未验证项；
-4. 调试时 `debug-notes.md`：证据 → 假设 → 验证。
+4. 调试时 `debug-notes.md`：证据 → 假设 → 验证；
+5. build/run 成功后，把可复用命令记入 `project.state.recipes`：
+   `aiflow state update --recipe host="..." --recipe target="..."`。
 
 ## 写权限
 
