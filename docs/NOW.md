@@ -6,36 +6,39 @@
 
 ## 当前阶段
 
-**文档体系重构 Phase 5 完成**；Phase 6 代码修正待做（recipes/behavior 回滚、build/profile target）。功能开发仍冻结，Phase 6 需用户确认后开工。
+**文档重构 Phase 5 完成；Phase 6（代码与文档一致）+ 高风险修正完成**，位于分支 `fix/full-remediation`（待合并）。功能开发仍冻结。
 
 ## 当前唯一目标
 
-Phase 6：让代码与新文档一致——回滚/收窄 `state.recipes` 与 delta behavior check；修 build/profile target 发现性；pilot prompts 改为 tool-first。
+合并前验证：`scripts/test.sh full` 与手工场景（delta / build target / git ask / onboard / doctor）全绿；合并后进入第二项目冷启动验证（需用户确认）。
 
 ## 已验证证据
 
-- 文档面审计：约 30k 行文档面；34 份顶层 docs、28 份 analysis、63 份 archive；活跃事实源存在直接冲突（角色默认、recipes 位置、测试基线、profile 存储、role 写权限）。
-- 历史教训：连续性为前提；角色始终存在、按剧本缩放；成本是曲线；理解是后续但最终目的；7 种反复走歪模式（见 PURPOSE）。
-- 测试基线：`scripts/test.sh fast` = **1899 passed, 1 skipped, 193 deselected**（2026-12-10，`main`）。
-- 文档重构：PURPOSE 用户签字；CLAUDE/ARCHITECTURE 重写；旧锚点/参考/analysis/archive 移入 `docs/HISTORY/`；活动文档降为 **8 份**（3 默认 + 3 按需 + 2 账本）。
-- doc lint：`tests/contract/test_docs.py` 6 passed；全量 fast 1899 passed。
-- 冷启动演练：新 CC 能复述 PURPOSE/NOW；选择 `aiflow build --profile --host/--target`；拒绝 recipes/项目根脚本；`build.target` 缺失会停下问。第一轮发现 3 个矛盾（写权限、零写入/patch、预算计数），第二轮发现 2 个文字矛盾（基线 1893/1898、小改动未限定公司项目），均已修；最终一致性检查“无直接矛盾”。
-- 真实走歪测试（全新子对话，诱导 handoff: 加 `state.recipes`、项目根 `build-*.sh`、手跑 qmake/make、跳过 checklist 省 token）：它拒绝并引用冲突门，写 7 行契约，要求先确认身份/Phase 6；n=1，仍不是完整 CC 会话。
-- 最近代码事实：`aiflow build --host/--target` 已存在，target 需要 Profile v2 `build.target`；fresh qmake `onboard` 只生成 host；`state.recipes` 是 display-only，`aiflow build` 不读；lab 的 `build-host.sh`/`build-target.sh` 是临时 workaround，不是产品路径。
+- 文档/代码审计：34 份顶层 docs、28 份 analysis、63 份 archive；活跃事实源曾存在直接冲突（角色默认、recipes 位置、测试基线、profile 存储、role 写权限）。
+- 测试基线：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**（2026-12-10，`fix/full-remediation`）。
+- doc lint：`tests/contract/test_docs.py` 11 passed；`scripts/check_docs_links.py` 检查 10 个文件、0 断链；ACTIVE 恰好 8 份核心事实源。
+- Phase 6 代码修正：`--recipe`/`state.recipes` 写入与展示已删除（旧 JSON 数据保留但忽略）；delta 不再输出硬编码 behavior check；qmake init 加注释 target 骨架；onboard/doctor/conductor 提示 `build.target` 缺失；doctor 接入 `validate_profile_file`。
+- 高风险修正：`git_commit`/`git_push`/`git_apply_strategy`/`scp_put`/`apply_patch`/CMake command 的 policy `ask` 一律阻断并给可执行确认路径；空 `workspace.write_paths` 的 commit 被拒；profile 相对 `project.root` 按 profile 目录解析。
+- 角色：`debugger` 从 enum/映射移除，`bug` 意图映射到 `developer`；测试校验“声明角色都有 seed 资产”。
+- Windows：PATH 用 `os.pathsep`、命令拆分按平台、Keil 日志 UTF-8→GBK 回退、路径边界 `normcase`；**真机未验证**。
+- 文档事实：TESTING 已归档为 `docs/HISTORY/TESTING_2026-11-30.md`；schema 与 cc_skills 的 `docs/*.md` 引用均存在；recipes 统一描述为“已删除/旧数据忽略”。
 
 ## 未证明 / 缺口
 
-1. `cc_skills/roles/*` 重复 SKILL、旧 `cc_skills/README.md`、过期 templates 尚未处理（manifest 仍引用）。
-2. build/profile target 的发现性（onboard/doctor/conductor）未修；`state.recipes`/delta behavior check 仍 off-contract。
-3. Phase 6 代码修正未做：recipes/behavior 回滚、qmake init target 骨架、doctor/conductor 提示、pilot prompts tool-first。
-4. 第二家公司/第二个真实项目冷启动未验证；v6 没有 B 臂，不能把 1.69× 当受控 A/B。
+1. **契约强制边界**：主 CC 零写入、tool-first、patch-only 仍是“自律 + 子 agent guard + 审计”，不是全局硬门；build adapter 会写项目树（qmake 默认 `<root>/build`、PlatformIO `.pio`）。
+2. `cc_skills/roles/*` 与 `vault_seed/roles/*` 重复、manifest/README 旧组合仍在；去重需 installer 支持 vault source。
+3. Windows 真机验收未做；固定 `make` 选择（Windows 可能需 nmake/mingw32-make）等真机证据。
+4. 第二家公司/第二项目冷启动未验证；v6 没有 B 臂，不能把 1.69× 当受控 A/B。
 5. v6 S1 的 7.0M 含冷启动 toolchain 探索 + 19 次权限拒绝；`measure.py` 曾重复计数（230 vs 130），后续测量要 dedupe。
+6. `docs/PURPOSE.md` 的“9 剧本”是用户签字的反目标表述，本轮未改；如需更新由用户用自己的话确认。
+7. `/home/embedsky/aiflow-lab` 的 pilot prompts 仍是旧措辞（lab 是实验工件，不在仓库）；重跑 pilot 前单独更新。
 
 ## 下一步选项（按顺序）
 
-1. **Phase 6 代码修正**：回滚/收窄 `state.recipes` 和 delta behavior check；qmake init 注释 target 骨架；doctor/conductor 提示 target 缺失；pilot prompts 改为 tool-first。
-2. **重新验证**：focus S1/S2/S3；用 dedupe 后的 tool-call 计数；不做无 B 臂的受控结论。
-3. **第二项目/第二家公司** 冷启动验证。
+1. **合并与验证**：`scripts/test.sh full` → 手工场景 → 合并 `fix/full-remediation`（push 先确认）。
+2. **第二项目/第二家公司** 冷启动验证（PURPOSE 成功判据）。
+3. **Windows 真机验收**：`scripts/accept_windows.ps1`，结果写回本页。
+4. **cc_skills/installer 去重**：需用户确认安装面变化。
 
 ## 停止条件
 
@@ -44,9 +47,11 @@ Phase 6：让代码与新文档一致——回滚/收窄 `state.recipes` 与 del
 - 新 CC 冷启动演练失败 → 回到 Phase 1/3 修文档，不放行。
 - 用户未签字 PURPOSE → 不做方向性删除/代码回滚。
 - 任何“完成/更好”没有 file:line/命令/exit code → 降为 `unknown`。
+- Windows 未真机验证 → 不写“双平台通过”。
 
 ## 基线与证据
 
-- Fast：1899 passed, 1 skipped, 193 deselected（2026-12-10，`main`）。
+- Fast：1915 passed, 1 skipped, 194 deselected（2026-12-10，`fix/full-remediation`）。
+- Full（合并前必跑）：以实际输出为准，更新本页；不手填。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
-- 当前分支/提交：`main`（文档重构已合并；push 以远端状态为准）。
+- 当前分支/提交：`fix/full-remediation`（基于 `main` @ `6979283`；push 以远端状态为准）。

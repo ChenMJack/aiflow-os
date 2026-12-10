@@ -6,14 +6,16 @@
 
 ---
 
-## 1. 当前收口（文档重构后）
+## 1. 当前收口（Phase 6 后）
 
 | 项 | 触发 | 说明 |
 |---|---|---|
-| doc lint / 文档契约测试 | 文档重构完成前 | 默认 3 份、无 redirect 引用、build 路径唯一、基线带 fast/full、文档预算 |
-| 新 CC 冷启动演练 | 文档重构后 | 只给新文档 + 一个真实任务，检查复述 PURPOSE、读对参考、用 `aiflow build`、遇冲突停下 |
-| build/profile target 发现性 | 文档验收后 | qmake init 注释 target 骨架；doctor/conductor 提示 `build.target`；`aiflow build --target` next_actions |
-| recipes / delta behavior 回滚 | 文档验收后 | `state.recipes` 是 display-only，`aiflow build` 不读；按 PURPOSE/ARCHITECTURE 决定回滚或收窄 |
+| 契约强制边界 | 公司项目实际越界 / 第二项目 | 主 CC 零写入、tool-first、patch-only 目前是自律+guard+审计，不是全局硬门；build adapter 会写项目树 |
+| cc_skills/installer 去重 | 下次安装 / 用户确认安装面变化 | `cc_skills/roles/{architect,developer,qa}` 与 vault 重复；去重需 installer 支持 vault source |
+| Windows 真机验收 | 发布前 | 跑 `scripts/accept_windows.ps1`；固定 `make` 选择等真机证据 |
+| CI / pre-commit | 是否引入自动化门禁 | 当前只有用户级 write guard，测试/lint 靠人工脚本 |
+| lab pilot prompts tool-first | 下一次 pilot | lab 是实验工件，不在仓库；重跑前单独更新 |
+| `PURPOSE` 的“9 剧本” | 用户明确同意改词 | 签字文档，AI 不改 |
 | measure.py tool-call 去重 | 下一次成本结论前 | 当前会重复计数 transcript replay；v6 S1 230→130、S2 36→28、S3 43→24 |
 | 第二项目/第二家公司冷启动 | 文档与 build 修正后 | 验证跨公司连续性；没有它不宣称跨公司成立 |
 

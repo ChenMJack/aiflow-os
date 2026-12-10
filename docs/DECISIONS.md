@@ -93,3 +93,10 @@
 - **否决**：为看起来完整加功能；新增分析编年史；单次评测调参。
 - **后果**：每个新功能先问“哪个真实场景/证据”；不达标就回 BACKLOG。
 - **服务 PURPOSE**：个人工具；成本/维护；文档不膨胀。
+## ADR-114：Phase 6 收口（recipes/debugger/delta/policy ask/target 发现性）
+
+- **背景**：文档重构后，代码仍保留把 `state` 当构建通道、悬空 `debugger` 角色、全局 GUI 检查表；policy `ask` 被工具忽略。
+- **决策**：删除 `--recipe`/`state.recipes` 写入与展示（旧数据忽略）；移除 `debugger`，`bug` 映射 developer；delta 只给 changed/unknown/suggested/next；所有工具把 policy `ask` 当阻断并给 `policy set` 确认路径；onboard/doctor/conductor/build 提示 `build.target` 缺失。
+- **否决**：recipes 作为执行通道；新增空角色；ask 只警告不阻断；手跑 qmake/make 绕过 profile。
+- **后果**：首次 commit/push 需显式授权；旧 lab 脚本使用 `--recipe` 会 fast-fail；Windows 修复待真机验收。
+- **服务 PURPOSE**：工具-first；零写入；成本曲线；证据优先。
