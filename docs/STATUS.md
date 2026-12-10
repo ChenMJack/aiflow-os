@@ -86,6 +86,9 @@
   qmake/make **rc=0**，产物 x86-64/aarch64；tokens 1,378,195（0.92× S3-A）、
   90 calls（1.22×）、208.6s（1.76×）、49 Edit。改动两个文件（A 只改一个），
   不是苹果对苹果；剩余成本在 Edit 粒度/范围，不在 build 发现。
+- 摩擦修复：`single_change`/`quick_change` 无 requirement stage 时，
+  `--reuse-requirement-from` 改为警告并忽略；有 requirement stage 但源缺
+  `requirement.md` 仍报错。提交 `0458503`。
 - 提交：`3ec927a`；`scripts/test.sh fast` 1891 passed。
 
 ---
