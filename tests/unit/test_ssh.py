@@ -96,6 +96,19 @@ def test_scp_put_target_outside_target_dir(profile_file, mock_subprocess, tmp_pa
     mock_subprocess.assert_not_called()
 
 
+def test_scp_put_ask_blocks(profile_file, mock_subprocess):
+    """workspace ask（allow_modify_outside）必须阻断 scp，不执行传输。"""
+    proj_root = Path(profile_file).parents[1]
+    local_file = proj_root / "test.txt"
+    local_file.write_text("hello")
+    ask = PolicyDecision(action="ask", mode="always_ask", reason="outside write_paths")
+    with patch("aiflow.tools.ssh.policy.check", return_value=ask):
+        r = ssh.scp_put(profile_file, str(local_file), "/opt/app/test.txt")
+    assert not r.ok
+    assert r.status.value == "denied"
+    mock_subprocess.assert_not_called()
+
+
 def test_scp_put_success(profile_file, mock_subprocess):
     proj_root = Path(profile_file).parents[1]
     local_file = proj_root / "test.txt"

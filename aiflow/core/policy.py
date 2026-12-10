@@ -126,6 +126,20 @@ def _allow(reason: str) -> PolicyDecision:
     return PolicyDecision(action="allow", mode="allow", reason=reason)
 
 
+def approval_hint(action: str, scope: str = "global") -> str:
+    """可执行的确认提示。
+
+    `policy approve` 只对已存在的规则生效；`always_ask` 不受 approve 影响。
+    所以先给出直接放行，再给 ask_once_then_allow + approve 的组合。
+    """
+    profile = " --profile <profile>" if scope == "project" else ""
+    return (
+        f"approve with: aiflow policy set {action} allow --scope {scope}{profile} "
+        f"(or `aiflow policy set {action} ask_once_then_allow --scope {scope}{profile}` "
+        f"then `aiflow policy approve {action} --scope {scope}{profile}`)"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Workspace 越界
 # ---------------------------------------------------------------------------

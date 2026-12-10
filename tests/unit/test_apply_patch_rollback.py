@@ -89,6 +89,27 @@ def _diff_for(path: str) -> str:
 
 # ---------- T-P0-3-1: git apply 真失败 -> side_effects_started=True + 备份 ----------
 
+def test_p03_workspace_ask_blocks_before_side_effects(tmp_path, monkeypatch):
+    """allow_modify_outside 产生 ask 时，node 必须阻断且不产生副作用。"""
+    from aiflow.core.policy import PolicyDecision
+    from aiflow.nodes import qt_debug_nodes
+
+    root, pp, db = _git_repo(tmp_path)
+    st = _make_state(db, pp, _diff_for("app/main.c"))
+
+    def fake_check_workspace(path, ws):
+        return PolicyDecision(action="ask", mode="always_ask", reason="outside write_paths")
+
+    monkeypatch.setattr(qt_debug_nodes.policy, "check_workspace", fake_check_workspace)
+    before = (root / "app" / "main.c").read_text(encoding="utf-8")
+    out = node_apply_patch(st)
+    ap = out["applied_patch"]
+    assert ap["ok"] is False
+    assert ap.get("side_effects_started") is False
+    assert "requires confirmation" in ap["reason"]
+    assert (root / "app" / "main.c").read_text(encoding="utf-8") == before
+
+
 def test_p03_git_apply_fail_returns_side_effects_started(tmp_path, monkeypatch):
     root, pp, db = _git_repo(tmp_path)
     st = _make_state(db, pp, _diff_for("app/main.c"))

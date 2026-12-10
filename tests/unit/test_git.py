@@ -4,11 +4,18 @@ from pathlib import Path
 
 import pytest
 
+from aiflow.core.policy import make_policy_store
 from aiflow.tools import git
 
 
 def _git(cwd, *args):
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def _git_out(cwd, *args) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True,
+    ).stdout.strip()
 
 
 @pytest.fixture
@@ -93,10 +100,51 @@ def test_git_diff(real_repo):
 
 def test_git_commit_inside_write_paths(real_repo):
     prof, root = real_repo
+    make_policy_store(root).set_rule("git_commit", "allow", "project")
     (root / "app" / "new.c").write_text("new file")
     _git(root, "add", "app/new.c")
     r = git.git_commit(prof, "add new.c")
     assert r.ok
+
+
+def test_git_commit_first_time_requires_confirmation(real_repo):
+    """默认 ask_once_then_allow：首次 commit 必须阻断，不能静默执行。"""
+    prof, root = real_repo
+    before = _git_out(root, "rev-list", "--count", "HEAD")
+    (root / "app" / "new.c").write_text("new file")
+    _git(root, "add", "app/new.c")
+    r = git.git_commit(prof, "add new.c")
+    assert not r.ok
+    assert r.status.value == "denied"
+    assert "policy set git_commit" in r.errors[0].message
+    assert _git_out(root, "rev-list", "--count", "HEAD") == before
+
+
+def test_git_commit_empty_write_paths_denied(real_repo):
+    """空 workspace.write_paths 不能跳过越界检查。"""
+    _, root = real_repo
+    profile = root / ".aiflow" / "profile-empty.yaml"
+    profile.write_text(
+        "version: 1\nproject:\n  name: git-test\n  root: ..\n"
+        "workspace:\n  vcs: git\n  write_paths: []\n"
+        "  readonly_paths: []\n  allow_modify_outside_write_paths: false\n",
+        encoding="utf-8",
+    )
+    (root / "app" / "new.c").write_text("new file")
+    _git(root, "add", "app/new.c")
+    r = git.git_commit(str(profile), "add new.c")
+    assert not r.ok
+    assert r.status.value == "denied"
+    assert r.errors[0].type == "workspace_denied"
+
+
+def test_git_push_default_always_ask_denied(real_repo):
+    """默认 git_push=always_ask：必须阻断，不能直接推送。"""
+    prof, _ = real_repo
+    r = git.git_push(prof, branch="feature/x")
+    assert not r.ok
+    assert r.status.value == "denied"
+    assert "policy set git_push" in r.errors[0].message
 
 
 def test_git_commit_outside_write_paths_denied_no_files(real_repo):

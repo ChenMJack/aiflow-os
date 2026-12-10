@@ -152,10 +152,12 @@ def node_apply_patch(state_dict: dict[str, Any]) -> dict[str, Any]:
     for p in paths:
         abs_path = str((root / p).resolve())
         decision = policy.check_workspace(abs_path, ws)
-        if decision is not None and decision.action == "deny":
+        if decision is not None and decision.action in ("deny", "ask"):
+            # ask 需要交互确认；node 不能交互，一律阻断，避免静默越界。
+            kind = "denied" if decision.action == "deny" else "requires confirmation"
             return {"applied_patch": {
                 "ok": False,
-                "reason": f"workspace denied: {p}: {decision.reason}",
+                "reason": f"workspace {kind}: {p}: {decision.reason}",
                 "denied_path": p,
                 "side_effects_started": False,
             }}

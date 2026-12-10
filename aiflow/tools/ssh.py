@@ -76,7 +76,7 @@ def ssh_run(profile_path: str, command: str, timeout: int = 60) -> ToolResult:
             tool_name,
             message=(
                 f"ssh_run requires confirmation: {decision.reason}. "
-                "Approve with: aiflow policy approve ssh_run --scope global"
+                f"{policy.approval_hint('ssh_run')}"
             ),
             policy_decision=decision,
         )
@@ -157,8 +157,16 @@ def scp_put(profile_path: str, local_src: str, remote_dst: str) -> ToolResult:
         source_root=Path(prof.root),
     )
     decision = policy.check(ctx)
-    if decision.action == "deny":
-        return make_denied(tool_name, message=decision.reason, policy_decision=decision, error_type="workspace_denied")
+    if decision.action in ("deny", "ask"):
+        message = decision.reason
+        if decision.action == "ask":
+            message = (
+                f"{message}; add the source to workspace.write_paths or return a patch"
+            )
+        return make_denied(
+            tool_name, message=message, policy_decision=decision,
+            error_type="workspace_denied",
+        )
 
     # 3. 执行 scp
     cmd = ["scp", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", str(src_path), f"{host_str}:{remote_dst}"]

@@ -127,15 +127,23 @@ def git_list_conflicts(profile_path: str) -> ToolResult:
 # ---------------------------------------------------------------------------
 
 def _check_workspace_for_files(root: Path, files: list[str], prof: Any) -> ToolResult | None:
-    if not files or not prof.workspace.write_paths:
+    if not files:
         return None
     for f in files:
         full_path = root / f
         ws = policy.check_workspace(str(full_path), prof.workspace)
-        if ws and ws.action == "deny":
+        if ws and ws.action in ("deny", "ask"):
+            # 空 write_paths 按 policy 语义是 deny；allow_modify_outside 产生
+            # ask，但工具无法交互确认，一律阻断。
+            message = f"file outside write_paths: {f}"
+            if ws.action == "ask":
+                message = (
+                    f"file requires confirmation (allow_modify_outside_write_paths): {f}; "
+                    "add it to workspace.write_paths or return a patch"
+                )
             return make_denied(
                 "git_commit",
-                message=f"file outside write_paths: {f}",
+                message=message,
                 policy_decision=ws,
                 error_type="workspace_denied",
                 location=f,
@@ -163,11 +171,14 @@ def git_commit(profile_path: str, message: str, files: list[str] | None = None) 
     if ws_denial is not None:
         return ws_denial
 
-    # policy 三档
+    # policy 三档：ask 也必须阻断（工具无法交互确认）
     ctx = _make_ctx(prof, "git_commit", command=f"git commit -m {message}")
     decision = policy.check(ctx)
-    if decision.action == "deny":
-        return make_denied(tool_name, message=decision.reason, policy_decision=decision)
+    if decision.action in ("deny", "ask"):
+        msg = decision.reason
+        if decision.action == "ask":
+            msg = f"{msg}; {policy.approval_hint('git_commit')}"
+        return make_denied(tool_name, message=msg, policy_decision=decision)
 
     argv = ["commit", "-m", message]
     if files:
@@ -235,15 +246,18 @@ def git_push(
     )
     commit_range = [l for l in log_out.splitlines() if l.strip()] if rc == 0 else []
 
-    # policy 三档
+    # policy 三档：always_ask 必须阻断，不能直接推送
     ctx = _make_ctx(
         prof, "git_push",
         command=f"git push {remote} {branch}",
         target_branch=branch,
     )
     decision = policy.check(ctx)
-    if decision.action == "deny":
-        return make_denied(tool_name, message=decision.reason, policy_decision=decision)
+    if decision.action in ("deny", "ask"):
+        msg = decision.reason
+        if decision.action == "ask":
+            msg = f"{msg}; {policy.approval_hint('git_push')}"
+        return make_denied(tool_name, message=msg, policy_decision=decision)
 
     rc, out, err = _run_git(["push", remote, branch], str(root), timeout=120)
     duration_ms = int((time.monotonic() - t0) * 1000)
@@ -277,10 +291,16 @@ def git_apply_strategy(profile_path: str, file_path: str, strategy: str) -> Tool
         return make_failure(tool_name, errors=[{"type": "env", "message": str(e)}])
 
     ws = policy.check_workspace(str(root / file_path), prof.workspace)
-    if ws and ws.action == "deny":
+    if ws and ws.action in ("deny", "ask"):
+        message = f"file outside write_paths: {file_path}"
+        if ws.action == "ask":
+            message = (
+                f"file requires confirmation (allow_modify_outside_write_paths): "
+                f"{file_path}; add it to workspace.write_paths or return a patch"
+            )
         return make_denied(
             tool_name,
-            message=f"file outside write_paths: {file_path}",
+            message=message,
             policy_decision=ws,
             error_type="workspace_denied",
             location=file_path,

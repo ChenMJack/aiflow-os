@@ -35,12 +35,12 @@ def _policy_gate(action: str, command: str, project_root: Path) -> tuple:
     )
     decision = policy.check(ctx)
     if decision.action in ("deny", "ask"):
+        message = f"{action} requires confirmation: {decision.reason}."
+        if decision.action == "ask":
+            message = f"{message} {policy.approval_hint(action)}"
         return None, make_denied(
             _TOOL,
-            message=(
-                f"{action} requires confirmation: {decision.reason}. "
-                f"Approve with: aiflow policy approve {action} --scope global"
-            ),
+            message=message,
             policy_decision=decision,
         )
     return decision, None

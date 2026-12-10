@@ -108,8 +108,11 @@ class CMakeAdapter(BuildAdapter):
         if profile.build.command:
             ctx = policy.ActionContext(action="build", command=profile.build.command)
             decision = policy.check(ctx)
-            if decision.action == "deny":
-                return make_denied(tool_name, message=decision.reason, policy_decision=decision)
+            if decision.action in ("deny", "ask"):
+                msg = decision.reason
+                if decision.action == "ask":
+                    msg = f"{msg}; {policy.approval_hint('build')}"
+                return make_denied(tool_name, message=msg, policy_decision=decision)
         else:
             decision = policy.PolicyDecision(action="allow", mode="allow", reason="argv build mode")
 
