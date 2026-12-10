@@ -2921,6 +2921,11 @@ def conductor_start(
             )
         if reuse_source_task == task_id:
             reuse_warnings.append("reuse source equals target task; nothing copied")
+        elif not _requirement_stage_ids(pb):
+            reuse_warnings.append(
+                f"ignored --reuse-requirement-from: playbook {playbook_name!r} "
+                "has no requirement stage"
+            )
         else:
             rw, re = _reuse_requirement(
                 project_dir, reuse_source_task, task_id, dry_run=dry_run,

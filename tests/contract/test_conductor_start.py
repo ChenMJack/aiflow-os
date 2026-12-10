@@ -1382,11 +1382,33 @@ def test_reuse_failure_leaves_no_empty_task(tmp_path):
         data,
         vault,
         intent="change",
-        quick=True,
+        playbook="small_change",
         task="T-REUSE-BAD",
         reuse_requirement_from="T-DOES-NOT-EXIST",
     )
     assert not r.ok
     assert not (
         vault / "projects" / "demo" / "handoffs" / "T-REUSE-BAD"
+    ).exists()
+
+
+def test_reuse_requirement_ignored_when_playbook_has_no_requirement_stage(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = conductor_start(
+        profile=str(profile),
+        vault_root=str(vault),
+        data_root=str(data),
+        analyze=False,
+        intent="change",
+        playbook="single_change",
+        task="T-SINGLE-REUSE",
+        reuse_requirement_from="T-DOES-NOT-EXIST",
+    )
+    assert r.ok, r.to_dict()
+    assert any(
+        "has no requirement stage" in w for w in r.data.get("warnings") or []
+    )
+    assert not (
+        vault / "projects" / "demo" / "handoffs" / "T-SINGLE-REUSE"
+        / "requirement.md"
     ).exists()
