@@ -193,7 +193,7 @@ def test_playbooks_documented_in_operations() -> None:
     assert not missing, f"playbooks missing from OPERATIONS catalog: {missing}"
 
 
-def test_user_gates_labeled_as_target() -> None:
+def test_user_gates_are_labeled_partial() -> None:
     text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert "user_gate" in text
-    assert ("未消费" in text) or ("手动执行" in text)
+    assert ("未消费" in text) or ("手动执行" in text) or ("`[Partial]`" in text)

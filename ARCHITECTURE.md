@@ -56,7 +56,7 @@
 | **artifact** | role | 单任务 | 消歧：**handoff artifact** = 角色交付产物（requirement.md/diff.patch…）；**build output** = 构建产物。文档禁止裸用 “artifact” |
 | **delta** | `project.state.json` | 每次会话 | `resume/brief --delta` 的 changed/unknown/suggested（≤5 文件） |
 | **lean_escape** | stage finish | 单 stage | 显式记录的跳角色/跳 stage；不是静默省略 |
-| **user_gate** | playbook 声明 | 单 stage | 用户决策点；required/optional/skip_if_clear；`[Target]`：当前只校验声明，运行时未消费，需主 CC 手动执行 |
+| **user_gate** | playbook 声明 | 单 stage | 用户决策点；`blocking: true` 会在对应 stage start 时阻断，直到 `conductor gate approve`；`blocking: false` 仍由主 CC 询问。`[Partial]`：memory_confirmation 的自动写入尚未 gated |
 | **evidence_id** | collect/工具 | 单任务 | 证据引用；配合 file:line/exit code 使用，不能用手填数字代替 |
 
 ### 1.2 生命周期
@@ -151,7 +151,7 @@
 | role 工具白名单 | role start 返回 `tools` | `test_conductor_roles` | `OPERATIONS`/role schema | `[Partial]` | 只在显式入口检查；原生 Write/Edit 仍靠 hook |
 | lean_escape 记录 | stage finish 可记录 | 部分 | `OPERATIONS` | `[Partial]` | 不是所有 stage 必填；不作为强制门 |
 | stage finish 失败释放锁 | finish 的 finally 释放本 stage 锁；`conductor lock status/release` | `test_conductor_start`（锁测试） | `OPERATIONS` | `[Current]` | 只释放 stage id 匹配的锁；45 分钟过期兜底 |
-| user_gates 运行时消费 | 无 | 无 | `OPERATIONS` | `[Target]` | 当前只校验声明，需主 CC 手动执行 |
+| user_gates 运行时消费 | blocking gate 阻断 stage start；`conductor gate status/approve` | `test_conductor_start`（gate 测试） | `OPERATIONS` | `[Partial]` | blocking gate 已消费；memory_confirmation 自动写入仍未被 gate |
 | packet 完整字段 | `_packet_role_brief` 生成 SKILL/inputs/prior/budget/forbidden/evidence | `test_conductor_start`（packet 测试） | `OPERATIONS` | `[Current]` | packet.md 是快照；role brief 仍由主 CC 组装 |
 | 真实 token 计量 | 手填 `stage finish --tokens` | `test_conductor_start` | `OPERATIONS` | `[Target]` | `usage import` 是旁路；手填标 manual |
 | debugger 角色 | 当前无（ADR-116） | 无 | `DECISIONS`/`BACKLOG` | `[Target]` | 窄恢复计划；当前 `bug` 映射 developer |
@@ -178,7 +178,7 @@
 | 假完成 | 没 build/exit code 就宣称通过 | 缺 `build_ok`/证据 | 降 `unknown`；回 stage |
 | 隐式路由 | 没让用户选剧本，Python 映射直接选 | `chosen_by=fallback` | 非平凡必须面板；记录 `chosen_by=user` |
 | state/build 混用 | 把命令塞进 `project.state`、写项目根脚本 | 出现 `--recipe`/`build-*.sh` | 停；命令只进 profile |
-| gate 被忽略 | required gate 没问用户；optional 变成必做 | user_gates 无运行时消费者 | 主 CC 手动执行；`[Target]` 修复 |
+| gate 被忽略 | blocking gate 没批准仍进入 stage | stage start 会拒；`conductor gate status` 查 pending | 先 `conductor gate approve`；optional gate 仍靠主 CC 询问 |
 | packet 污染 | 子角色重读全仓/上轮聊天 | packet 缺边界；上下文膨胀 | 有界 packet；只读 stage.inputs + 前置产物 |
 | 锁过期 | stage finish 失败后不能继续 | active lock 未释放 | finish 失败已自动释放；仍可用 `conductor lock status/release`；45 分钟兜底 |
 | 文档漂移 | 文档说“强制”，代码没做 | 矩阵状态与证据不符 | 降 `[Target]`/`[Partial]`；修单一事实源 |

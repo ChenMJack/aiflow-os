@@ -1056,6 +1056,60 @@ def _write_handoff(path: Path, fm: dict, body: str) -> None:
     )
 
 
+_STAGE_GATES: dict[str, set[str]] = {
+    "requirement_clarification": {"requirement"},
+    "irreversible_action": {"git", "scaffold", "docs_git", "deploy", "flash"},
+    "environment_facts": {"brief_doctor", "profile", "inventory"},
+}
+
+
+def _gate_stage_applies(gate_id: str, stage: dict) -> bool:
+    ids = _STAGE_GATES.get(gate_id) or set()
+    return (
+        str(stage.get("id") or "") in ids
+        or str(stage.get("role") or "") in ids
+    )
+
+
+def _gate_approved(project_dir: Path, task: str, gate_id: str) -> dict | None:
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if (
+            isinstance(row, dict)
+            and row.get("event") == "gate_approved"
+            and str(row.get("task_id") or "") == task
+            and str(row.get("gate") or "") == gate_id
+        ):
+            return row
+    return None
+
+
+def _pending_blocking_gates(
+    pb: dict, project_dir: Path, task: str, stage: dict,
+) -> list[dict]:
+    pending: list[dict] = []
+    for raw in pb.get("user_gates") or []:
+        if not isinstance(raw, dict) or not raw.get("blocking"):
+            continue
+        gate_id = str(raw.get("id") or "")
+        if not gate_id or not _gate_stage_applies(gate_id, stage):
+            continue
+        if _gate_approved(project_dir, task, gate_id):
+            continue
+        pending.append({"id": gate_id, "when": str(raw.get("when") or "")})
+    return pending
+
+
 def conductor_stage_start(
     *,
     project: str,
@@ -1089,6 +1143,20 @@ def conductor_stage_start(
     if not task_id:
         return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
 
+    project_dir = _project_dir(vault, project)
+    pending_gates = _pending_blocking_gates(pb, project_dir, task_id, stage)
+    if pending_gates and not dry_run:
+        ids = [g["id"] for g in pending_gates]
+        return _failure(
+            f"blocking user gate(s) pending for stage {stage_id!r}: {ids}",
+            actions=[
+                f"aiflow conductor gate approve --project {project} --gate {gid} "
+                f"--reason '<user decision>'"
+                for gid in ids
+            ],
+            data={"stage": stage_id, "gates": pending_gates},
+        )
+
     from aiflow.core import session_lock
 
     lock = None
@@ -1099,7 +1167,6 @@ def conductor_stage_start(
         if lock_err:
             return _failure(lock_err, data={"lock": conflict})
 
-    project_dir = _project_dir(vault, project)
     files = _stage_output_paths(project_dir, task_id, stage)
     role = str(stage.get("role") or "conductor")
     now = _now()
@@ -2510,6 +2577,90 @@ def conductor_lock_release(*, project: str, vault_root: str | Path | None = None
     return make_success(
         TOOL_NAME,
         data={"project": name, "released": released},
+    )
+
+
+def conductor_gate_status(*, project: str, vault_root: str | Path | None = None):
+    """List the playbook's user gates and whether they are approved."""
+    vault = _vault_root(vault_root)
+    state, err = _load_state_or_fail(project, vault)
+    if err:
+        return err
+    assert state is not None
+    pb, _pb_name, err = _playbook_for_state(state, vault)
+    if err:
+        return err
+    assert pb is not None
+    task = str((state.get("project") or {}).get("active_task") or "")
+    project_dir = _project_dir(vault, project)
+    gates: list[dict] = []
+    for raw in pb.get("user_gates") or []:
+        if not isinstance(raw, dict):
+            continue
+        gate_id = str(raw.get("id") or "")
+        approved = _gate_approved(project_dir, task, gate_id) if gate_id else None
+        gates.append({
+            "id": gate_id,
+            "when": str(raw.get("when") or ""),
+            "blocking": bool(raw.get("blocking")),
+            "approved": bool(approved),
+            "approved_at": (approved or {}).get("ts"),
+            "reason": (approved or {}).get("reason"),
+        })
+    return make_success(
+        TOOL_NAME,
+        data={"project": project, "task": task, "gates": gates},
+    )
+
+
+def conductor_gate_approve(
+    *, project: str, gate: str, reason: str = "",
+    vault_root: str | Path | None = None,
+):
+    """Record a user approval for one playbook user_gate."""
+    vault = _vault_root(vault_root)
+    state, err = _load_state_or_fail(project, vault)
+    if err:
+        return err
+    assert state is not None
+    pb, pb_name, err = _playbook_for_state(state, vault)
+    if err:
+        return err
+    assert pb is not None
+    gate_id = str(gate or "").strip()
+    declared = {
+        str(g.get("id") or "")
+        for g in (pb.get("user_gates") or []) if isinstance(g, dict)
+    }
+    if gate_id not in declared:
+        return _failure(
+            f"gate {gate_id!r} is not declared by playbook {pb_name!r}",
+            actions=[f"choose from {sorted(declared)}"],
+        )
+    task = str((state.get("project") or {}).get("active_task") or "")
+    if not task:
+        return _failure("active_task is empty", actions=["run `aiflow conductor start` first"])
+    project_dir = _project_dir(vault, project)
+    existing = _gate_approved(project_dir, task, gate_id)
+    if existing:
+        return make_success(
+            TOOL_NAME,
+            data={"project": project, "task": task, "gate": gate_id,
+                  "approved": True, "duplicate": True, "event": existing},
+        )
+    row = {
+        "ts": _now(),
+        "task_id": task,
+        "event": "gate_approved",
+        "gate": gate_id,
+        "approved_by": "user",
+        "reason": reason or "",
+    }
+    _append_event(project_dir, row)
+    return make_success(
+        TOOL_NAME,
+        data={"project": project, "task": task, "gate": gate_id,
+              "approved": True, "reason": reason or "", "event": row},
     )
 
 

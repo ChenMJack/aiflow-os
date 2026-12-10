@@ -809,6 +809,23 @@ def _build_parser() -> argparse.ArgumentParser:
         sp_lock_action.add_argument("--project", required=True)
         sp_lock_action.add_argument("--vault-root", default=None)
         sp_lock_action.add_argument("--json", action="store_true")
+    sp_c_gate = cond_sub.add_parser(
+        "gate",
+        help="inspect or approve playbook user_gates",
+    )
+    gate_sub = sp_c_gate.add_subparsers(
+        dest="gate_cmd", metavar="<action>", required=True,
+    )
+    sp_gate_status = gate_sub.add_parser("status")
+    sp_gate_status.add_argument("--project", required=True)
+    sp_gate_status.add_argument("--vault-root", default=None)
+    sp_gate_status.add_argument("--json", action="store_true")
+    sp_gate_approve = gate_sub.add_parser("approve")
+    sp_gate_approve.add_argument("--project", required=True)
+    sp_gate_approve.add_argument("--gate", required=True)
+    sp_gate_approve.add_argument("--reason", default="")
+    sp_gate_approve.add_argument("--vault-root", default=None)
+    sp_gate_approve.add_argument("--json", action="store_true")
     sp_c_ctx = cond_sub.add_parser(
         "context",
         help="one call: modules + symbol/file hits for a query",
@@ -3139,6 +3156,8 @@ def _cmd_playbook(args) -> int:
 def _cmd_conductor(args) -> int:
     from aiflow.tools.conductor import (
         conductor_context,
+        conductor_gate_approve,
+        conductor_gate_status,
         conductor_lock_release,
         conductor_lock_status,
         conductor_role_end,
@@ -3270,6 +3289,26 @@ def _cmd_conductor(args) -> int:
                 )
             else:
                 print(f"lock released: {data.get('released')}")
+        return 0 if r.ok else 1
+    if args.conductor_cmd == "gate":
+        if args.gate_cmd == "status":
+            r = conductor_gate_status(project=args.project, vault_root=args.vault_root)
+        else:
+            r = conductor_gate_approve(
+                project=args.project, gate=args.gate,
+                reason=args.reason, vault_root=args.vault_root,
+            )
+        if args.json:
+            print(r.to_json())
+        elif not r.ok:
+            print(r.to_json(), file=sys.stderr)
+        else:
+            if args.gate_cmd == "status":
+                for gate in r.data.get("gates") or []:
+                    state = "approved" if gate.get("approved") else "pending"
+                    print(f"{gate.get('id')}: {state} (blocking={gate.get('blocking')})")
+            else:
+                print(f"gate approved: {r.data.get('gate')}")
         return 0 if r.ok else 1
     r = conductor_start(
         profile=args.profile,

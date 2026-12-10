@@ -15,6 +15,8 @@ import yaml
 from aiflow.core.paths import workspace_dir_for
 from aiflow.tools.conductor import (
     conductor_context,
+    conductor_gate_approve,
+    conductor_gate_status,
     conductor_stage_finish as _stage_finish_raw,
     conductor_stage_start,
     conductor_start,
@@ -1591,3 +1593,87 @@ def test_packet_includes_role_brief_material(tmp_path):
     assert "budget:" in packet
     assert "forbidden_actions:" in packet
     assert "evidence:" in packet
+
+
+def test_blocking_user_gate_blocks_stage_start(tmp_path):
+    """feature_development 的 requirement_clarification 是 blocking gate。"""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="change")
+    assert r.ok, r.to_dict()
+
+    blocked = conductor_stage_start(
+        project="demo", stage_id="requirement", vault_root=str(vault)
+    )
+    assert not blocked.ok
+    assert "blocking user gate" in blocked.errors[0].message
+    assert "requirement_clarification" in blocked.errors[0].message
+
+    st = conductor_gate_status(project="demo", vault_root=str(vault))
+    assert st.ok
+    gates = {g["id"]: g for g in st.data["gates"]}
+    assert gates["requirement_clarification"]["approved"] is False
+    assert gates["requirement_clarification"]["blocking"] is True
+
+    approved = conductor_gate_approve(
+        project="demo", gate="requirement_clarification",
+        reason="scope confirmed by user", vault_root=str(vault),
+    )
+    assert approved.ok, approved.to_dict()
+
+    started = conductor_stage_start(
+        project="demo", stage_id="requirement", vault_root=str(vault)
+    )
+    assert started.ok, started.to_dict()
+    st2 = conductor_gate_status(project="demo", vault_root=str(vault))
+    gates2 = {g["id"]: g for g in st2.data["gates"]}
+    assert gates2["requirement_clarification"]["approved"] is True
+
+
+def test_nonblocking_gate_does_not_block(tmp_path):
+    """architecture_review 的 gates 都是 blocking=false。"""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="architecture")
+    assert r.ok, r.to_dict()
+    started = conductor_stage_start(
+        project="demo", stage_id="scope", vault_root=str(vault)
+    )
+    assert started.ok, started.to_dict()
+
+
+def test_gate_approve_rejects_unknown_gate(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="change")
+    assert r.ok, r.to_dict()
+    bad = conductor_gate_approve(
+        project="demo", gate="no_such_gate", vault_root=str(vault),
+    )
+    assert not bad.ok
+    assert "not declared" in bad.errors[0].message
+
+
+def test_cli_gate_status_and_approve(tmp_path, capsys):
+    from aiflow import cli
+
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="change")
+    assert r.ok, r.to_dict()
+
+    rc = cli.main([
+        "conductor", "gate", "status", "--project", "demo",
+        "--vault-root", str(vault), "--json",
+    ])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert any(
+        g["id"] == "requirement_clarification" and not g["approved"]
+        for g in payload["data"]["gates"]
+    )
+
+    rc = cli.main([
+        "conductor", "gate", "approve", "--project", "demo",
+        "--gate", "requirement_clarification", "--reason", "ok",
+        "--vault-root", str(vault), "--json",
+    ])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["approved"] is True

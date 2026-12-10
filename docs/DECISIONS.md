@@ -141,3 +141,11 @@
 - **否决**：把 packet 当角色 prompt；在 packet 里塞全文件内容。
 - **后果**：packet 有界增长（列表截断）；缺 role.yaml 时显示 MISSING。
 - **服务 PURPOSE**：有界上下文；证据优先；减少重复读。
+
+## ADR-120：user_gates 运行时阻断（2026-12-10）
+
+- **背景**：`user_gates` 只校验声明，blocking gate 不阻断，stage 可以绕过用户确认。
+- **决策**：blocking gate 映射到 stage（requirement_clarification→requirement；irreversible_action→git/scaffold/docs_git/deploy/flash；environment_facts→brief_doctor/profile/inventory）；`stage start` 未批准即拒；新增 `conductor gate status/approve`，写 `gate_approved` 事件；非 blocking 仍由主 CC 询问。
+- **否决**：把非 blocking gate 也硬阻断；自动批准。
+- **后果**：requirement/git 等 stage 需先 approve；旧脚本会失败；memory_confirmation 仍是 `[Partial]`（只生成 pending candidates）。
+- **服务 PURPOSE**：用户 gate；反假完成。
