@@ -91,6 +91,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | `project-analyst` | 项目初分析：结构/技术栈/规则/开放问题 | onboarding, architecture | agent | `existing_code_onboarding`、`project_onboarding_docs`、`new_project_architecture` |
 | `requirement` | 需求澄清、二次询问、验收标准 | requirement | agent | `small_change`、`feature_development*`、`debug_crash` |
 | `developer` | 最小改动、build/run、代码笔记 | development, debug | hat/agent | `single_change`、`small_change`、`feature_development*`、`debug_crash` |
+| `debugger` | 证据驱动诊断：竞争假设 + 判别验证；不改代码（`[Target]`） | debug/hypothesis | agent | `[Target]`：`debug_crash` hypothesis；当前未接线，`bug` 仍映射 developer |
 | `reviewer` | 独立复审：需求/代码/风险；不改代码 | review | agent | `feature_development*`、`architecture_review`、`debug_crash` |
 | `architect` | 架构边界/依赖/接口/权衡 | architecture | agent | `architecture_review` |
 | `product` | 产品视角：需求真伪/场景/用户价值 | requirement_review | agent | `feature_development_reviewed`、`new_project_architecture` |
@@ -137,7 +138,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
    - `aiflow/core/vault_schema.py` 的 `ROLES`；
    - `docs/schema/state.schema.yaml` 的 `role.enum`；
    - `vault_seed/roles/<name>/{role.yaml,SKILL.md,evals/}`。
-2. `role.yaml`：`purpose`、`stages`、`inputs/outputs`、`read_first/do_not_read`、`recommended_tools`、`forbidden_actions`、`question_protocol`、`stop_rules`、`handoff`、`eval`.
+2. `role.yaml`：`purpose`、`stages`、`inputs/outputs`、`read_first/do_not_read`、`recommended_tools`、`forbidden_actions`、`question_protocol`、`stop_rules`、`handoff`；`eval` 推荐但 schema 非必填。
 3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制（`[Partial]`：只在显式入口检查，原生 Write/Edit 仍靠 hook）。
 4. 若进入剧本：更新 stage 的 `role` 和 `min_roles/max_roles`（按唯一 worker 角色计数）。
 5. 测试：`test_state_schema`、`test_role_contracts`、`test_role_playbook_cli`、`test_role_eval`；有 stage 时跑 conductor role start 定向测试。
@@ -214,9 +215,13 @@ runtime/aiflow build --profile <profile> --host|--target
 runtime/aiflow run --profile <profile> --host|--target
 runtime/aiflow deploy --profile <profile> [--preflight]
 runtime/aiflow state update --project <p> ...
+runtime/aiflow state set --project <p> [--phase ... --role ... --playbook ...]
+runtime/aiflow project remember --project <p> ...
 runtime/aiflow conductor start --intent change|onboard|architecture|bug [--playbook <name>]
 runtime/aiflow conductor context --project <p>
 runtime/aiflow conductor status --project <p>
+runtime/aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8
+runtime/aiflow dashboard
 runtime/aiflow role list / role show <name> / role validate
 runtime/aiflow playbook list / playbook show <name> / playbook validate
 runtime/aiflow edit create role|playbook

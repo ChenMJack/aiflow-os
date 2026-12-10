@@ -5,7 +5,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 # aiflow Conductor（主 CC 流程手册）
 
-> Phase 0 正式版；源在 `cc_skills/conductor/`，通过 `aiflow setup --install-cc-skills` opt-in 安装。
+> 当前手册（2026-12-10）；源在 `cc_skills/conductor/`，通过 `aiflow setup --install-cc-skills` opt-in 安装。
 > **它是指令，不是程序、不是沙箱**；执行的是主 CC。
 > 上位：`ARCHITECTURE.md`、`docs/OPERATIONS.md`。
 

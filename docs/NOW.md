@@ -14,11 +14,12 @@
 
 ## 已验证证据
 
-- 测试基线（文档阶段）：`scripts/test.sh fast` = **1923 passed, 1 skipped, 194 deselected**（2026-12-10，`docs/reasoning-handoff`）；`full` 合并前重跑后更新。
+- 测试基线（文档阶段）：`scripts/test.sh fast` = **1923 passed, 1 skipped, 194 deselected**；`full` = **2116 passed, 2 skipped**（2026-12-10，`docs/reasoning-handoff`）。首跑有一次 `test_ui_daemon` 偶发失败，单跑与复跑均通过。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
-- `[Current]`/`[Target]` 标签已补到 `ARCHITECTURE`/`OPERATIONS`（PROFILES 只有边界说明）；结构 drift guard 已加（章节/术语/注册/目录）。第一轮接手演练 8/8（文档口径），第二轮 8/8 但发现 2 处直接冲突（NOW 自相矛盾、工具白名单 Target/Partial 不一致），已修；第三轮待跑。
+- `[Current]`/`[Target]` 标签已补到 `ARCHITECTURE`/`OPERATIONS`（PROFILES 只有边界说明）；结构 drift guard 已加（章节/术语/注册/目录）。
+- 全新 AI 接手演练三轮：一/二/三轮均 8/8（文档口径）；第二轮发现 2 处直接冲突，已修；**第三轮未发现直接冲突**，剩余 7 处含糊已修（基线/阶段标签/debugger 位置/命令索引/eval 推荐）。严格复核口径 6/8，原因是演练禁止读运行时代码，属预期限制。
 
 ## 决策队列
 
@@ -30,7 +31,7 @@
 
 ## 未证明 / 缺口
 
-1. 新 AI 接手演练已跑两轮（均 8/8 文档口径）；第三轮需确认“未发现直接冲突”；严格复核口径仍受“不读运行时代码”限制。
+1. 接手演练已三轮；第三轮 8/8（文档口径）且未发现直接冲突。严格复核 6/8 是演练限制，不是文档缺口。
 2. Phase 7 契约硬化未做：adherence、锁释放、user_gates、packet、真实 usage、隐式路由、bootstrap hat 冲突、chain。
 3. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
 4. Phase 9：第二项目/第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
@@ -53,7 +54,7 @@
 
 ## 基线与证据
 
-- Fast：1915 passed, 1 skipped, 194 deselected（2026-12-10，`main`，Phase 6 合并后）。
-- Full：2108 passed, 2 skipped（同上）。
+- Fast：1923 passed, 1 skipped, 194 deselected（2026-12-10，`docs/reasoning-handoff`）。
+- Full：2116 passed, 2 skipped（同日；首跑 `test_ui_daemon` 偶发失败，复跑通过）。
 - 当前分支：`docs/reasoning-handoff`（基于 `main` @ `4202a77`）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。

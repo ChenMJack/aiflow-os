@@ -189,7 +189,7 @@
 
 - **8 份文档**：读文档比干活久是失败判据；按“问题→唯一来源”分层，不新增分析文档。
 - **角色 = 契约 + SKILL + 产物**：角色可复用、可带走；hat/agent 只是执行形态，不改变角色文件。
-- **hat/agent 混合**：developer 按检查表做，hat 够用；requirement/reviewer/architect/tester/debugger 的价值是“不在主 CC 上下文里”，必须 agent。
+- **hat/agent 混合**：developer 按检查表做，hat 够用；requirement/reviewer/architect/tester 的价值是“不在主 CC 上下文里”，必须 agent；debugger 恢复后同样必须 agent（`[Target]`）。
 - **L0 `quick_change` 只作显式逃生**：默认应有最小角色计划；0 角色要记录 `lean_escape`。
 - **删除 recipes**：两次 ADR 否决“state 当构建通道”；display-only 仍会诱导手跑 qmake/make。
 - **暂不做插件/可视化/chain**：没有真实扩展需求；现有 edit UI 已能编辑角色/剧本/stage；先证明核心闭环。
