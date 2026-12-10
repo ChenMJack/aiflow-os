@@ -14,7 +14,7 @@
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1928 passed, 1 skipped, 194 deselected**（2026-12-10，Phase 7 lifecycle 后）；`full` 待重跑。上一轮 full = 2116 passed, 2 skipped（首跑有一次 `test_ui_daemon` 偶发失败，复跑通过）。
+- 测试基线：`scripts/test.sh fast` = **1928 passed, 1 skipped, 194 deselected**（2026-12-10，Phase 7 lifecycle 后）；`full` = **2121 passed, 2 skipped**（同日）。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
@@ -55,6 +55,6 @@
 ## 基线与证据
 
 - Fast：1923 passed, 1 skipped, 194 deselected（2026-12-10，`main`）。
-- Full：2116 passed, 2 skipped（同日；首跑 `test_ui_daemon` 偶发失败，复跑通过）。
+- Full：2121 passed, 2 skipped（同日）。
 - 当前分支：`main`（ff-only 合并完成；未 push）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
