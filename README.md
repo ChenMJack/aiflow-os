@@ -8,7 +8,7 @@
 
 1. [PURPOSE](docs/PURPOSE.md)：为什么存在、非协商项、反目标、失败判据（用户签字）。
 2. [NOW](docs/NOW.md)：当前阶段、唯一目标、证据、缺口、下一步。
-3. [CLAUDE.md](CLAUDE.md)：会话入口、8 行推理契约、硬规则、路由表。
+3. [CLAUDE.md](CLAUDE.md)：会话入口、7 行推理契约、硬规则、路由表。
 
 任务相关参考按需读：[ARCHITECTURE](ARCHITECTURE.md)（边界/红线/事实源）、[OPERATIONS](docs/OPERATIONS.md)（工具/角色/测试）、[PROFILES](docs/PROFILES.md)（profile v2 字段）。历史/审计在 [docs/HISTORY/](docs/HISTORY/)，默认不读。
 
