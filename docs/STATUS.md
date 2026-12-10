@@ -80,7 +80,12 @@
   成功后记录 host/target 命令。`tests/contract/test_project_state.py` 覆盖持久化/合并/渲染。
 - 验证：`claude -p` S3-like 只读 probe 读到 delta recipes 并逐字引用；明确报告
   “recipes 足够，没有 `ls/find/cat Makefile/logs` 找 build 命令”；21 turns/66.6s/
-  400k tokens（只读，不能和完整 S3 的 edit/build 直接比）。n=1；未做完整 write/build S3。
+  400k tokens（只读，不能和完整 S3 的 edit/build 直接比）。
+- 完整 S3-like（recipes，无角色，允许 Edit）：recipes 被逐字引用，无 build 命令搜索
+  （Bash 18 vs S3-A 50）；改 `winNetSet.c`+`winWifiSet.c`（+57/−8）；host/target
+  qmake/make **rc=0**，产物 x86-64/aarch64；tokens 1,378,195（0.92× S3-A）、
+  90 calls（1.22×）、208.6s（1.76×）、49 Edit。改动两个文件（A 只改一个），
+  不是苹果对苹果；剩余成本在 Edit 粒度/范围，不在 build 发现。
 - 提交：`3ec927a`；`scripts/test.sh fast` 1891 passed。
 
 ---
