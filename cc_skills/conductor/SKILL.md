@@ -26,8 +26,8 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    - 选择后：
      `aiflow conductor start --playbook <canonical> --route-candidate <c1> --route-candidate <c2> --route-reason "..." --chosen-by user|auto|fallback`
      会写 `route_choice` 事件（candidates/recommended/chosen_by/reason）。
-   - **阶梯**：L0 `quick_change` 只作显式逃生；1–2 文件优先 `single_change`（L1 developer hat）；2–3 文件 `small_change`（L2 requirement + developer）；多文件/高风险 `feature_development` / `feature_development_reviewed`。
-   - **执行形态**：developer 可 hat；requirement/reviewer/architect/tester 必须 agent；reviewer 永不用 hat 审自己。`execution` 来自 playbook stage/role_plan，不写 `role.yaml`。
+   - **阶梯**：L0 `quick_change` 只作显式逃生；1–2 文件且同一改动 → `single_change`（L1 developer hat）；2 文件但跨模块/需澄清，或 2–3 文件 → `small_change`（L2 requirement + developer）；多文件/高风险 → `feature_development` / `feature_development_reviewed`。>1 文件仍要先给面板，文件数不直接决定 L 档。
+   - **执行形态**：developer 可 hat；requirement/reviewer/architect/tester 必须 agent；debugger 恢复后必须 agent（当前 Target）；reviewer 永不用 hat 审自己。`execution` 来自 playbook stage/role_plan，不写 `role.yaml`。
    - **任务优先**：如果用户第一句就是明确改动，`onboard` 后直接
      `conductor start --intent change --playbook single_change`；bootstrap 会写
      `knowledge/project-model.md`。不要先跑完整 `existing_code_onboarding`/

@@ -14,11 +14,11 @@
 
 ## 已验证证据
 
-- 测试基线（Phase 6 合并后）：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**；`full` = **2108 passed, 2 skipped**（2026-12-10，`main`）。
+- 测试基线（文档阶段）：`scripts/test.sh fast` = **1923 passed, 1 skipped, 194 deselected**（2026-12-10，`docs/reasoning-handoff`）；`full` 合并前重跑后更新。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
-- `[Current]`/`[Target]` 标签已补到 `ARCHITECTURE`/`OPERATIONS`/`PROFILES`；drift guard 已加；第一轮接手演练 8/8（文档口径），发现的含糊已修，第二轮演练待跑。
+- `[Current]`/`[Target]` 标签已补到 `ARCHITECTURE`/`OPERATIONS`（PROFILES 只有边界说明）；结构 drift guard 已加（章节/术语/注册/目录）。第一轮接手演练 8/8（文档口径），第二轮 8/8 但发现 2 处直接冲突（NOW 自相矛盾、工具白名单 Target/Partial 不一致），已修；第三轮待跑。
 
 ## 决策队列
 
@@ -30,7 +30,7 @@
 
 ## 未证明 / 缺口
 
-1. 新 AI 接手演练尚未执行；文档是否真的支持推理，必须用 8 题演练证明。
+1. 新 AI 接手演练已跑两轮（均 8/8 文档口径）；第三轮需确认“未发现直接冲突”；严格复核口径仍受“不读运行时代码”限制。
 2. Phase 7 契约硬化未做：adherence、锁释放、user_gates、packet、真实 usage、隐式路由、bootstrap hat 冲突、chain。
 3. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
 4. Phase 9：第二项目/第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
@@ -38,9 +38,8 @@
 
 ## 下一步选项（按顺序）
 
-1. 完成 C2–C5 文档（概念模型/矩阵/recipe/接手协议）。
-2. 加 drift guard 测试并跑全新 AI 8 题演练；8/8 才通过。
-3. 通过后进入 Phase 7 契约硬化（代码）。
+1. 跑第三轮接手演练；无直接冲突后收口（full + 合并）。
+2. 合并后进入 Phase 7 契约硬化（代码）。
 4. 之后 Phase 8 角色/剧本、Phase 9 验证/分发。
 
 ## 停止条件

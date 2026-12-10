@@ -69,6 +69,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | 专用 | onboarding / architecture / debug | 见 §3.4 | 见 §3.4 |
 
 - **非平凡任务**（>1 文件、需求不清、高风险、不可逆、新项目）必须给 2–3 个候选面板，写清角色数、execution、会问什么、成本；用户选择后记录 `route_choice`（`chosen_by=user`）。
+- 2 文件怎么判：若两个文件属于**同一处改动**、边界清楚、可本地验证 → 面板仍推荐 L1 `single_change`；若需要需求澄清或跨模块 → L2 `small_change`。**文件数只是触发面板的阈值，不直接决定 L 档。**
 - 1 行/极清楚可自动，但要记录 `--chosen-by auto --route-reason`。
 - `_PLAYBOOK_BY_INTENT` 只是命令默认，不是语义路由；用户可覆盖。`[Target]`：去掉隐式 fallback，未显式选择时必须提示。
 - 相似任务不要复制剧本；先看 family/variant（§3.4）。
@@ -127,7 +128,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `required`：不可逆操作、缺环境/物理事实；必须问，不问不放行。
 - `optional`：需求二次询问、记忆确认；用户明确说不用问时可跳过。
 - `skip_if_clear`：用户已明确需求清楚；不再问，但要记录理由。
-- 两种声明：playbook 顶层 `user_gates`（用户决策点清单）与 stage 级 `gate`（影响 predecessor 的 optional/skip 判断）；**顶层 gate 是权威**，stage `gate` 只做流程提示。
+- 两种声明：playbook 顶层 `user_gates`（`id/when/blocking`）与 stage 级 `gate`（`required/optional/skip_if_clear`）。映射：`blocking: true` ≈ `required`；`blocking: false` ≈ `optional`；用户明确说清楚时按 `skip_if_clear` 处理。**顶层 gate 是权威**，stage `gate` 只做流程提示。
 - **`[Target]`：当前运行时未消费 `user_gates`，只校验声明；主 CC 必须手动执行 required gate。** 不要把“已声明”当成“已阻断”。
 
 ### 3.6 新增/修改角色

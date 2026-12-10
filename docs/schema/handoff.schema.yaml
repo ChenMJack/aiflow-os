@@ -4,8 +4,8 @@ title: aiflow handoff frontmatter (handoffs/<task>/*.md)
 description: >
   Every handoff file must start with YAML frontmatter; a file without it is
   not a handoff. Fields follow docs/OPERATIONS.md §4. File-level quality gates
-  (which files must exist before the next stage) live in V-4 tests and the
-  Phase 1 handoff CLI.
+  (which files must exist before the next stage) live in tests/contract and
+  the handoff CLI (docs/OPERATIONS.md §6).
 
 type: object
 additionalProperties: false

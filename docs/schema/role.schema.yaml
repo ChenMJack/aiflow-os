@@ -4,7 +4,7 @@ title: aiflow role contract (role.yaml)
 description: >
   Machine-checkable contract for vault/roles/<name>/role.yaml.
   Phase 0 minimum is role.yaml + SKILL.md; CHANGELOG.md and evals/ may follow.
-  Field names follow docs/OPERATIONS.md §3 and ARCHITECTURE.md §1.3.
+  Field names follow docs/OPERATIONS.md §3 and ARCHITECTURE.md §1.1/§2.3.
 
 type: object
 additionalProperties: false
@@ -78,7 +78,9 @@ properties:
       minLength: 1
   tools:
     type: array
-    description: Allow-list (Target; hardened in Phase 1/2).
+    description: >-
+      Allow-list. [Partial]: role start validates declared tools; native
+      Write/Edit calls still rely on the optional CC hook.
     items:
       type: string
       minLength: 1
