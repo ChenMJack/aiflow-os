@@ -1,9 +1,19 @@
 # OPERATIONS：aiflow 怎么用（按需参考）
 
-> 层级：L2 操作参考｜状态：✅ 当前有效｜最后更新：2026-12-10
-> 何时读：使用 onboard/brief/doctor/resume/build/run/deploy/state/roles/playbooks 时。
-> profile 字段细节见 `docs/PROFILES.md`；边界/红线见 `ARCHITECTURE.md`；方向见 `docs/PURPOSE.md`/`docs/NOW.md`。
-> 本页不重复“为什么”，只写可执行路径。
+> 层级：L2 操作与推理协议｜状态：✅ 当前有效｜最后更新：2026-12-10
+> 何时读：使用 onboard/brief/doctor/resume/build/run/deploy/state/conductor，或要新增角色/剧本/adapter 时。
+> profile 字段见 `docs/PROFILES.md`；概念/边界/强制矩阵见 `ARCHITECTURE.md`；方向见 `docs/PURPOSE.md`/`docs/NOW.md`。
+> 本页不重复“为什么”，只写可执行路径与决策规则。未实现项标 `[Target]`。
+
+---
+
+## 0. 读这一页的顺序
+
+1. 新接手/交接后/冲突后：先看 §5.5 接手自检，答不出就停。
+2. 要选路线：§3.1 选路 rubric。
+3. 要派角色：§3.2 执行形态 + §3.3 角色目录。
+4. 要改 aiflow：§3.6/§3.7 扩展 recipe、`docs/PROFILES.md` §7 adapter recipe。
+5. 要写结论：§4.2 证据/unknown 协议。
 
 ---
 
@@ -25,6 +35,7 @@ runtime/aiflow brief --project <p> --delta
   - `vault/projects/<p>/project.state.json`：文件级 hash/已读/理解/session/next。
   - `vault/projects/<p>/knowledge/`：memory/decisions/code-map。
 - 收工：`state update --project <p> --read ... --understood ... --summary ... --task ... --stage ... --next ...`；只处理变更文件。
+- 证据/unknown 写法见 §4.2；接手自检见 §5.5。
 
 ## 2. build / run / deploy（tool-first）
 
@@ -46,27 +57,123 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 
 ## 3. 角色 / 剧本
 
-- 默认 lean：仅授权 lab/副本/个人项目根内，小任务主 CC 直接做（戴 developer hat）；公司/未授权项目只读分析、返回 patch。多文件/高风险/新项目才升级角色/剧本。
-- 角色始终存在、按剧本缩放：简单 1 个角色（hat），复杂多个（agent/chain）；主 CC 是唯一 owner。
-- 常用角色（可在 `vault_seed/roles/` 迭代）：`project-analyst`、`requirement`、`developer`、`reviewer`；architect/tester 等按需；debug 用 developer 帽子，没有独立 debugger 角色。
-- 角色 = role.yaml 契约 + SKILL 检查表 + 工具白名单 + artifact；角色是工人，不自治、不投票。
-- 剧本阶梯：
-  - L0 `quick_change`：显式逃生，0 角色；不作为默认。
-  - L1 `single_change`：1 角色 developer hat；1 文件/边界清楚。
-  - L2 `small_change`：requirement + developer；2–3 文件/需求清楚。
-  - L3 `feature_development`：+ reviewer；多文件/高风险。
-  - 专用：`existing_code_onboarding`、`architecture_review`、`debug_crash`。
-  - 以上 7 个为常用；`vault_seed/playbooks/` 共 10 个（另含 `feature_development_reviewed`、`new_project_architecture`、`project_onboarding_docs`）。
-- `conductor start --intent change --playbook <name>`；非平凡任务给 2–3 个候选并用面板确认；记录 `route_choice`。
-- `role start/end`、`stage start/finish`；reviewer 永远独立 agent；跳角色记 `lean_escape`。
-- 角色产物：`requirement.md`、`impact.md`、`diff.patch`、`code-notes.md`、`review.md`；下一角色只读 artifact，不读聊天。
+### 3.1 选路 rubric
+
+| 档 | 剧本 | 何时用 | 角色 |
+|---|---|---|---|
+| L0 | `quick_change` | 显式逃生：1 行/极清楚/用户明确要求；必须记录 `lean_escape` | 0 worker（conductor） |
+| L1 | `single_change` | 1–2 文件/单符号/边界清楚/可本地验证 | developer（hat） |
+| L2 | `small_change` | 2–3 文件/需求清楚 | requirement + developer |
+| L3 | `feature_development` | 多文件/接口/数据流/高风险 | requirement + developer + reviewer |
+| L4 | `feature_development_reviewed` | 高风险/新功能，需要 product/user 评审 | + product/user |
+| 专用 | onboarding / architecture / debug | 见 §3.4 | 见 §3.4 |
+
+- **非平凡任务**（>1 文件、需求不清、高风险、不可逆、新项目）必须给 2–3 个候选面板，写清角色数、execution、会问什么、成本；用户选择后记录 `route_choice`（`chosen_by=user`）。
+- 1 行/极清楚可自动，但要记录 `--chosen-by auto --route-reason`。
+- `_PLAYBOOK_BY_INTENT` 只是命令默认，不是语义路由；用户可覆盖。`[Target]`：去掉隐式 fallback，未显式选择时必须提示。
+- 相似任务不要复制剧本；先看 family/variant（§3.4）。
+
+### 3.2 执行形态（hat / agent / chain）
+
+- `hat`：主 CC 戴角色检查表，算“有角色”；**当前只有 developer 可 hat**。
+- `agent`：隔离子 CC，用于需要独立视角的角色。
+- **硬规则**：reviewer 永远 agent，不能用 hat 审自己；requirement / architect / tester / debugger 必须 agent；conductor stage 由主 CC 执行，不 `role start`。
+- `chain`：多角色顺序；`[Target]`，当前没有运行时，不要写成已支持。
+- 跳角色/跳 stage 必须记录 `lean_escape` + 理由；不能静默变 0 角色。
+
+### 3.3 角色目录
+
+> 12 个 seed 角色。developer 可写；其余 seed 角色默认 `read_only: true`（以 `role.yaml` 为准）。`library-only` = 有角色资产但当前没有剧本使用。
+
+| 角色 | 用途 | stages | 执行形态 | 被哪些剧本使用 |
+|---|---|---|---|---|
+| `project-analyst` | 项目初分析：结构/技术栈/规则/开放问题 | onboarding, architecture | agent | `existing_code_onboarding`、`project_onboarding_docs`、`new_project_architecture` |
+| `requirement` | 需求澄清、二次询问、验收标准 | requirement | agent | `small_change`、`feature_development*`、`debug_crash` |
+| `developer` | 最小改动、build/run、代码笔记 | development, debug | hat/agent | `single_change`、`small_change`、`feature_development*`、`debug_crash` |
+| `reviewer` | 独立复审：需求/代码/风险；不改代码 | review | agent | `feature_development*`、`architecture_review`、`debug_crash` |
+| `architect` | 架构边界/依赖/接口/权衡 | architecture | agent | `architecture_review` |
+| `product` | 产品视角：需求真伪/场景/用户价值 | requirement_review | agent | `feature_development_reviewed`、`new_project_architecture` |
+| `user` | 用户视角：易用性/引导/场景 | user_review | agent | `feature_development_reviewed` |
+| `tester` | 测试计划/交互/压力/黑盒白盒 | test | agent | `[Target]`：无 test 剧本 |
+| `git` | 提交/冲突/分支策略 | deliver | agent | `[Target]`：当前 git stage 由 conductor 执行 |
+| `manager` | 项目/需求评审视角 | — | agent | library-only |
+| `tech_lead` | 技术选型/团队协作视角 | — | agent | library-only |
+| `mentor` | 学习/复盘视角 | — | agent | library-only |
+
+- 角色 = `role.yaml` 契约 + `SKILL.md` 检查表 + 工具白名单 + 交付产物；角色是工人，不自治、不投票。
+- 角色产物：`requirement.md`、`impact.md`、`diff.patch`、`code-notes.md`、`review.md`、`debug-notes.md` 等；下一角色只读 handoff artifact，不读聊天。
+
+### 3.4 剧本目录
+
+| 剧本 | family / variant | ladder | 角色（worker） | 何时用 |
+|---|---|---|---|---|
+| `quick_change` | change / direct | L0 | 0 | 显式逃生，不作为默认 |
+| `single_change` | change / single | L1 | developer | 1–2 文件、边界清楚 |
+| `small_change` | change / small | L2 | requirement + developer | 2–3 文件、需求清楚 |
+| `feature_development` | change / feature | L3 | requirement + developer + reviewer | 多文件/高风险 |
+| `feature_development_reviewed` | change / reviewed | L4 | + product + user | 高风险/新功能 |
+| `existing_code_onboarding` | onboard / code | onboarding | project-analyst | 已有代码、先有界分析 |
+| `project_onboarding_docs` | onboard / docs | onboarding | project-analyst | 只有文档、无代码 |
+| `architecture_review` | architecture / review | L3 | architect + reviewer | 现有系统评审 |
+| `new_project_architecture` | architecture / new | L2 | project-analyst（+product） | 新项目从零设计 |
+| `debug_crash` | debug / crash | L3 | requirement + developer + reviewer | 崩溃/挂起/偶发故障 |
+
+- **当前 seed 共 10 个；常用 7 个；family 6 类**（onboard/change/debug/architecture/test/deliver）。
+- `family: test` 与 `family: deliver` **尚未实现**；触发见 `docs/BACKLOG.md` §2。不要把 tester/git 写成已接线。
+- 专用剧本可以重走环节；复审环 ≤3 轮（`max_review_loops`）。
+
+### 3.5 user_gates
+
+- `required`：不可逆操作、缺环境/物理事实；必须问，不问不放行。
+- `optional`：需求二次询问、记忆确认；用户明确说不用问时可跳过。
+- `skip_if_clear`：用户已明确需求清楚；不再问，但要记录理由。
+- **`[Target]`：当前运行时未消费 `user_gates`，只校验声明；主 CC 必须手动执行 required gate。** 不要把“已声明”当成“已阻断”。
+
+### 3.6 新增/修改角色
+
+1. **三处注册，缺一不可**：
+   - `aiflow/core/vault_schema.py` 的 `ROLES`；
+   - `docs/schema/state.schema.yaml` 的 `role.enum`；
+   - `vault_seed/roles/<name>/{role.yaml,SKILL.md,evals/}`。
+2. `role.yaml`：`purpose`、`stages`、`inputs/outputs`、`read_first/do_not_read`、`recommended_tools`、`forbidden_actions`、`question_protocol`、`stop_rules`、`handoff`、`eval`.
+3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制。
+4. 若进入剧本：更新 stage 的 `role` 和 `min_roles/max_roles`（按唯一 worker 角色计数）。
+5. 测试：`test_state_schema`、`test_role_contracts`、`test_role_playbook_cli`、`test_role_eval`；有 stage 时跑 conductor role start 定向测试。
+6. 没有真实 stage/触发，不要加空角色；未接线角色标 `library-only`。
+
+### 3.7 新增/修改剧本
+
+1. 放 `vault_seed/playbooks/<name>.yaml`（种子快照）；运行时资产在 `vault/playbooks/`。文件名 = `name`。
+2. 必填：`family/variant/ladder`、`when_to_use/not_for`、`min_roles/max_roles`、`cost_profile`、`user_gates`、`stages`。
+3. 不变量：stage id 唯一；stage role 存在或为 `conductor`；同一剧本内 output 文件名不重复；`execution` 合法（hat 仅 developer；reviewer agent；conductor stage 由主 CC）；`next.routes` 的 playbook/phase 必须存在。
+4. 相似剧本先做 family/variant，不复制 10 份。
+5. 测试：`test_playbook_schema`、`test_playbook_policy`、`test_conductor_start`、`test_stage_advance`；`aiflow playbook validate`。
+
+### 3.8 失败分类与回退
+
+- 需求缺失/歧义 → requirement；设计缺陷 → architect/developer；实现/构建失败 → developer；测试规格错 → requirement；证据不足 → collect/debug，不先猜。
+- 每个回退环 ≤3 轮；超限 → `blocked`，摆证据，问用户。
+- 子角色超时/崩溃：重试 1–2 次；仍失败 → 主 CC 显式换 hat（记录 `route_overrides`）或 blocked。
+- **锁**：stage start 获取，finish 释放；finish 失败会留下锁，45 分钟过期（`[Target]`：加 release/自动释放）。不要静默删锁；补齐 role lifecycle/产物后重跑 finish。
 
 ## 4. 数据 / 记忆
+
+### 4.1 状态与记忆
 
 - `state.yaml`：项目生命周期；`project.state.json`：文件级连续性；`memory.jsonl`/handoff：结构化记忆与交接。
 - `resume --delta` 只给变更/未知/建议（≤5 文件）；`state update` 只处理 git 变更。
 - 决策/规范/开放问题进 `knowledge/`；不把聊天全文塞进记忆。
 - `docs/schema/*.yaml` 是机器契约；改字段前先读对应 schema。
+
+### 4.2 证据 / unknown / 置信度
+
+每条结论按 `claim → evidence → confidence → next` 写：
+
+- `verified`：有 file:line、命令 + exit code、日志片段、artifact/evidence_id。
+- `inferred`：由证据推理但未直接验证；写清推理链。
+- `unknown`：没有证据；写“缺什么、怎么获得”，不能猜。
+- 禁止：手填 tokens/指标、用“功能存在”证明价值、把单次 A/B 当结论。
+- 落点：任务级结论进 `handoffs/<task>/`；项目级决策进 `knowledge/`；当前状态只进 `docs/NOW.md`（不写新分析稿）。
 
 ## 5. 测试 / Windows / 便携
 
@@ -81,6 +188,19 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - 给 Windows CC 的直接提示词：运行验收脚本，按输出判定；**不要改脚本**；RAG 可选，失败不阻塞主机验收。
 - 合同测试：`tests/contract/test_windows_acceptance.py`（静态检查脚本/文档关键内容）。
 
+### 5.5 接手自检（teach-back）
+
+新接手/交接后/冲突后，用 6 问证明理解；答不出就回读或问用户：
+
+1. 当前阶段、唯一目标、停止条件是什么？（`docs/NOW.md`）
+2. 这个问题的唯一权威在哪？（`ARCHITECTURE.md` §8 问题→事实源）
+3. 相关概念和边界是什么？（`ARCHITECTURE.md` §1）
+4. 这是 Current 还是 Target？代码/测试/文档各证明什么？（`ARCHITECTURE.md` §4 矩阵）
+5. 该走哪条路线、hat 还是 agent、哪些 gate 要问用户？（本文 §3）
+6. 改动属于哪一级、谁签字、什么证据算通过、什么会推翻？（`CLAUDE.md` 变更分级 + `DECISIONS.md`）
+
+**通过标准**：每题有结论 + file:line 证据；Current/Target 判断正确；Unknown 必须说明缺什么证据。不是“写了理解文档”就算通过。
+
 ## 6. 命令索引
 
 ```bash
@@ -92,7 +212,14 @@ runtime/aiflow build --profile <profile> --host|--target
 runtime/aiflow run --profile <profile> --host|--target
 runtime/aiflow deploy --profile <profile> [--preflight]
 runtime/aiflow state update --project <p> ...
-runtime/aiflow conductor start --intent change --playbook <name>
-runtime/aiflow role list / playbook list
+runtime/aiflow conductor start --intent change|onboard|architecture|bug [--playbook <name>]
+runtime/aiflow conductor context --project <p>
+runtime/aiflow conductor status --project <p>
+runtime/aiflow role list / role show <name> / role validate
+runtime/aiflow playbook list / playbook show <name> / playbook validate
+runtime/aiflow edit create role|playbook
+runtime/aiflow handoff add / list / check
+runtime/aiflow hooks install|status|uninstall
+runtime/aiflow usage import --source transcript
 scripts/test.sh fast|full
 ```

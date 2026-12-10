@@ -162,13 +162,12 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
   绕过守卫视为违规/FAIL，即使目标路径本应允许。
   详见 `hooks/README.md`、`docs/OPERATIONS.md` §3。
 
-## 8. Architect 帽子（Phase 1-2）
+## 8. Architect 视角（agent-only）
 
-- 当 `mode=architecture` 或走 `architecture_review` 剧本时，主 CC 可戴 architect 帽子。
+- `architect` 必须开子 agent（`HAT_ELIGIBLE` 只有 developer）；主 CC 不能戴 architect 帽子。
 - 视角：模块边界、依赖方向、接口、数据流、选型、权衡、失败模式、演进成本。
 - 输出：`architecture.md` / `interfaces.md` / `adr.md` / `risks.md`；证据引用文件/行。
-- Phase 2 已建独立 `architect` 角色（`vault/roles/architect/`）；`architecture_review`
-  的 scope/architecture 阶段使用该角色；风险仍复用 reviewer。
+- `architecture_review` 的 scope/architecture 阶段使用该角色；风险仍复用 reviewer。
 - 不写代码、不部署；不可逆动作先确认。
 
 ## 9. 文档生成/补全（Phase 2）
