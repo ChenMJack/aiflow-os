@@ -812,3 +812,11 @@ def test_hook_command_windows_uses_absolute_python(tmp_path):
     assert cmd.startswith(f'"{exe}"')
     assert "-I" in cmd and "--policy" in cmd
     assert not cmd.startswith("python3")
+
+
+def test_is_under_windows_case_insensitive(monkeypatch, tmp_path):
+    """Windows 文件系统大小写不敏感：normcase 后仍判定为同一子树。"""
+    import posixpath
+
+    monkeypatch.setattr(posixpath, "normcase", lambda p: str(p).lower(), raising=False)
+    assert is_under(str(tmp_path / "App" / "x"), str(tmp_path / "app"))

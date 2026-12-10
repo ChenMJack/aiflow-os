@@ -81,8 +81,8 @@ def normalize_path(value: str, *, cwd: str | None = None) -> str:
 
 
 def is_under(path: str, root: str) -> bool:
-    p = normalize_path(path)
-    r = normalize_path(root).rstrip(os.sep) or os.sep
+    p = os.path.normcase(normalize_path(path))
+    r = os.path.normcase(normalize_path(root)).rstrip(os.sep) or os.sep
     return p == r or p.startswith(r + os.sep)
 
 

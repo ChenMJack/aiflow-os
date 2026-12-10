@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.proc import run_capture
+from aiflow.core.proc import read_text_fallback, run_capture
 from aiflow.core import policy, registry
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
 from aiflow.tools.build_keil import KeilAdapter as _KeilBuildAdapter
@@ -239,5 +239,5 @@ class KeilDeployAdapter(DeployAdapter):
         )
         log_text = ""
         if log_path.exists():
-            log_text = log_path.read_text(encoding="utf-8", errors="replace")
+            log_text = read_text_fallback(log_path)
         return p.returncode, log_text

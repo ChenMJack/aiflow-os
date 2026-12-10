@@ -90,7 +90,9 @@ class QMakeAdapter(BuildAdapter):
 
         env = os.environ.copy()
         if profile.build.toolchain.path:
-            env["PATH"] = f"{profile.build.toolchain.path}:{env.get('PATH', '')}"
+            env["PATH"] = os.pathsep.join(
+                [str(profile.build.toolchain.path), env.get("PATH", "")]
+            )
 
         if profile.build.build_dir:
             build_dir = Path(profile.build.build_dir)

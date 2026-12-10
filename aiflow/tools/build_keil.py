@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.proc import run_capture
+from aiflow.core.proc import read_text_fallback, run_capture
 from aiflow.core import registry
 from aiflow.core.result import ToolResult, make_failure, make_success
 from aiflow.tools.build import BuildAdapter
@@ -241,7 +241,7 @@ class KeilAdapter(BuildAdapter):
 
         log_text = ""
         if log_path.exists():
-            log_text = log_path.read_text(encoding="utf-8", errors="replace")
+            log_text = read_text_fallback(log_path)
 
         axf_updated: list[str] = []
         if objects_dir.exists():

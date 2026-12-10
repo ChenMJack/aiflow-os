@@ -42,9 +42,12 @@ def normalize_path(value: str | Path, *, cwd: str | Path | None = None) -> str:
 
 
 def is_under(path: str | Path, root: str | Path) -> bool:
-    """路径边界判断；`/opt/App2` 不算 `/opt/App` 下。"""
-    p = normalize_path(path)
-    r = normalize_path(root).rstrip(os.sep) or os.sep
+    """路径边界判断；`/opt/App2` 不算 `/opt/App` 下。
+
+    Windows 文件系统大小写不敏感，用 normcase 统一后再比较。
+    """
+    p = os.path.normcase(normalize_path(path))
+    r = os.path.normcase(normalize_path(root)).rstrip(os.sep) or os.sep
     return p == r or p.startswith(r + os.sep)
 
 

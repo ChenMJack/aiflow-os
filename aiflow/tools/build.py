@@ -13,14 +13,13 @@ from __future__ import annotations
 
 import importlib
 import os
-import shlex
 import subprocess
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.proc import run_capture
+from aiflow.core.proc import run_capture, split_command
 from aiflow.core import policy, registry
 from aiflow.core.profile import load_profile
 from aiflow.core.result import ToolResult, make_denied, make_failure, make_success
@@ -119,7 +118,9 @@ class CMakeAdapter(BuildAdapter):
         # 环境变量（只注入 toolchain.path）
         env = os.environ.copy()
         if profile.build.toolchain.path:
-            env["PATH"] = f"{profile.build.toolchain.path}:{env.get('PATH', '')}"
+            env["PATH"] = os.pathsep.join(
+                [str(profile.build.toolchain.path), env.get("PATH", "")]
+            )
 
         raw_logs: list[str] = []
         exit_code = 0
@@ -158,7 +159,7 @@ class CMakeAdapter(BuildAdapter):
                         ],
                     )
                 try:
-                    argv = shlex.split(profile.build.command)
+                    argv = split_command(profile.build.command)
                 except ValueError as e:
                     return make_failure(
                         tool_name,

@@ -36,7 +36,9 @@ class NinjaAdapter(BuildAdapter):
         # 环境变量（只注入 toolchain.path）
         env = os.environ.copy()
         if profile.build.toolchain.path:
-            env["PATH"] = f"{profile.build.toolchain.path}:{env.get('PATH', '')}"
+            env["PATH"] = os.pathsep.join(
+                [str(profile.build.toolchain.path), env.get("PATH", "")]
+            )
 
         raw_logs: list[str] = []
         exit_code = 0

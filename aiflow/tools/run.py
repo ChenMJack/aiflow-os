@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from aiflow.core.proc import decode_output, run_capture
+from aiflow.core.proc import decode_output, run_capture, split_command
 from aiflow.core import paths, policy
 from aiflow.core.profile import load_profile
 from aiflow.core.result import (
@@ -73,7 +73,7 @@ def run_host(
         )
 
     try:
-        argv = shlex.split(command) + [str(a) for a in (cfg.get("args") or [])]
+        argv = split_command(command) + [str(a) for a in (cfg.get("args") or [])]
     except ValueError as e:
         return make_failure(
             _TOOL, errors=[{"type": "env", "message": f"invalid run.host.command: {e}"}],

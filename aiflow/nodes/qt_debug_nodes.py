@@ -11,13 +11,12 @@ propose_fix（10d）、deploy、summarize、locate（二次检索）。
 from __future__ import annotations
 
 import hashlib
-import shlex
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
-from aiflow.core.proc import run_capture
+from aiflow.core.proc import run_capture, split_command
 from aiflow.cognition.retrieve import retrieve_context as _retrieve_tool
 from aiflow.core import policy, state
 from aiflow.core.text_patch import apply_unified_diff
@@ -292,7 +291,7 @@ def _run_native_build(prof: Any, timeout: int = 600) -> dict[str, Any]:
             ),
         }
     try:
-        argv = shlex.split(str(command))
+        argv = split_command(str(command))
     except ValueError as e:
         return {"ok": False, "reason": f"cannot parse native command: {e}"}
     try:

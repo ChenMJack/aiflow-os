@@ -87,3 +87,23 @@ def test_run_capture_keeps_str_from_doubles(monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake_run)
     p = proc.run_capture(["x"])
     assert (p.stdout, p.stderr) == ("Done", "warn")
+
+def test_split_command_posix_default():
+    proc = _mod()
+    assert proc.split_command("qmake -o build/Makefile 'DEFINES+=X86'") == [
+        "qmake", "-o", "build/Makefile", "DEFINES+=X86",
+    ]
+
+
+def test_split_command_windows_keeps_backslashes(monkeypatch):
+    proc = _mod()
+    monkeypatch.setattr(proc.os, "name", "nt")
+    parts = proc.split_command(r"C:\Qt\bin\qmake.exe -o build\Makefile")
+    assert parts == [r"C:\Qt\bin\qmake.exe", "-o", r"build\Makefile"]
+
+
+def test_read_text_fallback_gbk(tmp_path):
+    proc = _mod()
+    path = tmp_path / "uv4.log"
+    path.write_bytes("错误 C1234: undefined symbol".encode("gbk"))
+    assert "错误 C1234" in proc.read_text_fallback(path)

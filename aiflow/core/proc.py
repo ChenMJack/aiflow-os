@@ -10,9 +10,13 @@
 """
 from __future__ import annotations
 
+import os
+import shlex
 import subprocess
+from pathlib import Path
 
 _ENCODINGS = ("utf-8", "gbk", "latin-1")
+_READ_ENCODINGS = ("utf-8-sig", "utf-8", "gbk", "latin-1")
 
 
 def decode_output(data: bytes | str | None) -> str:
@@ -27,6 +31,22 @@ def decode_output(data: bytes | str | None) -> str:
     if isinstance(data, str):
         return data
     for enc in _ENCODINGS:
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1", errors="replace")
+
+
+def split_command(command: str) -> list[str]:
+    """按平台语义拆分命令：POSIX 用 shlex，Windows 保留反斜杠路径。"""
+    return shlex.split(command, posix=(os.name != "nt"))
+
+
+def read_text_fallback(path: str | Path) -> str:
+    """读取文本文件，按 UTF-8 → GBK → Latin-1 回退（工具日志常用 GBK）。"""
+    data = Path(path).read_bytes()
+    for enc in _READ_ENCODINGS:
         try:
             return data.decode(enc)
         except UnicodeDecodeError:
