@@ -249,6 +249,7 @@ build:
     assert not r.ok
     assert "target" in r.errors[0].message
     assert r.next_actions
+    assert any("build.target" in a for a in r.next_actions), r.next_actions
 
 
 def test_build_v1_rejects_side(tmp_path):

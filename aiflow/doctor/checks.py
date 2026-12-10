@@ -556,6 +556,16 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         if text.startswith("deploy.target_dir") and str(prof.deploy.target_dir or "").strip():
             continue
         unknowns.append(item)
+
+    # Profile v2 只声明 host 时，target 缺失是“未配置”而不是“字段错误”：
+    # 放进 unknown 提示，不阻断 host-only 项目的 fully_ready。
+    if (
+        getattr(prof, "version", 1) == 2
+        and getattr(prof, "build_target", None) is None
+        and getattr(prof, "build_host", None) is not None
+        and not any(str(u).startswith("build.target") for u in unknowns)
+    ):
+        unknowns.append("build.target (not configured; --target unavailable)")
     report.ready = {
         "can_run": can_run,
         "missing": missing,
@@ -663,9 +673,24 @@ def run_doctor(
 
     if profile_path:
         check_project(report, profile_path)
+        _check_profile_contract(report, profile_path)
         if check_target_host:
             check_target(report, profile_path)
         # 阶段 8：项目识别 + 就绪检查（有 profile 才做）
         detect_project_info(report, profile_path)
         compute_ready(report, profile_path)
     return report
+
+
+def _check_profile_contract(report: DoctorReport, profile_path: str | Path) -> None:
+    """把 validate_profile 的结构问题纳入 doctor 报告。"""
+    try:
+        from aiflow.core.profile import validate_profile_file
+
+        validation = validate_profile_file(profile_path)
+    except Exception as e:  # noqa: BLE001 - check_project already reports load errors
+        report.add("profile_contract", "warn", f"cannot validate profile: {e}")
+        return
+    for issue in validation.issues:
+        status = {"error": "fail", "warning": "warn"}.get(issue.severity, "info")
+        report.add(f"profile_contract.{issue.field}", status, issue.message)

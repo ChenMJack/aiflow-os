@@ -68,6 +68,54 @@ capabilities:
     return str(profile)
 
 
+def _mk_v2_host_only(tmp_path, *, host_adapter: str = "qmake") -> str:
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "demo.pro").write_text("TARGET = demo\n")
+    qmake_host = tmp_path / "qt-host" / "qmake"
+    _touch(qmake_host)
+    profile = proj / "profile.yaml"
+    profile.write_text(
+        f"""
+version: 2
+project:
+  name: demo
+  type: qt-qmake
+  root: {proj}
+build:
+  host:
+    adapter: {host_adapter}
+    qmake: {qmake_host}
+    pro_file: demo.pro
+    spec: linux-g++
+    build_dir: {tmp_path / "build-host"}
+deploy:
+  adapter: ssh
+  host: 192.168.1.10
+  user: root
+  target_dir: /opt/demo
+capabilities:
+  unknown: []
+""",
+        encoding="utf-8",
+    )
+    return str(profile)
+
+
+def test_v2_host_only_reports_target_unknown(tmp_path):
+    p = _mk_v2_host_only(tmp_path)
+    ready = run_doctor(p).ready or {}
+    assert any(str(u).startswith("build.target") for u in ready.get("unknown") or [])
+    assert ready.get("fully_ready") is True, ready
+
+
+def test_doctor_reports_profile_contract_error(tmp_path):
+    p = _mk_v2_host_only(tmp_path, host_adapter="")
+    report = run_doctor(p)
+    failures = [i for i in report.items if i.status == "fail"]
+    assert any("build.host.adapter" in i.name for i in failures), failures
+
+
 def test_v2_ready_checks_qmake_and_sysroot(tmp_path):
     p = _mk_v2_project(tmp_path)
     report = run_doctor(p)

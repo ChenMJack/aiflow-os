@@ -35,6 +35,21 @@ def test_onboard_prepares_project_and_is_idempotent(tmp_path):
     assert sorted(p.relative_to(root) for p in root.rglob("*")) == before
 
 
+def test_onboard_hints_missing_build_target_for_qmake(tmp_path):
+    root = tmp_path / "qproj"
+    root.mkdir()
+    (root / "demo.pro").write_text("TEMPLATE = app\nTARGET = demo\n", encoding="utf-8")
+    (root / "main.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
+
+    result = start_project(
+        root, vault_root=tmp_path / "vault", data_root=tmp_path / "data",
+    )
+    assert result.ok, result.to_dict()
+    assert any(
+        "build.target" in action for action in result.data["next_actions"]
+    ), result.data["next_actions"]
+
+
 def test_onboard_rejects_missing_project(tmp_path):
     result = start_project(
         tmp_path / "missing", vault_root=tmp_path / "vault", data_root=tmp_path / "data",

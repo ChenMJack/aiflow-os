@@ -121,6 +121,48 @@ def test_start_prefers_project_state_profile_over_cwd(tmp_path, monkeypatch):
     assert Path(out.data["profile"]).resolve() == profile.resolve()
 
 
+def test_packet_surfaces_missing_build_target(tmp_path: Path):
+    root = tmp_path / "proj"
+    root.mkdir()
+    (root / "demo.pro").write_text("TEMPLATE = app\nTARGET = demo\n", encoding="utf-8")
+    qmake = tmp_path / "qt-host" / "qmake"
+    qmake.parent.mkdir(parents=True)
+    qmake.write_text("", encoding="utf-8")
+
+    data = tmp_path / "data"
+    ws = workspace_dir_for(root, data_root=data)
+    ws.mkdir(parents=True)
+    profile = ws / "profile.yaml"
+    profile.write_text(
+        "version: 2\n"
+        "project:\n"
+        "  name: demo\n"
+        "  type: c-qmake\n"
+        f"  root: {root}\n"
+        "build:\n"
+        "  host:\n"
+        "    adapter: qmake\n"
+        f"    qmake: {qmake}\n"
+        "    pro_file: demo.pro\n"
+        "deploy:\n"
+        "  adapter: ssh\n"
+        "  host: 192.168.1.10\n"
+        "  user: root\n"
+        "  target_dir: /opt/demo\n"
+        "capabilities:\n"
+        "  unknown: []\n",
+        encoding="utf-8",
+    )
+    vault = tmp_path / "vault"
+    shutil.copytree(SEED_VAULT / "playbooks", vault / "playbooks")
+    shutil.copytree(SEED_VAULT / "roles", vault / "roles")
+
+    started = _start(profile, data, vault)
+    assert started.ok, started.to_dict()
+    packet = started.data["packet"]
+    assert "unknown: build.target" in packet, packet
+
+
 def test_onboard_creates_task_state_packet_and_events(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="onboard")

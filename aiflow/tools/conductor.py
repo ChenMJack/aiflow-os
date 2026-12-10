@@ -395,6 +395,8 @@ def _render_packet(
             lines.append(f"- can run: `{cmd.get('command')}`")
         for miss in (ready.get("missing") or [])[:8]:
             lines.append(f"- missing: {miss}")
+        for unk in (ready.get("unknown") or [])[:8]:
+            lines.append(f"- unknown: {unk}")
     if analyze_data:
         if analyze_data.get("skipped"):
             lines.append(

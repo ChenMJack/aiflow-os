@@ -110,6 +110,23 @@ def start_project(
     if active_task:
         next_actions.insert(0, f"aiflow resume --project {project_name} --vault-root {vault}")
 
+    # Profile v2 只有 host 时，明确提示 target 未配置，避免手跑 qmake/make。
+    try:
+        from aiflow.core.profile import load_profile
+
+        prof = load_profile(profile_path)
+        if (
+            getattr(prof, "version", 1) == 2
+            and getattr(prof, "build_host", None) is not None
+            and getattr(prof, "build_target", None) is None
+        ):
+            next_actions.append(
+                "confirm target kit/board with the user, then add build.target to "
+                f"{profile_path}; --target stays unavailable until then"
+            )
+    except Exception:  # noqa: BLE001 - onboard must not fail on optional hint
+        pass
+
     return make_success(
         TOOL_NAME,
         data={

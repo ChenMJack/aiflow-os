@@ -268,13 +268,24 @@ def build(profile_path: str, timeout: int = 600, side: str | None = None) -> Too
     try:
         prof.build = prof.select_build(side)
     except ValueError as e:
+        msg = str(e)
+        next_actions = [
+            f"aiflow build --profile {profile_path} --host",
+            f"aiflow build --profile {profile_path} --target",
+        ]
+        if "version 1" in msg:
+            next_actions.append(
+                "upgrade the profile to version 2 to use --host/--target"
+            )
+        elif side == "target":
+            next_actions.append(
+                "add a Profile v2 build.target "
+                "(adapter/qmake/pro_file/toolchain/sysroot/build_dir)"
+            )
         return make_failure(
             tool_name,
-            errors=[{"type": "env", "message": str(e)}],
-            next_actions=[
-                f"aiflow build --profile {profile_path} --host",
-                f"aiflow build --profile {profile_path} --target",
-            ],
+            errors=[{"type": "env", "message": msg}],
+            next_actions=next_actions,
             duration_ms=int((time.monotonic() - t0) * 1000),
         )
 

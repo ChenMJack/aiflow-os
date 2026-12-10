@@ -731,6 +731,16 @@ build:
     spec: ""                             # empty = qmake default host spec
 {defines_line}    build_dir: {_yaml_quote(build_dir)}
     target: ""                           # empty = derive from .pro TARGET
+  # target:                              # uncomment + fill when cross-building
+  #   adapter: qmake                     # ask user for target kit/board first
+  #   qmake: ""                          # target Qt qmake absolute path
+  #   pro_file: ""
+  #   spec: ""
+  #   toolchain:
+  #     path: ""                         # cross compiler bin dir
+  #   sysroot: ""
+  #   build_dir: ""
+  #   target: ""
 
 deploy:
   adapter: ssh
