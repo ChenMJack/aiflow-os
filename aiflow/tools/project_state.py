@@ -407,6 +407,17 @@ def render_delta(data: dict) -> str:
     if not data.get("suggested"):
         lines.append("  (none)")
     lines.append("")
+    lines.append("behavior check (when changing/inspecting code):")
+    lines.append(
+        "  - paired mappings: ID<->text, create<->redraw, "
+        "key<->handler, state<->return"
+    )
+    lines.append("  - two places disagree: fix or record file:line evidence")
+    lines.append(
+        "  - suggested reads are a floor, not a ceiling; "
+        "targeted grep/partial reads OK"
+    )
+    lines.append("")
     if data.get("next"):
         lines.append("next:")
         lines.extend(f"  - {item}" for item in data["next"])

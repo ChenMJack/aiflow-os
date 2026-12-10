@@ -90,7 +90,11 @@ def test_brief_delta_suggests_changed_and_unknown_files(tmp_path):
     assert delta.data["needs_update"] is False
     assert [item["path"] for item in delta.data["changed"]] == ["b.py"]
     assert [item["path"] for item in delta.data["suggested"]] == ["b.py"]
-    assert "Delta: proj" in render_delta(delta.data)
+    text = render_delta(delta.data)
+    assert "Delta: proj" in text
+    assert "behavior check" in text
+    assert "ID<->text" in text
+    assert "floor, not a ceiling" in text
 
 
 def test_state_update_dry_run_writes_nothing(tmp_path):
