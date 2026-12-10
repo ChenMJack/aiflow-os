@@ -58,7 +58,7 @@ def _origin_allowed(origin: str) -> bool:
     parts = urllib.parse.urlsplit(origin)
     return parts.scheme in {"http", "https"} and (parts.hostname or "") in _LOOPBACK_HOSTS
 
-# 固定默认源：GitHub release v0.1.0（见 docs/PORTABLE_DISTRIBUTION.md §12）。
+# 固定默认源：GitHub release v0.1.0（见 docs/HISTORY/PORTABLE_DISTRIBUTION_2026-12-09.md §12）。
 RELEASE_TAG = "v0.1.0"
 RELEASE_BASE_URL = f"https://github.com/ChenMJack/aiflow-os/releases/download/{RELEASE_TAG}"
 RAG_ADDON_ASSET = "aiflow-0.1.0-rag-addon-linux-x86_64-cp311-cpu.tar.gz"

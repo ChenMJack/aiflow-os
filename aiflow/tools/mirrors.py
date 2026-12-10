@@ -1,6 +1,6 @@
 """安装器在线下载的镜像测速与备用源选择。
 
-原则（docs/PORTABLE_DISTRIBUTION.md §8/§12）：
+原则（docs/HISTORY/PORTABLE_DISTRIBUTION_2026-12-09.md §8/§12）：
 - 只做小范围探测（默认 Range 1KB，短超时），绝不偷偷下载大包；
 - 探测结果返回给调用方展示；失败再按延迟顺序切换；
 - 只处理 http/https；不读项目目录、不写全局配置。

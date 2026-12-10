@@ -117,7 +117,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    `aiflow handoff add --project <p> --task <t> --file <report.md> --role reviewer`
    自动补/保留 frontmatter 并写入同一 task；不要绕过 handoff 直接写文件。
 
-**只读 fan-out（P4-5）**：大型只读分析可先 `aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8`，按 `agents[].inputs` 并行派只读子 agent；单一主 CC 合并，超预算取消，不并发写公司项目。规则见 `docs/CONDUCTOR.md` §7.5。
+**只读 fan-out（P4-5）**：大型只读分析可先 `aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8`，按 `agents[].inputs` 并行派只读子 agent；单一主 CC 合并，超预算取消，不并发写公司项目。规则见 `docs/OPERATIONS.md` §3。
 
 ## 3. Patch + 验证
 

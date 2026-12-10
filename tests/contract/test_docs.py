@@ -1,12 +1,24 @@
 """Document-system contract: purpose-first, small active set, no stale routes."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 HISTORY = DOCS / "HISTORY"
 ACTIVE = [ROOT / "CLAUDE.md", ROOT / "ARCHITECTURE.md", *sorted(DOCS.glob("*.md"))]
+EXPECTED_ACTIVE = {
+    ROOT / "CLAUDE.md",
+    ROOT / "ARCHITECTURE.md",
+    DOCS / "PURPOSE.md",
+    DOCS / "NOW.md",
+    DOCS / "OPERATIONS.md",
+    DOCS / "PROFILES.md",
+    DOCS / "DECISIONS.md",
+    DOCS / "BACKLOG.md",
+}
+_DOC_REF = re.compile(r"\bdocs/[A-Za-z0-9_./-]+\.md")
 
 STALE = [
     "docs/THESIS.md",
@@ -42,10 +54,34 @@ def test_default_entry_is_claude_purpose_now() -> None:
 def test_active_doc_budget_and_history() -> None:
     # 3 default + 3 reference (ARCHITECTURE/OPERATIONS/PROFILES) + 2 ledgers.
     assert len(ACTIVE) <= 8, [p.name for p in ACTIVE]
+    assert set(ACTIVE) == EXPECTED_ACTIVE, {
+        "extra": sorted(str(p.relative_to(ROOT)) for p in set(ACTIVE) - EXPECTED_ACTIVE),
+        "missing": sorted(str(p.relative_to(ROOT)) for p in EXPECTED_ACTIVE - set(ACTIVE)),
+    }
     assert not (DOCS / "analysis").exists()
     assert not (DOCS / "archive").exists()
     assert HISTORY.is_dir()
     assert any(HISTORY.iterdir())
+
+
+def test_testing_is_archived_not_active() -> None:
+    assert not (ROOT / "TESTING.md").exists()
+    assert (HISTORY / "TESTING_2026-11-30.md").is_file()
+
+
+def test_schema_and_skill_doc_refs_exist() -> None:
+    """schema 描述与 cc_skills 文档里的 docs/*.md 引用必须存在。"""
+    missing: list[str] = []
+    files = [
+        *sorted((DOCS / "schema").glob("*.yaml")),
+        *sorted((ROOT / "cc_skills").rglob("*.md")),
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for ref in _DOC_REF.findall(text):
+            if not (ROOT / ref).is_file():
+                missing.append(f"{path.relative_to(ROOT)} -> {ref}")
+    assert not missing, "missing doc references:\n" + "\n".join(missing)
 
 
 def test_no_stale_routes_in_active_docs() -> None:

@@ -81,7 +81,7 @@ cd <runtime 根目录>
 ./aiflow doctor
 ```
 
-如果 `runtime add-rag` 不存在：runtime 是旧包，先让用户用当前 HEAD 重建（见 `docs/archive/phases/PHASE4_P4-10_REPORT.md`），不要手写复制 wheel。
+如果 `runtime add-rag` 不存在：runtime 是旧包，先让用户用当前 HEAD 重建（见 `docs/HISTORY/archive-2026-12-09/phases/PHASE4_P4-10_REPORT.md`），不要手写复制 wheel。
 
 ### 4.2 卸载
 
@@ -112,7 +112,7 @@ cd <runtime 根目录>
 
 ## 参考
 
-- aiflow 工具目录 `docs/ONBOARDING.md`（安装/注册/第二个对话）
-- aiflow 工具目录 `docs/PORTABLE_DISTRIBUTION.md` §2B
-- aiflow 工具目录 `docs/WINDOWS.md`（Windows 特有）
-- aiflow 工具目录 `docs/archive/phases/PHASE4_P4-10_REPORT.md`（RAG 外挂包历史证据）
+- aiflow 工具目录 `README.md` 与 `docs/OPERATIONS.md`（安装/注册/第二个对话）
+- `docs/HISTORY/PORTABLE_DISTRIBUTION_2026-12-09.md` §2B（历史）
+- `docs/HISTORY/WINDOWS_2026-12-09.md`（Windows 历史细节）
+- `docs/HISTORY/archive-2026-12-09/phases/PHASE4_P4-10_REPORT.md`（RAG 外挂包历史证据）
