@@ -94,6 +94,18 @@ def _skip(rel: str) -> bool:
     return Path(rel).name.startswith(".")
 
 
+def _recipe_looks_cwd_dependent(command: str) -> bool:
+    """Heuristic: recipes should run from the project root, not a build dir."""
+    cmd = command.strip()
+    if "../" in cmd:
+        return True
+    if cmd.startswith("make ") and " -C " not in f" {cmd} " and " --directory" not in cmd:
+        return True
+    if cmd.startswith("qmake ") and " -o " not in cmd and " -C " not in cmd:
+        return True
+    return False
+
+
 def _git_changed(root: Path) -> tuple[list[str], str | None]:
     try:
         proc = subprocess.run(
@@ -277,6 +289,11 @@ def state_update(
             command = str(command).strip()
             if name and command:
                 saved[name] = command
+                if _recipe_looks_cwd_dependent(command):
+                    notes.append(
+                        f"recipe {name!r} looks cwd-dependent; record a command "
+                        "runnable from the project root (use -C/-o or a script path)"
+                    )
     state["updated_at"] = now
 
     path = _state_path(project, vault_root)

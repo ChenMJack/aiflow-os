@@ -32,6 +32,7 @@ description: 开发视角：需求+依赖邻域+公司规范，最小改动，�
 4. 调试时 `debug-notes.md`：证据 → 假设 → 验证；
 5. build/run 成功后，把可复用命令记入 `project.state.recipes`：
    `aiflow state update --recipe host="..." --recipe target="..."`。
+   命令必须能从项目根直接执行（用 `-C`/`-o` 或脚本路径）；多步构建记录脚本路径。
 
 ## 写权限
 

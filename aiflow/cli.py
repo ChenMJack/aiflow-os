@@ -574,7 +574,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sp_state_update.add_argument(
         "--recipe", action="append", default=None, metavar="KEY=COMMAND",
-        help="record a reusable build/run command (repeatable)",
+        help=(
+            "record a reusable build/run command (repeatable); it must run "
+            "from the project root (use -C/-o or a script path)"
+        ),
     )
     sp_state_update.add_argument("--max-files", type=int, default=200)
     sp_state_update.add_argument("--dry-run", action="store_true")

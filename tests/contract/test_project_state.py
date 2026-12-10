@@ -103,6 +103,26 @@ def test_state_update_records_recipes_and_delta_renders_them(tmp_path):
     assert f"- target: {target}" in text
 
 
+def test_state_update_warns_on_cwd_dependent_recipes(tmp_path):
+    _root, vault, _project_dir = _setup(tmp_path)
+    bad = state_update(
+        "proj", vault_root=vault,
+        recipes={"host": "make -j8", "target": "qmake ../FIRMWARE/x.pro"},
+    )
+    assert bad.ok, bad.to_dict()
+    assert sum("cwd-dependent" in w for w in bad.warnings) == 2
+
+    good = state_update(
+        "proj", vault_root=vault,
+        recipes={
+            "host": "make -C build-host -j8",
+            "target": "./scripts/build-target.sh",
+        },
+    )
+    assert good.ok, good.to_dict()
+    assert not any("cwd-dependent" in w for w in good.warnings)
+
+
 def test_brief_delta_suggests_changed_and_unknown_files(tmp_path):
     root, vault, _project_dir = _setup(tmp_path)
     assert state_update("proj", vault_root=vault).ok
