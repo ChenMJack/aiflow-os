@@ -49,4 +49,4 @@ Phase 6：让代码与新文档一致——回滚/收窄 `state.recipes` 与 del
 
 - Fast：1899 passed, 1 skipped, 193 deselected（2026-12-10，`main`）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
-- 当前分支/提交：`main`（文档重构合并点 `eb8d2b8`；未 push）。
+- 当前分支/提交：`main`（文档重构已合并；push 以远端状态为准）。
