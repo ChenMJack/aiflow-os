@@ -50,7 +50,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - 版本差异：v1 profile 只支持扁平 `build`；`--host/--target` 仅 v2，v1 会报错并提示升级。
 - 不传 `--host/--target` 时用扁平 `build`：v2 下优先 `build.target`，没有才用 `build.host`。
 - target 字段：`adapter: qmake`、`qmake`（target Qt qmake）、`pro_file`、`spec`、`defines`、`qmake_args`、`build_dir`、`toolchain.path`、`sysroot`、`target`。
-- `build_dir` 放在 `data/workspaces/...` 下，不写项目根；不建项目根 `build-*.sh`/Makefile。
+- `build_dir` 放在 `data/workspaces/...` 下，不写项目根；不建项目根 `build-*.sh`/Makefile。注意：`init` 生成的 profile 会写工具侧 `build_dir`；**手写 profile 若省略 `build_dir`，qmake adapter 会落到 `<root>/build`**，所以必须显式设置。
 - `build.target` 缺失时：`aiflow build --target` 会报 `build.target is not defined`；**停下问用户补 profile**，不手跑 qmake/make，不手改生成 Makefile。
 - qmake adapter 固定 `qmake + make -jN`；不支持自定义 make 参数。Buildroot 的 `-I` 问题应通过 target qmake/spec/toolchain 解决；不要在 Makefile 后处理。`sysroot` 只用于 doctor/debug，不传给 qmake。
 - build/run 证据：exit code、产物路径、`file` 架构；无证据不声称完成。
@@ -62,8 +62,8 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | 档 | 剧本 | 何时用 | 角色 |
 |---|---|---|---|
 | L0 | `quick_change` | 显式逃生：1 行/极清楚/用户明确要求；必须记录 `lean_escape` | 0 worker（conductor） |
-| L1 | `single_change` | 1–2 文件/单符号/边界清楚/可本地验证 | developer（hat） |
-| L2 | `small_change` | 2–3 文件/需求清楚 | requirement + developer |
+| L1 | `single_change` | 1–2 文件且**边界清楚/单符号/可本地验证**（通常是 1 文件；2 文件只是同一改动） | developer（hat） |
+| L2 | `small_change` | 2–3 文件但**需要需求澄清或跨模块**；不能只按文件数判断 | requirement + developer |
 | L3 | `feature_development` | 多文件/接口/数据流/高风险 | requirement + developer + reviewer |
 | L4 | `feature_development_reviewed` | 高风险/新功能，需要 product/user 评审 | + product/user |
 | 专用 | onboarding / architecture / debug | 见 §3.4 | 见 §3.4 |
@@ -118,7 +118,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | `new_project_architecture` | architecture / new | L2 | project-analyst（+product） | 新项目从零设计 |
 | `debug_crash` | debug / crash | L3 | requirement + developer + reviewer | 崩溃/挂起/偶发故障 |
 
-- **当前 seed 共 10 个；常用 7 个；family 6 类**（onboard/change/debug/architecture/test/deliver）。
+- **当前 seed 共 10 个；常用 7 个；family 6 类**（onboard/change/debug/architecture/test/deliver）。`PURPOSE` 里的“9 剧本”是用户签字的反目标表述，不是库存规格；以 `vault_seed/playbooks/` 为准。
 - `family: test` 与 `family: deliver` **尚未实现**；触发见 `docs/BACKLOG.md` §2。不要把 tester/git 写成已接线。
 - 专用剧本可以重走环节；复审环 ≤3 轮（`max_review_loops`）。
 
@@ -127,6 +127,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `required`：不可逆操作、缺环境/物理事实；必须问，不问不放行。
 - `optional`：需求二次询问、记忆确认；用户明确说不用问时可跳过。
 - `skip_if_clear`：用户已明确需求清楚；不再问，但要记录理由。
+- 两种声明：playbook 顶层 `user_gates`（用户决策点清单）与 stage 级 `gate`（影响 predecessor 的 optional/skip 判断）；**顶层 gate 是权威**，stage `gate` 只做流程提示。
 - **`[Target]`：当前运行时未消费 `user_gates`，只校验声明；主 CC 必须手动执行 required gate。** 不要把“已声明”当成“已阻断”。
 
 ### 3.6 新增/修改角色
@@ -136,7 +137,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
    - `docs/schema/state.schema.yaml` 的 `role.enum`；
    - `vault_seed/roles/<name>/{role.yaml,SKILL.md,evals/}`。
 2. `role.yaml`：`purpose`、`stages`、`inputs/outputs`、`read_first/do_not_read`、`recommended_tools`、`forbidden_actions`、`question_protocol`、`stop_rules`、`handoff`、`eval`.
-3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制。
+3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制（`[Partial]`：只在显式入口检查，原生 Write/Edit 仍靠 hook）。
 4. 若进入剧本：更新 stage 的 `role` 和 `min_roles/max_roles`（按唯一 worker 角色计数）。
 5. 测试：`test_state_schema`、`test_role_contracts`、`test_role_playbook_cli`、`test_role_eval`；有 stage 时跑 conductor role start 定向测试。
 6. 没有真实 stage/触发，不要加空角色；未接线角色标 `library-only`。
@@ -144,7 +145,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 ### 3.7 新增/修改剧本
 
 1. 放 `vault_seed/playbooks/<name>.yaml`（种子快照）；运行时资产在 `vault/playbooks/`。文件名 = `name`。
-2. 必填：`family/variant/ladder`、`when_to_use/not_for`、`min_roles/max_roles`、`cost_profile`、`user_gates`、`stages`。
+2. schema 必填：`name/version/description/stages/budgets`；**校验/推荐**：`family/variant/ladder`、`when_to_use/not_for`、`min_roles/max_roles`、`cost_profile`、`user_gates`（schema 是 authoritative；缺推荐字段不阻止 validate，但会让选路/成本信息缺失）。
 3. 不变量：stage id 唯一；stage role 存在或为 `conductor`；同一剧本内 output 文件名不重复；`execution` 合法（hat 仅 developer；reviewer agent；conductor stage 由主 CC）；`next.routes` 的 playbook/phase 必须存在。
 4. 相似剧本先做 family/variant，不复制 10 份。
 5. 测试：`test_playbook_schema`、`test_playbook_policy`、`test_conductor_start`、`test_stage_advance`；`aiflow playbook validate`。

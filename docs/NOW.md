@@ -18,7 +18,7 @@
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实：只有 `single_change` 声明 `execution`；`user_gates` 未被运行时消费；packet 不含 SKILL 路径/stage.inputs/前置产物/预算/禁止项；token 手填；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`chain` 只是词表；scaffold 无 git init。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
-- 当前文档是 `[Current]`/`[Target]` 标注前的状态；本阶段逐份补齐。
+- `[Current]`/`[Target]` 标签已补到 `ARCHITECTURE`/`OPERATIONS`/`PROFILES`；drift guard 已加；第一轮接手演练 8/8（文档口径），发现的含糊已修，第二轮演练待跑。
 
 ## 决策队列
 

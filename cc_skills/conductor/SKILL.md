@@ -93,10 +93,12 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 1. 读 `vault/roles/<role>/role.yaml` + `vault/roles/<role>/SKILL.md`。
 2. 派角色前先记录：
    `aiflow conductor role start --project <p> --stage <id> --role <role> --tool <cap> ...`
-   这是硬门禁：role.yaml 必须存在；角色必须等于 stage 角色（换帽子加 `--allow-hat` 并说明原因）；
+   调用 role start 时是硬校验：role.yaml 必须存在；角色必须等于 stage 角色（换帽子加 `--allow-hat` 并说明原因）；
    `--tool` 只列子 agent 实际会拿到的能力，且必须在 role.yaml `tools` 白名单内。
    返回的 `role_contract` 就是权限边界；被拒绝时不要绕过，先改派发或问用户。
-3. **构造紧凑 role brief**（不要写成长篇 ad-hoc prompt，不要贴上一角色聊天）：
+   注意：这是“调用时校验”，不是“所有剧本强制 role lifecycle”；后者是 `[Target]`。
+3. **构造紧凑 role brief**（不要写成长篇 ad-hoc prompt，不要贴上一角色聊天）。
+   注意：`conductor start` 生成的 `packet.md` 是项目快照，不等于 role brief；role brief 由主 CC 按下面字段手工组装。
    - 角色/阶段/task；`role_contract.purpose`；
    - `skill_paths`（含 `role/<role>` 的 SKILL.md 和 resolved skills）；让子 agent 先读 SKILL.md；
    - `read_first` / `do_not_read` + bounded 输入文件（handoff 产物、profile、standards/overlay）；

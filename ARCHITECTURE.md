@@ -51,7 +51,7 @@
 | **hat** | 主 CC 的执行形态 | 单 stage | 主 CC 戴角色检查表；当前只有 developer 可 hat；算“有角色”，不等于 0 角色 |
 | **agent** | 主 CC 派出的隔离子 CC | 单 stage | 用于需要独立视角的角色（requirement/reviewer/architect/tester/debugger） |
 | **chain** | 词表 | `[Target]` | 多角色顺序执行；当前没有运行时执行器，不能写成已支持 |
-| **packet** | conductor | 单 stage | 给角色的有界输入包；应含 SKILL 路径、stage.inputs、前置产物、预算、禁止项；`[Target]`：当前 packet 不全 |
+| **packet** | conductor | 单 stage | 生成物 `handoffs/<task>/packet.md` 是项目快照；主 CC 另手工组装 compact role brief（SKILL 路径 + 有界文件 + 前置产物 + 预算 + 禁止项）。`[Target]`：生成 packet 尚未自包含这些字段 |
 | **handoff** | role/stage | 单任务，`handoffs/<task>/` | 每任务产物集，带 frontmatter/status/evidence；下一角色只读它 |
 | **artifact** | role | 单任务 | 消歧：**handoff artifact** = 角色交付产物（requirement.md/diff.patch…）；**build output** = 构建产物。文档禁止裸用 “artifact” |
 | **delta** | `project.state.json` | 每次会话 | `resume/brief --delta` 的 changed/unknown/suggested（≤5 文件） |
@@ -147,7 +147,9 @@
 | playbook schema/唯一性 | `playbooks.py` 校验 | `test_playbook_schema` | `OPERATIONS` recipe | `[Current]` | name/stage/role/outputs 校验 |
 | hat 仅 developer | `HAT_ELIGIBLE` | `test_conductor_roles` | `OPERATIONS` | `[Current]` | role start 拒绝其他角色 hat |
 | reviewer 必须 agent | role start 校验 | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 只有调用 role start 时生效；不调用可绕 |
-| role start/end 强制 | 仅 stage 声明 `execution` | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 目前只有 `single_change` 声明 |
+| role start/end 强制 | 仅 stage 声明 `execution` | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 目前只有 `single_change` 声明；调用 role start 时本身会硬校验 |
+| role 工具白名单 | role start 返回 `tools` | `test_conductor_roles` | `OPERATIONS`/role schema | `[Partial]` | 只在显式入口检查；原生 Write/Edit 仍靠 hook |
+| lean_escape 记录 | stage finish 可记录 | 部分 | `OPERATIONS` | `[Partial]` | 不是所有 stage 必填；不作为强制门 |
 | user_gates 运行时消费 | 无 | 无 | `OPERATIONS` | `[Target]` | 当前只校验声明，需主 CC 手动执行 |
 | packet 完整字段 | 当前 packet 不含 | 无 | `OPERATIONS` | `[Target]` | 缺 SKILL 路径/stage.inputs/前置产物/预算/禁止项 |
 | 真实 token 计量 | 手填 `stage finish --tokens` | `test_conductor_start` | `OPERATIONS` | `[Target]` | `usage import` 是旁路；手填标 manual |
