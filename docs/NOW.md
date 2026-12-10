@@ -15,7 +15,8 @@
 ## 已验证证据
 
 - 文档/代码审计：34 份顶层 docs、28 份 analysis、63 份 archive；活跃事实源曾存在直接冲突（角色默认、recipes 位置、测试基线、profile 存储、role 写权限）。
-- 测试基线：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**（2026-12-10，`fix/full-remediation`）。
+- 测试基线：`scripts/test.sh fast` = **1915 passed, 1 skipped, 194 deselected**；`full` = **2108 passed, 2 skipped**（2026-12-10，`fix/full-remediation`）。
+- `runtime/aiflow serve --check` 报 STALE（运行中的 MCP server 仍是旧代码）；需重启 CC 窗口/MCP 才能加载本次修正，未自动重启。
 - doc lint：`tests/contract/test_docs.py` 11 passed；`scripts/check_docs_links.py` 检查 10 个文件、0 断链；ACTIVE 恰好 8 份核心事实源。
 - Phase 6 代码修正：`--recipe`/`state.recipes` 写入与展示已删除（旧 JSON 数据保留但忽略）；delta 不再输出硬编码 behavior check；qmake init 加注释 target 骨架；onboard/doctor/conductor 提示 `build.target` 缺失；doctor 接入 `validate_profile_file`。
 - 高风险修正：`git_commit`/`git_push`/`git_apply_strategy`/`scp_put`/`apply_patch`/CMake command 的 policy `ask` 一律阻断并给可执行确认路径；空 `workspace.write_paths` 的 commit 被拒；profile 相对 `project.root` 按 profile 目录解析。
@@ -35,7 +36,7 @@
 
 ## 下一步选项（按顺序）
 
-1. **合并与验证**：`scripts/test.sh full` → 手工场景 → 合并 `fix/full-remediation`（push 先确认）。
+1. **合并与验证**：重启 CC/MCP 使 `serve --check` 转 fresh → 合并 `fix/full-remediation`（push 先确认）。
 2. **第二项目/第二家公司** 冷启动验证（PURPOSE 成功判据）。
 3. **Windows 真机验收**：`scripts/accept_windows.ps1`，结果写回本页。
 4. **cc_skills/installer 去重**：需用户确认安装面变化。
