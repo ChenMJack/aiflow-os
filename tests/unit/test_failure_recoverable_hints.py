@@ -7,7 +7,7 @@ build / build_keil / start_workflow 的失败点填可恢复建议。
 本轮边界（组 D1 第 3 条）：result.py + build.py + build_keil.py + start_workflow。
 其余 ~70 处 make_failure 调用点留作 P1-14 延续，不在本轮。
 
-对应 TESTING.md T-5.7。
+对应 docs/HISTORY/TESTING_2026-11-30.md T-5.7。
 """
 from __future__ import annotations
 

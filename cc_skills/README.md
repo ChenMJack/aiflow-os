@@ -12,11 +12,11 @@
 
 ## v4 方向
 
-- **Conductor skill**：主 CC 的流程手册（见 `docs/CONDUCTOR.md`）。**Phase 0 已写 `cc_skills/conductor/SKILL.md` 并登记；Phase 1 正式验证/使用**。
-- **角色**：迁移到 `vault/roles/<name>/{role.yaml,SKILL.md}`（见 `docs/ROLES.md`）。
-- **剧本**：迁移到 `vault/playbooks/`（见 `docs/PLAYBOOKS.md`）。
-- 当前 `roles/*` 是 legacy：不要在这里新增角色；Phase 1 只建 4 个新角色，旧文件归档（developer 对应新 developer；architect 对应帽子/Phase 2；qa 对应 tester/Phase 3）。
-- `usage`/`onboarding` 仍可作为安装/日常规则参考；v4 以 `docs/BLUEPRINT.md`、`docs/CONDUCTOR.md`、`docs/ROLES.md` 为准。
+- **Conductor skill**：主 CC 的流程手册（见 `cc_skills/conductor/SKILL.md`；契约以 `ARCHITECTURE.md`、`docs/OPERATIONS.md` 为准）。
+- **角色**：运行时角色在 `vault/roles/<name>/{role.yaml,SKILL.md}`（用法见 `docs/OPERATIONS.md` §3）。
+- **剧本**：运行时剧本在 `vault/playbooks/`（用法见 `docs/OPERATIONS.md` §3）。
+- 当前 `roles/*` 是 legacy：不要在这里新增角色；运行时以 `vault_seed/roles/` 为种子（developer 对应新 developer；architect 对应帽子；qa 对应 tester）。
+- `usage`/`onboarding` 仍可作为安装/日常规则参考；现行契约以 `ARCHITECTURE.md`、`docs/OPERATIONS.md`、`docs/PROFILES.md` 为准。
 - **当前安装内容**：`onboarding`/`usage`/`router`/`conductor`/`architect`/`developer`/`qa`；**不含** `project-analyst`/`requirement`/`reviewer`。
 
 ## 安装

@@ -1,7 +1,7 @@
 """Handoff frontmatter + 文件级质量门（Phase 1 P1-3）。
 
 单一来源：CLI `handoff check` 与契约测试共用。
-字段/状态来自 docs/VAULT.md §3.2-3.3；schema 对应 docs/schema/handoff.schema.yaml。
+字段/状态契约见 `docs/schema/handoff.schema.yaml`；历史说明在 `docs/HISTORY/`。
 """
 from __future__ import annotations
 

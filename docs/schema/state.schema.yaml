@@ -3,7 +3,7 @@ $id: "aiflow/state.schema.yaml"
 title: aiflow project state (state.yaml)
 description: >
   Machine-checkable contract for vault/projects/<p>/state.yaml.
-  Field names and enums follow docs/VAULT.md §2 and docs/BLUEPRINT.md §1.6.
+  Field names and enums follow ARCHITECTURE.md §1.1 and docs/OPERATIONS.md §1.
   This schema checks structure and enums; referential checks (profile exists,
   code_root exists) belong to the project-attach CLI (V-11).
 

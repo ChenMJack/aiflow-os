@@ -5,7 +5,7 @@
       aiflow/cognition/rag/retriever.py 的 search_code（被 patch）
 被依赖：无（独立测试）
 
-对应 TESTING.md T-6.3。
+对应 docs/HISTORY/TESTING_2026-11-30.md T-6.3。
 三种 warning：rag_unavailable（import 失败）/ rag_failed（search_code 异常或 ok=False）/ rag_empty（ok=True 但无结果）。
 """
 from __future__ import annotations

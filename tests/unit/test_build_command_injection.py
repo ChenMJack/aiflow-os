@@ -5,7 +5,7 @@ policy 黑名单无法覆盖 `;` / `&&` / `|` / `$()` 等分隔符，形成命�
 修复方向：去掉 `shell=True`，改用 `shlex.split` + argv 列表；
 含 shell 元字符的命令直接拒绝，提示改用 `profile.build.steps`（argv 列表）。
 
-对应 TESTING.md T-4.8。
+对应 docs/HISTORY/TESTING_2026-11-30.md T-4.8。
 """
 from __future__ import annotations
 

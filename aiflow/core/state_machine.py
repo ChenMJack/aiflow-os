@@ -1,7 +1,7 @@
 """Project phase state machine（Phase 1 P1-2）。
 
-单一来源：CLI `state set` 与契约测试共用。规则来自
-docs/CONDUCTOR.md §5 / §9 与 docs/VAULT.md §2.1：
+单一来源：CLI `state set` 与契约测试共用。规则见本文件与
+`docs/schema/state.schema.yaml`（历史说明在 `docs/HISTORY/`）：
 
 - 任意状态 -> blocked；
 - 失败可回退：review -> development，test -> development/requirement；

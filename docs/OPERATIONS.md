@@ -36,6 +36,8 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 ```
 
 - **profile 是执行层唯一来源**；host/target 用 `build.host` / `build.target`。
+- 版本差异：v1 profile 只支持扁平 `build`；`--host/--target` 仅 v2，v1 会报错并提示升级。
+- 不传 `--host/--target` 时用扁平 `build`：v2 下优先 `build.target`，没有才用 `build.host`。
 - target 字段：`adapter: qmake`、`qmake`（target Qt qmake）、`pro_file`、`spec`、`defines`、`qmake_args`、`build_dir`、`toolchain.path`、`sysroot`、`target`。
 - `build_dir` 放在 `data/workspaces/...` 下，不写项目根；不建项目根 `build-*.sh`/Makefile。
 - `build.target` 缺失时：`aiflow build --target` 会报 `build.target is not defined`；**停下问用户补 profile**，不手跑 qmake/make，不手改生成 Makefile。
@@ -44,9 +46,9 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 
 ## 3. 角色 / 剧本
 
-- 默认 lean：小任务主 CC 直接做；多文件/高风险/新项目才升级角色/剧本。
+- 默认 lean：仅授权 lab/副本/个人项目根内，小任务主 CC 直接做（戴 developer hat）；公司/未授权项目只读分析、返回 patch。多文件/高风险/新项目才升级角色/剧本。
 - 角色始终存在、按剧本缩放：简单 1 个角色（hat），复杂多个（agent/chain）；主 CC 是唯一 owner。
-- 常用角色（可在 `vault_seed/roles/` 迭代）：`project-analyst`、`requirement`、`developer`、`reviewer`；architect/tester 等按需。
+- 常用角色（可在 `vault_seed/roles/` 迭代）：`project-analyst`、`requirement`、`developer`、`reviewer`；architect/tester 等按需；debug 用 developer 帽子，没有独立 debugger 角色。
 - 角色 = role.yaml 契约 + SKILL 检查表 + 工具白名单 + artifact；角色是工人，不自治、不投票。
 - 剧本阶梯：
   - L0 `quick_change`：显式逃生，0 角色；不作为默认。
@@ -54,6 +56,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
   - L2 `small_change`：requirement + developer；2–3 文件/需求清楚。
   - L3 `feature_development`：+ reviewer；多文件/高风险。
   - 专用：`existing_code_onboarding`、`architecture_review`、`debug_crash`。
+  - 以上 7 个为常用；`vault_seed/playbooks/` 共 10 个（另含 `feature_development_reviewed`、`new_project_architecture`、`project_onboarding_docs`）。
 - `conductor start --intent change --playbook <name>`；非平凡任务给 2–3 个候选并用面板确认；记录 `route_choice`。
 - `role start/end`、`stage start/finish`；reviewer 永远独立 agent；跳角色记 `lean_escape`。
 - 角色产物：`requirement.md`、`impact.md`、`diff.patch`、`code-notes.md`、`review.md`；下一角色只读 artifact，不读聊天。
@@ -69,7 +72,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 
 - 测试：`scripts/test.sh fast`（日常）/ `full`（合并/发布前）；基线见 `docs/NOW.md`，必须带 fast/full 与日期。
 - 便携：绿色 runtime；`vault/` 是资产，`data/` 可重建；不写系统 Python/注册表/全局 pip。
-- 旧 Windows/便携/测试细节在 `docs/HISTORY/`（旧 WINDOWS/PORTABLE/TESTING），默认不读。
+- 旧 Windows/便携/测试细节在 `docs/HISTORY/`（`WINDOWS_2026-12-09.md`、`PORTABLE_DISTRIBUTION_2026-12-09.md`、`TESTING_2026-11-30.md`），默认不读。
 
 ### 5.1 Windows 真机验收
 

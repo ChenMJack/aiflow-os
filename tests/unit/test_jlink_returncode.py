@@ -1,6 +1,6 @@
 """P1-13 红阶段：debug_jlink 检查 returncode；get_default_script 不静默回退 .uvprojx 的 <Device>。
 
-对应 TESTING.md T-5.4 和 ARCHITECTURE.md §8 P1-13。
+对应 docs/HISTORY/TESTING_2026-11-30.md T-5.4 和 ARCHITECTURE.md §8 P1-13。
 """
 from __future__ import annotations
 

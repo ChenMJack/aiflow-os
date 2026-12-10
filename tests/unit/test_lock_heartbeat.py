@@ -1,6 +1,6 @@
 """P1-2: run_workflow_sync 心跳线程（红阶段）。
 
-覆盖 TESTING.md T-2.5：工作流运行超过锁租约时长，锁被心跳续租，其他任务无法抢占。
+覆盖 docs/HISTORY/TESTING_2026-11-30.md T-2.5：工作流运行超过锁租约时长，锁被心跳续租，其他任务无法抢占。
 
 当前实现（修复前）：
 - state.heartbeat() 定义在 state.py:434，存在但零调用（rg heartbeat 证实）

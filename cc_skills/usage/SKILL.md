@@ -70,5 +70,5 @@ flash / deploy / restart / 改工程文件 / 加依赖 / git push：先给选项
 
 ## 参考
 
-- `docs/ONBOARDING.md` §2.2
-- `docs/EVIDENCE_AND_RAG.md`
+- `docs/OPERATIONS.md` §1（接手/状态）
+- `docs/OPERATIONS.md` §4（记忆/证据）

@@ -1,6 +1,6 @@
 # aiflow：个人用的项目连续性工作台
 
-> 版本：v5（purpose-first）｜最后更新：2026-12-10
+> 版本：v6（purpose-first + 侧车）｜最后更新：2026-12-10
 > 这是**个人跨公司/跨项目**用的工具：用长期迭代的角色按你的方式理解项目；用外置记忆接上上下文；用自适应流程做分析/开发/调试/评审；零写入公司项目。
 > 不是团队产品、通用 agent 框架、通用 RAG 平台。
 
@@ -36,7 +36,7 @@ runtime/aiflow build --profile <p> --host|--target
 
 - **tool-first**：build/run/deploy 用 aiflow 工具 + profile；不手跑 qmake/make，不写项目根构建脚本。
 - `build.target` 缺失时：停下问用户补 profile，不手改生成 Makefile。
-- 小改动直接做；多文件/高风险/新项目才升级角色/剧本。
+- 仅授权 lab/副本/个人项目根内，小改动直接做；多文件/高风险/新项目才升级角色/剧本。
 - **零写入**：公司/未授权项目只读分析、返回 patch；个人 lab/授权项目根才可直接改。
 
 ## 文档结构
@@ -51,7 +51,7 @@ runtime/aiflow build --profile <p> --host|--target
 | 账本 | [DECISIONS](docs/DECISIONS.md)、[BACKLOG](docs/BACKLOG.md) | 改既有决策/想加功能时 |
 | 历史 | [docs/HISTORY/](docs/HISTORY/) | 只查“当时为什么” |
 
-**文档预算**：默认 3 份 + 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 2 份账本；新增文档必须先合并/删除一份。不再写分析编年史。
+**文档预算**：默认 3 份 + 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 2 份账本 = 8 份核心事实源；README/harness/schema/HISTORY 不计入。新增文档必须先合并/删除一份。不再写分析编年史。
 
 ## 开发/维护
 

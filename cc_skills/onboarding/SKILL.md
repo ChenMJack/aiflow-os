@@ -9,7 +9,7 @@ description: 第一次在新电脑/新公司使用 aiflow：使用绿色纯净�
 场景：**在绿色纯净版根目录**（含 `aiflow` + `RUNTIME.json`，通常在解压包的 `runtime/` 下）；**不是公司项目目录**。
 目标：用户只回答选项；CC 执行、验证，最后明确提示重启。
 
-完整流程与可复制提示词：aiflow 工具目录下的 `docs/ONBOARDING.md`；绿色纯净版完整命令历史见 `docs/archive/onboarding-legacy/BOOTSTRAP_GREEN.md`。
+完整流程与可复制提示词：aiflow 工具目录下的 `README.md` 与 `docs/OPERATIONS.md` §5；历史命令见 `docs/HISTORY/`。
 
 ## 0. 硬边界（先读）
 

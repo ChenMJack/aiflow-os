@@ -41,7 +41,7 @@
 - 自治多 Agent 投票/协商；通用 workflow DSL；aiflow 内部 LLM；默认大 RAG 包；未授权写公司项目。
 - `project.state.recipes` 作为 build 执行通道；项目根 `build-*.sh`；手跑 qmake/make 替代 `aiflow build`。
 - 用单次 A/B/功能存在证明价值；为小评测集调参；用 proxy metric 当唯一 gate。
-- 12 角色/9 剧本/UI/RAG/career/packs 作为默认路径。
+- 12 角色/全部剧本/UI/RAG/career/packs 作为默认路径。
 
 ## 5. 记录规则
 

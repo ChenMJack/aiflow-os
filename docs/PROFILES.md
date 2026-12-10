@@ -2,7 +2,7 @@
 
 > 📋 层级：L2 契约｜状态：✅ 当前有效｜按需读：使用 build/run/deploy/profile 时｜最后更新：2026-12-10
 > **v4 说明**：Profile 是**执行层配置**（build/run/deploy/debug/telemetry）；角色/剧本/项目记忆在 `vault/`，不在 profile。**Current**：profile 在 `data/workspaces`；`vault/projects` 只存记忆。方向/当前状态以 `docs/PURPOSE.md`/`docs/NOW.md` 为准；边界以 `ARCHITECTURE.md` 为准。
-> **执行命令归属**：build/run/deploy 只读 `build.host` / `build.target`（必要时 `scripts`）；`project.state.recipes` 不是执行源，`aiflow build` 不读它。
+> **执行命令归属**：build/run/deploy 只读 `build.host` / `build.target`（必要时 `scripts`）；`project.state.json` 的 `recipes` 字段已删除，旧数据保留但不读取/不展示。
 > **用途**：把"一个项目怎么构建、怎么运行、怎么部署、怎么调试、用什么探针、日志在哪"写成声明式配置。换公司/换项目只换 profile，不改核心代码。
 > **存放位置**：`data/workspaces/<name>_<hash>/profile.yaml`（工具侧，**唯一来源**）。`vault/projects/<name>/` 只存记忆；`state.yaml` 记录 `execution.profile` 路径，**不复制 profile**。**不写公司仓库**。
 
@@ -21,7 +21,7 @@
 >
 > **仓库里放什么**：`profiles/templates/` 只放**示例模板**；真实 profile 放 `data/workspaces/<name>_<hash>/profile.yaml`（工具侧）。不要把公司项目配置提交进仓库。
 >
-> **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
+> **版本兼容**：`load_profile` 同时接受 `version: 1` 与 `version: 2`。v2 会解析 `build.host/target`、`deploy.service/port/settle_seconds` 等字段，并把 target（无则 host）映射到扁平 `build`，旧 adapter 无需改签名。v1 只支持扁平 `build`，使用 `--host/--target` 会报错并提示升级到 v2。D8013 的真实 profile 实际位于 `data/workspaces/D8013_4c091c10/profile.yaml`。
 >
 > **结构契约**：`aiflow.core.profile.validate_profile(profile)` 只做只读结构校验（v1/v2），返回 `ok / errors / warnings / unknowns`；不联网、不写文件。`Profile.unknowns` / `run_side(side)` / `debug_target` 是 v2 字段的一等入口。**project.type → adapter/workflow 的映射契约**见 `tests/contract/test_project_type_mapping.py`；旧说明在 `docs/HISTORY/extending_2026-12-09.md`。
 
@@ -570,4 +570,4 @@ capabilities:
 
 ---
 
-_最后更新：2026-12-02｜v4.2：profile 留 data、记忆迁 vault 已落地；project.type 交叉引用修正；qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge。_
+_历史：v4.2（2026-12-02）profile 留 data、记忆迁 vault；project.type 交叉引用修正；qt-qmake `init` 生成 v2 `build.host` 骨架；W6-3 company/purge。_

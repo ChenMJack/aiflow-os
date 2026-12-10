@@ -4,7 +4,7 @@ title: aiflow playbook contract (playbook.yaml)
 description: >
   Declarative playbook for vault/playbooks/<name>.yaml.
   The playbook is advice for the conductor, not an executor (ADR-052).
-  Structure follows docs/PLAYBOOKS.md §3. Referential checks
+  Structure follows docs/OPERATIONS.md §3. Referential checks
   (stage ids unique, role exists, name matches file) live in V-2 tests.
 
 type: object

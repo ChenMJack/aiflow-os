@@ -72,7 +72,7 @@ def _command(project: str, intent: str, playbook: str | None, vault: Path, profi
 def _prompt(project: str, playbook: str, command: str) -> str:
     return (
         f"继续 {project}：按 {playbook} 开始一次正式会话。\n"
-        "先读 docs/READING_MAP.md 和 docs/STATUS.md §0/§3/§7，确认路线后再执行；"
+        "先读 docs/NOW.md 确认当前阶段与下一步，再执行；"
         "不要跳过确认，不要编需求。\n\n"
         f"命令：{command}"
     )

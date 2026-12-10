@@ -19,7 +19,7 @@
 
 ### 1.1 Project model
 
-- 项目模型存 vault（项目侧）与 profile（执行侧）；下次会话直接读，不重扫。
+- 项目模型/记忆存 vault；profile 只存执行配置（build/run/deploy/debug/telemetry）；下次会话直接读，不重扫。
 - `state.yaml` = 项目级阶段/任务/playbook；`project.state.json` = 文件级 hash/已读/理解/session/next。
 - **build/run/deploy 命令只来自 profile**，不来自 `project.state`；`project.state` 不是命令执行层。
 
@@ -27,7 +27,7 @@
 
 - 工具是确定性命令/适配器：build/run/deploy/serial/debug/logs/collect/RAG。
 - profile 是执行层单一来源；host/target 用 `build.host` / `build.target`。
-- build/run/deploy 命令只来自 profile 的 `build.host`/`build.target`（必要时 profile `scripts`）；`project.state.recipes` 不是执行源。不写项目根构建脚本，不把 shell 命令塞进 `project.state`。
+- build/run/deploy 命令只来自 profile 的 `build.host`/`build.target`（必要时 profile `scripts`）；`project.state.json` 的 `recipes` 字段已删除，旧数据保留但不读取/不展示。不写项目根构建脚本，不把 shell 命令塞进 `project.state`。
 - **build/run 只由 `aiflow build/run` + profile 执行**；缺 `build.target` 时停下问用户，不手跑 qmake/make。
 
 ### 1.3 Process layer
@@ -87,7 +87,7 @@
 | 想法/触发 | `docs/BACKLOG.md` | 想加功能时 |
 | 历史/审计/旧思想 | `docs/HISTORY/` | 只查“当时为什么” |
 
-**文档预算**：默认 3 份（CLAUDE/PURPOSE/NOW）+ 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 账本 2 份（DECISIONS/BACKLOG），共 8 份。新增文档必须先合并/删除一份；analysis/archive 不进接手路径。
+**文档预算**：默认 3 份（CLAUDE/PURPOSE/NOW）+ 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES）+ 账本 2 份（DECISIONS/BACKLOG），共 8 份。计数集合只含这 8 个核心事实源；README、`docs/harness/`、`docs/schema/`、`docs/HISTORY/` 不计入。新增文档必须先合并/删除一份；analysis/archive 不进接手路径。
 
 ---
 

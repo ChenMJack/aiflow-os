@@ -2,7 +2,7 @@
 
 位置：tests/contract/test_no_trace_measurement.py。
 依赖：aiflow.tools.measurement、aiflow.core.paths。
-对应 TESTING.md W-0.3。
+对应 docs/HISTORY/TESTING_2026-11-30.md W-0.3。
 """
 from __future__ import annotations
 

@@ -7,7 +7,7 @@
 修复方向：`build()` 在调 `_invoke_uv4` 之前删除旧日志；UV4 没写新日志时
 `log_text=""`，`has_zero_errors=False`，不再误判。
 
-对应 TESTING.md T-5.6。
+对应 docs/HISTORY/TESTING_2026-11-30.md T-5.6。
 """
 from __future__ import annotations
 

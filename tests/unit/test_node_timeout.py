@@ -1,6 +1,6 @@
 """P1-3: 节点执行超时隔离（红阶段）。
 
-覆盖 TESTING.md T-2.6：节点执行超时后，任务标 failed + timeout 错误，不永久 running。
+覆盖 docs/HISTORY/TESTING_2026-11-30.md T-2.6：节点执行超时后，任务标 failed + timeout 错误，不永久 running。
 
 当前实现（修复前）：
 - run_workflow_sync 的 `delta = fn(merged)` 直接调用，无超时包装

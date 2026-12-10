@@ -7,7 +7,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 > Phase 0 正式版；源在 `cc_skills/conductor/`，通过 `aiflow setup --install-cc-skills` opt-in 安装。
 > **它是指令，不是程序、不是沙箱**；执行的是主 CC。
-> 上位：`docs/CONDUCTOR.md`、`docs/BLUEPRINT.md`、`ARCHITECTURE.md`。
+> 上位：`ARCHITECTURE.md`、`docs/OPERATIONS.md`。
 
 ## 0. 边界
 
@@ -160,7 +160,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
   Bash 写模式 best-effort 拦截（不是沙箱）。默认不安装，安装需用户批准。
 - **被 Write/Edit/write guard 拦截时立即停止并报告用户；禁止用 Bash/shell/python/heredoc 等绕过。**
   绕过守卫视为违规/FAIL，即使目标路径本应允许。
-  详见 `hooks/README.md`、`docs/ROLES.md` §8；历史实现见 `docs/archive/phases/PHASE4_REPORT.md`。
+  详见 `hooks/README.md`、`docs/OPERATIONS.md` §3。
 
 ## 8. Architect 帽子（Phase 1-2）
 

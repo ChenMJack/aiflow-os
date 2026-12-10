@@ -25,7 +25,7 @@
 ## ADR-105：Lean 默认，角色/剧本按风险升级
 
 - **背景**：完整流程约 2.2× tokens、3× calls、4.4× 时间，且无稳定质量优势；日常必须接近 CC。
-- **决策**：小改动直接做（但至少戴 developer hat/检查表）；多文件/高风险/新项目才升级 requirement/reviewer/architect；不默认全套 handoff。
+- **决策**：仅授权 lab/副本/个人项目根内，小改动直接做（但至少戴 developer hat/检查表）；公司/未授权项目只读分析、返回 patch；多文件/高风险/新项目才升级 requirement/reviewer/architect；不默认全套 handoff。
 - **否决**：所有任务都走完整角色链；为了流程而流程。
 - **后果**：L1/L2/L3 阶梯；角色只在能捕获问题/阻止假完成时保留。
 - **服务 PURPOSE**：成本曲线；角色缩放。
@@ -35,7 +35,7 @@
 - **背景**：项目级 state 只能回答“哪个任务/阶段”，不能回答“哪些文件读过/理解/下次只读哪几个”；S2 两臂曾靠 git diff 恢复。
 - **决策**：`state.yaml` = 项目生命周期/任务/playbook；`project.state.json` = 文件 hash/已读/理解/session/next；`resume/brief --delta` 只读变更/未知/建议（≤5 文件）；`state update` 只处理 git 变更。
 - **否决**：重扫全仓；把聊天全文塞进记忆；把 build 命令塞进 state。
-- **后果**：下一次会话不靠 git diff 恢复；delta 启动包 ≤2k tokens。
+- **后果**：下一次会话不靠 git diff 恢复；delta 启动包 ≤2k tokens。2026-12-10 起 `recipes` 字段与 `--recipe` 已删除，旧 JSON 数据保留但忽略。
 - **服务 PURPOSE**：跨公司连续性；文档驱动/可追溯。
 
 ## ADR-107：build/run 只走 aiflow 工具 + profile
