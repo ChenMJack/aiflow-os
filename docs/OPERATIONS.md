@@ -79,6 +79,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `hat`：主 CC 戴角色检查表，算“有角色”；**当前只有 developer 可 hat**。
 - `agent`：隔离子 CC，用于需要独立视角的角色。
 - **硬规则**：reviewer 永远 agent，不能用 hat 审自己；requirement / architect / tester / debugger 必须 agent；conductor stage 由主 CC 执行，不 `role start`。
+- **所有 worker stage 在 finish 时要求 role start/end**；conductor stage 豁免。`execution` 字段只表达 hat/agent，缺省 agent；developer 戴 hat 要显式声明。`lean_escape --lean-reason` 是唯一跳过方式（L0/L1 或 `--allow-skip-role`）。
 - `chain`：多角色顺序；`[Target]`，当前没有运行时，不要写成已支持。
 - 跳角色/跳 stage 必须记录 `lean_escape` + 理由；不能静默变 0 角色。
 
@@ -139,7 +140,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
    - `docs/schema/state.schema.yaml` 的 `role.enum`；
    - `vault_seed/roles/<name>/{role.yaml,SKILL.md,evals/}`。
 2. `role.yaml`：`purpose`、`stages`、`inputs/outputs`、`read_first/do_not_read`、`recommended_tools`、`forbidden_actions`、`question_protocol`、`stop_rules`、`handoff`；`eval` 推荐但 schema 非必填。
-3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制（`[Partial]`：只在显式入口检查，原生 Write/Edit 仍靠 hook）。
+3. 不变量：非 developer 默认 `read_only: true`；只有 developer 可 hat；reviewer 必须 agent；工具白名单缺省不限制、声明后限制（`[Partial]`：只在显式入口检查，原生 Write/Edit 仍靠 hook）；`role end --artifact` 必须指向存在的文件。
 4. 若进入剧本：更新 stage 的 `role` 和 `min_roles/max_roles`（按唯一 worker 角色计数）。
 5. 测试：`test_state_schema`、`test_role_contracts`、`test_role_playbook_cli`、`test_role_eval`；有 stage 时跑 conductor role start 定向测试。
 6. 没有真实 stage/触发，不要加空角色；未接线角色标 `library-only`。

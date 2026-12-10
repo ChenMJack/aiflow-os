@@ -15,13 +15,60 @@ import yaml
 from aiflow.core.paths import workspace_dir_for
 from aiflow.tools.conductor import (
     conductor_context,
-    conductor_stage_finish,
+    conductor_stage_finish as _stage_finish_raw,
     conductor_stage_start,
     conductor_start,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED_VAULT = ROOT / "vault_seed"
+
+
+def _finish_stage(project: str, stage_id: str, vault, task: str, outputs: list[str]):
+    """Complete a stage with filled outputs + role lifecycle."""
+    assert conductor_stage_start(
+        project=project, stage_id=stage_id, vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / project / "handoffs" / task
+    for name in outputs:
+        _fill_template(hdir / name)
+    f = _finish_with_roles(project=project, stage_id=stage_id, vault_root=str(vault))
+    assert f.ok, f.to_dict()
+
+
+def _finish_with_roles(*, project, stage_id, vault_root, **kwargs):
+    """Finish a stage with the role lifecycle it now requires (ADR-118)."""
+    from aiflow.tools.conductor import conductor_role_end, conductor_role_start
+
+    vault = Path(vault_root)
+    state = yaml.safe_load(
+        (vault / "projects" / project / "state.yaml").read_text(encoding="utf-8")
+    )
+    pb_name = (state.get("project") or {}).get("playbook")
+    pb = yaml.safe_load(
+        (vault / "playbooks" / f"{pb_name}.yaml").read_text(encoding="utf-8")
+    )
+    stage = next(
+        s for s in pb.get("stages") or [] if s.get("id") == stage_id
+    )
+    role = str(stage.get("role") or "conductor")
+    if role != "conductor" and not kwargs.get("dry_run"):
+        execution = str(
+            stage.get("execution") or ("hat" if role == "developer" else "agent")
+        )
+        rs = conductor_role_start(
+            project=project, stage_id=stage_id, role=role,
+            execution=execution, vault_root=vault_root,
+        )
+        assert rs.ok, rs.to_dict()
+        re_ = conductor_role_end(
+            project=project, stage_id=stage_id, role=role,
+            status="done", vault_root=vault_root,
+        )
+        assert re_.ok, re_.to_dict()
+    return _stage_finish_raw(
+        project=project, stage_id=stage_id, vault_root=vault_root, **kwargs,
+    )
 
 
 def _setup(tmp_path: Path):
@@ -280,7 +327,7 @@ def test_done_task_is_not_reused(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="s1", vault_root=str(vault)).ok
     out = vault / "projects" / "demo" / "handoffs" / task / "one-stage.md"
     _fill_template(out)
-    finished = conductor_stage_finish(project="demo", stage_id="s1", vault_root=str(vault))
+    finished = _finish_with_roles(project="demo", stage_id="s1", vault_root=str(vault))
     assert finished.ok, finished.to_dict()
 
     second = _start(profile, data, vault, playbook="one_stage", intent="onboard")
@@ -312,7 +359,7 @@ def test_stage_finish_records_token_usage(tmp_path):
     out = vault / "projects" / "demo" / "handoffs" / task / "one-stage.md"
     _fill_template(out)
 
-    finished = conductor_stage_finish(
+    finished = _finish_with_roles(
         project="demo", stage_id="s1", vault_root=str(vault),
         tool_calls=4, tokens=1234,
     )
@@ -326,7 +373,7 @@ def test_stage_finish_records_token_usage(tmp_path):
     stage_end = next(r for r in rows if r.get("event") == "stage_end" and r.get("task_id") == task)
     assert stage_end["tokens"] == 1234
 
-    bad = conductor_stage_finish(
+    bad = _finish_with_roles(
         project="demo", stage_id="s1", vault_root=str(vault), tokens=-1,
     )
     assert bad.ok is False
@@ -361,7 +408,7 @@ def test_stage_finish_updates_status_and_next_stage(tmp_path):
     task = r.data["task"]
     path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(path)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         evidence=["docs/architecture.md:1-10"], tool_calls=5, vault_root=str(vault),
     )
@@ -399,7 +446,7 @@ def test_active_stage_advances_after_finish(tmp_path):
     task = r.data["task"]
     scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(scope)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     )
@@ -421,7 +468,7 @@ def test_task_md_status_updates_after_finish(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
     scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(scope)
-    assert conductor_stage_finish(
+    assert _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     ).ok
@@ -442,7 +489,7 @@ def test_resume_packet_skips_completed_stage(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
     scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(scope)
-    assert conductor_stage_finish(
+    assert _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     ).ok
@@ -507,7 +554,7 @@ def test_resume_repairs_stale_task_status(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
     scope = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(scope)
-    assert conductor_stage_finish(
+    assert _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     ).ok
@@ -557,7 +604,7 @@ def test_task_md_done_when_all_stages_complete(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="only", vault_root=str(vault)).ok
     only = vault / "projects" / "demo" / "handoffs" / task / "only.md"
     _fill_template(only)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="only", status="ready_for_review",
         tool_calls=1, vault_root=str(vault),
     )
@@ -583,7 +630,7 @@ def test_stage_start_json_output_is_valid_json(tmp_path):
 
     _fill_template(task_dir / "doctor.json")
     _fill_template(task_dir / "brief.md")
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="brief_doctor",
         evidence=["doctor.json"], tool_calls=3, vault_root=str(vault),
     )
@@ -610,7 +657,7 @@ def test_stage_finish_normalizes_confidence(tmp_path):
     )
     path.write_text(text, encoding="utf-8")
 
-    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    f = _finish_with_roles(project="demo", stage_id="scope", vault_root=str(vault))
     assert f.ok, f.to_dict()
     assert any("confidence mixed (verified/inferred) -> inferred" in w for w in f.data["warnings"])
     fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---\n", 2)[1])
@@ -623,11 +670,11 @@ def test_stage_finish_rejects_placeholder_output(tmp_path):
     assert r.ok, r.to_dict()
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
 
-    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    f = _finish_with_roles(project="demo", stage_id="scope", vault_root=str(vault))
     assert not f.ok
     assert any("placeholder" in e.message for e in f.errors)
 
-    ok = conductor_stage_finish(
+    ok = _finish_with_roles(
         project="demo", stage_id="scope", vault_root=str(vault), allow_placeholder=True,
     )
     assert ok.ok, ok.to_dict()
@@ -639,7 +686,7 @@ def test_stage_finish_missing_output_fails(tmp_path):
     _root, data, profile, vault = _setup(tmp_path)
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
-    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    f = _finish_with_roles(project="demo", stage_id="scope", vault_root=str(vault))
     assert not f.ok
 
 
@@ -653,7 +700,7 @@ def test_stage_over_budget_rejected_without_allow(tmp_path):
     _fill_template(out)
     before = out.read_text(encoding="utf-8")
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", tool_calls=999, vault_root=str(vault),
     )
     assert not f.ok, "over-budget tool_calls must be rejected by default"
@@ -673,7 +720,7 @@ def test_stage_over_budget_allowed_with_flag(tmp_path):
     _fill_template(
         vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     )
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", tool_calls=999,
         allow_budget=True, vault_root=str(vault),
     )
@@ -695,14 +742,14 @@ def test_review_loop_budget_blocks_extra_changes_requested(tmp_path):
     vault, task, out = _scope_stage(tmp_path)
     _fill_template(out)
     for i in range(3):
-        f = conductor_stage_finish(
+        f = _finish_with_roles(
             project="demo", stage_id="scope", status="changes_requested",
             vault_root=str(vault),
         )
         assert f.ok, (i, f.to_dict())
         assert f.data["review_loops"] == i + 1
 
-    over = conductor_stage_finish(
+    over = _finish_with_roles(
         project="demo", stage_id="scope", status="changes_requested",
         vault_root=str(vault),
     )
@@ -711,7 +758,7 @@ def test_review_loop_budget_blocks_extra_changes_requested(tmp_path):
     assert over.data["max_review_loops"] == 3
     assert any("--allow-loop" in a for a in over.next_actions)
 
-    ok = conductor_stage_finish(
+    ok = _finish_with_roles(
         project="demo", stage_id="scope", status="changes_requested",
         allow_loop=True, vault_root=str(vault),
     )
@@ -720,7 +767,7 @@ def test_review_loop_budget_blocks_extra_changes_requested(tmp_path):
     assert ok.data["review_loops"] == 4
 
     # blocked 是超预算后的正路，不受复审轮次门禁影响
-    blocked = conductor_stage_finish(
+    blocked = _finish_with_roles(
         project="demo", stage_id="scope", status="blocked", vault_root=str(vault),
     )
     assert blocked.ok, blocked.to_dict()
@@ -729,7 +776,7 @@ def test_review_loop_budget_blocks_extra_changes_requested(tmp_path):
 def test_review_loop_count_is_per_task_stage(tmp_path):
     vault, task, out = _scope_stage(tmp_path)
     _fill_template(out)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="changes_requested",
         vault_root=str(vault),
     )
@@ -747,7 +794,7 @@ def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
     report = tmp_path / "report.md"
     report.write_text("## Findings\n\n- verified: report content\n", encoding="utf-8")
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -770,7 +817,7 @@ def test_stage_finish_writes_compact_memory(tmp_path):
     vault, task, out = _scope_stage(tmp_path)
     _fill_template(out)
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         vault_root=str(vault),
     )
@@ -802,7 +849,7 @@ def test_stage_finish_report_with_frontmatter_does_not_duplicate(tmp_path):
         encoding="utf-8",
     )
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -817,7 +864,7 @@ def test_stage_finish_report_replaces_placeholder_without_flag(tmp_path):
     vault, _task, out = _scope_stage(tmp_path)
     report = tmp_path / "report.md"
     report.write_text("# real report\n", encoding="utf-8")
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", report=str(report), vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -829,7 +876,7 @@ def test_stage_finish_report_from_stdin(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "aiflow.tools.conductor.sys.stdin", io.StringIO("# via stdin\n"), raising=False
     )
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", report="-", vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -840,7 +887,7 @@ def test_stage_finish_report_missing_or_empty_fails(tmp_path):
     vault, _task, out = _scope_stage(tmp_path)
     before = out.read_text(encoding="utf-8")
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope",
         report=str(tmp_path / "nope.md"), vault_root=str(vault),
     )
@@ -849,7 +896,7 @@ def test_stage_finish_report_missing_or_empty_fails(tmp_path):
 
     empty = tmp_path / "empty.md"
     empty.write_text("   \n", encoding="utf-8")
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", report=str(empty), vault_root=str(vault),
     )
     assert not f.ok
@@ -859,7 +906,7 @@ def test_stage_finish_report_missing_or_empty_fails(tmp_path):
 def test_stage_budget_is_cumulative_per_role(tmp_path):
     vault, task, scope = _scope_stage(tmp_path)
     _fill_template(scope)
-    first = conductor_stage_finish(
+    first = _finish_with_roles(
         project="demo", stage_id="scope", tool_calls=20, vault_root=str(vault),
     )
     assert first.ok, first.to_dict()
@@ -872,7 +919,7 @@ def test_stage_budget_is_cumulative_per_role(tmp_path):
     for name in ("architecture.md", "interfaces.md"):
         _fill_template(hdir / name)
 
-    over = conductor_stage_finish(
+    over = _finish_with_roles(
         project="demo", stage_id="architecture", tool_calls=10, vault_root=str(vault),
     )
     assert not over.ok, "20 + 10 must exceed architect budget 25"
@@ -880,7 +927,7 @@ def test_stage_budget_is_cumulative_per_role(tmp_path):
     assert over.data["cumulative_tool_calls"] == 30
     assert over.data["max_tool_calls"] == 25
 
-    ok = conductor_stage_finish(
+    ok = _finish_with_roles(
         project="demo", stage_id="architecture", tool_calls=10,
         allow_budget=True, vault_root=str(vault),
     )
@@ -896,14 +943,14 @@ def test_mode_budget_blocks_tokens(tmp_path):
     _fill_template(out)
     assert set_state("demo", mode="lite", vault_root=vault).ok
 
-    over = conductor_stage_finish(
+    over = _finish_with_roles(
         project="demo", stage_id="scope", tokens=90_000, vault_root=str(vault),
     )
     assert not over.ok
     assert over.data["max_tokens"] == 80_000
     assert "cumulative tokens" in over.errors[0].message
 
-    accepted = conductor_stage_finish(
+    accepted = _finish_with_roles(
         project="demo", stage_id="scope", tokens=90_000,
         allow_budget=True, vault_root=str(vault),
     )
@@ -915,7 +962,7 @@ def test_mode_budget_blocks_tokens(tmp_path):
 def test_stage_finish_without_tool_calls_warns(tmp_path):
     vault, _task, out = _scope_stage(tmp_path)
     _fill_template(out)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -935,6 +982,7 @@ def test_stage_finish_repairs_missing_frontmatter(tmp_path):
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
     task = r.data["task"]
+    _finish_stage("demo", "scope", vault, task, ["architecture-scope.md"])
     assert conductor_stage_start(
         project="demo", stage_id="architecture", vault_root=str(vault)
     ).ok
@@ -944,13 +992,13 @@ def test_stage_finish_repairs_missing_frontmatter(tmp_path):
         "# Interfaces\n\n- real body, no frontmatter\n", encoding="utf-8"
     )
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="architecture", vault_root=str(vault),
     )
     assert not f.ok
     assert any("missing frontmatter" in e.message for e in f.errors)
 
-    ok = conductor_stage_finish(
+    ok = _finish_with_roles(
         project="demo", stage_id="architecture",
         repair_frontmatter=True, vault_root=str(vault),
     )
@@ -981,7 +1029,7 @@ def test_start_reuses_approved_requirement_and_skips_stage(tmp_path):
     ).ok
     req1 = vault / "projects" / "demo" / "handoffs" / task1 / "requirement.md"
     _fill_template(req1)
-    fin = conductor_stage_finish(
+    fin = _finish_with_roles(
         project="demo", stage_id="requirement", status="approved",
         vault_root=str(vault),
     )
@@ -1017,7 +1065,7 @@ def test_start_reuse_requirement_dry_run_previews_without_copy(tmp_path):
     ).ok
     hdir = vault / "projects" / "demo" / "handoffs" / task1
     _fill_template(hdir / "requirement.md")
-    assert conductor_stage_finish(
+    assert _finish_with_roles(
         project="demo", stage_id="requirement", status="approved",
         vault_root=str(vault),
     ).ok
@@ -1052,6 +1100,7 @@ def test_stage_finish_allows_raw_diff_without_frontmatter(tmp_path):
     r = _start(profile, data, vault, intent="architecture")
     assert r.ok, r.to_dict()
     task = r.data["task"]
+    _finish_stage("demo", "scope", vault, task, ["architecture-scope.md"])
     assert conductor_stage_start(
         project="demo", stage_id="architecture", vault_root=str(vault)
     ).ok
@@ -1065,7 +1114,7 @@ def test_stage_finish_allows_raw_diff_without_frontmatter(tmp_path):
     )
     (hdir / "architecture.diff").write_text(diff_text, encoding="utf-8")
 
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="architecture", vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -1081,7 +1130,7 @@ def test_stage_within_budget_passes(tmp_path):
     _fill_template(
         vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     )
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", tool_calls=25, vault_root=str(vault),
     )
     assert f.ok, f.to_dict()
@@ -1336,7 +1385,7 @@ def test_stage_finish_resolves_relative_report_from_handoff_dir(tmp_path):
     report = out.parent / "review-note.md"
     report.write_text("# note\n\nresolved body\n", encoding="utf-8")
 
-    r = conductor_stage_finish(
+    r = _finish_with_roles(
         project="demo", stage_id="scope",
         report="review-note.md", vault_root=str(vault),
     )
@@ -1348,7 +1397,7 @@ def test_stage_budget_acceptance_is_inherited_for_same_task_role(tmp_path):
     """首次超限要 --allow-budget；接受后同 task+role 的后续 stage 继承。"""
     vault, task, scope = _scope_stage(tmp_path)
     _fill_template(scope)
-    first = conductor_stage_finish(
+    first = _finish_with_roles(
         project="demo", stage_id="scope", tool_calls=24, vault_root=str(vault),
     )
     assert first.ok, first.to_dict()
@@ -1375,7 +1424,7 @@ def test_stage_budget_acceptance_is_inherited_for_same_task_role(tmp_path):
     for name in ("architecture.md", "interfaces.md"):
         _fill_template(hdir / name)
 
-    r = conductor_stage_finish(
+    r = _finish_with_roles(
         project="demo", stage_id="architecture", tool_calls=5,
         vault_root=str(vault),
     )
@@ -1468,7 +1517,7 @@ def test_stage_finish_failure_releases_lock(tmp_path):
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok
     assert _lock_file(vault).is_file()
 
-    f = conductor_stage_finish(project="demo", stage_id="scope", vault_root=str(vault))
+    f = _finish_with_roles(project="demo", stage_id="scope", vault_root=str(vault))
     assert not f.ok
     assert not _lock_file(vault).exists(), "failed finish must release its own stage lock"
 
@@ -1481,7 +1530,7 @@ def test_stage_finish_success_releases_lock(tmp_path):
     task = r.data["task"]
     path = vault / "projects" / "demo" / "handoffs" / task / "architecture-scope.md"
     _fill_template(path)
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     )

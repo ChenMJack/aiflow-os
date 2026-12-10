@@ -94,6 +94,9 @@ def test_role_start_and_end_write_events(tmp_path):
     assert start.data["agent_type"] == "Explore"
     assert start.data["role_contract"]["model"] == "strong"
     assert start.data["role_contract"]["read_first"]
+    artifact = project_dir / "handoffs" / "T-1" / "architecture-scope.md"
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("---\ntask_id: T-1\nstatus: draft\n---\nbody\n", encoding="utf-8")
     end = conductor_role_end(
         project="proj", stage_id="scope", role="architect",
         status="done", tool_calls=9,
@@ -335,6 +338,9 @@ def test_cli_role_start_and_end(tmp_path, capsys):
     from aiflow.cli import main
 
     vault, project_dir = _setup(tmp_path)
+    artifact = project_dir / "handoffs" / "T-1" / "architecture-scope.md"
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("---\ntask_id: T-1\nstatus: draft\n---\nbody\n", encoding="utf-8")
     rc = main([
         "conductor", "role", "start", "--project", "proj", "--stage", "scope",
         "--role", "architect", "--vault-root", str(vault),
@@ -492,3 +498,18 @@ def test_stage_finish_lean_escape_requires_reason(tmp_path):
     )
     assert not f.ok
     assert "requires --lean-reason" in f.errors[0].message
+
+
+def test_role_end_rejects_missing_artifact(tmp_path):
+    vault, project_dir = _setup(tmp_path)
+    _set_stage(project_dir, "architecture_review", "scope", "architect")
+    assert conductor_role_start(
+        project="proj", stage_id="scope", role="architect",
+        execution="agent", vault_root=vault,
+    ).ok
+    r = conductor_role_end(
+        project="proj", stage_id="scope", role="architect",
+        status="done", artifacts=["handoffs/T-1/nope.md"], vault_root=vault,
+    )
+    assert not r.ok
+    assert "not found" in r.errors[0].message

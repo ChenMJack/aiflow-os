@@ -125,3 +125,11 @@
 - **否决**：失败保留锁等过期；静默删任意锁文件。
 - **后果**：失败可立即修复后重试；这是单用户重试语义，不是并发安全承诺；45 分钟仍是兜底。
 - **服务 PURPOSE**：证据优先；工具不卡人；单用户个人工具。
+
+## ADR-118：全 worker stage 强制 role lifecycle（2026-12-10）
+
+- **背景**：之前只有声明 `execution` 的 stage 强制 role start/end；实际只有 `single_change` 声明，其他剧本可跳过角色。
+- **决策**：strict adherence 改为 `role != conductor`；所有 worker stage finish 要求同 task/stage/role 的 role_start + role_end；`execution` 只表达 hat/agent（缺省 agent）；`role end --artifact` 必须指向存在的文件；roles_used 只从 role/conductor 事件统计，不用 stage_start。
+- **否决**：用 `execution` 字段决定是否强制；允许无 role start 的 review/架构 stage。
+- **后果**：旧脚本/测试需补 role start/end；`lean_escape --lean-reason` 是唯一跳过方式；debugger 恢复后同样强制。
+- **服务 PURPOSE**：角色始终存在；反 role theater/假完成。

@@ -8,7 +8,7 @@ import yaml
 
 from aiflow.core.paths import workspace_dir_for
 from aiflow.tools.conductor import (
-    conductor_stage_finish,
+    conductor_stage_finish as _stage_finish_raw,
     conductor_stage_start,
     conductor_start,
 )
@@ -17,6 +17,41 @@ from aiflow.tools.memory_candidates import (
     discard_candidates,
     list_candidates,
 )
+
+
+def _finish_with_roles(*, project, stage_id, vault_root, **kwargs):
+    """Finish a stage with the role lifecycle it now requires (ADR-118)."""
+    from aiflow.tools.conductor import conductor_role_end, conductor_role_start
+
+    vault = Path(vault_root)
+    state = yaml.safe_load(
+        (vault / "projects" / project / "state.yaml").read_text(encoding="utf-8")
+    )
+    pb_name = (state.get("project") or {}).get("playbook")
+    pb = yaml.safe_load(
+        (vault / "playbooks" / f"{pb_name}.yaml").read_text(encoding="utf-8")
+    )
+    stage = next(
+        s for s in pb.get("stages") or [] if s.get("id") == stage_id
+    )
+    role = str(stage.get("role") or "conductor")
+    if role != "conductor" and not kwargs.get("dry_run"):
+        execution = str(
+            stage.get("execution") or ("hat" if role == "developer" else "agent")
+        )
+        rs = conductor_role_start(
+            project=project, stage_id=stage_id, role=role,
+            execution=execution, vault_root=vault_root,
+        )
+        assert rs.ok, rs.to_dict()
+        re_ = conductor_role_end(
+            project=project, stage_id=stage_id, role=role,
+            status="done", vault_root=vault_root,
+        )
+        assert re_.ok, re_.to_dict()
+    return _stage_finish_raw(
+        project=project, stage_id=stage_id, vault_root=vault_root, **kwargs,
+    )
 
 
 def _setup(tmp_path: Path):
@@ -62,7 +97,7 @@ def _finish_scope(profile, data, vault):
         "## Findings\n\n- verified: scope is ready",
     )
     scope.write_text(text, encoding="utf-8")
-    f = conductor_stage_finish(
+    f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
         tool_calls=5, vault_root=str(vault),
     )

@@ -146,8 +146,8 @@
 | 角色三处注册一致 | `vault_schema.ROLES` | `test_state_schema`、`test_role_contracts` | `OPERATIONS` recipe | `[Current]` | enum、state schema、seed 目录同集合 |
 | playbook schema/唯一性 | `playbooks.py` 校验 | `test_playbook_schema` | `OPERATIONS` recipe | `[Current]` | name/stage/role/outputs 校验 |
 | hat 仅 developer | `HAT_ELIGIBLE` | `test_conductor_roles` | `OPERATIONS` | `[Current]` | role start 拒绝其他角色 hat |
-| reviewer 必须 agent | role start 校验 | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 只有调用 role start 时生效；不调用可绕 |
-| role start/end 强制 | 仅 stage 声明 `execution` | `test_conductor_roles` | `OPERATIONS` | `[Partial]` | 目前只有 `single_change` 声明；调用 role start 时本身会硬校验 |
+| reviewer 必须 agent | role start 校验 | `test_conductor_roles` | `OPERATIONS` | `[Current]` | worker stage finish 要求 lifecycle；role start 拒绝 reviewer hat |
+| role start/end 强制 | 所有 worker stage；conductor 豁免 | `test_conductor_roles`、`test_conductor_start` | `OPERATIONS` | `[Current]` | ADR-118；`execution` 只表达 hat/agent，不再决定是否强制 |
 | role 工具白名单 | role start 返回 `tools` | `test_conductor_roles` | `OPERATIONS`/role schema | `[Partial]` | 只在显式入口检查；原生 Write/Edit 仍靠 hook |
 | lean_escape 记录 | stage finish 可记录 | 部分 | `OPERATIONS` | `[Partial]` | 不是所有 stage 必填；不作为强制门 |
 | stage finish 失败释放锁 | finish 的 finally 释放本 stage 锁；`conductor lock status/release` | `test_conductor_start`（锁测试） | `OPERATIONS` | `[Current]` | 只释放 stage id 匹配的锁；45 分钟过期兜底 |
@@ -174,7 +174,7 @@
 
 | 模式 | 症状 | 检测 | 处理 |
 |---|---|---|---|
-| role theater | 剧本有角色，但没跑 role start/end，产物也空 | finish 只查文件存在；`observed_roles` 会混入 stage_start | 强制 lifecycle（Phase 7）；无 artifact 不算完成 |
+| role theater | 剧本有角色，但没跑 role start/end，产物也空 | 所有 worker stage finish 要求 role lifecycle（ADR-118） | 补 role start/end；或显式 `lean_escape` 并记录理由 |
 | 假完成 | 没 build/exit code 就宣称通过 | 缺 `build_ok`/证据 | 降 `unknown`；回 stage |
 | 隐式路由 | 没让用户选剧本，Python 映射直接选 | `chosen_by=fallback` | 非平凡必须面板；记录 `chosen_by=user` |
 | state/build 混用 | 把命令塞进 `project.state`、写项目根脚本 | 出现 `--recipe`/`build-*.sh` | 停；命令只进 profile |

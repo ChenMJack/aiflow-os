@@ -179,7 +179,7 @@ def _roles_from_events(project_dir: Path) -> list[str]:
             continue
         if not isinstance(row, dict):
             continue
-        if row.get("event") not in {"conductor_start", "stage_start", "stage_end"}:
+        if row.get("event") not in {"conductor_start", "role_start", "role_end"}:
             continue
         role = row.get("role")
         if role in ROLES and role not in roles:
@@ -1215,7 +1215,9 @@ def conductor_stage_finish(
                 "lean_escape is only allowed for L0/L1 or with --allow-skip-role "
                 f"(ladder={ladder!r})",
             )
-    strict_adherence = bool(stage.get("execution"))
+    # ADR-118: 所有 worker stage 都强制 role lifecycle（不再依赖 execution 字段）；
+    # conductor stage 由主 CC 执行，不要求 role start/end。
+    strict_adherence = role != "conductor"
     predecessor_errors = _predecessor_errors(pb, project_dir, task_id, stage_id)
     pre_warnings: list[str] = []
     missing_roles: list[str] = []
@@ -2094,6 +2096,15 @@ def conductor_role_end(
     if not dry_run:
         from aiflow.core import session_lock
         session_lock.heartbeat(vault, project)
+    for raw in artifacts or []:
+        ap = Path(str(raw))
+        if not ap.is_absolute():
+            ap = project_dir / ap
+        if not ap.is_file():
+            return _failure(
+                f"role artifact not found: {raw}",
+                actions=["pass an existing artifact path (relative to the vault project dir)"],
+            )
     warnings: list[str] = []
     budget = _role_max_tool_calls(vault, role)
     budget_warning = None
