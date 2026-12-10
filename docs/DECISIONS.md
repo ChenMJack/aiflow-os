@@ -11,7 +11,7 @@
 - **背景**：新 CC 反复走歪；analysis 被 CLAUDE 指定先读、又被 READING_MAP 标为默认不读；THESIS/FOCUS/STATUS/PROFILES/ARCHITECTURE 多套事实源冲突。
 - **决策**：默认只读 3 份（`CLAUDE.md`/`PURPOSE`/`NOW`）；`ARCHITECTURE`/`OPERATIONS`/`PROFILES` 按需；`DECISIONS`/`BACKLOG` 账本；`HISTORY` 不进接手路径。PURPOSE 用户签字；NOW 唯一当前状态。
 - **否决**：5 份默认入口；handoff/analysis 当入口；继续新增分析文档。
-- **后果**：旧文档移入 `docs/HISTORY/`；加 doc lint + 8 行推理契约 + 新 CC 冷启动演练。
+- **后果**：旧文档移入 `docs/HISTORY/`；加 doc lint + 7 行推理契约 + 新 CC 冷启动演练。
 - **服务 PURPOSE**：证据/可追溯；不机械执行任务清单。
 
 ## ADR-104：角色始终存在、按剧本缩放（保留 ADR-102 原则）
@@ -89,7 +89,7 @@
 ## ADR-113：没有真实场景/触发不施工；文档预算
 
 - **背景**：12 角色/UI/RAG/recipes 在验证前扩张；文档膨胀到约 30k 行，读文档比干活久。
-- **决策**：新功能必须写 BACKLOG 并满足触发（真实场景/2 项目/2 会话）；默认 3 份 + 按需 2 份 + 账本 2 份；新增文档必须先合并/删除一份；analysis/archive 不进默认。
+- **决策**：新功能必须写 BACKLOG 并满足触发（真实场景/2 项目/2 会话）；默认 3 份 + 按需 3 份 + 账本 2 份 = 8 份；新增文档必须先合并/删除一份；analysis/archive 不进默认。
 - **否决**：为看起来完整加功能；新增分析编年史；单次评测调参。
 - **后果**：每个新功能先问“哪个真实场景/证据”；不达标就回 BACKLOG。
 - **服务 PURPOSE**：个人工具；成本/维护；文档不膨胀。
