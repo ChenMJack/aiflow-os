@@ -70,14 +70,27 @@
   `git diff +14/-1` 是 lab 重建 artifact（state 快照于 S1 未提交改动之后），不是 delta bug。
 - 提交：`55c2a14`（分支 `delta-behavior-checklist`）；`scripts/test.sh fast` 1890 passed。
 
+### 1.6 Build recipes（2026-12-10）
+
+- 证据：v3 S3-A **50 Bash/74 calls/1.49M**；S3-B **13 Bash/22 calls/0.81M**。
+  A 多花的主要是找 build 命令（`build-host/make.log`、`Makefile`、target qmake），
+  不是找不到目标文件（A 已读 `winNetSet.c`/`winWifiSet.c`）。
+- 改动：`aiflow state update --recipe KEY=COMMAND`；`project.state.json` 增加
+  `recipes`；`brief/resume --delta` 显示（≤5 条）；developer SKILL 要求 build/run
+  成功后记录 host/target 命令。`tests/contract/test_project_state.py` 覆盖持久化/合并/渲染。
+- 验证：`claude -p` S3-like 只读 probe 读到 delta recipes 并逐字引用；明确报告
+  “recipes 足够，没有 `ls/find/cat Makefile/logs` 找 build 命令”；21 turns/66.6s/
+  400k tokens（只读，不能和完整 S3 的 edit/build 直接比）。n=1；未做完整 write/build S3。
+- 提交：`3ec927a`；`scripts/test.sh fast` 1891 passed。
+
 ---
 
 ## 2. 未证明 / 当前缺口
 
-1. **文件级 state/delta 已有初版 + 行为清单**：`project.state.json` + `state update` +
-   `brief/resume --delta` 已实现并在 fresh v2/v3 使用；v3 总成本已达标
-   （0.90×/0.98×）；S2 行为漏检已由 delta behavior check 补上（§1.5）。
-   仍缺：S3 delta 建议为空、任务相关候选；下一步补候选，不是继续压成本。
+1. **文件级 state/delta 已有初版 + 行为清单 + recipes**：`project.state.json` +
+   `state update` + `brief/resume --delta` 已实现并在 fresh v2/v3 使用；v3 总成本已达标
+   （0.90×/0.98×）；S2 行为漏检已由 delta behavior check 补上（§1.5），
+   S3 的 build 命令发现由 recipes 补上（§1.6）。仍缺：S3 任务相关候选。
 2. **默认路径仍重**：`vault_seed` 有 12 角色/9 剧本；`conductor start` 容易走完整 flow；
    小改动可能被拖贵。
 3. **角色/交接真实价值仍未稳定**：机制能跑（route_choice / role_start/end /
@@ -97,7 +110,7 @@
 1. ✅ 文档收敛：默认 5 份入口 + 5 份参考；analysis/archive 不读。
 2. 默认 lean：`onboard`/`conductor start`/`brief` 去掉重路径；小改动默认 quick。
 3. ✅ 文件级 state/delta：`project.state.json` + `brief --delta` + `state update`
-   + delta behavior check（2026-12-10）。
+   + behavior check + recipes（2026-12-10）。
 4. S3 任务相关候选 + 2 项目 × 3 会话验证：成本 ≤1.2×、重复读下降、0 重问、质量不降。
 5. 通过后再考虑 architect/tester/UI；不通过只留配方/零写入。
 
@@ -111,4 +124,4 @@
 
 ---
 
-_最后更新：2026-12-10｜delta 增加 behavior check；S2 行为漏检已补；下一步 S3 任务相关候选 + 多项目验证。_
+_最后更新：2026-12-10｜delta 增加 behavior check + build recipes；S2 行为漏检/S3 build 命令发现已补；下一步 S3 任务相关候选 + 多项目验证。_
