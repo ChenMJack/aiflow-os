@@ -107,7 +107,7 @@ def test_phase_enum_matches_documented_state_machine():
         "linux", "mcu", "automotive", "manufacturing", "consumer", "industrial"
     }
     assert set(schema["properties"]["role"]["enum"]) == {
-        "project-analyst", "requirement", "developer", "debugger", "reviewer",
+        "project-analyst", "requirement", "developer", "reviewer",
         "architect", "tech_lead", "mentor", "manager", "tester", "product", "user", "git",
     }
 

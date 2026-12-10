@@ -69,7 +69,7 @@ _ROLE_BY_INTENT = {
     "onboard": "project-analyst",
     "architecture": "architect",
     "change": "requirement",
-    "bug": "debugger",
+    "bug": "developer",
 }
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _TASK_ID_RE = re.compile(r"^T-[0-9A-Za-z-]+$")

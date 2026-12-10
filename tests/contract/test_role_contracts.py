@@ -101,11 +101,14 @@ def test_live_tool_budget_not_below_seed():
     )
 
 
-def test_debugger_not_required_without_role_dir():
-    """debugger 在 enum 里，但当前没有 role 目录；不要静默创建空角色。"""
-    if not LIVE_ROLES.is_dir():
-        pytest.skip("vault/roles not present")
-    # 如果将来真的加了 debugger，这个测试会提醒同步 state schema / playbook 映射。
-    assert not (LIVE_ROLES / "debugger" / "role.yaml").exists() or (
-        SEED_ROLES / "debugger" / "role.yaml"
-    ).exists(), "debugger exists in live but not in seed"
+def test_declared_roles_have_seed_assets():
+    """vault_schema 声明的角色必须都有 seed 资产，避免悬空枚举。"""
+    from aiflow.core.vault_schema import ROLES
+
+    if not SEED_ROLES.is_dir():
+        pytest.skip("vault_seed/roles not present")
+    assets = {p.parent.name for p in _role_files(SEED_ROLES)}
+    assert set(ROLES) == assets, {
+        "declared_without_asset": sorted(set(ROLES) - assets),
+        "asset_without_declaration": sorted(assets - set(ROLES)),
+    }
