@@ -4,6 +4,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import yaml
+
+from aiflow.core.vault_schema import FAMILIES, ROLES
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 HISTORY = DOCS / "HISTORY"
@@ -113,3 +117,83 @@ def test_claude_scopes_small_changes_to_authorized_roots() -> None:
     text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
     assert "小改动直接做" in text
     assert "公司/未授权项目只返回 patch" in text
+
+def _ops_section(title: str, next_title: str) -> str:
+    text = (DOCS / "OPERATIONS.md").read_text(encoding="utf-8")
+    start = text.index(title)
+    end = text.index(next_title, start)
+    return text[start:end]
+
+
+def test_architecture_has_concept_model() -> None:
+    text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert "关系图" in text
+    terms = (
+        "role", "playbook", "stage", "conductor", "hat", "agent", "chain",
+        "packet", "handoff", "artifact", "delta", "lean_escape",
+        "user_gate", "evidence_id",
+    )
+    missing = [term for term in terms if f"**{term}**" not in text]
+    assert not missing, f"ARCHITECTURE concept model missing terms: {missing}"
+
+
+def test_enforcement_matrix_has_status_columns() -> None:
+    text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    for header in ("不变量", "代码", "测试", "文档/自律", "状态", "证据"):
+        assert header in text, f"enforcement matrix missing column {header}"
+    for status in ("[Current]", "[Partial]", "[Target]"):
+        assert status in text, f"enforcement matrix missing status {status}"
+
+
+def test_operations_has_reasoning_sections() -> None:
+    ops = (DOCS / "OPERATIONS.md").read_text(encoding="utf-8")
+    assert "选路 rubric" in ops
+    assert "接手自检" in ops
+    assert "新增/修改角色" in ops
+    assert "新增/修改剧本" in ops
+    with open(DOCS / "PROFILES.md", encoding="utf-8") as f:
+        profiles = f.read()
+    assert "新增 adapter" in profiles
+
+
+def test_claude_handoff_protocol() -> None:
+    text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "接手 6 问" in text
+    for level in ("direction", "contract", "implementation", "experiment"):
+        assert level in text, f"CLAUDE change classes missing {level}"
+    assert "Current" in text and "Target" in text
+
+
+def test_playbook_family_gap_is_explicit() -> None:
+    playbooks = sorted((ROOT / "vault_seed" / "playbooks").glob("*.yaml"))
+    families = {
+        str((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("family") or "")
+        for p in playbooks
+    }
+    backlog = (DOCS / "BACKLOG.md").read_text(encoding="utf-8")
+    missing = [
+        family for family in FAMILIES
+        if family not in families and f"family: {family}" not in backlog
+    ]
+    assert not missing, f"families without playbook or BACKLOG trigger: {missing}"
+
+
+def test_roles_documented_in_operations() -> None:
+    section = _ops_section("### 3.3 角色目录", "### 3.4 剧本目录")
+    missing = [role for role in ROLES if f"`{role}`" not in section]
+    assert not missing, f"roles missing from OPERATIONS catalog: {missing}"
+
+
+def test_playbooks_documented_in_operations() -> None:
+    section = _ops_section("### 3.4 剧本目录", "### 3.5 user_gates")
+    names = [
+        p.stem for p in sorted((ROOT / "vault_seed" / "playbooks").glob("*.yaml"))
+    ]
+    missing = [name for name in names if f"`{name}`" not in section]
+    assert not missing, f"playbooks missing from OPERATIONS catalog: {missing}"
+
+
+def test_user_gates_labeled_as_target() -> None:
+    text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert "user_gate" in text
+    assert ("未消费" in text) or ("手动执行" in text)
