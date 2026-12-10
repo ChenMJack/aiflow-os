@@ -2,7 +2,7 @@
 
 > 两个身份：**A. 开发 aiflow**；**B. 在用户项目里使用 aiflow**。先确认身份。
 > 默认只读 3 份：本文 → `docs/PURPOSE.md` → `docs/NOW.md`。
-> 不读 aiflow 源码猜用法；任务相关工具参考按需读。
+> 不读 aiflow 源码猜用法；按需参考见 §6“问题 → 事实源”。
 
 ---
 
@@ -22,18 +22,39 @@ conflict:  <与哪份参考/事实源冲突？如何解决？>
 not doing: <本次明确不做>
 ```
 
-4. 只读任务需要的一份参考：
-   - build/run/deploy/profile → `docs/OPERATIONS.md` / `docs/PROFILES.md`
-   - 边界/红线/事实源 → `ARCHITECTURE.md`
-   - 数据/字段 → `docs/schema/`
-   - 新想法 → `docs/BACKLOG.md`；已有决策 → `docs/DECISIONS.md`
-   - 历史“当时为什么” → `docs/HISTORY/`（默认不读）
-
-**冲突门**：任何两份文档/指令矛盾 → 停下，先修单一事实源或问用户；不许静默选一份。
+4. 只读任务需要的一份参考：概念/边界 → `ARCHITECTURE.md`；选路/扩展/证据 → `docs/OPERATIONS.md`；配置 → `docs/PROFILES.md`；数据 → `docs/schema/`。
 
 ---
 
-## 1. 思考门（防止走歪）
+## 1. 接手 6 问（新接手 / 交接后 / 冲突后）
+
+不要每件小事都做；以下场景必须答，答不出就回读或问用户：
+
+1. 当前阶段、唯一目标、停止条件是什么？（`docs/NOW.md`）
+2. 这个问题的唯一权威在哪？（§6）
+3. 相关概念和边界是什么？（`ARCHITECTURE.md` §1）
+4. 这是 **Current** 还是 **Target**？代码/测试/文档各证明什么？（`ARCHITECTURE.md` §4 强制执行矩阵）
+5. 该走哪条路线、hat 还是 agent、哪些 gate 要问用户？（`docs/OPERATIONS.md` §3）
+6. 改动属于哪一级、谁签字、什么证据算通过、什么会推翻？（§2 + `docs/DECISIONS.md`）
+
+**通过标准**：有结论 + file:line 证据；Current/Target 判断正确；unknown 要说明缺什么证据。不是“写了一份理解文档”就算通过。
+
+---
+
+## 2. 变更分级（先分类，再动手）
+
+| 级别 | 范围 | 谁拍板 | 要求 |
+|---|---|---|---|
+| **direction** | `PURPOSE`、价值顺序、非协商项、反目标 | **用户**（用自己的话） | AI 只提案；不擅自改 |
+| **contract** | schema / role / playbook / adapter / user_gate / 零写入边界 | 用户确认行为变化 | ADR + 测试 + 文档同步 |
+| **implementation** | 既有契约内的代码/测试 | 主 CC | 红→绿；相关测试→fast/full；同步 `NOW` |
+| **experiment** | lab/副本里的试错 | 主 CC | 不写成文档事实；结果进 BACKLOG/NOW |
+
+文档里写“已实现/强制”必须有 `[Current]` 证据；否则写 `[Target]`，并在 `BACKLOG` 有触发条件。
+
+---
+
+## 3. 思考门（防止走歪）
 
 - **Proxy check**：这个指标代表什么用户价值？指标变好但价值没变，会怎样？token/成本不得成为唯一 gate。
 - **Handoff check**：我是在执行任务清单，还是回答了“为什么”？不能指向 PURPOSE → 停。
@@ -44,7 +65,7 @@ not doing: <本次明确不做>
 
 ---
 
-## 2. 硬规则
+## 4. 硬规则
 
 - 未授权/公司项目零写入；公司项目默认 patch-only；不建项目 `.aiflow/`/`.mcp.json`/`CLAUDE.md`。
 - 部署/重启/烧写/推送/删除先确认；push 先确认。
@@ -52,19 +73,22 @@ not doing: <本次明确不做>
 - 一个项目一个主 CC；角色是工人，不自治、不投票。
 - 一次一个 goal；新想法写 `docs/BACKLOG.md`，不现场做。
 - 收工只更新一个事实源：`docs/NOW.md`（或 DECISIONS/BACKLOG）；不写新分析稿。
-- 文档预算：默认 3 份 + 按需 3 份（ARCHITECTURE/OPERATIONS/PROFILES） + 账本 2 份；新增文档必须先合并/删除一份。
+- 文档预算：8 份核心事实源（本文、PURPOSE、NOW、ARCHITECTURE、OPERATIONS、PROFILES、DECISIONS、BACKLOG）；新增文档必须先合并/删除一份。
 
 ---
 
-## 3. A. 开发 aiflow
+## 5. A. 开发 aiflow / B. 使用 aiflow
+
+### A. 开发 aiflow
 
 - 接手：`git status --porcelain`；`scripts/test.sh fast`（必要时 full）；`runtime/aiflow serve --check`。
 - 分支：从 `main` 开短分支；完成 ff-only 合并/删除；push 先确认。
 - 改动：先读相关文件/测试；红→绿；相关测试→全量；同步 `docs/NOW.md`。
 - 不按功能菜单推进；没有真实多会话/第二项目证据不加功能。
 - build/run 只走 `aiflow build/run` + profile；不手写 qmake/make、不建项目根 `build-*.sh`。
+- 扩展角色/剧本/adapter 前先读 `docs/OPERATIONS.md` §3.6/3.7 与 `docs/PROFILES.md` §7。
 
-## 4. B. 使用 aiflow
+### B. 使用 aiflow
 
 - 新项目先 `aiflow onboard <project_dir>`；已有项目先 `brief`/`doctor`/`resume`。
 - tool-first：build/run/deploy/serial/debug/logs/collect；工具不够再读文件/跑命令。
@@ -74,7 +98,25 @@ not doing: <本次明确不做>
 
 ---
 
-## 5. 常用命令
+## 6. 问题 → 事实源（一题一主）
+
+| 问题 | 唯一来源 |
+|---|---|
+| 为什么做、什么不能做、成功/失败判据 | `docs/PURPOSE.md` |
+| 现在在哪、唯一目标、证据、缺口、决策队列、停止条件 | `docs/NOW.md` |
+| 概念关系、执行流、边界、强制矩阵、失败模式、设计取舍 | `ARCHITECTURE.md` |
+| 选路、hat/agent、user_gate、扩展 recipe、证据协议、接手自检 | `docs/OPERATIONS.md` |
+| profile 字段、adapter、project.type 映射 | `docs/PROFILES.md` |
+| 数据/字段契约 | `docs/schema/*.yaml` |
+| 以前为什么、否决、何时重评 | `docs/DECISIONS.md` |
+| 想法、触发、kill criteria | `docs/BACKLOG.md` |
+| 历史/审计/旧思想 | `docs/HISTORY/`（默认不读） |
+
+**冲突门**：两份文档回答同一问题 → 停，先修单一事实源；schema 与 prose 冲突 → schema 是机器契约；代码与 `[Current]` 文档冲突 → 修文档或降 `[Target]`。
+
+---
+
+## 7. 常用命令
 
 ```bash
 scripts/test.sh fast|full
@@ -86,20 +128,3 @@ runtime/aiflow build --profile <profile> --host|--target
 git status --porcelain
 git log --oneline -5
 ```
-
----
-
-## 6. 单一事实源
-
-| 内容 | 唯一位置 |
-|---|---|
-| 为什么/非协商项/反目标 | `docs/PURPOSE.md` |
-| 当前阶段/目标/证据/缺口/下一步 | `docs/NOW.md` |
-| 边界/红线/事实源矩阵 | `ARCHITECTURE.md` |
-| 工具用法/profile/roles/playbooks | `docs/OPERATIONS.md` / `docs/PROFILES.md` |
-| 数据/字段契约 | `docs/schema/*.yaml` |
-| 决策/撤回 | `docs/DECISIONS.md` |
-| 想法/触发 | `docs/BACKLOG.md` |
-| 历史/审计/旧思想 | `docs/HISTORY/`（默认不读） |
-
-`docs/HISTORY/` 只用于查“当时为什么”；不是基线，不默认读。
