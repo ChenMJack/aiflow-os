@@ -30,9 +30,9 @@ description: 开发视角：需求+依赖邻域+公司规范，最小改动，�
 2. `diff.patch`：最小 unified diff（保留 CRLF；不改无关行）；
 3. `code-notes.md`：关键假设、构建/运行命令、未验证项；
 4. 调试时 `debug-notes.md`：证据 → 假设 → 验证；
-5. build/run 成功后，把可复用命令记入 `project.state.recipes`：
-   `aiflow state update --recipe host="..." --recipe target="..."`。
-   命令必须能从项目根直接执行（用 `-C`/`-o` 或脚本路径）；多步构建记录脚本路径。
+5. build/run 只走 `aiflow build/run --profile <profile> --host|--target`；
+   构建配置写进 profile 的 `build.host`/`build.target`，不写 state；
+   临时/未验证命令记入 `code-notes.md`，不作为执行通道。
 
 ## 写权限
 

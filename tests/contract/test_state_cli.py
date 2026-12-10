@@ -160,3 +160,12 @@ def test_cli_state_set_refreshes_project_md(tmp_path, capsys):
     assert rc == 0
     md = (vault / "projects" / "proj" / "PROJECT.md").read_text(encoding="utf-8")
     assert "- role: architect" in md
+
+
+def test_state_update_recipe_flag_removed():
+    """--recipe 已删除：argparse 必须拒绝（exit 2）。"""
+    from aiflow.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["state", "update", "--project", "proj", "--recipe", "host=make"])
+    assert exc.value.code == 2

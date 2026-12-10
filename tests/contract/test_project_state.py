@@ -75,52 +75,29 @@ def test_state_update_tracks_changed_files_and_read_flags(tmp_path):
     assert state["sessions"][-1]["summary"] == "changed a"
 
 
-def test_state_update_records_recipes_and_delta_renders_them(tmp_path):
+def test_state_update_does_not_write_recipes(tmp_path):
+    """recipes 不是执行通道：state update 不再写入该字段。"""
     _root, vault, project_dir = _setup(tmp_path)
-    host = (
-        "qmake -o build-host/Makefile FIRMWARE/D8007/D8007.pro "
-        "'DEFINES+=X86' && make -C build-host -j4"
-    )
-    target = (
-        "/opt/qt/bin/qmake -o build-target/Makefile FIRMWARE/D8007/D8007.pro "
-        "'DEFINES+=OLD_ARM' && make -C build-target -j4"
-    )
-    first = state_update("proj", vault_root=vault, recipes={"host": host})
-    assert first.ok, first.to_dict()
-    assert _load(project_dir)["recipes"] == {"host": host}
+    result = state_update("proj", vault_root=vault)
+    assert result.ok, result.to_dict()
+    assert "recipes" not in result.data
+    assert "recipes" not in _load(project_dir)
 
-    second = state_update("proj", vault_root=vault, recipes={"target": target})
-    assert second.ok, second.to_dict()
+
+def test_legacy_recipes_are_ignored_by_delta(tmp_path):
+    """旧 project.state.json 里的 recipes 保留但不展示。"""
+    _root, vault, project_dir = _setup(tmp_path)
+    assert state_update("proj", vault_root=vault).ok
     state = _load(project_dir)
-    assert state["recipes"] == {"host": host, "target": target}
+    state["recipes"] = {"host": "make -C build-host -j8"}
+    (project_dir / "project.state.json").write_text(
+        json.dumps(state), encoding="utf-8",
+    )
 
     delta = brief_delta("proj", vault_root=vault)
     assert delta.ok, delta.to_dict()
-    assert delta.data["recipes"]["target"] == target
-    text = render_delta(delta.data)
-    assert "recipes:" in text
-    assert f"- host: {host}" in text
-    assert f"- target: {target}" in text
-
-
-def test_state_update_warns_on_cwd_dependent_recipes(tmp_path):
-    _root, vault, _project_dir = _setup(tmp_path)
-    bad = state_update(
-        "proj", vault_root=vault,
-        recipes={"host": "make -j8", "target": "qmake ../FIRMWARE/x.pro"},
-    )
-    assert bad.ok, bad.to_dict()
-    assert sum("cwd-dependent" in w for w in bad.warnings) == 2
-
-    good = state_update(
-        "proj", vault_root=vault,
-        recipes={
-            "host": "make -C build-host -j8",
-            "target": "./scripts/build-target.sh",
-        },
-    )
-    assert good.ok, good.to_dict()
-    assert not any("cwd-dependent" in w for w in good.warnings)
+    assert "recipes" not in delta.data
+    assert "recipes:" not in render_delta(delta.data)
 
 
 def test_brief_delta_suggests_changed_and_unknown_files(tmp_path):
