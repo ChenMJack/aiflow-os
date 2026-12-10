@@ -641,13 +641,17 @@ def _write_workspace_index(global_ws: Path, projects: dict[str, str]) -> None:
 
 
 def _profile_root(prof_file: Path) -> Path | None:
-    """读 profile.yaml 的 project.root；不可读或字段缺失返回 None。"""
+    """读 profile.yaml 的 project.root；相对路径按 profile 目录解析。
+
+    必须与 load_profile 的 ``prof_dir / project.root`` 语义一致，否则
+    workspace 索引 key 与运行时 root 不同，自动解析会命中错误目录。
+    """
     try:
         with open(prof_file, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         root_str = data.get("project", {}).get("root", "")
         if root_str:
-            return Path(_expand(str(root_str))).resolve()
+            return (prof_file.parent / _expand(str(root_str))).resolve()
     except (OSError, yaml.YAMLError, AttributeError):
         return None
     return None

@@ -35,6 +35,27 @@ deploy:
     return p
 
 
+def test_relative_root_resolves_against_profile_dir(tmp_path, monkeypatch):
+    """相对 project.root 必须按 profile 目录解析，与 load_profile 一致。"""
+    from aiflow.core.profile import _profile_root
+
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    wsdir = tmp_path / "ws" / "proj_1"
+    wsdir.mkdir(parents=True)
+    profile = wsdir / "profile.yaml"
+    profile.write_text(
+        "version: 1\nproject:\n  name: p\n  root: ../../proj\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path / "ws")  # cwd 与 profile 目录不同
+
+    indexed = _profile_root(profile)
+    loaded = load_profile(profile).root
+    assert indexed == proj.resolve()
+    assert loaded == indexed
+
+
 def test_load_valid(valid_profile):
     p = load_profile(valid_profile)
     assert p.version == 1
