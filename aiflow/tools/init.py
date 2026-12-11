@@ -771,6 +771,11 @@ build:
   #   build_dir: ""
   #   target: ""
 
+run:
+  host:
+    command: ""          # TODO: set when the host binary is runnable
+    args: []
+
 deploy:
   adapter: ssh
   host: ""              # TODO: board IP
@@ -792,6 +797,7 @@ capabilities:
     - deploy.target_dir (path on board)
     - serial port / baudrate
     - debug target
+    - run.host.command (no host run path)
 
 {gaps_text}
 """

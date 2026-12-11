@@ -91,6 +91,28 @@ def _find_entries(root: Path, max_depth: int = 3) -> list[str]:
     return sorted(hits)
 
 
+def _pro_mentions_entry(root: Path, entries: list[str], max_depth: int = 4) -> bool:
+    """True when a .pro SOURCES list mentions one of the entry basenames."""
+    names = {Path(e).name for e in entries}
+    if not names:
+        return False
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel = Path(dirpath).relative_to(root)
+        if len(rel.parts) >= max_depth:
+            dirnames[:] = []
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        for fn in filenames:
+            if not fn.endswith(".pro"):
+                continue
+            try:
+                text = (Path(dirpath) / fn).read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if any(name in text for name in names):
+                return True
+    return False
+
+
 def _project_docs(root: Path, limit: int = 20) -> list[str]:
     """README/docs 是 onboarding 的第一手材料；brief 只登记路径，不读正文。"""
     docs: list[str] = []
@@ -426,10 +448,13 @@ def brief(
         },
     ]
     if entries:
+        why = "filename heuristic"
+        if _pro_mentions_entry(root, entries):
+            why += " + .pro SOURCES"
         inferred.append({
             "item": "entry",
             "value": ", ".join(entries[:5]),
-            "why": "filename heuristic",
+            "why": why,
         })
 
     data: dict[str, Any] = {

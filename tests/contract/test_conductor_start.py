@@ -1593,6 +1593,8 @@ def test_packet_includes_role_brief_material(tmp_path):
     assert "budget:" in packet
     assert "forbidden_actions:" in packet
     assert "evidence:" in packet
+    assert "gap:" in packet
+    assert "note:" in packet
 
 
 def test_blocking_user_gate_blocks_stage_start(tmp_path):

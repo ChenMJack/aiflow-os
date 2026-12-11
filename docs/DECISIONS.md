@@ -165,3 +165,11 @@
 - **否决**：默认把项目根整体设为可写；继续丢弃 gaps。
 - **后果**：非标准嵌入式布局可直接被 developer 使用；仍需用户确认 target/board；空 write_paths 会显式提示。
 - **服务 PURPOSE**：跨项目快速接手；零写入边界仍由 profile/policy 控制。
+
+## ADR-123：冷启动 polish（2026-12-11）
+
+- **背景**：d8007 冷启动 4/5，缺口是入口推断证据弱、run 未声明、`can_run` 与 `fully_ready` 难解释、packet 不显示 brief gaps。
+- **决策**：brief 的 entry 若在 `.pro SOURCES` 中出现则 why 标 “+ .pro SOURCES”；qmake v2 profile 加 `run.host` 空骨架；doctor 对空 run / 空 write_paths 给 unknown，并输出 `ready.notes`（host build 与 target/deploy 的关系）；packet 显示 brief gaps、inferred why、doctor notes。
+- **否决**：猜 run 命令；把 host build 标成 fully_ready。
+- **后果**：冷启动时新 AI 能看到“能构建但还不能部署/运行”的原因；run/debug 仍需用户配置。
+- **服务 PURPOSE**：证据优先；快速接手；不假成功。

@@ -86,6 +86,9 @@ workspace:
   write_paths: []
   readonly_paths: []
   allow_modify_outside_write_paths: false
+run:
+  host:
+    command: ""
 build:
   host:
     adapter: {host_adapter}
@@ -111,6 +114,8 @@ def test_v2_host_only_reports_target_unknown(tmp_path):
     ready = run_doctor(p).ready or {}
     assert any(str(u).startswith("build.target") for u in ready.get("unknown") or [])
     assert any("write_paths is empty" in str(u) for u in ready.get("unknown") or [])
+    assert any("run.host.command" in str(u) for u in ready.get("unknown") or [])
+    assert any("only host build" in str(n) for n in ready.get("notes") or [])
     assert ready.get("fully_ready") is True, ready
 
 

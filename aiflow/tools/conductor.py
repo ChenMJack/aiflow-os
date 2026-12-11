@@ -507,9 +507,12 @@ def _render_packet(
             f"- type=`{proj.get('type')}` root=`{proj.get('root')}`"
         )
         for item in (brief_data.get("inferred") or [])[:6]:
-            lines.append(f"- inferred {item.get('item')}: {item.get('value')}")
+            why = f" ({item.get('why')})" if item.get("why") else ""
+            lines.append(f"- inferred {item.get('item')}: {item.get('value')}{why}")
         for item in (brief_data.get("unknown") or [])[:6]:
             lines.append(f"- unknown: {item}")
+        for gap in (brief_data.get("gaps") or [])[:8]:
+            lines.append(f"- gap: {gap}")
     if doctor_data:
         ready = doctor_data.get("ready") or {}
         for cmd in (ready.get("can_run") or [])[:5]:
@@ -518,6 +521,8 @@ def _render_packet(
             lines.append(f"- missing: {miss}")
         for unk in (ready.get("unknown") or [])[:8]:
             lines.append(f"- unknown: {unk}")
+        for note in (ready.get("notes") or [])[:4]:
+            lines.append(f"- note: {note}")
     if analyze_data:
         if analyze_data.get("skipped"):
             lines.append(

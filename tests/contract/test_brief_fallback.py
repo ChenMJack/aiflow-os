@@ -148,3 +148,14 @@ def test_brief_cli_json(tmp_path, capsys):
     payload = json.loads(out)
     assert payload["ok"] is True
     assert payload["data"]["project"]["type"] == "generic-make"
+
+def test_brief_entry_cites_pro_sources(tmp_path):
+    root = tmp_path / "qproj"
+    root.mkdir()
+    (root / "demo.pro").write_text("SOURCES += \\\n    main.c\n", encoding="utf-8")
+    (root / "main.c").write_text("int main(void){return 0;}\n", encoding="utf-8")
+
+    r = _brief(project_dir=str(root))
+    assert r.ok, r.to_dict()
+    entry = next(i for i in r.data["inferred"] if i["item"] == "entry")
+    assert ".pro SOURCES" in entry["why"]

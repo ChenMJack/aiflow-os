@@ -576,12 +576,33 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         unknowns.append(
             "workspace.write_paths is empty (developer edits denied; add source dirs)"
         )
+
+    raw_run = raw.get("run")
+    if isinstance(raw_run, dict):
+        host_run = raw_run.get("host") or {}
+        if not str(host_run.get("command") or "").strip() and not any(
+            str(u).startswith("run.host") for u in unknowns
+        ):
+            unknowns.append("run.host.command (not configured)")
+    fully_ready = len(missing) == 0
+    notes: list[str] = []
+    if any(str(c.get("kind") or "") == "build" for c in can_run) and not fully_ready:
+        notes.append(
+            "build command is listed, but target/deploy/toolchain may still be incomplete"
+        )
+    if (
+        getattr(prof, "version", 1) == 2
+        and getattr(prof, "build_target", None) is None
+        and getattr(prof, "build_host", None) is not None
+    ):
+        notes.append("only host build is configured; --target is unavailable")
     report.ready = {
         "can_run": can_run,
         "missing": missing,
         "optional": optional,
         "unknown": unknowns,
-        "fully_ready": len(missing) == 0,
+        "fully_ready": fully_ready,
+        "notes": notes,
         # fully_ready 只表示 profile 字段齐全；环境 warn/fail 仍会让
         # ready_ok=False。列出阻断项，避免 JSON 看起来自相矛盾。
         "blocked_by": report.blocking_items,
