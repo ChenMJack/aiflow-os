@@ -1877,42 +1877,68 @@ def conductor_stage_finish(
         from aiflow.core import session_lock
         session_lock.release(vault, project)
     memory_info: dict | None = None
+    memory_confirmation_pending = False
+    memory_gate_declared = any(
+        isinstance(g, dict) and g.get("id") == "memory_confirmation"
+        for g in (pb.get("user_gates") or [])
+    )
+    if (
+        memory_gate_declared
+        and not _gate_approved(project_dir, task_id, "memory_confirmation")
+    ):
+        memory_confirmation_pending = True
     if not dry_run and status in {"ready_for_review", "verified", "approved", "done"}:
-        try:
-            from aiflow.tools.memory_store import append_memory, lead_summary
-
-            text_for_memory = report_text or ""
-            if not text_for_memory and report_target is not None and report_target.is_file():
-                text_for_memory = report_target.read_text(encoding="utf-8", errors="replace")
-            if not text_for_memory:
-                for candidate in updated:
-                    candidate_path = Path(candidate)
-                    if candidate_path.suffix.lower() == ".md" and candidate_path.is_file():
-                        text_for_memory = candidate_path.read_text(
-                            encoding="utf-8", errors="replace"
-                        )
-                        break
-            fm_for_memory = _frontmatter(text_for_memory)[0] if text_for_memory else {}
-            type_by_stage = {"adr": "decision", "decisions": "decision", "risks": "risk"}
-            mem = append_memory(
-                project,
-                type=type_by_stage.get(stage_id, "summary"),
-                summary=lead_summary(text_for_memory)
-                or f"stage {stage_id} finished ({status})",
-                anchors=[stage_id, *artifacts, *[str(x) for x in (evidence or [])]],
-                task=task_id,
-                stage=stage_id,
-                role=role,
-                evidence_refs=[str(x) for x in (evidence or [])],
-                confidence=str(fm_for_memory.get("confidence") or "inferred"),
-                vault_root=vault,
-                dedupe_summary=True,
+        if memory_confirmation_pending:
+            warnings.append(
+                "memory_confirmation gate pending; memory not written; "
+                "review `aiflow project candidates list` and approve the gate"
             )
-            memory_info = {"ok": mem.ok, **(mem.data or {})}
-        except Exception as exc:  # noqa: BLE001 - memory must not break stage finish
-            memory_info = {"ok": False, "error": str(exc)}
-        if memory_info and not memory_info.get("ok"):
-            warnings.append(f"memory record skipped: {memory_info.get('error') or 'unknown'}")
+        else:
+            try:
+                from aiflow.tools.memory_store import append_memory, lead_summary
+
+                text_for_memory = report_text or ""
+                if not text_for_memory and report_target is not None and report_target.is_file():
+                    text_for_memory = report_target.read_text(
+                        encoding="utf-8", errors="replace"
+                    )
+                if not text_for_memory:
+                    for candidate in updated:
+                        candidate_path = Path(candidate)
+                        if candidate_path.suffix.lower() == ".md" and candidate_path.is_file():
+                            text_for_memory = candidate_path.read_text(
+                                encoding="utf-8", errors="replace"
+                            )
+                            break
+                fm_for_memory = (
+                    _frontmatter(text_for_memory)[0] if text_for_memory else {}
+                )
+                type_by_stage = {
+                    "adr": "decision", "decisions": "decision", "risks": "risk",
+                }
+                mem = append_memory(
+                    project,
+                    type=type_by_stage.get(stage_id, "summary"),
+                    summary=lead_summary(text_for_memory)
+                    or f"stage {stage_id} finished ({status})",
+                    anchors=[
+                        stage_id, *artifacts, *[str(x) for x in (evidence or [])]
+                    ],
+                    task=task_id,
+                    stage=stage_id,
+                    role=role,
+                    evidence_refs=[str(x) for x in (evidence or [])],
+                    confidence=str(fm_for_memory.get("confidence") or "inferred"),
+                    vault_root=vault,
+                    dedupe_summary=True,
+                )
+                memory_info = {"ok": mem.ok, **(mem.data or {})}
+            except Exception as exc:  # noqa: BLE001 - memory must not break stage finish
+                memory_info = {"ok": False, "error": str(exc)}
+            if memory_info and not memory_info.get("ok"):
+                warnings.append(
+                    f"memory record skipped: {memory_info.get('error') or 'unknown'}"
+                )
 
     lines = [
         f"# Stage `{stage_id}` finished",
@@ -1960,6 +1986,7 @@ def conductor_stage_finish(
             "warnings": warnings,
             "candidates": candidate_info or {},
             "memory": memory_info,
+            "memory_confirmation_pending": memory_confirmation_pending,
             "markdown": text,
             "dry_run": dry_run,
         },

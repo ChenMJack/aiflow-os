@@ -173,3 +173,11 @@
 - **否决**：猜 run 命令；把 host build 标成 fully_ready。
 - **后果**：冷启动时新 AI 能看到“能构建但还不能部署/运行”的原因；run/debug 仍需用户配置。
 - **服务 PURPOSE**：证据优先；快速接手；不假成功。
+
+## ADR-124：memory_confirmation 运行时 gating（2026-12-11）
+
+- **背景**：stage finish 在 ready/verified/approved/done 时自动写 memory，即使 playbook 声明了 memory_confirmation；与用户 gate 语义冲突。
+- **决策**：playbook 声明 memory_confirmation 且未 `gate approve` 时，finish 仍成功但**不写 memory**；仍生成 pending candidates，并在 warnings/data 标记 `memory_confirmation_pending`；approve 后才按原逻辑写 memory。
+- **否决**：未确认也自动写；finish 直接失败。
+- **后果**：记忆写入需要显式确认；旧行为（自动写）只在未声明该 gate 的 playbook 保留。
+- **服务 PURPOSE**：用户 gate；反噪音记忆；可追溯。

@@ -818,6 +818,10 @@ def test_stage_finish_report_writes_body_and_keeps_frontmatter(tmp_path):
 def test_stage_finish_writes_compact_memory(tmp_path):
     vault, task, out = _scope_stage(tmp_path)
     _fill_template(out)
+    assert conductor_gate_approve(
+        project="demo", gate="memory_confirmation",
+        reason="test approval", vault_root=str(vault),
+    ).ok
 
     f = _finish_with_roles(
         project="demo", stage_id="scope", status="ready_for_review",
@@ -1679,3 +1683,26 @@ def test_cli_gate_status_and_approve(tmp_path, capsys):
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["data"]["approved"] is True
+
+
+def test_memory_confirmation_gate_skips_auto_memory(tmp_path):
+    """Unapproved memory_confirmation: finish still succeeds, but memory is not written."""
+    vault, _task, out = _scope_stage(tmp_path)
+    _fill_template(out)
+
+    f = _finish_with_roles(
+        project="demo", stage_id="scope", status="ready_for_review",
+        vault_root=str(vault),
+    )
+    assert f.ok, f.to_dict()
+    assert f.data["memory_confirmation_pending"] is True
+    assert f.data["memory"] is None
+    memory_file = vault / "projects" / "demo" / "knowledge" / "memory.jsonl"
+    assert not memory_file.exists()
+    candidates = sorted(
+        (vault / "projects" / "demo" / "knowledge" / "candidates").glob("*.yaml")
+    )
+    assert candidates, "pending candidates should still be written"
+    assert any(
+        "memory_confirmation gate pending" in w for w in f.data["warnings"]
+    )

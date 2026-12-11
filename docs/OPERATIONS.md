@@ -133,7 +133,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `skip_if_clear`：用户已明确需求清楚；不再问，但要记录理由。
 - 两种声明：playbook 顶层 `user_gates`（`id/when/blocking`）与 stage 级 `gate`（`required/optional/skip_if_clear`）。映射：`blocking: true` ≈ `required`；`blocking: false` ≈ `optional`；用户明确说清楚时按 `skip_if_clear` 处理。**顶层 gate 是权威**，stage `gate` 只做流程提示。
 - **运行时**：`blocking: true` 的 gate 在对应 stage start 时阻断，直到 `aiflow conductor gate approve --project <p> --gate <id> --reason '...'`；`conductor gate status` 查看 pending/approved。`blocking: false`（包括 seed 里的 memory_confirmation）仍由主 CC 主动询问，不自动阻断。
-- `[Partial]`：memory_confirmation 尚未在自动写 memory 前强制批准；当前只生成 pending candidates。不要把“已声明”当成“已阻断”。
+- `memory_confirmation`：未批准时 finish 仍成功，但**不自动写 memory**，只生成 pending candidates；`conductor gate approve --gate memory_confirmation` 后下一次 finish 才写。非 blocking gate 由主 CC 主动询问。
 
 ### 3.6 新增/修改角色
 
