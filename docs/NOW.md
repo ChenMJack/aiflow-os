@@ -6,7 +6,7 @@
 
 ## 当前阶段
 
-**Phase 7 已收口；debugger 窄恢复已实现；真实项目 d8007 onboarding 全流程完成（2026-12-11，未 push）**：brief_doctor → code_structure → rules → profile → teach_back → memory 全部执行，产物 9 份；host build 成功；项目零写入；teach-back 已由用户确认。真实 usage 留到 B 臂成本验证。
+**Phase 7 已收口；debugger 窄恢复、vault seed 升级/漂移已实现；真实项目 d8007 onboarding 全流程完成（2026-12-11，未 push）**：brief_doctor → code_structure → rules → profile → teach_back → memory 全部执行，产物 9 份；host build 成功；项目零写入；teach-back 已由用户确认。真实 usage 留到 B 臂成本验证。
 
 ## 当前唯一目标
 
@@ -14,7 +14,7 @@
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1946 passed, 1 skipped, 194 deselected**；`full` = **2139 passed, 2 skipped**（2026-12-11，`main`；首跑 `test_ui_daemon` 偶发失败，单跑/复跑通过）。
+- 测试基线：`scripts/test.sh fast` = **1950 passed, 1 skipped, 194 deselected**；`full` = **2143 passed, 2 skipped**（2026-12-11，`main`）。
 - 端到端 smoke（临时项目）：`onboard → conductor start architecture → stage start scope → role start/end architect → stage finish` 成功；next stage=architecture；锁已释放；刷新后的 packet 含角色包/SKILL 路径/前置产物。
 - Gate smoke（临时项目）：feature_development 的 requirement stage 未批准 `requirement_clarification` 时 start 退出 1；`conductor gate approve` 后 start 成功。
 - 冷启动（d8007 lab 副本，隔离 vault/data）：`onboard → brief → doctor → conductor start` 成功；type=c-qmake，write_paths=COMMON/FIRMWARE，entry 现在引用 `.pro SOURCES`；target/deploy/串口/run 未知；项目 git status 零改动；新 AI 评分 **4/5**（修复前 3/5）。
@@ -43,7 +43,7 @@
 4. 预算硬限制已在个人 vault 关闭（`budgets.yaml: enabled: false`），因为数字尚未用真实使用校准；`code_structure` 实际 86 calls 不再被 30 卡住。
 5. Phase 8 角色/剧本：test/deliver、scaffold git init、tester/git 接线（debugger 已完成）。
 6. Phase 9：第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
-7. vault 资产升级机制仍缺；本次已手工同步 `vault/roles/developer/SKILL.md`。
+7. vault 资产升级/漂移机制已实现并用于真实 vault：`setup --seed-status/--seed-upgrade`，manifest 记录哈希；真实 vault 已备份 10 个旧文件到 `.seed-backup-20261211/` 后 `--force` 升级，当前 113 files current；developer SKILL 的 `--recipe` 已移除，debug_crash hypothesis 已是 debugger。
 
 ## 下一步选项（按顺序）
 
@@ -62,7 +62,8 @@
 
 ## 基线与证据
 
-- Fast：1946 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
+- Fast：1950 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
+- Full：2143 passed, 2 skipped（同日）。
 - Full：2139 passed, 2 skipped（同日；`test_ui_daemon` 偶发，复跑通过）。
 - 当前分支：`main`（Phase 7 收口合并完成，2026-12-11；未 push）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。

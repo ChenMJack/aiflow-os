@@ -213,3 +213,11 @@
 - **否决**：debugger 可 hat；新增独立 debug 剧本；让 debugger 改代码。
 - **后果**：debug 路径多一个独立诊断角色；kill criterion 见 ADR-116（连续 2 次没捕获 developer 漏掉的假设则撤回）。
 - **服务 PURPOSE**：角色是长期资产；证据优先；真实调试场景。
+
+## ADR-129：vault seed 升级/漂移（2026-12-11）
+
+- **背景**：`ensure_vault_seeded` 只补缺失目录，不补新文件/不更新；d8007 前真实 vault 的 developer SKILL 残留旧 `--recipe`，只能手工同步。
+- **决策**：vault 根写入 `.seed-manifest.json` 记录 seed 哈希；`seed_status` 区分 missing/current/outdated/modified/drift-unmanaged；`setup --seed-upgrade --yes` 只复制 missing 与未改动的 outdated，modified 需 `--force`；`ensure_vault_seeded` 额外补缺失文件（不覆盖）。
+- **否决**：自动覆盖用户改过的资产；无 manifest 时猜测是否安全。
+- **后果**：seed 变更可安全同步；用户改动不会被静默覆盖；legacy vault 首次需 `--force` 或先记录 manifest。
+- **服务 PURPOSE**：可带走资产不漂移；证据优先；不破坏用户修改。

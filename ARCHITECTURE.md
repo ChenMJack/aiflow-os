@@ -146,6 +146,7 @@
 | 角色三处注册一致 | `vault_schema.ROLES` | `test_state_schema`、`test_role_contracts` | `OPERATIONS` recipe | `[Current]` | enum、state schema、seed 目录同集合 |
 | playbook schema/唯一性 | `playbooks.py` 校验 | `test_playbook_schema` | `OPERATIONS` recipe | `[Current]` | name/stage/role/outputs 校验 |
 | 剧本路由 | 非 onboard/非 quick 必须显式 `--playbook`；onboard/quick 用 intent 默认 | `test_conductor_start`（routing 测试） | `OPERATIONS` | `[Current]` | ADR-125；拒绝隐式 fallback |
+| seed 升级/漂移 | `.seed-manifest.json` 哈希；missing/outdated 安全复制，modified 需 `--force` | `test_vault_seed` | `OPERATIONS` | `[Current]` | `setup --seed-status/--seed-upgrade`；ADR-129 |
 | hat 仅 developer | `HAT_ELIGIBLE` | `test_conductor_roles` | `OPERATIONS` | `[Current]` | role start 拒绝其他角色 hat |
 | reviewer 必须 agent | role start 校验 | `test_conductor_roles` | `OPERATIONS` | `[Current]` | worker stage finish 要求 lifecycle；role start 拒绝 reviewer hat |
 | role start/end 强制 | 所有 worker stage；conductor 豁免 | `test_conductor_roles`、`test_conductor_start` | `OPERATIONS` | `[Current]` | ADR-118；`execution` 只表达 hat/agent，不再决定是否强制 |

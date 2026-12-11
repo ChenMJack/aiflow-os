@@ -147,6 +147,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 4. 若进入剧本：更新 stage 的 `role` 和 `min_roles/max_roles`（按唯一 worker 角色计数）。
 5. 测试：`test_state_schema`、`test_role_contracts`、`test_role_playbook_cli`、`test_role_eval`；有 stage 时跑 conductor role start 定向测试。
 6. 没有真实 stage/触发，不要加空角色；未接线角色标 `library-only`。
+7. 同步 live vault：`aiflow setup --seed-status` 看 missing/outdated/modified；`aiflow setup --seed-upgrade --yes` 只补 missing/未改动的 outdated；用户改过的文件需 `--force` 才覆盖。
 
 ### 3.7 新增/修改剧本
 
@@ -248,6 +249,8 @@ runtime/aiflow playbook list / playbook show <name> / playbook validate
 runtime/aiflow edit create role|playbook
 runtime/aiflow handoff add / list / check
 runtime/aiflow hooks install|status|uninstall
+runtime/aiflow setup --seed-status --vault-root <v>
+runtime/aiflow setup --seed-upgrade --yes --vault-root <v>
 runtime/aiflow usage import --source transcript
 scripts/test.sh fast|full
 ```

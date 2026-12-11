@@ -1365,6 +1365,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="copy default roles/playbooks into the vault (missing only; --force overwrites)",
     )
     sp_setup.add_argument(
+        "--seed-status", action="store_true",
+        help="read-only: compare vault assets with the seed (missing/outdated/modified)",
+    )
+    sp_setup.add_argument(
+        "--seed-upgrade", action="store_true",
+        help="safely add missing / update unmodified seed files (dry-run unless --yes)",
+    )
+    sp_setup.add_argument(
+        "--yes", action="store_true",
+        help="with --seed-upgrade: apply changes (modified files still need --force)",
+    )
+    sp_setup.add_argument(
         "--vault-root", default=None,
         help="vault root for --seed-vault (default: AIFLOW_VAULT_ROOT or tool vault/)",
     )
@@ -2235,6 +2247,9 @@ def _cmd_setup(
     strict: bool = False,
     seed_vault: bool = False,
     vault_root: str | None = None,
+    seed_status: bool = False,
+    seed_upgrade: bool = False,
+    yes: bool = False,
     default_workspace: str | None = None,
     show_defaults: bool = False,
     ui_autostart: bool = False,
@@ -2308,12 +2323,51 @@ def _cmd_setup(
                 print("  新进程（CLI/MCP）将默认使用这些路径；已有 MCP 需重启后生效。")
         return 0
 
-    if seed_vault and (status or install_cc_skills or uninstall_cc_skills or uninstall_mcp):
+    if (seed_vault or seed_status or seed_upgrade) and (
+        status or install_cc_skills or uninstall_cc_skills or uninstall_mcp
+    ):
         print(
-            "error: --seed-vault cannot be combined with --status/--install/--uninstall flags",
+            "error: seed flags cannot be combined with --status/--install/--uninstall flags",
             file=sys.stderr,
         )
         return 2
+    if (seed_status or seed_upgrade) and seed_vault:
+        print("error: --seed-vault cannot be combined with --seed-status/--seed-upgrade", file=sys.stderr)
+        return 2
+
+    if seed_status or seed_upgrade:
+        from aiflow.core.paths import default_vault_root
+        from aiflow.core.vault_seed import seed_status as do_seed_status
+        from aiflow.core.vault_seed import seed_upgrade as do_seed_upgrade
+
+        target = Path(vault_root).expanduser().resolve() if vault_root else default_vault_root()
+        if seed_status:
+            result = do_seed_status(target)
+        else:
+            result = do_seed_upgrade(
+                target, dry_run=dry_run or not yes, force=force,
+            )
+        if json_out:
+            print(json.dumps(result, ensure_ascii=False))
+        elif not result.get("ok"):
+            print(f"error: {result.get('error')}", file=sys.stderr)
+        elif seed_status:
+            print(f"seed status: {result['vault']}")
+            for state, count in sorted((result.get("counts") or {}).items()):
+                print(f"  {state}: {count}")
+            for entry in result.get("entries") or []:
+                if entry.get("status") != "current":
+                    print(f"  {entry['status']:16} {entry['path']}")
+        else:
+            mode = "planned" if result.get("dry_run") else "done"
+            print(f"seed upgrade {mode}: {result['vault']}")
+            for path in result.get("copied") or []:
+                print(f"  copy {path}")
+            for path in result.get("conflicts") or []:
+                print(f"  conflict (use --force to overwrite) {path}")
+            for state, count in sorted((result.get("counts") or {}).items()):
+                print(f"  {state}: {count}")
+        return 0 if result.get("ok") else 1
 
     if seed_vault:
         from aiflow.core.paths import default_vault_root
@@ -4167,6 +4221,8 @@ def main(argv: list[str] | None = None) -> int:
             getattr(args, "status", False), getattr(args, "json", False),
             getattr(args, "strict", False),
             getattr(args, "seed_vault", False), getattr(args, "vault_root", None),
+            getattr(args, "seed_status", False), getattr(args, "seed_upgrade", False),
+            getattr(args, "yes", False),
             getattr(args, "default_workspace", None),
             getattr(args, "show_defaults", False),
             getattr(args, "ui_autostart", False),
