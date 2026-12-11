@@ -6,17 +6,18 @@
 
 ## 当前阶段
 
-**Phase 7 第一批完成并 ff-only 合并到 `main`（2026-12-11，未 push）**：锁安全、全 worker stage role lifecycle、packet role brief 素材、blocking user_gates、bootstrap/chain 收口。剩余隐式路由、真实 token、memory_confirmation gating 留待下一轮。
+**Phase 7 第一批已合并；第二项目冷启动预演完成（d8007 lab 副本，2026-12-11）**：onboard/brief/doctor/conductor start 成功，零写入，新 AI 接手评分 4/5；修复了 profile.name、write_paths、gaps 渲染（ADR-122）。真实第二家公司/项目仍未验证。
 
 ## 当前唯一目标
 
-验证 Phase 7 收紧：端到端与 gate smoke 已通过；第四轮全新 AI 接手演练 8/8（文档口径），发现的 5 处直接冲突已修。之后做第二项目/第二家公司冷启动与成本验证（需用户提供真实项目）。
+验证 Phase 7 收紧与冷启动：端到端/gate smoke 通过；d8007 lab 副本冷启动 4/5；五轮文档演练通过。下一步做真实第二家公司/项目冷启动 + 带 B 臂成本验证（需用户提供真实项目）。
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1937 passed, 1 skipped, 194 deselected**；`full` = **2130 passed, 2 skipped**（2026-12-11，`main`，合并后）。
+- 测试基线：`scripts/test.sh fast` = **1940 passed, 1 skipped, 194 deselected**；`full` = **2133 passed, 2 skipped**（2026-12-11，`main`，冷启动修复后）。
 - 端到端 smoke（临时项目）：`onboard → conductor start architecture → stage start scope → role start/end architect → stage finish` 成功；next stage=architecture；锁已释放；刷新后的 packet 含角色包/SKILL 路径/前置产物。
 - Gate smoke（临时项目）：feature_development 的 requirement stage 未批准 `requirement_clarification` 时 start 退出 1；`conductor gate approve` 后 start 成功。
+- 冷启动（d8007 lab 副本，隔离 vault/data）：`onboard → brief → doctor → conductor start` 成功；type=c-qmake，write_paths=COMMON/FIRMWARE，target/deploy/串口未知；项目 git status 零改动；新 AI 只读 packet/brief/doctor 接手评分 **4/5**（修复前 3/5）。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实（剩余）：隐式剧本路由仍由 `_PLAYBOOK_BY_INTENT` fallback；token 仍手填；`memory_confirmation` 只生成 pending candidates；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`debugger` 仍是 Target；scaffold 无 git init；真实 vault 的 developer SKILL 仍含旧 `--recipe`。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
@@ -34,7 +35,8 @@
 ## 未证明 / 缺口
 
 1. 接手演练已五轮，均 8/8（文档口径）；第四/五轮发现的 NOW 旧快照、枚举、cc_skills lifecycle 冲突已修。严格复核 6/8 是演练限制，不是文档缺口。
-2. Phase 7 剩余：去掉隐式路由、真实 usage、memory_confirmation 自动写入 gating。锁安全/生命周期/packet/gates/bootstrap+chain 已完成。
+2. 冷启动剩余缺口：入口/pro_file/X86 仍是推断；run/debug 未配置；`can_run` host build 与 `fully_ready=false` 表述有张力；无 README/项目文档。d8007 是 lab 副本，不是真实公司项目。
+3. Phase 7 剩余：去掉隐式路由、真实 usage、memory_confirmation 自动写入 gating。
 3. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
 4. Phase 9：第二项目/第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
 5. 真实 vault 的 `vault/roles/developer/SKILL.md` 仍含已删除的 `--recipe` 指令（seed/cc_skills 已修）；需要 Phase 7 的 vault 升级机制。
@@ -42,8 +44,8 @@
 ## 下一步选项（按顺序）
 
 1. 重启 CC/MCP 让新代码生效；确认后可 push（先确认）。
-2. 第二项目/第二家公司冷启动 + 带 B 臂成本验证（需真实项目）。
-3. 之后 Phase 7 收尾（路由/token/memory gating）、Phase 8 角色/剧本、Phase 9 分发。
+2. 真实第二家公司/项目冷启动 + 带 B 臂成本验证（需用户提供真实项目；d8007 lab 副本只是预演）。
+3. 冷启动 polish（入口/pro_file/run/debug/README）与 Phase 7 收尾、Phase 8/9。
 
 ## 停止条件
 
@@ -56,7 +58,7 @@
 
 ## 基线与证据
 
-- Fast：1937 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
-- Full：2130 passed, 2 skipped（同日）。
+- Fast：1940 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
+- Full：2133 passed, 2 skipped（同日）。
 - 当前分支：`main`（ff-only 合并完成，2026-12-11；未 push）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
