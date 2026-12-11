@@ -202,3 +202,18 @@ def test_execution_vocabulary_excludes_chain():
 
     assert "chain" not in EXECUTIONS
     assert set(EXECUTIONS) == {"hat", "agent", "conductor"}
+
+
+def test_debug_crash_hypothesis_uses_agent_only_debugger():
+    from pathlib import Path
+    import yaml
+    from aiflow.core.vault_schema import HAT_ELIGIBLE
+
+    root = Path(__file__).resolve().parents[2]
+    pb = yaml.safe_load(
+        (root / "vault_seed" / "playbooks" / "debug_crash.yaml").read_text(encoding="utf-8")
+    )
+    stages = {s["id"]: s for s in pb["stages"]}
+    assert stages["hypothesis"]["role"] == "debugger"
+    assert stages["fix"]["role"] == "developer"
+    assert "debugger" not in HAT_ELIGIBLE

@@ -1,0 +1,39 @@
+name: debugger
+version: 1
+purpose: 证据驱动的故障诊断；产出竞争假设与判别性验证计划，不修复
+stages: [hypothesis]
+model: strong
+inputs:
+  - vault/projects/<p>/handoffs/<task>/debug-requirement.md
+  - vault/projects/<p>/handoffs/<task>/evidence.md
+  - vault/projects/<p>/handoffs/<task>/collect-bundle.json
+  - vault/projects/<p>/knowledge/code-map.md
+  - 日志 / 串口 / core / 板卡事实（只读）
+outputs:
+  - vault/projects/<p>/handoffs/<task>/debug-notes.md
+read_first:
+  - debug-requirement.md
+  - evidence.md
+  - collect-bundle.json
+  - code-map.md
+  - 相关源文件（有界）
+do_not_read:
+  - .env / 凭据 / 私钥
+  - 未授权的公司代码
+  - 开发角色的“我觉得是 X”口头结论
+tools: [read, grep, logs, collect, serial, debug, retrieve]
+recommended_tools: [read, grep, logs, collect, serial, debug, retrieve]
+forbidden_actions: [modify_code, apply_patch, write_project, deploy, flash, commit, push]
+read_only: true
+question_protocol:
+  batch: true
+  max_rounds: 3
+  max_questions_per_round: 8
+stop_rules:
+  max_tool_calls: 60
+  max_wall_minutes: 30
+handoff:
+  to: [developer, reviewer, conductor]
+  files: [debug-notes.md]
+eval:
+  scenarios: [DG1, DG2, DG3, DG4]

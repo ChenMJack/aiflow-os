@@ -192,6 +192,7 @@ properties:
       - project-analyst
       - requirement
       - developer
+      - debugger
       - reviewer
       - architect
       - tech_lead

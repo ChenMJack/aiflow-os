@@ -205,3 +205,11 @@
 - **否决**：拿真实项目当合成测试；用“验证”包装项目分析；为多跑一轮造任务。
 - **后果**：新 AI 开工前先说 why/impact；NOW 不再列“为验证而做”的项目任务。
 - **服务 PURPOSE**：反流程表演；证据优先；不跑歪。
+
+## ADR-128：debugger 窄恢复实现（2026-12-11）
+
+- **背景**：ADR-116 决定恢复 agent-only/read-only debugger，放在 `debug_crash/hypothesis`；此前只有计划。
+- **决策**：新增 `vault_seed/roles/debugger`（role.yaml/SKILL/evals），注册到 `ROLES`/state schema；`debug_crash` hypothesis 改用 debugger，`fix` 仍 developer；`bug` 意图映射 debugger；debug_crash 唯一 worker 角色 3→4。
+- **否决**：debugger 可 hat；新增独立 debug 剧本；让 debugger 改代码。
+- **后果**：debug 路径多一个独立诊断角色；kill criterion 见 ADR-116（连续 2 次没捕获 developer 漏掉的假设则撤回）。
+- **服务 PURPOSE**：角色是长期资产；证据优先；真实调试场景。

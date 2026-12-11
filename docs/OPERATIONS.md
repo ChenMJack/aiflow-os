@@ -87,14 +87,14 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 
 ### 3.3 角色目录
 
-> 12 个 seed 角色；下表另列 `debugger`（`[Target]`，尚未加入 seed）。developer 可写；其余 seed 角色默认 `read_only: true`（以 `role.yaml` 为准）。`library-only` = 有角色资产但当前没有剧本使用。
+> 13 个 seed 角色。developer 可写；其余 seed 角色默认 `read_only: true`（以 `role.yaml` 为准）。`library-only` = 有角色资产但当前没有剧本使用。
 
 | 角色 | 用途 | stages | 执行形态 | 被哪些剧本使用 |
 |---|---|---|---|---|
 | `project-analyst` | 项目初分析：结构/技术栈/规则/开放问题 | onboarding, architecture | agent | `existing_code_onboarding`、`project_onboarding_docs`、`new_project_architecture` |
 | `requirement` | 需求澄清、二次询问、验收标准 | requirement | agent | `small_change`、`feature_development*`、`debug_crash` |
 | `developer` | 最小改动、build/run、代码笔记 | development, debug | hat/agent | `single_change`、`small_change`、`feature_development*`、`debug_crash` |
-| `debugger` | 证据驱动诊断：竞争假设 + 判别验证；不改代码（`[Target]`） | debug/hypothesis | agent | `[Target]`：`debug_crash` hypothesis；当前未接线，`bug` 仍映射 developer |
+| `debugger` | 证据驱动诊断：竞争假设 + 判别验证；不改代码 | hypothesis | agent | `debug_crash` hypothesis |
 | `reviewer` | 独立复审：需求/代码/风险；不改代码 | review | agent | `feature_development*`、`architecture_review`、`debug_crash` |
 | `architect` | 架构边界/依赖/接口/权衡 | architecture | agent | `architecture_review` |
 | `product` | 产品视角：需求真伪/场景/用户价值 | requirement_review | agent | `feature_development_reviewed`、`new_project_architecture` |

@@ -17,7 +17,6 @@
 
 | 项 | 触发 | 说明 |
 |---|---|---|
-| debugger 窄恢复 | 用户批准或第一次真实歧义崩溃 | ADR-116 `[Target]`：agent-only/read-only，放 `debug_crash` hypothesis；kill：连续 2 次没捕获 developer 漏掉的假设 |
 | `family: test` 剧本 | 第一次真实 UI/通信/压力测试 | tester 角色已存在但无剧本；先写一个最小 test playbook，不造空剧本 |
 | `family: deliver` 剧本 | 第一次真实发布/PR/提交流程 | git 角色已存在但从未被派发；deliver stage 目前由 conductor 执行 |
 | scaffold 的 git init + 文档目录 | 第一次新项目架构阶段 | `new_project_architecture` 目前只产出 docs-plan；scaffold 只写构建模板 |

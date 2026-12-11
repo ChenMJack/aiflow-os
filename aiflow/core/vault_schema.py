@@ -15,7 +15,7 @@ INDUSTRIES: tuple[str, ...] = (
     "linux", "mcu", "automotive", "manufacturing", "consumer", "industrial",
 )
 ROLES: tuple[str, ...] = (
-    "project-analyst", "requirement", "developer", "reviewer",
+    "project-analyst", "requirement", "developer", "debugger", "reviewer",
     "architect", "tech_lead", "mentor", "manager", "tester", "product",
     "user", "git",
 )
