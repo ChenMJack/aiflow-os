@@ -32,7 +32,7 @@
       → stage 序列（role plan）
   → 每个 stage：
       role（契约 + SKILL + 工具白名单 + 输出）
-      execution = hat（主 CC 戴帽子）| agent（隔离子 CC）| chain（Target）
+      execution = hat（主 CC 戴帽子）| agent（隔离子 CC）；conductor stage 由主 CC 执行；chain 不支持
       → packet（有界输入包）[Target：当前不全]
       → handoff artifact（角色产物）
       → stage finish 校验（产物/frontmatter/entry）
@@ -95,7 +95,7 @@
 ### 2.3 Process layer
 
 - 基础 3 模式：Explore / Change / Verify；可选 playbook/stage/role。
-- **角色 = 契约（role.yaml）+ SKILL + 交付产物 + 工具白名单**；执行形态由 stage 决定：`hat`（主 CC 戴帽子）/ `agent`（子 CC）/ `chain`（`[Target]`）。
+- **角色 = 契约（role.yaml）+ SKILL + 交付产物 + 工具白名单**；worker stage 执行形态是 `hat`（主 CC 戴帽子）或 `agent`（子 CC）；conductor stage 由主 CC 执行；`chain` 已删除。
 - 主 CC 是唯一 owner；角色默认只读/返回产物；写权限唯一口径见 §3。
 - 小任务 lean；多文件/高风险/新项目才升级角色/剧本。角色始终存在，按剧本缩放。
 - 选路、hat/agent 硬规则、角色/剧本目录见 `docs/OPERATIONS.md` §3。

@@ -75,18 +75,18 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - `_PLAYBOOK_BY_INTENT` 只是命令默认，不是语义路由；用户可覆盖。`[Target]`：去掉隐式 fallback，未显式选择时必须提示。
 - 相似任务不要复制剧本；先看 family/variant（§3.4）。
 
-### 3.2 执行形态（hat / agent / chain）
+### 3.2 执行形态（hat / agent）
 
 - `hat`：主 CC 戴角色检查表，算“有角色”；**当前只有 developer 可 hat**。
 - `agent`：隔离子 CC，用于需要独立视角的角色。
 - **硬规则**：reviewer 永远 agent，不能用 hat 审自己；requirement / architect / tester / debugger 必须 agent；conductor stage 由主 CC 执行，不 `role start`。
-- **所有 worker stage 在 finish 时要求 role start/end**；conductor stage 豁免。`execution` 字段只表达 hat/agent，缺省 agent；developer 戴 hat 要显式声明。`lean_escape --lean-reason` 是唯一跳过方式（L0/L1 或 `--allow-skip-role`）。
+- **所有 worker stage 在 finish 时要求 role start/end**；conductor stage 豁免。worker stage 的 `execution` 只表达 `hat`/`agent`（缺省 agent）；conductor stage 用 `conductor`（schema enum 允许）。developer 戴 hat 要显式声明。`lean_escape --lean-reason` 是唯一跳过方式（L0/L1 或 `--allow-skip-role`）。
 - `chain`：不支持；已从 `EXECUTIONS` 删除（ADR-121），剧本不要声明。
 - 跳角色/跳 stage 必须记录 `lean_escape` + 理由；不能静默变 0 角色。
 
 ### 3.3 角色目录
 
-> 12 个 seed 角色。developer 可写；其余 seed 角色默认 `read_only: true`（以 `role.yaml` 为准）。`library-only` = 有角色资产但当前没有剧本使用。
+> 12 个 seed 角色；下表另列 `debugger`（`[Target]`，尚未加入 seed）。developer 可写；其余 seed 角色默认 `read_only: true`（以 `role.yaml` 为准）。`library-only` = 有角色资产但当前没有剧本使用。
 
 | 角色 | 用途 | stages | 执行形态 | 被哪些剧本使用 |
 |---|---|---|---|---|

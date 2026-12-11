@@ -592,7 +592,8 @@ capabilities:
    - 跑 `test_adapter_contract`、`test_project_type_mapping`、对应 unit 测试、`test_doctor_v2`（capability 清单）。
 6. **不变量**
    - 不在核心 dispatcher 里加 `if adapter == ...` 分支；扩展只靠新文件 + registry。
-   - build adapter 默认把产物写到 profile `build_dir`（工具侧），不写项目根；**若 profile 省略 `build_dir`，qmake adapter 会落到 `<root>/build`**，所以 profile 必须显式设置。若工具链必须写项目树（如 PlatformIO `.pio`），在文档注明。
+   - adapter 没有 `docs/schema/*.yaml` 契约；必填字段由 registry `actions`/`required_fields` 与 adapter `validate()` 定义。
+- build adapter 默认把产物写到 profile `build_dir`（工具侧），不写项目根；**若 profile 省略 `build_dir`，qmake adapter 会落到 `<root>/build`**，所以 profile 必须显式设置。若工具链必须写项目树（如 PlatformIO `.pio`），在文档注明。
 
 ---
 

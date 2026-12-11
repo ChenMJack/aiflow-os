@@ -197,3 +197,24 @@ def test_user_gates_are_labeled_partial() -> None:
     text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert "user_gate" in text
     assert ("未消费" in text) or ("手动执行" in text) or ("`[Partial]`" in text)
+
+
+def test_now_has_no_stale_phase7_snapshot() -> None:
+    """NOW must not retain pre-Phase-7 claims after the code moved on."""
+    now = (DOCS / "NOW.md").read_text(encoding="utf-8")
+    stale = (
+        "1923 passed",
+        "未被运行时消费",
+        "packet 不含 SKILL",
+        "回 C2–C5",
+        "bootstrap project-analyst hat 冲突",
+    )
+    found = [item for item in stale if item in now]
+    assert not found, f"NOW.md has stale claims: {found}"
+
+
+def test_architecture_chain_is_not_target() -> None:
+    text = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert "chain（Target）" not in text
+    assert "chain（`[Target]`）" not in text
+    assert "已从 `EXECUTIONS` 删除" in text
