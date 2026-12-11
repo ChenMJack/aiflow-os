@@ -566,6 +566,16 @@ def compute_ready(report: DoctorReport, profile_path: str | Path) -> None:
         and not any(str(u).startswith("build.target") for u in unknowns)
     ):
         unknowns.append("build.target (not configured; --target unavailable)")
+
+    raw_ws = raw.get("workspace")
+    if (
+        isinstance(raw_ws, dict)
+        and not prof.workspace.write_paths
+        and not prof.workspace.allow_modify_outside_write_paths
+    ):
+        unknowns.append(
+            "workspace.write_paths is empty (developer edits denied; add source dirs)"
+        )
     report.ready = {
         "can_run": can_run,
         "missing": missing,

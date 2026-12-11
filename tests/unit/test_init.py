@@ -112,3 +112,30 @@ def test_profile_md_contains_sections(cmake_proj):
     assert "## Detected" in md
     assert "## Gaps" in md
     assert "A dashboard for RK3568." in md  # README 首行被引用
+
+
+def test_write_paths_inferred_from_nonstandard_source_dirs(tmp_path):
+    p = tmp_path / "embedded"
+    p.mkdir()
+    (p / "COMMON").mkdir()
+    (p / "FIRMWARE").mkdir()
+    (p / "COMMON" / "util.c").write_text("int util;\n", encoding="utf-8")
+    (p / "FIRMWARE" / "main.c").write_text("int main;\n", encoding="utf-8")
+    (p / "FIRMWARE" / "demo.pro").write_text("TEMPLATE = app\n", encoding="utf-8")
+
+    r = init_project(str(p))
+    assert r.ok, r.to_dict()
+    assert "COMMON/" in r.data["write_paths"]
+    assert "FIRMWARE/" in r.data["write_paths"]
+    yaml_text = Path(r.data["profile_yaml"]).read_text(encoding="utf-8")
+    assert "could not infer any write_paths" not in yaml_text
+
+
+def test_init_name_override(tmp_path):
+    p = tmp_path / "proj"
+    p.mkdir()
+    (p / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
+    r = init_project(str(p), name="custom-name")
+    assert r.ok, r.to_dict()
+    yaml_text = Path(r.data["profile_yaml"]).read_text(encoding="utf-8")
+    assert "name: custom-name" in yaml_text

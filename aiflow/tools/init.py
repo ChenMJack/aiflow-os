@@ -41,6 +41,24 @@ _SKIP_DIRS = {
 # 目录名 → write_paths 分类
 _WRITE_HINTS = {"app", "src", "source", "tests", "test", "include", "lib", "libs", "modules"}
 _READONLY_HINTS = {"kernel", "third_party", "vendor", "external", "deps", "external_libs"}
+_SOURCE_EXTS = {
+    ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp",
+    ".py", ".rs", ".go", ".java", ".kt", ".js", ".ts", ".qml", ".ui",
+}
+
+
+def _has_source_files(root: Path, *, max_depth: int = 3) -> bool:
+    if not root.is_dir():
+        return False
+    root = root.resolve()
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel = Path(dirpath).relative_to(root)
+        if len(rel.parts) >= max_depth:
+            dirnames[:] = []
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        if any(Path(f).suffix.lower() in _SOURCE_EXTS for f in filenames):
+            return True
+    return False
 
 # 通用构建标记：根目录识别不出时，有限深度递归找（不写死任何项目布局）
 _BUILD_MARKERS = (
@@ -398,6 +416,14 @@ def _scan(
         elif entry.name in readonly_hints:
             r.readonly_paths.append(f"{entry.name}/")
 
+    # 非标准目录名（常见于嵌入式：COMMON/FIRMWARE）：按“是否含源码”推断可写目录。
+    if not r.write_paths:
+        for top in r.top_dirs:
+            if _has_source_files(project_dir / top):
+                r.write_paths.append(f"{top}/")
+            if len(r.write_paths) >= 5:
+                break
+
     # git
     r.has_git = (project_dir / ".git").is_dir()
 
@@ -706,6 +732,9 @@ def _render_qmake_v2_yaml(
         if "contains(DEFINES, X86)" in text:
             defines_line = '    defines: ["X86"]                    # host branch detected; verify\n'
 
+    gaps_text = yaml.safe_dump(
+        {"gaps": scan.gaps}, allow_unicode=True, sort_keys=False
+    ).strip()
     text = f"""version: 2
 
 project:
@@ -764,7 +793,7 @@ capabilities:
     - serial port / baudrate
     - debug target
 
-gaps: []
+{gaps_text}
 """
     if isinstance(scan_hints, dict) and scan_hints:
         text += "\n" + yaml.safe_dump(
@@ -797,6 +826,9 @@ def _render_yaml(
         "telemetry: []        # MCU project: add serial / RTT if needed\n"
     )
 
+    gaps_text = yaml.safe_dump(
+        {"gaps": scan.gaps}, allow_unicode=True, sort_keys=False
+    ).strip()
     text = f"""version: 1
 
 project:
@@ -815,7 +847,7 @@ workspace:
 {build_block}
 {deploy_block}
 {telemetry}
-gaps: []
+{gaps_text}
 """
     if isinstance(scan_hints, dict) and scan_hints:
         text += "\n" + yaml.safe_dump(
@@ -862,6 +894,7 @@ def init_project(
     output_dir: str | None = None,
     force: bool = False,
     scan_hints: dict[str, Any] | None = None,
+    name: str | None = None,
 ) -> ToolResult:
     """扫描项目目录，生成 profile.yaml 草稿。"""
     t0 = time.monotonic()
@@ -929,7 +962,7 @@ def init_project(
     root_used = scan.root_override or proj
     out.mkdir(parents=True, exist_ok=True)
 
-    project_name = root_used.name or "unnamed"
+    project_name = (name or "").strip() or root_used.name or "unnamed"
     yaml_text = _render_yaml(
         project_name, scan, abs_root=root_used.resolve().as_posix(),
         scan_hints=effective_hints, workspace_dir=str(out),

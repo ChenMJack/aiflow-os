@@ -157,3 +157,11 @@
 - **否决**：保留死词表；为词表补一个未验证的执行器。
 - **后果**：声明 `execution: chain` 的剧本会被校验拒绝；真正需要多角色顺序时先走 hat/agent 链式 stage。
 - **服务 PURPOSE**：反功能幻觉；工具-first；证据优先。
+
+## ADR-122：init 冷启动正确性（2026-12-10/11）
+
+- **背景**：d8007 冷启动发现 profile.name 与 `onboard --name` 不一致；非标准源目录（COMMON/FIRMWARE）导致 `write_paths=[]`；`scan.gaps` 被渲染成 `gaps: []`，doctor 也不提示空 write_paths。
+- **决策**：`init_project` 接受 `name` 并由 onboard 传入；渲染 `scan.gaps`；无标准写目录时按“含源码的顶层目录”推断 write_paths（≤5）；doctor 对显式 workspace 但空 write_paths 给 unknown。
+- **否决**：默认把项目根整体设为可写；继续丢弃 gaps。
+- **后果**：非标准嵌入式布局可直接被 developer 使用；仍需用户确认 target/board；空 write_paths 会显式提示。
+- **服务 PURPOSE**：跨项目快速接手；零写入边界仍由 profile/policy 控制。

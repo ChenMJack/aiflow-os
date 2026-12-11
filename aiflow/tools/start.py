@@ -66,7 +66,7 @@ def start_project(
     warnings: list[str] = []
     profile_created = False
     if not profile_path.is_file():
-        init_result = init_project(str(root), output_dir=str(ws))
+        init_result = init_project(str(root), output_dir=str(ws), name=project_name)
         if not init_result.ok:
             message = init_result.errors[0].message if init_result.errors else "profile init failed"
             return _failure(

@@ -55,3 +55,14 @@ def test_onboard_rejects_missing_project(tmp_path):
         tmp_path / "missing", vault_root=tmp_path / "vault", data_root=tmp_path / "data",
     )
     assert not result.ok
+
+def test_onboard_name_is_used_for_profile(tmp_path):
+    from aiflow.core.profile import load_profile
+
+    root = _project(tmp_path)
+    result = start_project(
+        root, name="custom-project",
+        vault_root=tmp_path / "vault", data_root=tmp_path / "data",
+    )
+    assert result.ok, result.to_dict()
+    assert load_profile(result.data["profile"]).name == "custom-project"
