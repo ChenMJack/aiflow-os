@@ -1995,6 +1995,10 @@ def conductor_stage_finish(
 
 def _role_max_tool_calls(vault: Path, role: str) -> int | None:
     """读取 vault/roles/<role>/role.yaml 的 stop_rules.max_tool_calls。"""
+    from aiflow.core.budgets import budgets_enabled
+
+    if not budgets_enabled(vault):
+        return None
     path = vault / "roles" / role / "role.yaml"
     if not path.is_file():
         return None

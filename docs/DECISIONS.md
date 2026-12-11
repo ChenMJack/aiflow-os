@@ -189,3 +189,11 @@
 - **否决**：所有 intent 都强制显式（含 onboard）；保留 fallback 只警告。
 - **后果**：CC 必须先给 2–3 候选面板；脚本需显式 `--playbook`。`chosen_by=user` 成为非 onboard 的正常路径。
 - **服务 PURPOSE**：用户参与选路；反隐式路由；证据可追溯。
+
+## ADR-126：预算硬限制暂关闭（2026-12-11）
+
+- **背景**：d8007 真实 `code_structure` 用了 86 tool calls，但 role 预算 30 取 min，导致必须 `--allow-budget`；预算数字来自早期小样本，未用真实项目校准。
+- **决策**：`vault/personal/budgets.yaml` 支持 `enabled: false`；个人 vault 当前关闭硬限制。代码默认仍为开启（测试/未来），关闭是配置选择，不是删除机制。
+- **否决**：继续用未校准数字硬拦真实分析；直接删除预算代码/测试。
+- **后果**：真实任务不再被预算卡住；`--allow-budget` 暂不需要；等真实数据后再校准并启用。手填 token 仍标 `unknown`，不作为结论。
+- **服务 PURPOSE**：不拿 proxy metric 当 gate；证据优先；工具不卡人。

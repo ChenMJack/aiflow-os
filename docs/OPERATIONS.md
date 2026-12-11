@@ -83,6 +83,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - **所有 worker stage 在 finish 时要求 role start/end**；conductor stage 豁免。worker stage 的 `execution` 只表达 `hat`/`agent`（缺省 agent）；conductor stage 用 `conductor`（schema enum 允许）。developer 戴 hat 要显式声明。`lean_escape --lean-reason` 是唯一跳过方式（L0/L1 或 `--allow-skip-role`）。
 - `chain`：不支持；已从 `EXECUTIONS` 删除（ADR-121），剧本不要声明。
 - 跳角色/跳 stage 必须记录 `lean_escape` + 理由；不能静默变 0 角色。
+- 预算：`vault/personal/budgets.yaml` 的 `enabled: false` 关闭硬限制；当前个人 vault 已关闭（数字尚未用真实使用校准）。`aiflow budget show` 查看；手填 token 仍标 `unknown`。
 
 ### 3.3 角色目录
 

@@ -47,3 +47,16 @@ def test_unknown_mode_falls_back_to_role(tmp_path):
     budget = effective_budget(vault, role="architect", mode="no-such-mode")
     assert budget["max_tool_calls"] == 25
     assert budget["max_tokens"] is None
+
+def test_budgets_can_be_disabled(tmp_path):
+    vault = _vault(tmp_path)
+    personal = vault / "personal"
+    personal.mkdir()
+    (personal / "budgets.yaml").write_text(
+        yaml.safe_dump({"enabled": False, "modes": {"lite": {"max_tool_calls": 5}}}),
+        encoding="utf-8",
+    )
+    budget = effective_budget(vault, role="architect", mode="lite")
+    assert budget["enabled"] is False
+    assert budget["max_tool_calls"] is None
+    assert budget["max_tokens"] is None

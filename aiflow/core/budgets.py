@@ -43,6 +43,12 @@ def _read_config(vault: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def budgets_enabled(vault: str | Path) -> bool:
+    """Global switch: uncalibrated budgets may be disabled in personal config."""
+    vault_path = Path(vault).expanduser().resolve()
+    return bool(_read_config(vault_path).get("enabled", True))
+
+
 def _role_tool_budget(vault: Path, role: str) -> int | None:
     path = vault / "roles" / role / "role.yaml"
     if not path.is_file():
@@ -66,6 +72,18 @@ def effective_budget(
     """返回生效的 max_tool_calls / max_tokens 及来源。"""
     vault_path = Path(vault).expanduser().resolve()
     config = _read_config(vault_path)
+    enabled = bool(config.get("enabled", True))
+    if not enabled:
+        return {
+            "enabled": False,
+            "max_tool_calls": None,
+            "max_tokens": None,
+            "role_max_tool_calls": None,
+            "mode": mode,
+            "industry": industry,
+            "mode_budget": None,
+            "industry_budget": None,
+        }
     modes = config.get("modes") if isinstance(config.get("modes"), dict) else {}
     industries = config.get("industries") if isinstance(config.get("industries"), dict) else {}
     mode_cfg = dict(MODE_DEFAULTS.get(mode, {}))
@@ -88,6 +106,7 @@ def effective_budget(
         ) if value is not None
     ]
     return {
+        "enabled": True,
         "max_tool_calls": min(candidates_calls) if candidates_calls else None,
         "max_tokens": min(candidates_tokens) if candidates_tokens else None,
         "role_max_tool_calls": role_calls,
