@@ -226,3 +226,15 @@ def test_conductor_skill_matches_lifecycle_current() -> None:
     assert "所有 worker stage" in text
     assert "后者是 `[Target]`" not in text
     assert "不直接改业务代码" not in text
+
+
+def test_task_ownership_gate_is_documented() -> None:
+    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "任务归属门" in claude
+    assert "不拿真实项目当合成测试" in claude
+    ops = (DOCS / "OPERATIONS.md").read_text(encoding="utf-8")
+    assert "A. 开发 aiflow" in ops and "B. 用户项目工作" in ops
+    arch = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert "项目工作冒充 aiflow 验证" in arch
+    skill = (ROOT / "cc_skills" / "conductor" / "SKILL.md").read_text(encoding="utf-8")
+    assert "任务归属门" in skill

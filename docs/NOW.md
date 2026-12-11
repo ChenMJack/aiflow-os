@@ -10,11 +10,11 @@
 
 ## 当前唯一目标
 
-基于 d8007 做真实任务：优先一次有界只读分析或小 patch（公司/未授权仍 patch-only），再评估是否做 B 臂成本；Phase 8 视真实任务触发。
+等真实项目任务（B 类）或真实 aiflow 触发（A/C 类）；不为“验证/多跑一轮”造项目任务。任务归属门已写入 CLAUDE/OPERATIONS/ARCHITECTURE/conductor skill。
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1944 passed, 1 skipped, 194 deselected**（2026-12-11，`main`，预算开关后）；`full` = **2137 passed, 2 skipped**（同日）。
+- 测试基线：`scripts/test.sh fast` = **1945 passed, 1 skipped, 194 deselected**（2026-12-11，`main`，任务归属门后）；`full` = **2137 passed, 2 skipped**（同日）。
 - 端到端 smoke（临时项目）：`onboard → conductor start architecture → stage start scope → role start/end architect → stage finish` 成功；next stage=architecture；锁已释放；刷新后的 packet 含角色包/SKILL 路径/前置产物。
 - Gate smoke（临时项目）：feature_development 的 requirement stage 未批准 `requirement_clarification` 时 start 退出 1；`conductor gate approve` 后 start 成功。
 - 冷启动（d8007 lab 副本，隔离 vault/data）：`onboard → brief → doctor → conductor start` 成功；type=c-qmake，write_paths=COMMON/FIRMWARE，entry 现在引用 `.pro SOURCES`；target/deploy/串口/run 未知；项目 git status 零改动；新 AI 评分 **4/5**（修复前 3/5）。
@@ -49,7 +49,7 @@
 
 1. 重启 CC/MCP 让新代码生效；确认后可 push（先确认）。
 2. 真实第二家公司/项目冷启动 + 带 B 臂成本验证（需用户提供真实项目；d8007 lab 副本只是预演）。
-3. 冷启动 polish 剩余（入口/pro_file/run/debug/README）、Phase 8 角色/剧本、Phase 9 分发。
+3. Phase 8（debugger/test/deliver）只在真实调试/测试/发布任务触发时做；Phase 9 分发同理。
 
 ## 停止条件
 
@@ -62,7 +62,7 @@
 
 ## 基线与证据
 
-- Fast：1944 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
+- Fast：1945 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
 - Full：2137 passed, 2 skipped（同日）。
 - 当前分支：`main`（Phase 7 收口合并完成，2026-12-11；未 push）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。

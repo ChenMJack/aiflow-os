@@ -184,6 +184,7 @@
 | 锁过期 | stage finish 失败后不能继续 | active lock 未释放 | finish 失败已自动释放；仍可用 `conductor lock status/release`；45 分钟兜底 |
 | 文档漂移 | 文档说“强制”，代码没做 | 矩阵状态与证据不符 | 降 `[Target]`/`[Partial]`；修单一事实源 |
 | 手填 token | `stage finish --tokens` 没有来源 | `tokens_source=manual` | 标 `unknown`；不作为结论 |
+| 项目工作冒充 aiflow 验证 | 拿真实项目代码做没有 aiflow 交付物的调查/分析 | 任务归属门答不出“做完 aiflow 有什么变化” | 停；标为 B 类项目工作或写 BACKLOG，不混入 aiflow 改进 |
 
 ---
 

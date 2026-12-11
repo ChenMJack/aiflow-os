@@ -11,6 +11,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 
 ## 0. 边界
 
+- 开工前先做**任务归属门**：A 开发 aiflow / B 用户项目工作 / C 验证实验；答不出“做完对 aiflow 有什么可验证影响”就停。不拿真实项目当合成测试。
 - 一个工作流 = 一个主 CC；角色是工人，不做自治蜂群。
 - conductor 本身不读全仓库、不做具体业务分析；developer hat 在授权 lab/副本内可直接改业务代码；副作用（patch/build/run/commit）由主 CC 执行。
 - 公司项目未授权**零写入**；子 agent 默认只读 + 报告返回。
