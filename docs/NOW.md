@@ -6,7 +6,7 @@
 
 ## 当前阶段
 
-**Phase 7 已收口；debugger 窄恢复、vault seed 升级/漂移已实现；真实项目 d8007 onboarding 全流程完成（2026-12-11，未 push）**：brief_doctor → code_structure → rules → profile → teach_back → memory 全部执行，产物 9 份；host build 成功；项目零写入；teach-back 已由用户确认。真实 usage 留到 B 臂成本验证。
+**Phase 7 已收口；debugger 窄恢复、vault seed 升级/漂移已实现；真实项目 d8007 onboarding 全流程完成（2026-12-11，已 push）**：brief_doctor → code_structure → rules → profile → teach_back → memory 全部执行，产物 9 份；host build 成功；项目零写入；teach-back 已由用户确认。真实 usage 留到 B 臂成本验证。
 
 ## 当前唯一目标
 
@@ -65,5 +65,5 @@
 - Fast：1950 passed, 1 skipped, 194 deselected（2026-12-11，`main`）。
 - Full：2143 passed, 2 skipped（同日）。
 - Full：2139 passed, 2 skipped（同日；`test_ui_daemon` 偶发，复跑通过）。
-- 当前分支：`main`（Phase 7 收口合并完成，2026-12-11；未 push）。
+- 当前分支：`main`（Phase 7 收口合并完成，2026-12-11；已 push 到 origin/main）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
