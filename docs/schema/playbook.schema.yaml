@@ -61,6 +61,9 @@ properties:
         type: string
   user_gates:
     type: array
+    description: >-
+      Authoritative user decision points. stage.gate is only a flow hint;
+      blocking:true is enforced at conductor stage start (ADR-120).
     items:
       type: object
       additionalProperties: false

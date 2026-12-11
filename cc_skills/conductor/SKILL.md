@@ -12,7 +12,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
 ## 0. 边界
 
 - 一个工作流 = 一个主 CC；角色是工人，不做自治蜂群。
-- 主 CC 不读全仓库、不做具体业务分析、不直接改业务代码；副作用（patch/build/run/commit）由主 CC 执行。
+- conductor 本身不读全仓库、不做具体业务分析；developer hat 在授权 lab/副本内可直接改业务代码；副作用（patch/build/run/commit）由主 CC 执行。
 - 公司项目未授权**零写入**；子 agent 默认只读 + 报告返回。
 - 不建项目 `.claude/`、`CLAUDE.md`、`.mcp.json`；不改公司项目 `.gitignore`。
 - 状态在 `state.yaml`，交接在 `handoffs/`；主 CC 可 checkpoint/重启。
@@ -96,7 +96,7 @@ description: 主 CC 的流程指挥官：读 state/playbook，按剧本派只读
    调用 role start 时是硬校验：role.yaml 必须存在；角色必须等于 stage 角色（换帽子加 `--allow-hat` 并说明原因）；
    `--tool` 只列子 agent 实际会拿到的能力，且必须在 role.yaml `tools` 白名单内。
    返回的 `role_contract` 就是权限边界；被拒绝时不要绕过，先改派发或问用户。
-   注意：这是“调用时校验”，不是“所有剧本强制 role lifecycle”；后者是 `[Target]`。
+   注意：调用时校验之外，**所有 worker stage 的 finish 也强制 role lifecycle**（ADR-118）；conductor stage 豁免。
 3. **构造紧凑 role brief**（不要写成长篇 ad-hoc prompt，不要贴上一角色聊天）。
    注意：`conductor start` 生成的 `packet.md` 是项目快照，不等于 role brief；role brief 由主 CC 按下面字段手工组装。
    - 角色/阶段/task；`role_contract.purpose`；

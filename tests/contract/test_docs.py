@@ -218,3 +218,11 @@ def test_architecture_chain_is_not_target() -> None:
     assert "chain（Target）" not in text
     assert "chain（`[Target]`）" not in text
     assert "已从 `EXECUTIONS` 删除" in text
+
+
+def test_conductor_skill_matches_lifecycle_current() -> None:
+    """cc_skills is not in ACTIVE, so guard its lifecycle/hat claims explicitly."""
+    text = (ROOT / "cc_skills" / "conductor" / "SKILL.md").read_text(encoding="utf-8")
+    assert "所有 worker stage" in text
+    assert "后者是 `[Target]`" not in text
+    assert "不直接改业务代码" not in text

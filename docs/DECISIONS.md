@@ -17,7 +17,7 @@
 ## ADR-104：角色始终存在、按剧本缩放（保留 ADR-102 原则）
 
 - **背景**：THESIS 说默认单 CC/quick；ADR-102 说角色始终存在；两套默认冲突。
-- **决策**：角色是“SKILL + 契约 + artifact + 预算”；执行形态由剧本决定：`hat`（主 CC 戴帽子，算有角色）/ `agent`（子 CC）/ `chain`（多角色）。简单任务用 L1 `single_change`（developer hat）；L0 `quick_change` 只作显式逃生，不作默认。
+- **决策**：角色是“SKILL + 契约 + artifact + 预算”；执行形态由剧本决定：`hat`（主 CC 戴帽子，算有角色）/ `agent`（子 CC）。简单任务用 L1 `single_change`（developer hat）；L0 `quick_change` 只作显式逃生，不作默认。**chain 部分已被 ADR-121 取代；执行形态不再包含 chain。**
 - **否决**：0 角色默认；1 行任务强制开子 CC；12 角色全默认。
 - **后果**：角色检查表进上下文，但不默认付子 agent 成本；角色数量按真实使用迭代。
 - **服务 PURPOSE**：角色是长期资产；连续性；成本曲线。
