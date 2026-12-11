@@ -6,11 +6,11 @@
 
 ## 当前阶段
 
-**Phase 7 契约硬化已收口并 ff-only 合并到 `main`（2026-12-11，未 push）**：锁安全、全 worker lifecycle、packet 自包含、blocking user_gates、memory_confirmation gating、显式路由、bootstrap/chain 收口、冷启动 polish 均完成。真实 usage 留到 B 臂成本验证（仅优化模式需要）。真实第二家公司/项目仍未验证。
+**Phase 7 已收口；真实项目 d8007 的 onboarding 全流程完成（2026-12-11，未 push）**：brief_doctor → code_structure → rules → profile → teach_back → memory 全部执行，产物 9 份；host build 成功；项目零写入；teach-back 已由用户确认。真实 usage 留到 B 臂成本验证。
 
 ## 当前唯一目标
 
-验证 Phase 7 收紧与冷启动：端到端/gate smoke 通过；d8007 lab 副本冷启动 4/5；五轮文档演练通过。下一步做真实第二家公司/项目冷启动 + 带 B 臂成本（含真实 usage）。
+基于 d8007 做真实任务：优先一次有界只读分析或小 patch（公司/未授权仍 patch-only），再评估是否做 B 臂成本；Phase 8 视真实任务触发。
 
 ## 已验证证据
 
@@ -19,6 +19,8 @@
 - Gate smoke（临时项目）：feature_development 的 requirement stage 未批准 `requirement_clarification` 时 start 退出 1；`conductor gate approve` 后 start 成功。
 - 冷启动（d8007 lab 副本，隔离 vault/data）：`onboard → brief → doctor → conductor start` 成功；type=c-qmake，write_paths=COMMON/FIRMWARE，entry 现在引用 `.pro SOURCES`；target/deploy/串口/run 未知；项目 git status 零改动；新 AI 评分 **4/5**（修复前 3/5）。
 - 冷启动 polish（fresh vault 复跑）：profile 有 `run.host` 骨架；doctor unknown 含 `run.host.command`，notes 说明“build 可列但 target/deploy 未齐 / 只有 host”；packet 显示 `gap:`、`note:` 与 inferred why。
+- 真实项目 d8007 onboarding（持久 vault/data）：6 stages 全部 finish；产物 brief/doctor/project-analysis/architecture/glossary/rules/profile-notes/my-understanding/summary；`aiflow build --host` exit 0，`D8007.bin` x86-64 ELF 4.2M；项目 git status 零改动；teach-back 用户确认。
+- 真实分析预算：project-analyst `code_structure` 实际 86 tool calls > 预算 30，已用 `--allow-budget` 显式接受；这是需要调整的真实证据。
 - 三路只读审计：文档强在方向/状态/证据纪律，弱在概念模型、扩展契约、决策 rubric、失败模式；Current/Target 混写。
 - 运行现实（剩余）：token 仍手填；`memory_confirmation` 只生成 pending candidates；`test`/`deliver` family 无剧本；`tester`/`git` 未被任何剧本使用；`debugger` 仍是 Target；scaffold 无 git init；真实 vault 的 developer SKILL 仍含旧 `--recipe`。
 - `docs/original.md` 已按用户要求删除（原文在 git 历史）；删除后 ACTIVE 恢复为 8 份。
@@ -36,11 +38,12 @@
 ## 未证明 / 缺口
 
 1. 接手演练已五轮，均 8/8（文档口径）；第四/五轮发现的 NOW 旧快照、枚举、cc_skills lifecycle 冲突已修。严格复核 6/8 是演练限制，不是文档缺口。
-2. 冷启动剩余缺口：入口/pro_file/X86 仍需用户确认；run/debug 只有骨架；无 README/项目文档。`can_run` 与 `fully_ready` 已用 notes 解释。d8007 是 lab 副本，不是真实公司项目。
+2. d8007 剩余未知：目标板部署目录/服务名、串口/波特率、目标 kit/toolchain、入口/pro_file/X86 仍需用户确认；run/debug 只有骨架。
 3. 真实 usage 仍只有旁路 `usage import`；手填 `--tokens` 标 manual/unknown，仅留到 B 臂成本验证（不阻塞日常）。
-4. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
-5. Phase 9：第二项目/第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
-6. vault 资产升级机制仍缺；本次已手工同步 `vault/roles/developer/SKILL.md`（与 seed 仅 recipes 段差异），未来 seed 变更仍需 upgrade 机制。
+4. project-analyst 预算 30 对真实 code_structure 不足（实际 86）；需调预算或拆 stage（BACKLOG）。
+5. Phase 8 角色/剧本：debugger 资产、test/deliver、scaffold git init、tester/git 接线。
+6. Phase 9：第二家公司冷启动、带 B 臂成本、Windows 真机、runtime/dist 重建、cc_skills 去重。
+7. vault 资产升级机制仍缺；本次已手工同步 `vault/roles/developer/SKILL.md`。
 
 ## 下一步选项（按顺序）
 

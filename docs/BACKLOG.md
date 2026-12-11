@@ -31,6 +31,7 @@
 |---|---|---|
 | 真实第二家公司/项目冷启动 | 用户提供真实项目 | d8007 lab 副本已预演（4/5）；真实公司/项目仍未验；没有它不宣称跨公司成立 |
 | 冷启动 polish 剩余 | 下一次真实冷启动 | run/debug 只有骨架，需实际命令；入口/pro_file/X86 需用户确认；补 README/项目文档 |
+| project-analyst 预算校准 | 下一次真实 code_structure | d8007 实际 86 tool calls > 预算 30；调预算、拆 stage 或默认提示 `--allow-budget` |
 | 带 B 臂成本测量 | 下一次成本结论 | v6 无 B 臂；1.69× 不能当受控结论；先做 measure.py 去重 |
 | Windows 真机验收 | 发布前 | `scripts/accept_windows.ps1`；固定 `make` 选择等真机证据 |
 | runtime/dist 重建 | 发布前 | 现有包早于 12-10 修正；解压运行时不会自动用仓库源码 |
