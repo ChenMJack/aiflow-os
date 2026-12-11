@@ -181,3 +181,11 @@
 - **否决**：未确认也自动写；finish 直接失败。
 - **后果**：记忆写入需要显式确认；旧行为（自动写）只在未声明该 gate 的 playbook 保留。
 - **服务 PURPOSE**：用户 gate；反噪音记忆；可追溯。
+
+## ADR-125：去掉非 onboard 的隐式剧本路由（2026-12-11）
+
+- **背景**：`_PLAYBOOK_BY_INTENT` 让 `conductor start --intent change/bug/architecture` 自动选剧本，`chosen_by=fallback`，与“主 CC 给面板、用户选”冲突。
+- **决策**：`onboard` 与显式 `--quick` 保留 intent 默认；其他 intent 未给 `--playbook` 时返回失败 + 候选提示，不创建 task、不自动选。
+- **否决**：所有 intent 都强制显式（含 onboard）；保留 fallback 只警告。
+- **后果**：CC 必须先给 2–3 候选面板；脚本需显式 `--playbook`。`chosen_by=user` 成为非 onboard 的正常路径。
+- **服务 PURPOSE**：用户参与选路；反隐式路由；证据可追溯。

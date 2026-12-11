@@ -145,6 +145,7 @@
 | 单一事实源 + 8 份预算 | — | `test_docs` | 本页 §8 | `[Current]` | ACTIVE 恰好 8；链接/引用检查 |
 | 角色三处注册一致 | `vault_schema.ROLES` | `test_state_schema`、`test_role_contracts` | `OPERATIONS` recipe | `[Current]` | enum、state schema、seed 目录同集合 |
 | playbook schema/唯一性 | `playbooks.py` 校验 | `test_playbook_schema` | `OPERATIONS` recipe | `[Current]` | name/stage/role/outputs 校验 |
+| 剧本路由 | 非 onboard/非 quick 必须显式 `--playbook`；onboard/quick 用 intent 默认 | `test_conductor_start`（routing 测试） | `OPERATIONS` | `[Current]` | ADR-125；拒绝隐式 fallback |
 | hat 仅 developer | `HAT_ELIGIBLE` | `test_conductor_roles` | `OPERATIONS` | `[Current]` | role start 拒绝其他角色 hat |
 | reviewer 必须 agent | role start 校验 | `test_conductor_roles` | `OPERATIONS` | `[Current]` | worker stage finish 要求 lifecycle；role start 拒绝 reviewer hat |
 | role start/end 强制 | 所有 worker stage；conductor 豁免 | `test_conductor_roles`、`test_conductor_start` | `OPERATIONS` | `[Current]` | ADR-118；`execution` 只表达 hat/agent，不再决定是否强制 |
@@ -176,7 +177,7 @@
 |---|---|---|---|
 | role theater | 剧本有角色，但没跑 role start/end，产物也空 | 所有 worker stage finish 要求 role lifecycle（ADR-118） | 补 role start/end；或显式 `lean_escape` 并记录理由 |
 | 假完成 | 没 build/exit code 就宣称通过 | 缺 `build_ok`/证据 | 降 `unknown`；回 stage |
-| 隐式路由 | 没让用户选剧本，Python 映射直接选 | `chosen_by=fallback` | 非平凡必须面板；记录 `chosen_by=user` |
+| 隐式路由 | 没让用户选剧本，Python 映射直接选 | 非 onboard/非 quick 会拒绝；`chosen_by=fallback` 只在 onboard 允许 | 先给面板；显式 `--playbook` + `chosen_by=user` |
 | state/build 混用 | 把命令塞进 `project.state`、写项目根脚本 | 出现 `--recipe`/`build-*.sh` | 停；命令只进 profile |
 | gate 被忽略 | blocking gate 没批准仍进入 stage | stage start 会拒；`conductor gate status` 查 pending | 先 `conductor gate approve`；optional gate 仍靠主 CC 询问 |
 | packet 污染 | 子角色重读全仓/上轮聊天 | packet 缺边界；上下文膨胀 | 有界 packet；只读 stage.inputs + 前置产物 |

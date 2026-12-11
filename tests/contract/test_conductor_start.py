@@ -108,7 +108,17 @@ def _setup(tmp_path: Path):
     return root, data, profile, vault
 
 
+_DEFAULT_PLAYBOOK = {
+    "architecture": "architecture_review",
+    "change": "feature_development",
+    "bug": "debug_crash",
+}
+
+
 def _start(profile, data, vault, **kwargs):
+    # Non-onboard intents now require an explicit playbook (ADR-125).
+    if "playbook" not in kwargs and kwargs.get("intent") in _DEFAULT_PLAYBOOK:
+        kwargs["playbook"] = _DEFAULT_PLAYBOOK[kwargs["intent"]]
     return conductor_start(
         profile=str(profile),
         vault_root=str(vault),
@@ -1706,3 +1716,15 @@ def test_memory_confirmation_gate_skips_auto_memory(tmp_path):
     assert any(
         "memory_confirmation gate pending" in w for w in f.data["warnings"]
     )
+
+
+def test_non_onboard_requires_explicit_playbook(tmp_path):
+    """ADR-125: change/bug/architecture no longer auto-route."""
+    _root, data, profile, vault = _setup(tmp_path)
+    r = conductor_start(
+        profile=str(profile), vault_root=str(vault), data_root=str(data),
+        analyze=False, intent="change",
+    )
+    assert not r.ok
+    assert "explicit --playbook" in r.errors[0].message
+    assert r.data.get("suggested") == "feature_development"

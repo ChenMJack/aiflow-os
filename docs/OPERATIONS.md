@@ -72,7 +72,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 - 2 文件怎么判：若两个文件属于**同一处改动**、边界清楚、可本地验证 → 面板仍推荐 L1 `single_change`；若需要需求澄清或跨模块 → L2 `small_change`。**文件数只是触发面板的阈值，不直接决定 L 档。**
 - `packet.md` 含下一 stage 的 role brief 素材（SKILL 路径、bounded inputs、前置产物、预算、禁止项、证据规则）；主 CC 仍需组装 compact role brief，不要把 packet 直接当 prompt。
 - 1 行/极清楚可自动，但要记录 `--chosen-by auto --route-reason`。
-- `_PLAYBOOK_BY_INTENT` 只是命令默认，不是语义路由；用户可覆盖。`[Target]`：去掉隐式 fallback，未显式选择时必须提示。
+- **显式路由（ADR-125）**：`onboard` 和显式 `--quick` 可用 intent 默认；`change`/`bug`/`architecture` 等非 onboard 任务**必须显式 `--playbook`**，否则 `conductor start` 返回失败与候选提示，不自动选。`_PLAYBOOK_BY_INTENT` 不再是通用语义路由。
 - 相似任务不要复制剧本；先看 family/variant（§3.4）。
 
 ### 3.2 执行形态（hat / agent）

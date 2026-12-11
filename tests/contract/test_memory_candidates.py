@@ -85,7 +85,7 @@ def _setup(tmp_path: Path):
 def _finish_scope(profile, data, vault):
     r = conductor_start(
         profile=str(profile), vault_root=str(vault), data_root=str(data),
-        analyze=False, intent="architecture",
+        analyze=False, intent="architecture", playbook="architecture_review",
     )
     assert r.ok, r.to_dict()
     assert conductor_stage_start(project="demo", stage_id="scope", vault_root=str(vault)).ok

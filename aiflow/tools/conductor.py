@@ -3255,15 +3255,30 @@ def conductor_start(
     active_task_before = str(project_state.get("active_task") or "").strip()
     playbook_before = str(project_state.get("playbook") or "").strip()
 
-    # 4) playbook：显式 > 显式 intent 映射 > 已有 playbook（仅默认 onboard 时续跑）
+    # 4) playbook：显式 > 显式 quick > 已有 playbook（仅 onboard）> 拒绝隐式路由。
     if playbook:
         playbook_name = playbook
-    elif intent != "onboard":
+    elif quick:
         playbook_name = _PLAYBOOK_BY_INTENT[intent]
-    elif str(project_state.get("playbook") or "").strip():
-        playbook_name = str(project_state["playbook"]).strip()
+    elif intent == "onboard":
+        playbook_name = (
+            str(project_state.get("playbook") or "").strip()
+            or _PLAYBOOK_BY_INTENT["onboard"]
+        )
     else:
-        playbook_name = _PLAYBOOK_BY_INTENT[intent]
+        return _failure(
+            f"explicit --playbook is required for intent {intent!r}; "
+            "aiflow no longer auto-routes non-onboard tasks",
+            actions=[
+                f"aiflow playbook list --vault-root {vault}",
+                f"aiflow conductor start --project {project_name} --intent {intent} "
+                f"--playbook <name> --chosen-by user",
+            ],
+            data={
+                "intent": intent,
+                "suggested": _PLAYBOOK_BY_INTENT[intent],
+            },
+        )
     pb, err = _load_playbook(playbook_name, vault)
     if err:
         return _failure(err, actions=["run `aiflow playbook list --vault-root <vault>`"])

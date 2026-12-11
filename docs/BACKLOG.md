@@ -10,7 +10,6 @@
 
 | 项 | 触发 | 说明 |
 |---|---|---|
-| 去掉隐式剧本路由 | 下一次用户没显式选剧本 | `_PLAYBOOK_BY_INTENT` 只作提示；非平凡必须面板选择并记录 `chosen_by=user` |
 | 真实 token usage | 下一次成本结论 | 默认 transcript/agent usage；手填 `--tokens` 标 `unknown`，不得用于结论 |
 | live vault 资产升级 | 下一次 `vault_seed` 变更 | seed 不覆盖已有文件；需要版本/漂移检测或显式 upgrade，否则真实 vault 会继续用旧 SKILL |
 
