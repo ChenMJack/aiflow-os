@@ -1,6 +1,6 @@
 # NOW：aiflow 当前状态
 
-> 层级：L1 当前状态｜状态：✅ 当前有效｜最后更新：2026-12-11
+> 层级：L1 当前状态｜状态：✅ 当前有效｜最后更新：2026-12-14
 > 规则：这是唯一的“现在在哪”来源。只写当前阶段、一个目标、证据、缺口、决策队列、下一步、停止条件；不写编年史。
 > 方向为什么：见 `docs/PURPOSE.md`；模型/边界：见 `ARCHITECTURE.md`；操作/选路/扩展：见 `docs/OPERATIONS.md`。
 
@@ -14,7 +14,7 @@
 
 ## 已验证证据
 
-- 测试基线：`scripts/test.sh fast` = **1956 passed, 1 skipped, 194 deselected**；`full` = **2149 passed, 2 skipped**（2026-12-11，`feat/test-ready-usage`）。
+- 测试基线：`scripts/test.sh fast` = **1956 passed, 1 skipped, 194 deselected**；`full` = **2149 passed, 2 skipped**（2026-12-11，`feat/test-ready-usage`；2026-12-14 ff-only 合并到 `main`）。
 - 端到端 smoke（临时项目）：`onboard → conductor start architecture → stage start scope → role start/end architect → stage finish` 成功；next stage=architecture；锁已释放；刷新后的 packet 含角色包/SKILL 路径/前置产物。
 - test_run smoke（临时项目）：`onboard → conductor start --intent test → stage start plan → role start/end tester → stage finish --usage-transcript` 成功；usage event total=133 归到 `plan`/`tester`；next stage=execute。
 - usage 归因单测：`--latest` 发现最新 transcript、`--since` 窗口过滤、subagents 计入、同 transcript/task/stage/role 去重（`--force` 可重导）均通过。
@@ -68,5 +68,5 @@
 - Fast：1956 passed, 1 skipped, 194 deselected（2026-12-11，`feat/test-ready-usage`）。
 - Full：2149 passed, 2 skipped（同日，`feat/test-ready-usage`）。
 - Full：2139 passed, 2 skipped（同日；`test_ui_daemon` 偶发，复跑通过）。
-- 当前分支：`feat/test-ready-usage`（Phase 8 `test_run`+usage 归因，2026-12-11；待合并）。
+- 当前分支：`main`（Phase 8 `test_run`+usage 归因，2026-12-14 ff-only 合并并 push 到 `origin/main`）。
 - 历史证据/审计：`docs/HISTORY/`（默认不读；查“当时为什么”时读）。
