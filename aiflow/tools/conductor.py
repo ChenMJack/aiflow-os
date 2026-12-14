@@ -48,20 +48,22 @@ from aiflow.tools.state import load_state, set_state
 
 TOOL_NAME = "conductor"
 
-INTENTS: tuple[str, ...] = ("onboard", "architecture", "change", "bug")
+INTENTS: tuple[str, ...] = ("onboard", "architecture", "change", "bug", "test")
 
 _PLAYBOOK_BY_INTENT = {
     "onboard": "existing_code_onboarding",
     "architecture": "architecture_review",
     "change": "feature_development",
     "bug": "debug_crash",
+    "test": "test_run",
 }
 QUICK_PLAYBOOK = "quick_change"
 _PHASE_BY_INTENT = {
     "onboard": None,
-    # architecture_review 是任务/剧本，不是项目生命周期 phase；
-    # 用 state.active_stage 记录 scope/architecture/...，避免把 phase 误写成 requirement。
+    # architecture_review / test_run 是任务/剧本，不是项目生命周期 phase；
+    # 用 state.active_stage 记录 scope/architecture/plan/..., 避免误改 phase。
     "architecture": None,
+    "test": None,
     "change": "requirement",
     "bug": "requirement",
 }
@@ -70,6 +72,7 @@ _ROLE_BY_INTENT = {
     "architecture": "architect",
     "change": "requirement",
     "bug": "debugger",
+    "test": "tester",
 }
 _PLAYBOOK_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _TASK_ID_RE = re.compile(r"^T-[0-9A-Za-z-]+$")
@@ -238,6 +241,51 @@ def _last_role_end(
         ):
             return row
     return None
+
+
+def _last_stage_start_ts(project_dir: Path, task: str, stage_id: str) -> str | None:
+    """Return the latest stage_start timestamp for this task+stage."""
+    path = project_dir / "events.jsonl"
+    if not path.is_file():
+        return None
+    last: str | None = None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        if (
+            row.get("event") == "stage_start"
+            and str(row.get("task_id") or "") == task
+            and str(row.get("stage") or "") == stage_id
+        ):
+            ts = row.get("ts")
+            if isinstance(ts, str) and ts:
+                last = ts
+    return last
+
+
+def _state_profile_root(state: dict, vault: Path, project: str) -> str | None:
+    """Resolve the profile root from state.execution.profile (for --latest)."""
+    execution = ((state.get("project") or {}).get("execution") or {})
+    raw = str(execution.get("profile") or "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser()
+    if not candidate.is_absolute():
+        candidate = (vault / "projects" / project / candidate).resolve()
+    if not candidate.is_file():
+        return None
+    try:
+        return str(load_profile(candidate).root)
+    except Exception:  # noqa: BLE001 - usage attribution must not break finish
+        return None
 
 
 def _stage_skipped(project_dir: Path, task: str, stage_id: str) -> bool:
@@ -1368,6 +1416,10 @@ def conductor_stage_finish(
     lean_escape: bool = False,
     lean_reason: str | None = None,
     allow_skip_role: bool = False,
+    usage_transcript: str | None = None,
+    usage_latest: bool = False,
+    usage_cc_project_root: str | None = None,
+    usage_force: bool = False,
 ):
     """校验 stage 产物 frontmatter，更新状态，追加 stage_end。
 
@@ -1940,6 +1992,36 @@ def conductor_stage_finish(
                     f"memory record skipped: {memory_info.get('error') or 'unknown'}"
                 )
 
+    usage_info: dict | None = None
+    if not dry_run and (usage_transcript or usage_latest):
+        try:
+            from aiflow.tools.usage import usage_import
+
+            cc_root = usage_cc_project_root or _state_profile_root(state, vault, project)
+            since_ts = _last_stage_start_ts(project_dir, task_id, stage_id)
+            ur = usage_import(
+                transcript=usage_transcript,
+                latest=usage_latest,
+                cc_project_root=cc_root,
+                project=project,
+                task=task_id,
+                stage=stage_id,
+                role=role,
+                since=since_ts,
+                force=usage_force,
+                vault_root=vault,
+            )
+            if ur.ok:
+                usage_info = ur.data
+                warnings.extend(str(w) for w in (ur.warnings or []))
+            else:
+                warnings.append(
+                    "usage import failed: "
+                    + (ur.errors[0].message if ur.errors else "unknown error")
+                )
+        except Exception as exc:  # noqa: BLE001 - usage must not break stage finish
+            warnings.append(f"usage import skipped: {exc}")
+
     lines = [
         f"# Stage `{stage_id}` finished",
         "",
@@ -1948,6 +2030,16 @@ def conductor_stage_finish(
         f"- files: {len(files)}",
         f"- next stage: `{next_stage}`" if next_stage else "- next stage: (none)",
     ]
+    if usage_info:
+        event = usage_info.get("event") or {}
+        if usage_info.get("skipped"):
+            lines.append(f"- usage: skipped ({usage_info.get('skipped')})")
+        else:
+            lines.append(
+                f"- usage: total={event.get('total_tokens', 0)} "
+                f"tool_calls={event.get('tool_calls', 0)} "
+                f"source={event.get('source', 'transcript')}"
+            )
     if warnings:
         lines += ["", "## warnings", ""] + [f"- {w}" for w in warnings]
     text = "\n".join(lines) + "\n"
@@ -1985,6 +2077,7 @@ def conductor_stage_finish(
             "frontmatter_repaired": frontmatter_repaired,
             "warnings": warnings,
             "candidates": candidate_info or {},
+            "usage": usage_info,
             "memory": memory_info,
             "memory_confirmation_pending": memory_confirmation_pending,
             "markdown": text,
@@ -2814,6 +2907,7 @@ def conductor_suggest(
         _alt("change", "用户提出具体功能/改造需求"),
         _alt("architecture", "需要对现有系统做架构评审"),
         _alt("bug", "需要排错/定位崩溃或异常"),
+        _alt("test", "需要执行一次真实测试并记录证据"),
     ]
 
     if state is not None and active_task and active_stage and playbook_name:

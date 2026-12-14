@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from aiflow.core.paths import default_vault_root
@@ -73,6 +74,15 @@ def _append_event(project_dir: Path, row: dict) -> None:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def _rewrite_events(project_dir: Path, rows: list[dict]) -> None:
+    project_dir.mkdir(parents=True, exist_ok=True)
+    path = project_dir / "events.jsonl"
+    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def _num(value: object) -> int:
     try:
         return max(0, int(value))  # type: ignore[arg-type]
@@ -108,13 +118,105 @@ def _tool_calls(row: dict) -> int:
     return count
 
 
-def _parse_transcript(path: Path) -> dict:
+def _parse_ts(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _cc_project_key(root: str | Path) -> str:
+    """Map a workspace root to Claude Code's ``~/.claude/projects/<key>`` name."""
+    text = str(Path(root).expanduser().resolve())
+    return text.replace(":", "-").replace("/", "-").replace("\\", "-")
+
+
+def find_latest_transcript(
+    cc_project_root: str | Path,
+    *,
+    claude_projects: str | Path | None = None,
+) -> tuple[Path | None, str | None]:
+    """Return the newest ``*.jsonl`` transcript for a Claude Code workspace."""
+    base = (
+        Path(claude_projects).expanduser()
+        if claude_projects
+        else Path.home() / ".claude" / "projects"
+    )
+    key = _cc_project_key(cc_project_root)
+    candidates = sorted(
+        (p for p in (base / key).glob("*.jsonl") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if candidates:
+        return candidates[0], None
+    return None, (
+        f"no transcript under {base / key}; pass --transcript explicitly, "
+        "or --cc-project-root with the directory where Claude Code was started"
+    )
+
+
+def _subagent_transcripts(main: Path) -> list[Path]:
+    """Claude Code stores subagent transcripts under <session>/subagents/."""
+    folder = main.parent / main.stem / "subagents"
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.glob("*.jsonl") if p.is_file())
+
+
+def _merge_parsed(items: list[dict]) -> dict:
+    merged = {
+        "totals": {key: 0 for key in (*_TOKEN_KEYS, "tool_calls", "total_tokens")},
+        "rows": 0,
+        "rows_in_window": 0,
+        "rows_with_usage": 0,
+        "malformed": 0,
+        "models": set(),
+        "sessions": set(),
+        "files": 0,
+        "found": False,
+    }
+    for item in items:
+        for key, value in (item.get("totals") or {}).items():
+            merged["totals"][key] = merged["totals"].get(key, 0) + _num(value)
+        for key in ("rows", "rows_in_window", "rows_with_usage", "malformed"):
+            merged[key] += _num(item.get(key))
+        merged["models"].update(item.get("models") or [])
+        merged["sessions"].update(item.get("sessions") or [])
+        merged["files"] += 1
+        merged["found"] = merged["found"] or bool(item.get("found"))
+    merged["models"] = sorted(merged["models"])
+    merged["sessions"] = sorted(merged["sessions"])
+    return merged
+
+
+def _parse_transcript(
+    path: Path,
+    *,
+    since: str | datetime | None = None,
+    until: str | datetime | None = None,
+) -> dict:
+    since_dt = since if isinstance(since, datetime) else _parse_ts(since)
+    until_dt = until if isinstance(until, datetime) else _parse_ts(until)
+    if isinstance(since_dt, datetime) and since_dt.tzinfo is None:
+        since_dt = since_dt.replace(tzinfo=timezone.utc)
+    if isinstance(until_dt, datetime) and until_dt.tzinfo is None:
+        until_dt = until_dt.replace(tzinfo=timezone.utc)
     totals = {key: 0 for key in _TOKEN_KEYS}
     totals["tool_calls"] = 0
     models: set[str] = set()
     sessions: set[str] = set()
     rows_with_usage = 0
     rows = 0
+    rows_in_window = 0
     malformed = 0
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
@@ -129,6 +231,15 @@ def _parse_transcript(path: Path) -> dict:
         if not isinstance(row, dict):
             malformed += 1
             continue
+        if since_dt is not None or until_dt is not None:
+            row_ts = _parse_ts(row.get("timestamp"))
+            if row_ts is None:
+                continue
+            if since_dt is not None and row_ts < since_dt:
+                continue
+            if until_dt is not None and row_ts > until_dt:
+                continue
+        rows_in_window += 1
         usage = _usage_row(row)
         if usage is not None:
             rows_with_usage += 1
@@ -155,6 +266,7 @@ def _parse_transcript(path: Path) -> dict:
     return {
         "totals": totals,
         "rows": rows,
+        "rows_in_window": rows_in_window,
         "rows_with_usage": rows_with_usage,
         "malformed": malformed,
         "models": sorted(models),
@@ -165,7 +277,7 @@ def _parse_transcript(path: Path) -> dict:
 
 def usage_import(
     *,
-    transcript: str | Path,
+    transcript: str | Path | None = None,
     project: str,
     task: str | None = None,
     stage: str | None = None,
@@ -174,13 +286,40 @@ def usage_import(
     source: str = "transcript",
     vault_root: str | Path | None = None,
     dry_run: bool = False,
+    latest: bool = False,
+    cc_project_root: str | Path | None = None,
+    claude_projects: str | Path | None = None,
+    since: str | datetime | None = None,
+    until: str | datetime | None = None,
+    force: bool = False,
+    dedupe: bool = True,
+    include_subagents: bool = True,
 ):
     if source != "transcript":
         return _failure(
             f"unsupported usage source: {source!r}",
             actions=["use --source transcript for the offline importer"],
         )
-    path = Path(transcript).expanduser()
+    if transcript and latest:
+        return _failure("pass either --transcript or --latest, not both")
+    if latest:
+        if not cc_project_root:
+            return _failure(
+                "--latest requires --cc-project-root",
+                actions=["pass the directory where Claude Code was started"],
+            )
+        found, find_err = find_latest_transcript(
+            cc_project_root, claude_projects=claude_projects,
+        )
+        if find_err or found is None:
+            return _failure(find_err or "cannot resolve latest transcript")
+        path = found
+    elif transcript:
+        path = Path(transcript).expanduser()
+    else:
+        return _failure(
+            "usage import needs --transcript <path> or --latest --cc-project-root <dir>",
+        )
     if not path.is_file():
         return _failure(f"transcript not found: {path}")
     project_dir = _project_dir(project, vault_root)
@@ -189,9 +328,47 @@ def usage_import(
             f"vault project not found: {project_dir}",
             actions=["run `aiflow onboard <project_dir>` first"],
         )
-    parsed = _parse_transcript(path)
+    paths = [path]
+    if include_subagents:
+        paths.extend(_subagent_transcripts(path))
+    parsed = _merge_parsed([
+        _parse_transcript(item, since=since, until=until) for item in paths
+    ])
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     totals = parsed["totals"]
+
+    def _same_attribution(existing: dict) -> bool:
+        return (
+            existing.get("event") == "usage"
+            and existing.get("transcript_name") == path.name
+            and (existing.get("task_id") or "") == (task or "")
+            and (existing.get("stage") or "") == (stage or "")
+            and (existing.get("role") or "") == (role or "")
+        )
+
+    existing_rows = _read_events(project_dir / "events.jsonl")
+    duplicates = [row for row in existing_rows if _same_attribution(row)]
+    if duplicates and dedupe and not force:
+        return make_success(
+            TOOL_NAME,
+            data={
+                "project": project,
+                "event": duplicates[-1],
+                "dry_run": dry_run,
+                "found": bool(duplicates[-1].get("found")),
+                "skipped": "duplicate",
+                "path": str(project_dir / "events.jsonl"),
+            },
+            warnings=[
+                "usage already imported for this transcript/task/stage/role; "
+                "pass --force to replace it"
+            ],
+        )
+    if duplicates and force and not dry_run:
+        _rewrite_events(
+            project_dir,
+            [row for row in existing_rows if not _same_attribution(row)],
+        )
     event = {
         "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
         "event": "usage",
@@ -208,12 +385,17 @@ def usage_import(
         "total_tokens": totals["total_tokens"],
         "tool_calls": totals["tool_calls"],
         "rows": parsed["rows"],
+        "rows_in_window": parsed["rows_in_window"],
         "rows_with_usage": parsed["rows_with_usage"],
         "malformed_rows": parsed["malformed"],
+        "since": str(since) if since else "",
+        "until": str(until) if until else "",
         "found": parsed["found"],
         "attribution": "explicit" if (task or stage or role) else "unknown",
         "transcript_name": path.name,
         "transcript_sha256": sha,
+        "transcript_files": parsed["files"],
+        "subagent_files": max(0, parsed["files"] - 1),
     }
     if not dry_run:
         _append_event(project_dir, event)

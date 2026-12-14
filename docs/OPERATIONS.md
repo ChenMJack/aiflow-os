@@ -66,7 +66,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | L2 | `small_change` | 2–3 文件但**需要需求澄清或跨模块**；不能只按文件数判断 | requirement + developer |
 | L3 | `feature_development` | 多文件/接口/数据流/高风险 | requirement + developer + reviewer |
 | L4 | `feature_development_reviewed` | 高风险/新功能，需要 product/user 评审 | + product/user |
-| 专用 | onboarding / architecture / debug | 见 §3.4 | 见 §3.4 |
+| 专用 | onboarding / architecture / debug / test | 见 §3.4 | 见 §3.4 |
 
 - **非平凡任务**（>1 文件、需求不清、高风险、不可逆、新项目）必须给 2–3 个候选面板，写清角色数、execution、会问什么、成本；用户选择后记录 `route_choice`（`chosen_by=user`）。
 - 2 文件怎么判：若两个文件属于**同一处改动**、边界清楚、可本地验证 → 面板仍推荐 L1 `single_change`；若需要需求澄清或跨模块 → L2 `small_change`。**文件数只是触发面板的阈值，不直接决定 L 档。**
@@ -99,7 +99,7 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | `architect` | 架构边界/依赖/接口/权衡 | architecture | agent | `architecture_review` |
 | `product` | 产品视角：需求真伪/场景/用户价值 | requirement_review | agent | `feature_development_reviewed`、`new_project_architecture` |
 | `user` | 用户视角：易用性/引导/场景 | user_review | agent | `feature_development_reviewed` |
-| `tester` | 测试计划/交互/压力/黑盒白盒 | test | agent | `[Target]`：无 test 剧本 |
+| `tester` | 测试计划/交互/压力/黑盒白盒 | test | agent | `test_run` plan |
 | `git` | 提交/冲突/分支策略 | deliver | agent | `[Target]`：当前 git stage 由 conductor 执行 |
 | `manager` | 项目/需求评审视角 | — | agent | library-only |
 | `tech_lead` | 技术选型/团队协作视角 | — | agent | library-only |
@@ -122,9 +122,12 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 | `architecture_review` | architecture / review | L3 | architect + reviewer | 现有系统评审 |
 | `new_project_architecture` | architecture / new | L2 | project-analyst（+product） | 新项目从零设计 |
 | `debug_crash` | debug / crash | L3 | requirement + developer + reviewer | 崩溃/挂起/偶发故障 |
+| `test_run` | test / run | L2 | tester（plan）+ conductor（execute/report） | 需要执行一次真实测试并记录证据 |
 
-- **当前 seed 共 10 个；常用 7 个；family 6 类**（onboard/change/debug/architecture/test/deliver）。`PURPOSE` 里的“9 剧本”是用户签字的反目标表述，不是库存规格；以 `vault_seed/playbooks/` 为准。
-- `family: test` 与 `family: deliver` **尚未实现**；触发见 `docs/BACKLOG.md` §2。不要把 tester/git 写成已接线。
+- **当前 seed 共 11 个；常用 8 个；family 6 类**（onboard/change/debug/architecture/test/deliver）。`PURPOSE` 里的“9 剧本”是用户签字的反目标表述，不是库存规格；以 `vault_seed/playbooks/` 为准。
+- `test_run` 的 execute stage 用 `aiflow test run --script <test-script.py> --task-id <task> --out <handoff>/test-run.json` 执行并归一化 `test-run.json`；脚本必须在 vault/data//tmp/aiflow-* 下，拒绝公司项目路径。
+- `test_run` 各 stage finish 建议加 `--usage-latest --usage-cc-project-root <CC启动目录>`，把真实 token 归到当前 stage/role；跨轮用 `--usage-force` 重导补齐。
+- `family: test` 已有最小 `test_run`；`family: deliver` **尚未实现**；触发见 `docs/BACKLOG.md` §2。不要把 git 写成已接线。
 - 专用剧本可以重走环节；复审环 ≤3 轮（`max_review_loops`）。
 
 ### 3.5 user_gates
@@ -169,6 +172,9 @@ runtime/aiflow deploy --profile <profile> [--preflight]
 ### 4.1 状态与记忆
 
 - `state.yaml`：项目生命周期；`project.state.json`：文件级连续性；`memory.jsonl`/handoff：结构化记忆与交接。
+- `aiflow usage import` 默认把 `<session>/subagents/*.jsonl` 一并计入；需要主会话单独口径时加 `--no-subagents`。
+- `stage finish --usage-latest/--usage-transcript` 只统计当前 CC 会话 transcript 在 stage 时间窗内的行；跨会话 stage 需分别导入或显式传 `--transcript`。
+- `--force` 会替换同一 transcript/task/stage/role 的旧 usage event，不会重复累加；stage finish 当轮用量可能尚未落盘，任务结束后可用同一 stage/role 加 `--force` 重导补齐。
 - `resume --delta` 只给变更/未知/建议（≤5 文件）；`state update` 只处理 git 变更。
 - 决策/规范/开放问题进 `knowledge/`；不把聊天全文塞进记忆。
 - `docs/schema/*.yaml` 是机器契约；改字段前先读对应 schema。
@@ -243,6 +249,7 @@ runtime/aiflow conductor lock status|release --project <p>
 runtime/aiflow conductor gate status --project <p>
 runtime/aiflow conductor gate approve --project <p> --gate <id> --reason '...'
 runtime/aiflow fanout plan --project <p> --input <path> --max-agents 3 --max-files 8
+runtime/aiflow test run --script <test-script.py> --task-id <task> [--vault-root <v>]
 runtime/aiflow dashboard
 runtime/aiflow role list / role show <name> / role validate
 runtime/aiflow playbook list / playbook show <name> / playbook validate

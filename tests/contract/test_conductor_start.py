@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -112,6 +113,7 @@ _DEFAULT_PLAYBOOK = {
     "architecture": "architecture_review",
     "change": "feature_development",
     "bug": "debug_crash",
+    "test": "test_run",
 }
 
 
@@ -270,6 +272,50 @@ def test_architecture_intent_selects_playbook_and_phase(tmp_path):
     assert st["phase"] == "code_init"       # 生命周期 phase 不被剧本 stage 覆盖
     assert st["active_stage"] == "scope"
     assert st["roles_used"] == ["architect"]  # 只记实际用过的角色，不含尚未开始的 reviewer
+
+
+def test_test_intent_selects_test_run_and_tester(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    r = _start(profile, data, vault, intent="test")
+    assert r.ok, r.to_dict()
+    st = _state(vault)["project"]
+    assert st["playbook"] == "test_run"
+    assert st["active_stage"] == "plan"
+    assert st["roles_used"] == ["tester"]
+    assert r.data["role"] == "tester"
+
+
+def test_stage_finish_imports_usage_for_stage_window(tmp_path):
+    _root, data, profile, vault = _setup(tmp_path)
+    first = _start(profile, data, vault, intent="test")
+    assert first.ok, first.to_dict()
+    task = first.data["task"]
+    assert conductor_stage_start(
+        project="demo", stage_id="plan", vault_root=str(vault)
+    ).ok
+    hdir = vault / "projects" / "demo" / "handoffs" / task
+    _fill_template(hdir / "test-plan.md")
+
+    transcript = tmp_path / "session.jsonl"
+    transcript.write_text(
+        json.dumps({
+            "type": "assistant",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "message": {
+                "usage": {"input_tokens": 123, "output_tokens": 7},
+                "content": [],
+            },
+        }) + "\n",
+        encoding="utf-8",
+    )
+    finished = _finish_with_roles(
+        project="demo", stage_id="plan", vault_root=str(vault),
+        allow_placeholder=True, usage_transcript=str(transcript),
+    )
+    assert finished.ok, finished.to_dict()
+    assert finished.data["usage"]["event"]["total_tokens"] == 130
+    assert finished.data["usage"]["event"]["role"] == "tester"
+    assert finished.data["usage"]["event"]["stage"] == "plan"
 
 
 def test_packet_shows_updated_state(tmp_path):

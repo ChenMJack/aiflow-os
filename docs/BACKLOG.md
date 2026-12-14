@@ -10,17 +10,16 @@
 
 | 项 | 触发 | 说明 |
 |---|---|---|
-| 真实 token usage | 下一次成本结论 | 默认 transcript/agent usage；手填 `--tokens` 标 `unknown`，不得用于结论 |
+| 真实 token usage | 下一次成本结论 | transcript 导入已支持 `--latest/--since` 与 stage finish 归因；自动 hook 未做；手填 `--tokens` 仍标 `unknown` |
 
 ## 2. Phase 8：角色/剧本补全（有真实场景再做）
 
 | 项 | 触发 | 说明 |
 |---|---|---|
-| `family: test` 剧本 | 第一次真实 UI/通信/压力测试 | tester 角色已存在但无剧本；先写一个最小 test playbook，不造空剧本 |
 | `family: deliver` 剧本 | 第一次真实发布/PR/提交流程 | git 角色已存在但从未被派发；deliver stage 目前由 conductor 执行 |
 | scaffold 的 git init + 文档目录 | 第一次新项目架构阶段 | `new_project_architecture` 目前只产出 docs-plan；scaffold 只写构建模板 |
 | role 使用时自动更新记忆 | 第一次记忆漂移/健忘 | 角色结束自动 append memory candidate，但必须 gated（用户确认） |
-| tester/git 接入流程 | 同 test/deliver 触发 | 角色是 library-only，不要让文档暗示已接线 |
+| git 接入流程 | deliver 触发 | git 角色是 library-only，不要让文档暗示已接线 |
 | 角色/剧本可视化扩展 | 手工编辑经常出错且现有 edit UI 不够 | 现有 edit server 已能编辑角色/剧本/stage；插件系统暂不做 |
 
 ## 3. Phase 9：验证/分发

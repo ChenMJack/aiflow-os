@@ -1,0 +1,57 @@
+name: test_run
+version: 1
+description: 测试执行：tester 出可执行计划/脚本，主 CC 用 `aiflow test run --out <handoff>/test-run.json` 执行并归一化，失败转 debug/change
+family: test
+variant: run
+ladder: L2
+complexity: medium
+when_to_use: "A real test pass is requested: plan, execute, record evidence, decide pass/fail."
+not_for: "Unit/build verification already covered by the verify stage; use single_change or feature_development."
+min_roles: 1
+max_roles: 1
+cost_profile:
+  tier: medium
+  notes: "tester plans; conductor executes and records evidence. No code changes in this playbook."
+user_gates:
+  - id: environment_facts
+    when: "board/serial/remote desktop/test service access is missing"
+    blocking: true
+  - id: irreversible_action
+    when: "a test would flash/deploy/restart or write the project"
+    blocking: true
+  - id: memory_confirmation
+    when: "test task ends and memory candidates are proposed"
+    blocking: false
+stages:
+  - id: plan
+    role: tester
+    entry: test scope and acceptance criteria are known
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/test-plan.md
+      - vault/projects/<p>/handoffs/<task>/test-script.py
+  - id: execute
+    role: conductor
+    entry: tester plan is approved and environment facts are confirmed
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/test-run.json
+      - vault/projects/<p>/handoffs/<task>/test-evidence.md
+  - id: report
+    role: conductor
+    entry: test-run.json exists
+    outputs:
+      - vault/projects/<p>/handoffs/<task>/summary.md
+next:
+  default: "测试通过则收工；失败先补证据，再决定 debug_crash 或 feature_development"
+  routes:
+    - intent: bug
+      playbook: debug_crash
+      phase: requirement
+      note: "失败可复现且原因不明：先走证据链"
+    - intent: change
+      playbook: feature_development
+      phase: requirement
+      note: "失败原因已定位、需要改代码：走 feature_development"
+budgets:
+  max_review_loops: 3
+  max_questions_per_role: 8
+  max_question_rounds: 3

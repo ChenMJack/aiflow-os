@@ -866,6 +866,22 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_s_finish.add_argument("--vault-root", default=None)
     sp_s_finish.add_argument("--data-root", default=None)
     sp_s_finish.add_argument(
+        "--usage-transcript", default=None,
+        help="import this CC transcript for the stage's time window (real token usage)",
+    )
+    sp_s_finish.add_argument(
+        "--usage-latest", action="store_true",
+        help="import the newest transcript under ~/.claude/projects/<project-root>",
+    )
+    sp_s_finish.add_argument(
+        "--usage-cc-project-root", default=None,
+        help="directory where Claude Code was started (defaults to profile root)",
+    )
+    sp_s_finish.add_argument(
+        "--usage-force", action="store_true",
+        help="re-import usage even if this transcript/stage/role already has an event",
+    )
+    sp_s_finish.add_argument(
         "--allow-placeholder", action="store_true",
         help="allow finishing a stage whose output is still the stage-start template",
     )
@@ -1088,7 +1104,31 @@ def _build_parser() -> argparse.ArgumentParser:
     sp_u_status.add_argument("--json", action="store_true")
     sp_u_import = usage_sub.add_parser("import", help="import a CC transcript JSONL")
     sp_u_import.add_argument("--project", required=True)
-    sp_u_import.add_argument("--transcript", required=True)
+    sp_u_import.add_argument("--transcript", default=None)
+    sp_u_import.add_argument(
+        "--latest", action="store_true",
+        help="pick the newest transcript under ~/.claude/projects/<cc-project-root>",
+    )
+    sp_u_import.add_argument(
+        "--cc-project-root", default=None,
+        help="directory where Claude Code was started (used with --latest)",
+    )
+    sp_u_import.add_argument(
+        "--since", default=None,
+        help="only count rows at/after this ISO timestamp (stage window)",
+    )
+    sp_u_import.add_argument(
+        "--until", default=None,
+        help="only count rows at/before this ISO timestamp (stage window)",
+    )
+    sp_u_import.add_argument(
+        "--force", action="store_true",
+        help="re-import even if the same transcript/task/stage/role was imported",
+    )
+    sp_u_import.add_argument(
+        "--no-subagents", dest="include_subagents", action="store_false",
+        help="exclude <session>/subagents/*.jsonl from token totals",
+    )
     sp_u_import.add_argument("--task", default=None)
     sp_u_import.add_argument("--stage", default=None)
     sp_u_import.add_argument("--role", default=None)
@@ -2962,6 +3002,12 @@ def _cmd_usage(args) -> int:
             source=args.source,
             vault_root=args.vault_root,
             dry_run=args.dry_run,
+            latest=args.latest,
+            cc_project_root=args.cc_project_root,
+            since=args.since,
+            until=args.until,
+            force=args.force,
+            include_subagents=getattr(args, "include_subagents", True),
         )
     else:
         r = usage_report(
@@ -3278,6 +3324,10 @@ def _cmd_conductor(args) -> int:
                 lean_escape=getattr(args, "lean_escape", False),
                 lean_reason=getattr(args, "lean_reason", None),
                 allow_skip_role=getattr(args, "allow_skip_role", False),
+                usage_transcript=getattr(args, "usage_transcript", None),
+                usage_latest=getattr(args, "usage_latest", False),
+                usage_cc_project_root=getattr(args, "usage_cc_project_root", None),
+                usage_force=getattr(args, "usage_force", False),
             )
         if args.json:
             print(r.to_json())

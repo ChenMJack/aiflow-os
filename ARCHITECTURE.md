@@ -33,7 +33,7 @@
   → 每个 stage：
       role（契约 + SKILL + 工具白名单 + 输出）
       execution = hat（主 CC 戴帽子）| agent（隔离子 CC）；conductor stage 由主 CC 执行；chain 不支持
-      → packet（有界输入包）[Target：当前不全]
+      → packet（有界输入包）[Current]
       → handoff artifact（角色产物）
       → stage finish 校验（产物/frontmatter/entry）
   → state / delta / memory
@@ -155,8 +155,9 @@
 | stage finish 失败释放锁 | finish 的 finally 释放本 stage 锁；`conductor lock status/release` | `test_conductor_start`（锁测试） | `OPERATIONS` | `[Current]` | 只释放 stage id 匹配的锁；45 分钟过期兜底 |
 | user_gates 运行时消费 | blocking gate 阻断 stage start；memory_confirmation 阻止自动写 memory；`conductor gate status/approve` | `test_conductor_start`（gate 测试） | `OPERATIONS` | `[Current]` | 非 blocking gate 仍由主 CC 主动询问 |
 | packet 完整字段 | `_packet_role_brief` 生成 SKILL/inputs/prior/budget/forbidden/evidence | `test_conductor_start`（packet 测试） | `OPERATIONS` | `[Current]` | packet.md 是快照；role brief 仍由主 CC 组装 |
-| 真实 token 计量 | 手填 `stage finish --tokens` | `test_conductor_start` | `OPERATIONS` | `[Target]` | `usage import` 是旁路；手填标 manual |
+| 真实 token 计量 | `usage import --latest/--since`；`conductor stage finish --usage-*` | `test_usage_transcript`、`test_conductor_start` | `OPERATIONS` | `[Partial]` | transcript（含 subagents）是真实来源；手填仍标 manual/unknown；自动 hook 未做 |
 | debugger 角色 | `vault_seed/roles/debugger` + debug_crash hypothesis | `test_state_schema`、`test_role_contracts` | `OPERATIONS` | `[Current]` | agent-only/read-only；ADR-116/128 |
+| test 剧本 + tester 接线 | `vault_seed/playbooks/test_run.yaml`；`INTENTS` 含 `test` | `test_playbook_schema`、`test_conductor_start` | `OPERATIONS` | `[Current]` | 2026-12-11；deliver/git 仍 `[Target]` |
 | scaffold git init/文档目录 | 当前只写构建模板 | 部分 | `BACKLOG` | `[Target]` | `new_project_architecture` 只产出 docs-plan |
 
 ---

@@ -221,3 +221,11 @@
 - **否决**：自动覆盖用户改过的资产；无 manifest 时猜测是否安全。
 - **后果**：seed 变更可安全同步；用户改动不会被静默覆盖；legacy vault 首次需 `--force` 或先记录 manifest。
 - **服务 PURPOSE**：可带走资产不漂移；证据优先；不破坏用户修改。
+
+## ADR-130：test_run 剧本与 transcript usage 归因（2026-12-11）
+
+- **背景**：`FAMILIES` 已允许 `test`/`deliver`，但 `vault_seed/playbooks/` 没有对应剧本，`tester`/`git` 角色从未被派发；下一次真实测试缺结构化证据。同时 token 仍靠手填或旁路 `usage import`，无法回答“这次测试花了多少、花在哪个 stage/role”。
+- **决策**：新增 `test_run` 剧本（family=test，variant=run；plan=tester，execute/report=conductor；execute 用 `aiflow test run` 归一化 `test-run.json`）；`INTENTS` 增加 `test`，映射 `test_run`/`tester`，phase 不改写；`usage import` 支持 `--latest`（按 CC 项目目录发现最新 transcript）、`--cc-project-root`、`--since/--until` 时间窗、`--force` 重导、默认并入 `<session>/subagents/*.jsonl`（`--no-subagents` 可关），并按 transcript/task/stage/role 去重；`conductor stage finish --usage-*` 从最近一次 `stage_start` 时间戳起自动归因到当前 task/stage/role。
+- **否决**：自动 hook 读取每个会话（需改 hooks 安装面，先不扩大）；手填 token 当真实成本；同一刀顺手做 deliver/git 接线。
+- **后果**：下一次真实测试可走 `test_run` 并有 stage 级 token 账；usage 仍是显式参数（不传不导），跨会话 stage 需分别导入；deliver/git 仍 `[Target]`。
+- **服务 PURPOSE**：角色按剧本缩放；连续性（测试证据外置）；成本曲线可度量；证据优先。
